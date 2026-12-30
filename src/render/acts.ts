@@ -1,4 +1,5 @@
 import type { SkillId } from '../sim/data';
+import type { Combo, Status } from '../sim/engine';
 
 /* How long each skill takes to watch. The rules decide in a third of a second; an eye needs longer. So on screen a skill
    is a small act of its own: the tool comes out and is held up, it is used, and only then does the result land on the foe.
@@ -33,6 +34,6 @@ export const ANSWERS: readonly string[] = ['sand', 'guard'];
 export const STROKE = 0.35, STROKES = [0.3, 0.65, 1] as const;
 
 /** One skill being played out. It waits for the rules (`landed`) and for the eye (`hit`), whichever is later. */
-export interface Showing<E> { id: SkillId | 'core'; act: Act; from: number; pace: number; lit: boolean; held: boolean; landed: boolean; shown: boolean; amount: number; flare: boolean; after: E[] }
+export interface Showing<E> { id: SkillId | 'core'; act: Act; from: number; pace: number; lit: boolean; held: boolean; landed: boolean; shown: boolean; amount: number; flare: boolean; crit?: Combo; left?: Status[]; after: E[] }
 /** With others waiting he hurries, but never so much that it cannot be read. */
 export const paceFor = (waiting: number) => (waiting > 1 ? 0.62 : waiting ? 0.78 : 1);

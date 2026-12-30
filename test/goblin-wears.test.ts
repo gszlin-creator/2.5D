@@ -28,4 +28,4 @@ test('any weapon, bag, clothes and hat can take the place of any other', () => {
     // nothing he puts on may move the bones, or the moves would have to be made again
     expect(m.bones.L.up.position.distanceTo(bare.L.up.position)).toBe(0); expect(Object.keys(m.bones.slots)).toEqual(Object.keys(bare.slots));
   }
-});
+}, 60000); // hundreds of outfits: the time depends on the machine, the checks do not

@@ -120,6 +120,12 @@ How a region is drawn:
 
 The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
 
+## What the fight says
+
+Numbers and words over a fight (`src/ui/numbers.ts`) are drawn on the picture's own pixel grid, in lettering cut by hand (`glyphs.ts`). Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam.
+
+A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
+
 ## Screens
 
 `src/ui/layout.ts` picks a layout from the space available, never from the device, so it also covers split view. Resizing touches no game state: folding mid-fight carries on.
