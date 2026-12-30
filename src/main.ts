@@ -3,6 +3,7 @@ import { TICK } from './sim/data';
 import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
+import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
@@ -23,17 +24,10 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 
-const pops = document.getElementById('pops')!, foe = document.getElementById('foe')!;
-const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (text, kind, x, y) => {
-  if (pops.childElementCount > 24) pops.firstElementChild!.remove();
-  const n = document.createElement('span');
-  n.textContent = text; n.className = kind;
-  const half = kind.startsWith('call') || kind === 'word' ? text.length * 5 + 14 : 14;
-  n.style.left = `${Math.max(half, Math.min(pops.clientWidth - half, x))}px`; // clear of the foe's name
-  n.style.top = `${Math.max(!foe.hidden && x > foe.offsetLeft - half ? foe.offsetTop + foe.offsetHeight + 12 : 118, y)}px`;
-  n.onanimationend = () => n.remove();
-  pops.append(n);
-});
+const foe = document.getElementById('foe')!;
+// clear of the foe's name and health, and elsewhere of his own
+const numbers = new Numbers(document.getElementById('pops') as HTMLCanvasElement, (x) => (!foe.hidden && x > foe.offsetLeft - 20 ? foe.offsetTop + foe.offsetHeight + 4 : 96));
+const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o));
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
   const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();
@@ -91,10 +85,11 @@ function frame(now: number) {
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs';
   stage.frame(dt);
+  numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, step } });
+if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });

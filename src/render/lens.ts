@@ -123,6 +123,8 @@ export class Lens {
     this.mShow = pass({ t: { value: this.pix.texture } }, 'uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
   }
 
+  /** Device pixels to one of the picture's. */
+  get px() { return this.grid.px; }
   /** Size of the picture in its own pixels. */
   get size(): [number, number] { const { w, h, px, pad = 0 } = this.grid; return [Math.ceil(w / px) + 2 * pad, Math.ceil(h / px) + 2 * pad]; }
   resize(g: Grid) {
