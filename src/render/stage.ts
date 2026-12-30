@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import type { Combo, Event, State, Status } from '../sim/engine';
+import { blowIn, type Combo, type Event, type State, type Status } from '../sim/engine';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
 import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
-import { stroke as swinging } from './frames/motion';
+import { charge } from './frames/motion';
 import { goblin } from './goblin';
 import { Figure } from './daub';
 import { type Air as Haze, type Burning, Lens, type View } from './lens';
@@ -161,7 +161,7 @@ export class Stage {
   private solids = new Map<FoeId, Solid>();
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
-  private ready = 0; private due = 9; private blowAt = -9; private slamAt = -9;
+  private ready = 0; private due = 9; private next = 9; private out = 0; private drawing = false; private woundV = 0; private blowAt = -9; private slamAt = -9;
   private stood?: { turn: number; pose: Pose }; private corpses: { a: Solid; t: number; /** Killed, rather than left behind, and how it stood when it was. */ fell?: { turn: number; pose: Pose } }[] = [];
   private motes: THREE.Points;
   private shafts = new THREE.Group();
@@ -361,7 +361,7 @@ export class Stage {
   private spawn(id: FoeId) {
     const boss = !!FOES[id].boss, giant = GIANTS[id]; let s = this.solids.get(id); if (!s) this.solids.set(id, s = new Solid(this.model(id), giant?.size ?? 1, !!giant));
     this.corpses = this.corpses.filter((c) => c.a !== s); s.dispose();
-    this.foe = Object.assign(s, { id, boss, giant, born: this.t }); this.ready = 0; this.blowAt = this.slamAt = -9; this.firstBurn = 0;
+    this.foe = Object.assign(s, { id, boss, giant, born: this.t }); this.ready = this.out = 0; this.due = 9; this.blowAt = this.slamAt = -9; this.firstBurn = 0;
     if (boss && this.ringX !== null) { this.x = this.ringX - this.gap / 2; this.dir.set(this.ringX - this.x, roadZ(this.ringX) - roadZ(this.x)).normalize(); }
     else { this.cut('fight'); const [x, z] = roadDir(this.x), b = calm ? 0.1 : Math.max(-0.65, Math.min(0.65, this.shot[2] - this.shot[0] + (Math.random() - 0.5) * 0.2)); this.dir.set(x * Math.cos(b) - z * Math.sin(b), x * Math.sin(b) + z * Math.cos(b)); }
     if (boss) this.cut('boss', true);
@@ -432,7 +432,8 @@ export class Stage {
   }
   approachBoss() { if (!calm) { this.shot = [-1.05, 0.17, 0]; this.shotAt = this.t; } this.ringX = this.x + 7.9; this.world.showRing(this.ringX); if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.walking = true; }
   /** Lasting conditions come from the state every frame, so they can never drift from the rules. */
-  setFight(e: State['enemy'], f?: State['party'][0]) {
+  /** ahead: seconds since the rules last moved. They go in tenths of a second, and a body that moved with them would go in jerks. */
+  setFight(e: State['enemy'], f?: State['party'][0], ahead = 0) {
     this.honed = !!(f?.sharp || f?.keen);
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 };
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
@@ -441,9 +442,7 @@ export class Stage {
     this.burning = !!this.foe && (fire ? fire.lit : this.raw.burn); this.stunned = !!e && e.stagger > 0; this.slowed = !!this.foe && (jaws ? jaws.held : this.raw.slow);
     const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
-    // it draws back just before it strikes, so a blow can be seen coming
-    const near = e && !c && !this.stunned && e.swing < 0.45 ? 1 - Math.max(0, e.swing) / 0.45 : 0; this.ready = near * near * (3 - 2 * near);
-    this.due = !e || this.stunned ? 9 : c ? (c.kind === 'channel' ? 9 : e.cast!.left) : e.swing;
+    this.next = e ? Math.max(0, blowIn(e) - ahead) : 9;
   }
 
   /** The first two beats of a skill: what he is holding, and what leaves it. */
@@ -719,7 +718,11 @@ export class Stage {
     const raw = dt; dt = Math.min(dt, 0.1); this.art.grit = this.foe ? Math.max(0.55, Math.min(1, this.foe.tall / 3)) : 0.7;
     this.ink = this.inkHold > 0 ? 1 : Math.max(0, this.ink - dt * 9); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;
-    this.t += dt; this.close -= dt; this.snuff = Math.max(0, this.snuff - dt * (this.snuff > 0.7 ? 0.5 : 0.8)); this.flat = Math.max(0, this.flat - dt * 1.6);
+    this.t += dt; this.close -= dt;
+    // while a blow holds the picture still the rules run on, and what is about to happen is caught up with afterwards, not all at once
+    this.due = this.next > this.due || this.due - this.next > 0.4 ? this.next : Math.max(this.next, this.due - dt * 2);
+    // it draws back just before it strikes, so a blow can be seen coming
+    const nigh = this.windup || this.due >= 0.45 ? 0 : 1 - this.due / 0.45; this.ready = Math.max(nigh * nigh * (3 - 2 * nigh), this.ready - dt * 6); this.snuff = Math.max(0, this.snuff - dt * (this.snuff > 0.7 ? 0.5 : 0.8)); this.flat = Math.max(0, this.flat - dt * 1.6);
     const { t, hero, foe } = this;
     for (const k of this.timers.filter((k) => k.t <= t)) k.f();
     this.timers = this.timers.filter((k) => k.t > t);
@@ -751,15 +754,16 @@ export class Stage {
     // foe
     if (foe) {
       const p = this.foeAt, { boss, tall, giant } = foe, age = t - foe.born, m = foe.mesh, w = this.windup;
-      this.wound += ((this.stunned ? 0 : w) - this.wound) * (1 - Math.exp(-dt * 8)); this.dazed += (+this.stunned - this.dazed) * (1 - Math.exp(-dt * 10));
+      if (w || this.wound < 0.03) this.drawing = !!w && this.channel; // and while it lets go of a long one it is still that
+      this.woundV += (((this.stunned ? 0 : w) - this.wound) * 196 - this.woundV * 28) * Math.min(dt, 0.03); this.wound = Math.max(0, this.wound + this.woundV * dt); this.dazed += (+this.stunned - this.dazed) * (1 - Math.exp(-dt * 10));
       // everything gets up from where it was lying; the small ones then come at a run
       const rise = Math.min(1, age / (boss ? 1.25 : giant ? 0.75 : 0.4)), away = giant || foe.model.rooted ? 0 : Math.max(0, 1 - age / 0.5) * 2.6;
       const since = t - this.blowAt, after = t - this.slamAt;
       // the lunge starts before the blow lands, so that it is there on time
-      const heft = foe.model.heft ?? 1, big = after < since || w > 0, out = swinging(big && !w ? 9 : this.due, big ? after : since, heft).hit;
+      const heft = foe.model.heft ?? 1, big = w > 0 || (after < Math.min(since, 1.2) && this.due > 0.4), to = charge(big && !w ? 9 : this.due, big ? after : since, heft), out = this.out += Math.max(-dt * 5, Math.min(to - this.out, dt * 10));
       this.shove = Math.max(0, this.shove - dt * 3.4); const still = foe.model.rooted, push = still ? 0 : this.shove * (giant ? 0.05 : 0.22) + away + (this.ready * 0.16 + this.wound * 0.22) * (1 - out) - out * (giant ? 0.5 : 0.95), f = Math.min(1, this.flat * 1.6) * (giant ? 0.16 : 0.42), size = giant?.size ?? 1;
       m.position.set(p.x + this.dir.x * push, p.y - (still ? (1 - rise) ** 2 * tall : 0), p.z + this.dir.y * push); m.scale.set(size * (1 + f * 0.6), size * (1 - f), size * (1 + f * 0.6));
-      const turn = Math.atan2(-this.dir.x, -this.dir.y), pose: Pose = { t, anim: this.channel && w ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, rise, due: this.due, since, after, go: -push / size, hurt: Math.max(0, this.shove) ** 2 };
+      const turn = Math.atan2(-this.dir.x, -this.dir.y), pose: Pose = { t, anim: this.drawing ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, rise, due: this.due, since, after, go: -push / size, hurt: Math.max(0, this.shove) ** 2 };
       this.stood = { turn, pose }; foe.show(turn, pose);
       foe.u.flash.value = Math.max(0, foe.u.flash.value - dt * 5.5);
       if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.05 + 0.04 * Math.sin(t * 16)); }
@@ -767,7 +771,7 @@ export class Stage {
       if (this.burning && Math.random() < dt * (giant ? 38 : 24)) {
         // it has caught in two or three places, and those burn as one fire before it moves on
         const seat = Math.floor(t * 0.7) * 3 + Math.floor(Math.random() * (giant ? 3 : 2)), h1 = Math.abs(Math.sin(seat * 91.7)), h2 = Math.abs(Math.sin(seat * 47.3)), w = tall * (giant ? 0.34 : 0.26), q = this.yaw + (h1 - 0.5) * 2, near = Math.random() - 0.5, sz = (giant ? 0.5 : 0.27) * (1.15 - Math.abs(near)) * (0.75 + Math.random() * 0.5);
-        const a = new THREE.Vector3(p.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, p.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); a.y += sz * 0.3; this.art.flame(a, sz, 0.38 + Math.random() * 0.25, 0, 0.35);
+        const a = new THREE.Vector3(m.position.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, m.position.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); a.y += sz * 0.3; this.art.flame(a, sz, 0.38 + Math.random() * 0.25, 0, 0.35);
         this.art.embers(a, 0.25, Math.random() < 0.6 ? 2 : 1, 0.1); if (Math.random() < 0.12) { a.y += 0.5; this.art.puff(a, 0, 1, 0, 0.1, 1, SOOT, 0.1, 0.6); }
       }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);

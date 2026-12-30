@@ -424,6 +424,21 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   }
 }
 
+/** Seconds from the last turn of the rules until this foe's next blow lands, counted the way `foeTurn` will count it, so that whoever draws it can start in time.
+    9 if none is coming: it is reeling, drawing out a long one, or will begin something bigger first. */
+export function blowIn(e: Enemy): number {
+  if (e.stagger > 0) return 9;
+  let { swing, slow } = e, left = e.cast?.left ?? 0; const next = [...e.next];
+  if (e.cast && FOES[e.id].casts[e.cast.i].kind === 'channel') return 9;
+  for (let n = 1; n < 90; n++) {
+    const dt = TICK * (slow > 0 ? 0.6 : 1); slow -= TICK;
+    if (e.cast) { if ((left -= dt) <= 1e-6) return n * TICK; continue; }
+    for (let i = 0; i < next.length; i++) if ((next[i] -= dt) <= 0) return 9;
+    if ((swing -= dt) <= 0) return n * TICK;
+  }
+  return 9;
+}
+
 function win(s: State, e: Enemy, ev: Event[]) {
   const r = FOES[e.id].reward;
   const gold = Math.round(5 * 1.13 ** (s.mile - 1) * r * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))));
