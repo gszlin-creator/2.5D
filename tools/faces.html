@@ -1,5 +1,5 @@
 <body style="background:#111;margin:0"><canvas id="c" style="position:absolute;left:-9999px;width:300px;height:300px"></canvas><div id="out" style="white-space:nowrap"></div><script type="module">
-const all=await (await fetch('/tools/faces.json?'+Math.random())).json(),name=new URLSearchParams(location.search).get('v');globalThis.FACE=all[name];
-const {Stage}=await import('/src/render/stage.ts');const stage=new Stage(document.getElementById('c'),()=>{});
-for(const c of [stage.face(),stage.cutout('cleaver','idle')]){c.style.cssText='width:'+c.width*4+'px;image-rendering:pixelated;vertical-align:top';document.getElementById('out').append(c)}document.title='done';
+const all=await (await fetch('/tools/faces.json?'+Math.random())).json(),q=new URLSearchParams(location.search),k=+(q.get('k')||1);globalThis.FACE=all[q.get('v')];globalThis.PXK=1/k;
+const {still}=await import('/src/render/rig.ts'),{goblin}=await import('/src/render/goblin.ts'),T=await import('three');const gl=new T.WebGLRenderer({canvas:document.getElementById('c'),alpha:true});
+for(const yaw of [0.3,-0.75,1.45]){const w=68,c=still(gl,goblin(),yaw,{anim:'stand'},[53*k,37*k,68*k,68*k]);c.style.cssText='width:'+(68*6)+'px;image-rendering:pixelated;vertical-align:top';document.getElementById('out').append(c)}document.title='done';
 </script>

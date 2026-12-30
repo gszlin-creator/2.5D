@@ -52,30 +52,32 @@ function flesh(b: Bones) {
   clay.run(neck, skin, [[0, -0.09, -0.03, 0.1], [0, 0.0, 0, 0.082], [0, 0.12, 0.03, 0.09]], { k: 0.06 });
   // a big sloping slab of forehead, widest at the temples, over a wedge of a face and a small chin
   clay.body(head, skin, [[0, 0.2, -0.17, 0.1, 0.1], [0, 0.205, -0.11, 0.158, 0.138], [0, 0.212, 0.0, 0.196, 0.15], [0, 0.212, 0.1, 0.188, 0.128], [0, 0.206, 0.17, 0.138, 0.085]], { k: 0.05 });
-  clay.body(head, skin, [[0, 0.09, -0.06, 0.125, 0.1], [0, 0.09, 0.06, 0.168, 0.1], [0, 0.085, 0.155, 0.126, 0.078]], { k: 0.07 });
+  clay.body(head, skin, [[0, 0.09, -0.06, 0.125, 0.1], [0, 0.09, 0.06, 0.168 * F().face, 0.1], [0, 0.085, 0.155, 0.126 * F().face, 0.078]], { k: 0.07 });
   const f = F();
   for (const { s, at: sit, look, top, low, brow } of b.eyes) { sit.position.x += f.eyeX * s; sit.position.y += f.eyeY; const EYE = 0.058 * f.r; sit.scale.set(f.wide, f.tall, 1);
     // cheekbones pushed up by the grin
-    clay.lump(head, skin, [0.122 * s, 0.082, 0.142], [0.056, 0.04, 0.05], { k: 0.035 });
+    clay.lump(head, skin, [0.122 * s, 0.082 + f.cheekY, 0.142], [0.056 * f.cheek, 0.04 * f.cheek, 0.05 * f.cheek], { k: 0.035 });
     clay.lump(head, skin, [0.088 * s, 0.146, 0.222], [0.066 * f.r * f.sock, 0.05 * f.r * f.sock, 0.05 * f.sock], { cut: true, k: 0.02, turn: [0, 0.3 * s, 0.12 * s] });
-    look.ball([0, 0, 0], EYE, mat(f.hex, f.kind)); if (f.pupil) look.ball([0, 0, EYE * 0.72], EYE * f.pr, mat(f.pupil));
+    if (f.hollow) sit.ball([0, -0.002, 0.012], [0.062 * f.hollow, 0.046 * f.hollow, 0.045], mat(f.hollowHex)); look.ball([0, 0, f.out], EYE, mat(f.hex, f.kind)); if (f.pupil) look.ball([0, 0, EYE * 0.72], EYE * f.pr, mat(f.pupil));
     const lid = (up: number) => new THREE.SphereGeometry(EYE + 0.007, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, up, 1);
-    top.put(lid(1), mat('2c4424')); low.put(lid(-1).toNonIndexed(), mat('2c4424'));
-    brow.limb([[-0.062 * s, -0.02 + f.brow, 0.004], [-0.01 * s, 0.002 + f.brow * 0.5, 0.009], [0.07 * s, 0.028 - f.brow, -0.044]], [0.015 * f.browK, 0.021 * f.browK, 0.008 * f.browK], mat('4e6a40'));
+    if (!f.hollow) { top.put(lid(1), mat(f.lidHex)); low.put(lid(-1).toNonIndexed(), mat(f.lidHex)); } if (f.bag) sit.ball([0.004 * s, -EYE * 1.0, 0.012], [EYE * 1.15, 0.03 * f.bag, 0.04], mat(f.bagHex));
+    if (f.ridge) clay.run(head, skin, [[0.012 * s, 0.188 + f.ridgeY - f.ridgeV, 0.215, f.ridge * 0.9], [0.085 * s, 0.2 + f.ridgeY, 0.215, f.ridge], [0.165 * s, 0.195 + f.ridgeY + f.ridgeV * 0.4, 0.13, f.ridge * 0.6]], { k: 0.025 });
+    if (f.fold) { clay.run(head, skin, [[0.06 * s * f.foldW, 0.1, 0.235, f.fold], [0.115 * s * f.foldW, 0.06, 0.2, f.fold * 1.1], [0.125 * s * f.foldW, 0.01, 0.17, f.fold * 0.6]], { cut: true, k: 0.012 }); }
+    if (f.browK > 0) brow.limb([[-0.062 * s, -0.02 + f.brow, 0.004], [-0.01 * s, 0.002 + f.brow * 0.5, 0.009], [0.07 * s, 0.028 - f.brow, -0.044]], [0.015 * f.browK, 0.021 * f.browK, 0.008 * f.browK], mat(f.browHex));
   }
-  clay.body(jaw, skin, [[0, 0.03, 0.0, 0.128, 0.06], [0, 0.008, 0.09, 0.116, 0.056], [0, -0.012, 0.168, 0.07, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
+  clay.body(jaw, skin, [[0, 0.03, 0.0, 0.128 * f.face, 0.06], [0, 0.008 + f.chinY * 0.4, 0.09, 0.116 * f.chinW, 0.056], [0, -0.012 + f.chinY, 0.168, 0.07 * f.chinW, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04 + f.chinY, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
   // spots from the damp, and creases from thinking about money
   const spot = mat('4c5a34'); for (const [x, y, z, w] of [[-0.09, 0.335, 0.07, 0.02], [-0.045, 0.352, 0.03, 0.013], [-0.13, 0.3, 0.02, 0.016], [0.1, 0.338, 0.0, 0.017]]) head.ball([x, y, z], [w, 0.012, w], spot);
   // the smirk: one closed dark line, hooked up into one cheek. No teeth, by request: at sixty pixels they never read
   const grin = (u: number): [number, number] => [f.mx + u * f.sw, f.sy + f.curve * u * u + f.skew * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
   const N = 40, M = 6, tall = (u: number) => (0.012 + 0.004 * (1 - u * u)) * f.st, spots = new Map<string, number[]>();
   const spot3 = (u: number, k: number) => { const id = `${u.toFixed(3)} ${k.toFixed(3)}`, [x, y] = grin(u); let p = spots.get(id); if (!p) spots.set(id, (p = face(x, y + tall(u) * (1 - 2 * k)))); return p; };
-  const lips: number[] = [], lip = (i: number, m: number) => { const [x, y, z] = spot3((i / N) * 2 - 1, m / M), r = 1 + 0.036 / Math.hypot(x, z); return [x * r, y, z * r]; }, dark = new THREE.Color('#0c0406'), slit = new THREE.BufferGeometry();
+  const lips: number[] = [], lip = (i: number, m: number) => { const [x, y, z] = spot3((i / N) * 2 - 1, m / M), r = 1 + (F().hollow ? 0.014 : 0.036) / Math.hypot(x, z); return [x * r, y, z * r]; }, dark = new THREE.Color('#0c0406'), slit = new THREE.BufferGeometry();
   for (let i = 0; i < N; i++) for (let m = 0; m < M; m++) { const p = lip(i, m), q = lip(i, m + 1), r = lip(i + 1, m), w = lip(i + 1, m + 1); lips.push(...p, ...q, ...r, ...r, ...q, ...w); }
   // turned away from the light whatever way he holds his head, so it stays dark
   slit.setAttribute('position', new THREE.Float32BufferAttribute(lips, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(lips.map((_, i) => [0, -0.6, -0.8][i % 3]), 3)).setAttribute('color', new THREE.Float32BufferAttribute(lips.map((_, i) => dark.toArray()[i % 3]), 3)); b.mouth.put(slit, mat('0c0406', 10));
   // the nose goes on after the mouth, or the mouth would be drawn over it
-  clay.run(head, snout, [[0, 0.165, 0.2, 0.018 * f.nr], [0, 0.128 - f.nd * 0.3, 0.2 + 0.042 * f.nl, 0.026 * f.nr], [0, 0.1 - f.nd * 0.7, 0.2 + 0.08 * f.nl, 0.029 * f.nr], [0, 0.085 - f.nd + f.tip, 0.2 + 0.1 * f.nl, 0.013 * f.nr]], { k: 0.02 });
+  clay.run(head, snout, [[0, 0.165, 0.2, 0.018 * f.nr], [0, 0.128 - f.nd * 0.3, 0.2 + 0.042 * f.nl, 0.026 * f.nr], [0, 0.1 - f.nd * 0.7, 0.2 + 0.08 * f.nl, 0.029 * f.nr * f.bulb], [0, 0.085 - f.nd + f.tip, 0.2 + 0.1 * f.nl, 0.013 * f.nr * f.bulb]], { k: 0.02 });
   for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.106 + f.wing * 0.4 - f.nd * 0.5, 0.2 + 0.058 * f.nl, 0.021 * f.nw], [0.046 * s * f.nw, 0.092 + f.wing * 0.7 - f.nd * 0.5, 0.2 + 0.03 * f.nl, 0.019 * f.nw], [0.064 * s * f.nw, 0.09 + f.wing - f.nd * 0.3, 0.205, 0.008 * f.nw]], { k: 0.014 });
   for (const s of [1, -1]) { const e = s > 0 ? b.earL : b.earR; const cut = (g: ReturnType<typeof leaf>) => g.scale(0.88, 0.88, 0.88); e.put(cut(leaf(s, -1, 1, 1, 0.05, 0)), mat('74804e')).put(cut(leaf(s, -0.72, 0.62, 0.86, 0.004, 0.011)), mat('a8452e')); if (s > 0) for (const [x, y] of [[0.09, -0.075], [0.135, -0.075]]) e.ball([x, y, 0.02], [0.018, 0.024, 0.016], mat('d8a848', 4)); clay.lump(head, skin, [0.17 * s, 0.17, -0.02], [0.05, 0.062, 0.05], { k: 0.04 }); }
   for (const a of [b.L, b.R]) {
