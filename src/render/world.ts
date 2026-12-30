@@ -279,7 +279,7 @@ export class World {
           const palette = look.leaf.map((c) => rgb(c).toArray()), blade = look.blades.map(rgb), flooded = look.flood * 0.36;
           for (let k = 0; plants.count < PLANTS * look.growth && k < PLANTS * 2; k++) {
             const x = r() * CHUNK, wx = x + x0, far = r() < 0.12, z = far ? -14.6 - r() * 7 : -8.6 + r() * 16.6, d = Math.abs(z - roadZ(wx));
-            if (d < look.wide - 0.1 + r() * 0.6 && r() > 0.007) continue;
+            if (d < look.wide - 0.1 + r() * 0.6) continue;
             const y = height(wx, z);
             if (y < -0.38 + flooded || y > 1.7) continue;
             const patch = Math.sin(wx * 0.5 + 2) + Math.sin(z * 0.9 + wx * 0.27) + Math.sin(wx * 0.19 - z * 0.4), bloom = Math.sin(wx * 0.83 + z * 1.2) + Math.sin(wx * 0.41 - z * 0.7 + 3);
@@ -446,7 +446,7 @@ export class World {
     }
     if (this.glowing) this.relight();
     const here = this.regionAt(x), look = LOOKS[here], air = AIRS[here], ease = (u: { value: number }, to: number) => { u.value += (to - u.value) * 0.02; };
-    ease(this.flood, look.flood); ease(this.melt, look.melt); ease(env.uHaze, this.plot?.alone ? 0.1 : look.haze); ease(env.uWet, look.wet);
+    ease(this.flood, look.flood); ease(this.melt, look.melt); ease(env.uHaze, this.plot?.alone ? 0.05 : look.haze * 0.35); ease(env.uWet, look.wet);
     const fl = this.flood.value;
     this.river.position.set(x, -0.62 + fl * 0.36, -11 + fl * 2.5); this.river.scale.z = 1 + fl * 1.1;
     this.glint.value.copy(sun).multiplyScalar(0.10 + 0.22 * lit);
