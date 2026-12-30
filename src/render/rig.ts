@@ -132,6 +132,7 @@ quad.frustumCulled = false;
 const flat = new THREE.Scene().add(quad), flatCam = new THREE.Camera();
 
 export interface Pose { t: number; anim: string; k: number; walk: number; windup: number; stun: number; attack: number;
+  /** How far he keeps his face turned towards whoever is watching, so that it can be seen in a fight. Below nought: to his right. */ look?: number;
   /** For foes. ready: drawing back for an ordinary blow; rise: 0 still scenery, 1 up; due: seconds until its next blow lands; since and after: seconds since
       its last ordinary and last huge one; go: how far it has come forward; hurt: just hit, easing off; fall: 0..1 dropping dead. */
   ready?: number; rise?: number; due?: number; since?: number; after?: number; go?: number; hurt?: number; fall?: number }

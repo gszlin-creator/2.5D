@@ -5,9 +5,10 @@ import * as THREE from 'three';
 
 /** wide: the width of the line. clear: how far one part must stand in front of another before there is one. Both in world units.
     colour: near black unless told otherwise. not: joints that get none, such as the pieces of a face. gone: while this is above nothing, the figure is coming apart and the line has already left. */
-export interface Ink { wide?: number; clear?: number; colour?: string; not?: Set<THREE.Object3D>; gone?: { value: number } }
-const line = ({ wide = 0.036, clear = 0.01, colour = '#0c0a14', gone = { value: 0 } }: Ink) => new THREE.ShaderMaterial({
-  side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wide: { value: wide }, clear: { value: clear }, c: { value: new THREE.Color(colour) }, gone },
+export interface Ink { wide?: number; clear?: number; colour?: string; not?: Set<THREE.Object3D>; gone?: { value: number };
+  /** inner: only where one part of the figure crosses another, as a dark shade of what is there. Its outline against the world is left to the lens, which draws one pixel. Needs a figure that marks itself in the alpha channel. */ inner?: boolean }
+const line = ({ wide = 0.036, clear = 0.01, colour = '#0c0a14', gone = { value: 0 }, inner = false }: Ink) => new THREE.ShaderMaterial({
+  side: THREE.BackSide, ...(inner ? { blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.DstAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false } : { blending: THREE.NoBlending }), uniforms: { wide: { value: wide }, clear: { value: clear }, c: { value: new THREE.Color(colour) }, gone },
   vertexShader: /* glsl */ `
     uniform float wide,clear;
     #include <common>
@@ -29,6 +30,6 @@ export function ink(root: THREE.Object3D, how: Ink) {
   for (const m of all) {
     const twin = m instanceof THREE.SkinnedMesh ? new THREE.SkinnedMesh(m.geometry, black) : new THREE.Mesh(m.geometry, black);
     if (twin instanceof THREE.SkinnedMesh) twin.bind((m as THREE.SkinnedMesh).skeleton, (m as THREE.SkinnedMesh).bindMatrix);
-    twin.frustumCulled = false; twin.userData.ink = true; m.parent!.add(twin);
+    twin.frustumCulled = false; twin.userData.ink = true; if (how.inner) twin.renderOrder = 1; m.parent!.add(twin);
   }
 }

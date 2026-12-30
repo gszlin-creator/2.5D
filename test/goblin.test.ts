@@ -28,12 +28,12 @@ const meets = (a: string, c: string) => {
   if (leg.test(a)) return c === 'sack' || c === 'neckOfSack' || (leg.test(c) && !own);
   return (a === 'head' || a.startsWith('ear')) && /^sack|^neckOf|^up/.test(c);
 };
-export function worst(anim: string) {
+export function worst(anim: string, look = 0) {
   const { b, list } = rods(), p = new THREE.Line3(), q = new THREE.Line3(), A = new THREE.Vector3(), B = new THREE.Vector3(), low = new Map<string, [number, number]>();
   const pose = poser(b);
   const gap = () => { let m = 9; for (let i = 0; i <= 10; i++) { p.at(i / 10, A); q.closestPointToPoint(A, true, B); m = Math.min(m, A.distanceTo(B)); } return m; };
   for (let f = 0; f < 48; f++) {
-    pose({ t: f * 0.37, anim, k: f / 47, walk: (f / 48) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); b.root.updateMatrixWorld(true);
+    pose({ t: f * 0.37, anim, k: f / 47, walk: (f / 48) * Math.PI * 2, windup: 0, stun: 0, attack: 0, look }); b.root.updateMatrixWorld(true);
     for (const x of list) for (const y of list) if (x !== y && meets(x[0], y[0]) && !(x[0] === 'blade' && BARE.includes(anim))) {
       p.start.set(...x[2]); p.end.set(...x[3]); p.applyMatrix4(x[1].matrixWorld); q.start.set(...y[2]); q.end.set(...y[3]); q.applyMatrix4(y[1].matrixWorld);
       const g = gap() - x[4] - y[4], k = x[0] + '/' + y[0]; if (g < (low.get(k)?.[0] ?? 9)) low.set(k, [g, f]);
@@ -41,7 +41,7 @@ export function worst(anim: string) {
   }
   return [...low].filter(([, [g]]) => g < 0).sort((x, y) => x[1][0] - y[1][0]).map(([k, [g, f]]) => `${k} ${g.toFixed(3)} at ${f}`);
 }
-for (const a of ANIMS) test(`${a}: no part of him passes through another`, () => expect(worst(a)).toEqual([]));
+for (const a of ANIMS) test(`${a}: no part of him passes through another`, () => { expect(worst(a)).toEqual([]); if (!BARE.includes(a)) for (const look of [-0.7, 0.7]) expect(worst(a, look)).toEqual([]); });
 
 /** Points all over the real shape of a tool, in the space of the joint that carries them. */
 function shape(tool: Joint) {
@@ -63,7 +63,7 @@ export function held(anim: string, frames = 24, weapon?: WeaponId) {
   const tools = weapon ? [['blade', m.kit.blade.children.find((j) => j.visible)] as unknown as [string, Joint]] : Object.entries(m.kit).filter(([n, j]) => j instanceof THREE.Object3D && !['blade', 'lid', 'hung', 'lamp', 'thread', 'puff'].includes(n)) as [string, Joint][], shapes = new Map(tools.map(([n, j]) => [n, shape(j)]));
   const note = (k: string, g: number, f: number) => { if (g < (low.get(k)?.[0] ?? 0)) low.set(k, [g, f]); };
   for (let f = 0; f < frames; f++) {
-    m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: 0, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
+    m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: (f / frames) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
     const lines = body.map(([, o, a, b]) => new THREE.Line3(new THREE.Vector3(...a), new THREE.Vector3(...b)).applyMatrix4(o.matrixWorld));
     for (const [n, j] of tools) if (j.visible && j.parent!.visible) for (const [o, pts] of shapes.get(n)!) for (const v of pts) {
       p.copy(v).applyMatrix4(o.matrixWorld); if (p.z > 1.65) note(`${n} out of the picture`, 1.65 - p.z, f);
@@ -74,3 +74,6 @@ export function held(anim: string, frames = 24, weapon?: WeaponId) {
 }
 for (const a of ANIMS) test(`${a}: nothing he holds passes through him`, () => expect(held(a)).toEqual([]));
 for (const w of WEAPON_IDS) test(`${w}: goes through nothing of his, whatever he does with it`, () => expect(ANIMS.filter((a) => !BARE.includes(a)).flatMap((a) => held(a, 14, w).map((x) => `${a} ${x}`))).toEqual([]), 60000);
+for (const a of ['walk', 'scuttle']) test(`${a}: he runs with the blade ahead of his fist, not trailing behind it`, () => {
+  const m = goblin(); for (let f = 0; f < 24; f++) { m.pose({ t: f * 0.04, anim: a, k: 0, walk: (f / 24) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true); const way = new THREE.Vector3(0, 0, 1).transformDirection(m.kit.blade.matrixWorld); expect(way.z).toBeGreaterThan(0.4); expect(way.y).toBeGreaterThan(0.1); }
+});
