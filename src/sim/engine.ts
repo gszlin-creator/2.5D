@@ -81,11 +81,16 @@ export interface State {
   blows?: Partial<Record<GearId, number>>;
 }
 
+/** Why a blow landed far harder than it had to. These are the game's critical hits: earned by a set-up, never by luck. */
+export type Combo = 'dazed' | 'held' | 'lit' | 'sharp';
+/** A lasting condition that has just taken hold. */
+export type Status = 'burning' | 'hotter' | 'trapped' | 'blinded' | 'delayed' | 'sharpened' | 'furious';
+
 export type Event =
   | { t: 'walk' } | { t: 'spawn'; id: FoeId }
-  | { t: 'swing'; amount: number }
+  | { t: 'swing'; amount: number; crit?: Combo }
   | { t: 'cast'; id: SkillId | 'core'; time: number }
-  | { t: 'land'; id: SkillId | 'core'; amount: number; flare: boolean }
+  | { t: 'land'; id: SkillId | 'core'; amount: number; flare: boolean; crit?: Combo; left?: Status[] }
   | { t: 'burn'; amount: number } | { t: 'heal'; amount: number }
   | { t: 'foeSwing'; amount: number; blocked: boolean }
   | { t: 'foeCast'; name: string; kind: Cast['kind'] }
@@ -212,6 +217,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
   // an edge waits for something to use it on
   const boost = f.sharp ? f.edge ?? 2 : 1, blade = bladePower(s) * boost, lamp = lanternPower(s) * boost, tw = id === 'core' ? undefined : twist(s, id);
   const full = maxHp(s), dazed = e.stagger > 0, lit = e.burn > 0, held = e.slow > 0;
+  const was = { burn: e.burn, power: e.burnPower, slow: e.slow, blind: e.blind ?? 0, next: e.next[0], sharp: f.sharp ?? 0, frenzy: f.frenzy };
   let amount = 0, flare = false;
   switch (id) {
     case 'core': amount = hurt(e, lamp * 3.6, 'lantern'); break;
@@ -254,7 +260,18 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
   if (amount && f.sharp) f.sharp--;
   if (id === 'sharpen') { f.sharp = tw === 0 ? 2 : 1; f.edge = tw === 0 ? 1.85 : 2; if (tw === 1) f.keen = 4; }
   if (id === 'rummage' && tw === 1) { f.sharp = 1; f.edge = 2; }
-  ev.push({ t: 'land', id, amount, flare });
+  // what to tell the player: which set-up paid off, and what is different now. Nothing below changes the fight.
+  const crit: Combo | undefined = !amount ? undefined : id === 'bonk' && dazed ? 'dazed' : id === 'gale' && lit ? 'lit' : id === 'skulls' && flare ? (held ? 'held' : 'dazed') : boost > 1 ? 'sharp' : undefined;
+  const left: Status[] = [];
+  if (e.hp > 0) {
+    if (e.burn > 0 && !was.burn) left.push('burning'); else if (e.burn > 0 && e.burnPower > was.power * 1.5) left.push('hotter');
+    if (e.slow > 0 && !was.slow) left.push('trapped');
+    if ((e.blind ?? 0) > was.blind) left.push('blinded');
+    if (e.next.length && e.next[0] > was.next) left.push('delayed');
+    if ((f.sharp ?? 0) > was.sharp) left.push('sharpened');
+    if (f.frenzy > was.frenzy) left.push('furious');
+  }
+  ev.push({ t: 'land', id, amount, flare, ...(crit && { crit }), ...(left.length && { left }) });
   if (id !== 'core') { const n = (s.used?.[id] ?? 0) + 1; s.used = { ...s.used, [id]: n }; if (MARKS.includes(n)) ev.push({ t: 'mark', id, mark: markOf(n) }); }
 }
 
@@ -289,8 +306,8 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     f.swing = 1;
     f.energy = Math.min(CORE.energy, f.energy + 5);
     const k = (f.keen ? 2 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1);
-    if (f.keen) f.keen--;
-    ev.push({ t: 'swing', amount: hurt(e, bladePower(s) * k, 'blade') });
+    const crit = f.keen ? { crit: 'sharp' as const } : {}; if (f.keen) f.keen--;
+    ev.push({ t: 'swing', amount: hurt(e, bladePower(s) * k, 'blade'), ...crit });
   }
 }
 

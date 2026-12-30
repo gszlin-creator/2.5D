@@ -81,14 +81,8 @@ dialog:focus { outline: none !important; }
 #view #boss[hidden], #hud [hidden] { display: none; } #game:has(#castbar:not([hidden])) #hint { visibility: hidden; }
 #view .go { min-height: 54px; padding: 2px 34px 4px 28px; font: 800 27px/1 Grenze, serif; color: var(--soot); rotate: -2deg; animation: thud .2s cubic-bezier(.1, .7, .2, 1); }
 
-#pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-#pops span { position: absolute; white-space: nowrap; font: 800 27px/1 Grenze, serif; font-variant-numeric: lining-nums; translate: -50% -50%; -webkit-text-stroke: 6px var(--soot); paint-order: stroke fill; animation: rise .85s cubic-bezier(.15, .8, .4, 1) forwards; }
-#pops .big { font-size: 46px; -webkit-text-stroke-width: 9px; } #pops .burn { font-size: 21px; color: #f0a04c; -webkit-text-stroke-width: 5px; } #pops .heal { color: var(--green); } #pops .ouch { color: #ff8a70; } #pops .ouch.big { color: #ff6a50; }
-#pops .block { font-size: 32px; } #pops .gold { color: var(--coin); font-size: 23px; } #pops .word { color: var(--green); font-size: 40px; -webkit-text-stroke-width: 9px; rotate: -6deg; animation-duration: 1.3s; }
-#pops .call { font-size: 21px; padding: 3px 13px 5px; color: var(--soot); background: var(--bone); -webkit-text-stroke: 0; clip-path: polygon(6px 0, 100% 6%, calc(100% - 6px) 100%, 0 94%); animation: call .95s forwards; }
-#pops .core { background: var(--green); font-size: 26px; } #pops .heavy, #pops .channel { display: none; }
-@keyframes rise { 0% { transform: translateY(8px) scale(.5); opacity: 0; } 14% { transform: translateY(-6px) scale(1.18); opacity: 1; } 30% { transform: translateY(-12px) scale(1); } 100% { transform: translateY(-46px); opacity: 0; } }
-@keyframes call { 0% { transform: translateX(-30px); opacity: 0; } 10%, 78% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+/* What the fight says, in the picture's own pixels: numbers.ts */
+#pops { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
 
 /* The rotation */
 #skills { position: absolute; left: var(--sal); right: var(--sar); bottom: calc(92px + var(--sab) + var(--lift, 0px)); display: flex; justify-content: center; gap: 11px; z-index: 5; pointer-events: none; }
@@ -245,4 +239,4 @@ dialog [data-boards] { position: fixed; }
   [data-layout=rail] #castbar { bottom: calc(56px + var(--lift, 0px)); } [data-layout=rail] #foe { top: calc(100px + var(--sat)); right: calc(var(--rail) + 2px); } #stock { display: none; } [data-layout=rail].open #hud .purse { display: none; }
 }
 dialog[data-layout=strip] { padding-right: var(--sar); } dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: 176px; } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: 160px; } dialog .shard { height: 110px; top: -108px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } #pops span { animation: still .9s forwards !important; } @keyframes still { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
