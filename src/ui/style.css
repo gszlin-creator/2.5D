@@ -82,7 +82,7 @@ dialog:focus { outline: none !important; }
 #view .go { min-height: 54px; padding: 2px 34px 4px 28px; font: 800 27px/1 Grenze, serif; color: var(--soot); rotate: -2deg; animation: thud .2s cubic-bezier(.1, .7, .2, 1); }
 
 /* What the fight says: numbers.ts moves it, and draws the flashes and sparks on the canvas in the picture's own pixels. */
-#pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #pops canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+#pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #pops > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 @font-face { font-family: 'Underdeep Gothic Pixel'; src: url('./gothic-pixel.woff2') format('woff2'); }
 #pops span { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
 /* Three layers: the text itself only takes up the room, then its outline, then its face in three flat bands that end on a pixel. */
@@ -90,11 +90,11 @@ dialog:focus { outline: none !important; }
 .gothic::before, .gothic::after { content: attr(data-t); position: absolute; left: 0; top: 0; padding-bottom: .16em; }
 .gothic::before { color: var(--soot); -webkit-text-stroke: calc(2 * var(--dot)) var(--soot); }
 .gothic::after { background: linear-gradient(var(--ink0) .24em, var(--ink1) .24em .56em, var(--ink2) .56em); -webkit-background-clip: text; background-clip: text; } .gothic.struck::after { background: #fff; -webkit-background-clip: text; background-clip: text; }
-/* A skill's name, inked in black, red and gold on a scroll, all in pixels of one size (--dot). Never a red field: that is a foe's warning. */
-#pops .scroll { --open: 1; display: flex; align-items: center; height: calc(22 * var(--dot)); font-family: 'Underdeep Gothic Pixel', Grenze, serif; font-weight: 400; line-height: 1; color: var(--soot); -webkit-font-smoothing: none; }
-.scroll i { flex: none; width: calc(8 * var(--dot)); height: calc(22 * var(--dot)); margin: 0 calc(-2 * var(--dot)) 0 0; z-index: 1; background: var(--roll) 0 0/100% 100% no-repeat; image-rendering: pixelated; transform: translateX(calc((1 - var(--open)) * var(--half, 0px))); } .scroll b + i { margin: 0 0 0 calc(-2 * var(--dot)); transform: scaleX(-1) translateX(calc((1 - var(--open)) * var(--half, 0px))); }
-.scroll b { box-sizing: border-box; height: calc(18 * var(--dot)); padding: calc(4 * var(--dot)) calc(5 * var(--dot)) 0 calc(6 * var(--dot)); font: inherit; white-space: pre; clip-path: inset(0 calc((1 - var(--open)) * 50%)); background: linear-gradient(var(--soot) calc(1 * var(--dot)), #fbf0cc 0 calc(2 * var(--dot)), #c98f22 0 calc(3 * var(--dot)), #eedfb4 0 calc(15 * var(--dot)), #c98f22 0 calc(16 * var(--dot)), #cfb27a 0 calc(17 * var(--dot)), var(--soot) 0); }
-.scroll em { font-style: normal; color: #a3201a; text-shadow: var(--dot) 0 0 #e0a93c; }
+/* A skill's name on a scroll. Painted in scroll.ts; only the sliding open is here. */
+@font-face { font-family: 'Underdeep Blackletter'; src: url('./blackletter.woff2') format('woff2'); }
+#pops .scroll { --open: 1; display: flex; align-items: center; }
+.scroll canvas { position: relative; flex: none; display: block; } .scroll :nth-child(2) { margin: 0 calc(var(--end) * -.5); clip-path: inset(0 calc((1 - var(--open)) * 50%)); }
+.scroll :first-child, .scroll :last-child { z-index: 1; transform: translateX(calc((1 - var(--open)) * var(--half, 0px))); } .scroll :last-child { transform: scaleX(-1) translateX(calc((1 - var(--open)) * var(--half, 0px))); }
 #pops .grand { z-index: 3; }
 
 /* The rotation */
