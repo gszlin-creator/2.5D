@@ -1,76 +1,91 @@
 import type { Combo, Status } from '../sim/engine';
 import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
-/* Everything a fight says in numbers and words, set in our own
-   gothic pixel letters (tools/gothic-pixel.py). George is trying those out: GOTHIC = false, or ?text=plain in the address, brings
-   back Grenze. Skill names go on a scroll.
-   What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
+/* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
+   on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
    What he deals flies up and away, what he takes drops, fire climbs, a drain is pulled towards the foe that drinks it.
-   Only crits and finishers slam. To add a kind, add a row to KINDS; a status gets a row in SAYS. */
+   Only crits and finishers slam. Every effect has a colour of its own in INK, and the condition it leaves is named in the
+   same one. To add a kind, add a row to KINDS; a status gets a row in SAYS. */
 
-export type Kind = 'hit' | 'blow' | 'throw' | 'fire' | 'trap' | 'sea' | 'dull' | 'spike' | 'burn' | 'hotburn' | 'core' | 'ouch' | 'slam' | 'drain' | 'heal' | 'gold' | 'block' | 'word' | 'call' | 'callcore'
-  | 'good' | 'bad' | 'hot' | 'held';
+/** Three flat bands from the top of a letter to its foot. */
+type Ink = readonly [string, string, string];
+const INK = {
+  bone: ['#fffaf0', '#f1e6cc', '#cdb98c'], dull: ['#b0a68e', '#8d8168', '#6f6450'],
+  // his skills
+  brawl: ['#fffcc8', '#ffe23c', '#e09c10'], fire: ['#ffe070', '#ff8c1a', '#e8400c'], white: ['#ffffff', '#ffec70', '#ff8c1a'], ghost: ['#ffffff', '#d6caff', '#9a84e4'],
+  steel: ['#e4f6ff', '#74c0ff', '#4a8af0'], sea: ['#d4fff0', '#38e4bc', '#0e9a8c'], earth: ['#f8e2b4', '#cc9e64', '#9c6c40'], bite: ['#ffd4e6', '#ff68a6', '#cc2a6a'],
+  edge: ['#ffffff', '#d4e6ee', '#8aa8b8'], ice: ['#ffffff', '#b4f4ff', '#54bcdc'], lime: ['#f0ffa0', '#b4cc3c', '#86a024'],
+  // what comes in, and what is done to him
+  life: ['#e4ffb8', '#7ce048', '#30a030'], coin: ['#fff6c0', '#ffc832', '#c47a14'], iron: ['#f4f0ea', '#b4b8bc', '#767e88'], blood: ['#ffb4a4', '#ff5844', '#d2342a'], violet: ['#f0d0ff', '#b860ff', '#8a48ec'],
+} as const satisfies Record<string, Ink>;
+
 type Way = 'fly' | 'slam' | 'climb' | 'drop' | 'pull' | 'lift' | 'stamp' | 'unroll';
 interface Look {
-  /** 0 small change, 1 an ordinary blow or a word, 2 a skill, 3 a crit. Sizes in PX. */
+  /** 0 small change, 1 an ordinary blow or a word, 2 a skill, 3 a crit. Sizes in DOT. */
   size: 0 | 1 | 2 | 3;
-  /** Bright, main, deep: letters are the main one, sparks and flashes use the others. */
-  ink: readonly string[];
+  ink: Ink;
   way: Way; life: number;
   /** Written on a little scroll instead of outlined: the name of a skill as he uses it. grand: the finisher's. */
   scroll?: 'plain' | 'grand';
   /** Colour of the jagged flash behind it and of the sparks it throws. */
   flash?: string;
-  /** Degrees it leans. */
-  tilt?: number;
   /** Rolls up to its value before it slams. */
   roll?: boolean;
 }
-const SOOT = '#16130f', BONE = ['#fffaf0', '#f1e6cc', '#cdb98c'] as const, FIRE = ['#fff0a0', '#ffb43c', '#f0701c'] as const;
-export const KINDS: Record<Kind, Look> = {
-  hit: { size: 1, ink: BONE, way: 'fly', life: 0.7 },
-  dull: { size: 0, ink: ['#b0a68e', '#8d8168'], way: 'fly', life: 0.6 },
-  blow: { size: 2, ink: ['#fffbe0', '#ffe28a', '#e0a83c'], way: 'fly', life: 0.9 },
-  throw: { size: 2, ink: BONE, way: 'fly', life: 0.9 },
-  fire: { size: 2, ink: FIRE, way: 'fly', life: 0.9 },
-  trap: { size: 2, ink: ['#f4ffff', '#b4dce0', '#6ca4b0'], way: 'fly', life: 0.9 },
-  sea: { size: 2, ink: ['#e8fff4', '#74e4cc', '#2ca49c'], way: 'fly', life: 0.9 },
-  spike: { size: 1, ink: ['#f4ffff', '#9fdcf0', '#5ca0c0'], way: 'fly', life: 0.8 },
-  burn: { size: 0, ink: ['#ffc85c', '#f08428'], way: 'climb', life: 0.95 },
-  hotburn: { size: 2, ink: ['#ffffff', '#ffe070', '#ff9428'], way: 'climb', life: 0.95 },
-  core: { size: 3, ink: ['#fffbe0', '#ffd860', '#eab042', '#b87420'], way: 'slam', life: 1.5, flash: '#8a4c14', roll: true },
-  ouch: { size: 1, ink: ['#ffc4b0', '#ff7c60', '#d84030'], way: 'drop', life: 0.75 },
-  slam: { size: 3, ink: ['#ffd8c8', '#ff7c60', '#d93a2b', '#98201c'], way: 'slam', life: 1.1, flash: '#74140f' },
-  drain: { size: 0, ink: ['#e4ccff', '#ac7cf0'], way: 'pull', life: 0.8 },
-  heal: { size: 2, ink: ['#f4ffc0', '#b4cc3c', '#7c9c28'], way: 'lift', life: 1.1 },
-  gold: { size: 1, ink: ['#fff0b0', '#eab042', '#b87c24'], way: 'lift', life: 1.1 },
-  block: { size: 1, ink: ['#ffffff', '#c4ecf8', '#84bcd4'], way: 'stamp', life: 0.9 },
-  word: { size: 3, ink: ['#f0ffa0', '#b4cc3c', '#93ab2c'], way: 'slam', life: 1.3, tilt: -6 },
-  call: { size: 1, ink: [SOOT], way: 'unroll', life: 1.05, scroll: 'plain' },
-  callcore: { size: 1, ink: [SOOT], way: 'unroll', life: 1.4, scroll: 'grand' },
-  // statuses
-  good: { size: 1, ink: ['#f0ffa0', '#b4cc3c'], way: 'stamp', life: 1.1 },
-  bad: { size: 1, ink: ['#fff0c0', '#d9bc78'], way: 'stamp', life: 1.1 },
-  hot: { size: 1, ink: FIRE, way: 'stamp', life: 1.1 },
-  held: { size: 1, ink: ['#f4ffff', '#9ccad0'], way: 'stamp', life: 1.1 },
-};
+export const KINDS = {
+  hit: { size: 1, ink: INK.bone, way: 'fly', life: 0.7 },
+  dull: { size: 0, ink: INK.dull, way: 'fly', life: 0.6 },
+  blow: { size: 2, ink: INK.brawl, way: 'fly', life: 0.9 },
+  throw: { size: 2, ink: INK.ghost, way: 'fly', life: 0.9 },
+  fire: { size: 2, ink: INK.fire, way: 'fly', life: 0.9 },
+  trap: { size: 2, ink: INK.steel, way: 'fly', life: 0.9 },
+  sea: { size: 2, ink: INK.sea, way: 'fly', life: 0.9 },
+  earth: { size: 2, ink: INK.earth, way: 'fly', life: 0.9 },
+  bite: { size: 2, ink: INK.bite, way: 'fly', life: 0.9 },
+  spike: { size: 1, ink: INK.ice, way: 'fly', life: 0.8 },
+  burn: { size: 0, ink: INK.fire, way: 'climb', life: 0.95 },
+  hotburn: { size: 2, ink: INK.white, way: 'climb', life: 0.95 },
+  core: { size: 3, ink: INK.coin, way: 'slam', life: 1.5, flash: '#8a4c14', roll: true },
+  ouch: { size: 1, ink: INK.blood, way: 'drop', life: 0.75 },
+  slam: { size: 3, ink: INK.blood, way: 'slam', life: 1.1, flash: '#74140f' },
+  drain: { size: 0, ink: INK.violet, way: 'pull', life: 0.8 },
+  heal: { size: 2, ink: INK.life, way: 'lift', life: 1.1 },
+  gold: { size: 1, ink: INK.coin, way: 'lift', life: 1.1 },
+  scrap: { size: 1, ink: INK.iron, way: 'lift', life: 1.1 },
+  block: { size: 1, ink: INK.ice, way: 'stamp', life: 0.9 },
+  broken: { size: 1, ink: INK.violet, way: 'stamp', life: 0.9 },
+  word: { size: 3, ink: INK.lime, way: 'slam', life: 1.3 },
+  call: { size: 1, ink: INK.bone, way: 'unroll', life: 1.05, scroll: 'plain' },
+  callcore: { size: 1, ink: INK.bone, way: 'unroll', life: 1.4, scroll: 'grand' },
+  // conditions, each in the colour of what causes it
+  hot: { size: 1, ink: INK.fire, way: 'stamp', life: 1.1 },
+  hotter: { size: 1, ink: INK.white, way: 'stamp', life: 1.1 },
+  held: { size: 1, ink: INK.steel, way: 'stamp', life: 1.1 },
+  hooked: { size: 1, ink: INK.sea, way: 'stamp', life: 1.1 },
+  dirt: { size: 1, ink: INK.earth, way: 'stamp', life: 1.1 },
+  dazed: { size: 1, ink: INK.brawl, way: 'stamp', life: 1.1 },
+  keen: { size: 1, ink: INK.edge, way: 'stamp', life: 1.1 },
+  rage: { size: 1, ink: INK.bite, way: 'stamp', life: 1.1 },
+  quick: { size: 1, ink: INK.lime, way: 'stamp', life: 1.1 },
+} satisfies Record<string, Look>;
+export type Kind = keyof typeof KINDS;
 /** What each lasting condition is called when it takes hold, how it looks, and over whom. */
 export const SAYS: Record<Status, { text: string; kind: Kind; on: 'foe' | 'hero' }> = {
   burning: { text: 'Burning', kind: 'hot', on: 'foe' },
-  hotter: { text: 'Burning hotter', kind: 'hot', on: 'foe' },
+  hotter: { text: 'Burning hotter', kind: 'hotter', on: 'foe' },
   trapped: { text: 'Trapped', kind: 'held', on: 'foe' },
-  blinded: { text: 'Blinded', kind: 'bad', on: 'foe' },
-  delayed: { text: 'Held back', kind: 'held', on: 'foe' },
-  sharpened: { text: 'Sharpened', kind: 'good', on: 'hero' },
-  furious: { text: 'Furious', kind: 'good', on: 'hero' },
-  undermined: { text: 'Undermined', kind: 'bad', on: 'foe' },
-  buried: { text: 'Buried', kind: 'held', on: 'foe' },
-  staggered: { text: 'Staggered', kind: 'good', on: 'foe' },
-  baited: { text: 'Baited', kind: 'bad', on: 'foe' },
-  hurried: { text: 'Hurried', kind: 'good', on: 'hero' },
+  blinded: { text: 'Blinded', kind: 'dirt', on: 'foe' },
+  delayed: { text: 'Held back', kind: 'hooked', on: 'foe' },
+  sharpened: { text: 'Sharpened', kind: 'keen', on: 'hero' },
+  furious: { text: 'Furious', kind: 'rage', on: 'hero' },
+  undermined: { text: 'Undermined', kind: 'dirt', on: 'foe' },
+  buried: { text: 'Buried', kind: 'dirt', on: 'foe' },
+  staggered: { text: 'Staggered', kind: 'dazed', on: 'foe' },
+  baited: { text: 'Baited', kind: 'hooked', on: 'foe' },
+  hurried: { text: 'Hurried', kind: 'quick', on: 'hero' },
 };
 
-const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', change: 'blow' };
+const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', sand: 'earth', grave: 'earth', bite: 'bite' };
 /** How a blow of his should look, from what dealt it and how well the foe takes that. */
 export function kindOf(id: SkillId | 'core' | 'swing', foe?: FoeId): Kind {
   const by = id === 'anchor' ? null : id === 'swing' || (id !== 'core' && SKILLS[id].power === 'blade') ? 0 : 1, shell = foe && by !== null ? FOES[foe].shell?.[by] ?? 1 : 1;
@@ -82,31 +97,36 @@ export const brief = (n: number) => (n < 10000 ? `${Math.round(n)}` : n < 1e6 ? 
 
 export interface Told { /** Which way the blow was going across the screen. */ dir?: number; crit?: Combo; /** A smaller line over it. */ over?: string }
 
-const GOTHIC = !(typeof location !== 'undefined' && /[?&]text=plain/.test(location.search));
-/** Type size, outline and height of a capital for each size of lettering, in CSS pixels. A gothic letter's pixel is always a whole number of the screen's. */
-const dpr = () => Math.min(globalThis.devicePixelRatio || 1, 4), snap = (n: number) => Math.round(n * dpr()) / dpr();
-const type = (size: Look['size']): [number, number, number] => { if (!GOTHIC) { const [px, edge] = ([[22, 5], [27, 6], [40, 8], [54, 10]] as const)[size]; return [px, edge, px * 0.68]; } const dot = snap([1.5, 2, 3, 4][size]); return [dot * 12.5, dot * 2, dot * 10]; };
+/** Size of one of a letter's pixels for each size of lettering, in CSS pixels, always a whole number of the screen's. A capital is ten of them tall. */
+const DOT = [1.5, 2, 3, 4], dpr = () => Math.min(globalThis.devicePixelRatio || 1, 4), snap = (n: number) => Math.round(n * dpr()) / dpr();
 /** The same share of a grid of sixteen is missing at each stage, so the flash comes apart in pixels and never fades. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** A darker one of the same colour, so that a number stands clear of its own flash. */
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
+/** The rolled end of a skill's scroll, one letter to a pixel. The sheet between the two ends is style.css's. */
+const ROLL = '...gg... .kkkkkk. ' + 'kmppmmdk '.repeat(6) + 'kmpgmmdk kmgrgmdk kgrrrgdk kgrrrgdk kmgrgmdk kmpgmmdk ' + 'kmppmmdk '.repeat(6) + '.kkkkkk. ...gg...', PAINT: Record<string, string> = { k: '#16130f', p: '#fbf0cc', m: '#dcc288', d: '#a5834a', g: '#c98f22', r: '#a3201a' };
+function roll() {
+  const rows = ROLL.split(' '), c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = rows[0].length; c.height = rows.length;
+  rows.forEach((r, y) => [...r].forEach((p, x) => { if (p !== '.') { g.fillStyle = PAINT[p]; g.fillRect(x, y, 1, 1); } })); return `url(${c.toDataURL()})`;
+}
+
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
-  readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private main: string; private mid: number; private box = [0, 0];
+  readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private mid: number; private box = [0, 0]; private dot: number;
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number) {
-    const [px, edge] = type(k.size), { el } = this, st = el.style; this.mid = k.scroll ? 0.5 : GOTHIC ? 0.4 : 0.55; st.transformOrigin = `50% ${this.mid * 100}%`; this.main = k.ink[k.ink.length >> 1]; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
+    const { el } = this, st = el.style; this.dot = snap(k.scroll ? (k.scroll === 'grand' ? 2.5 : host.clientWidth < 480 ? 1.67 : 2) : DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
       const [l, m, r, cap] = ['i', 'b', 'i', 'em'].map((t) => document.createElement(t)); el.className = `scroll ${k.scroll}`; cap.textContent = text[0]; m.append(cap, text.slice(1)); el.append(l, m, r);
-      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${w / 2 - 9}px`); this.w = w / cell; this.h = el.offsetHeight / cell;
-    } else { if (GOTHIC) el.className = 'gothic'; st.fontSize = `${px}px`; st.webkitTextStrokeWidth = `${edge}px`; st.color = this.main; this.set(text); }
+      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${w / 2 - this.dot * 4}px`); this.w = w / cell; this.h = el.offsetHeight / cell;
+    } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
-  set(text: string) { const [, edge, tall] = type(this.k.size), { el } = this; el.textContent = text; this.box = [el.offsetWidth, el.offsetHeight]; const w = this.box[0] + edge; this.w = w / this.cell; this.h = (tall + edge + (this.k.tilt && !GOTHIC ? w * 0.1 : 0)) / this.cell; }
+  set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {
-    const { el, k } = this, st = el.style; st.transform = `translate(${snap(x * this.cell - this.box[0] / 2)}px, ${snap(y * this.cell - this.box[1] * this.mid)}px)${big === 1 ? '' : ` scale(${big.toFixed(3)})`}${k.tilt && !GOTHIC ? ` rotate(${k.tilt}deg)` : ''}`;
+    const { el, k } = this, st = el.style; st.transform = `translate(${snap(x * this.cell - this.box[0] / 2)}px, ${snap(y * this.cell - this.box[1] * this.mid)}px)${big === 1 ? '' : ` scale(${big.toFixed(3)})`}`;
     const now = `${white}${show.toFixed(2)}`; if (now === this.was) return; this.was = now;
-    st.visibility = 'visible'; if (k.scroll) st.setProperty('--open', show.toFixed(2)); else { st.opacity = show.toFixed(2); st.color = white ? '#fff' : this.main; }
+    st.visibility = 'visible'; if (k.scroll) st.setProperty('--open', show.toFixed(2)); else { st.opacity = show.toFixed(2); el.classList.toggle('struck', white); }
   }
 }
 
@@ -121,7 +141,7 @@ export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
   /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
   private c = document.createElement('canvas');
-  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; for (const f of ['800 27px Grenze', '27px "Pirata One"', '27px "Scroll Capital"', '25px "Underdeep Gothic Pixel"']) void document.fonts.load(f, 'L1'); }
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); host.style.setProperty('--roll', roll()); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */
@@ -139,12 +159,12 @@ export class Numbers {
 
   /** x, y in CSS pixels. amount: say a number instead of a text. */
   say(what: string | number, kind: Kind, x: number, y: number, o: Told = {}) {
-    let k = KINDS[kind]; if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
+    let k: Look = KINDS[kind]; if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
     const value = typeof what === 'number' ? what : undefined;
     if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? deep(k.ink[Math.min(2, k.ink.length - 1)]) };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
     let s = this.label(text, k); for (; value === undefined && k.size > 1 && s.w > this.wide * 0.86;) { s.el.remove(); s = this.label(text, k = { ...k, size: k.size === 3 ? 2 : 1 }); }
-    const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.label(over, { ...k, size: 1, tilt: undefined }) : undefined, x: x / this.cell, y: y / this.cell, nx: 0, ny: 0, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
+    const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.label(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, nx: 0, ny: 0, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
     const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = this.h - s.h / 2 - 1;
     p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof((p.x + hw) * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y)); p.top = top; p.hw = hw;
     // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
