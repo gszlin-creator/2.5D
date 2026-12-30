@@ -127,7 +127,7 @@ export class Lens {
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
       // the light itself comes in flat steps, so that glow, haze and anything far off are as clearly pixel as what is near
       uniform float step0,bend;
-      void main(){vec3 c=enc(photo(v));float l=max(c.r,max(c.g,c.b)),n=step0,q=pow(l,bend)*n;q=pow((floor(q)+.5)/n,1./bend);gl_FragColor=vec4(n>0.?c*q/max(l,1e-3):c,1.);}`);
+      void main(){vec3 c=enc(photo(v));float l=max(c.r,max(c.g,c.b)),n=step0,q=pow(max(l,0.),bend)*n;q=pow((floor(q)+.5)/n,1./bend);gl_FragColor=vec4(n>0.?c*q/max(l,1e-3):c,1.);}`);
     this.mShow = pass({ t: { value: this.pix.texture } }, 'uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
   }
 
