@@ -1,3 +1,4 @@
+import { rack } from './arms';
 import { dodger, type Bar } from './dodge';
 import { limber } from './limber';
 import { bottle, jar, skull, trap } from './props';
@@ -170,11 +171,9 @@ export function merchant(): Model {
   };
   const L = arm(1), R = arm(-1);
 
-  // a butcher's cleaver with bites out of it
+  // whatever he is carrying
   const blade = R.hand.joint([0, -0.02, 0.04]); blade.scale.setScalar(0.8);
-  blade.bar([0, 0, -0.12], [0, 0, 0.16], 0.034, 0.034, wood).ball([0, 0, -0.13], 0.045, iron);
-  blade.plate([[0.14, -0.07], [0.78, -0.12], [0.88, 0.04], [0.8, 0.2], [0.68, 0.17], [0.62, 0.23], [0.5, 0.17], [0.44, 0.22], [0.3, 0.19], [0.14, 0.1]], 0.05, rust, [0, 0, 0], [0, -Math.PI / 2, 0]);
-  blade.plate([[0.2, 0.12], [0.3, 0.15], [0.44, 0.17], [0.5, 0.12], [0.62, 0.18], [0.68, 0.12], [0.8, 0.15], [0.8, 0.09], [0.2, 0.06]], 0.058, mat('98a0a4', 4), [0, 0, 0], [0, -Math.PI / 2, 0]);
+  const hold = rack(blade, 2);
 
   const lamp = lantern(L.hand, [0, -0.1, 0.04]);
   const lid = L.hand.joint([0.02, 0.02, 0.08]); lid.scale.setScalar(1.35);
@@ -209,7 +208,7 @@ export function merchant(): Model {
   const lowest = (paws = false) => { root.updateMatrixWorld(true); let y = 9; for (const [j, p] of paws ? soles : soles.slice(0, 4)) y = Math.min(y, at.copy(p).applyMatrix4(j.matrixWorld).y); return y; };
   const floor = lowest();
   return {
-    root, w: 3.3, h: 2.95,
+    root, w: 3.3, h: 2.95, hold,
     pose({ t, anim, k, walk }: Pose) {
       // He goes like something that lives in a wall: scuttles low between hiding places, lopes on his knuckles when the
       // way is clear, and stops to listen. Standing, he never quite stands. Only in his portraits does he straighten up.

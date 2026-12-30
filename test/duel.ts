@@ -32,7 +32,7 @@ export function sample(from: State, n: number) {
 }
 
 export function shop(s: State) {
-  const g = (['blade', 'coat', 'lantern'] as GearId[]).sort((a, b) => s.gear[a] - s.gear[b])[0];
+  const g = (['blade', 'coat', 'lantern', 'sack'] as GearId[]).sort((a, b) => s.gear[a] - s.gear[b])[0];
   if (s.gold >= gearCost(s.gear[g])) buyGear(s, g);
 }
 /** Walk to the first time a boss waits on this mile. */
