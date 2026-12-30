@@ -3,12 +3,13 @@ import { TICK } from './sim/data';
 import { type State, catchUp, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
+import { type Saved, further, pack, unpack } from './carry';
 import { layoutFor } from './ui/layout';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 const KEY = 'lanternroad.v2';
 
-function load(): { state: State; at: number } | null {
+function load(): Saved | null {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return d?.state?.v === 2 ? d : null;
@@ -18,7 +19,8 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
-const saved = load();
+const saved = further(load(), unpack(location.hash));
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 
@@ -55,6 +57,15 @@ function resume(at: number) {
 }
 if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
 stage.restore(state);
+
+// Only in a copy built to send players on to a new address: a link that takes the save along.
+const moved: string | undefined = import.meta.env.VITE_MOVED_TO;
+if (moved) {
+  const a = Object.assign(document.createElement('a'), { id: 'moved', target: '_blank', rel: 'noopener', textContent: 'We have moved. Bring your save.' });
+  const fill = () => { a.href = moved + pack({ state, at: Date.now() }); };
+  fill(); for (const e of ['pointerdown', 'focus', 'click']) a.addEventListener(e, fill);
+  document.getElementById('foot')!.prepend(a);
+}
 
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
