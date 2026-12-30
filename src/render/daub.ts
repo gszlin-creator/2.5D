@@ -154,7 +154,9 @@ function hideOf(rim: string, k: number, from: V, u: Tints) {
       .replace('#include <color_fragment>', `if(uGone>0.&&hh(floor(p*16.))<uGone)discard;vec3 b=c;float q=hh(floor(p*9.+3.));if(k.x>2.5&&k.x<3.5)b*=.88+.2*q;else if(k.x<.5)b=mix(b,b*vec3(.86,.92,.78),step(.78,q));else b*=.96+.06*q;
         // the Merchant's skin: blotches about two pixels wide, thicker in some places than others
         if(k.x>17.5){float at=hh(floor(p*22.)+.5),thick=hh(floor(p*5.)+9.);b*=at<.1+.2*thick?vec3(.55,.7,.55):at>.95?vec3(1.3,1.24,1.05):vec3(1.);}
-        {float l=dot(b,vec3(.3,.6,.1));b=min(max(mix(vec3(l),b,1.12),0.)*1.75,vec3(.95));}diffuseColor.rgb=b;`)
+        {float l=dot(b,vec3(.3,.6,.1));b=min(max(mix(vec3(l),b,1.12),0.)*1.75,vec3(.95));}
+        // amber lamps push green towards lime, so his skin starts out deeper and cooler than it should end up
+        if(k.x>17.5&&c.g>c.r)b*=vec3(.6,.88,.86);diffuseColor.rgb=b;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=k.x>3.5&&k.x<4.5?.35:.72;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=k.x>3.5&&k.x<4.5?.4:0.;')
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else outgoingLight+=uRim*pow(1.-max(0.,normal.z),2.4)*max(0.,dot(normal,uFrom)*.6+.4)*(.12+diffuseColor.rgb*1.6);
         outgoingLight=mix(outgoingLight+diffuseColor.rgb*uGlow*.12,uTint*(.25+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash);if(uGone>0.&&hh(floor(p*16.))<uGone+.07)outgoingLight+=vec3(2.2,1.1,.3);
