@@ -35,6 +35,7 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
 ];
 /** How far his legs turn over for each step of road. */
 const STEPS = { scuttle: 7.6, walk: 2.7, idle: 0 };
+const WORK: WorkId[] = ['forage', 'dig', 'tinker'];
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -156,7 +157,8 @@ export class Stage {
   private puppets = new Map<FoeId, Puppet>();
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
-  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private near = new Set<FoeId>();
+  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
   private rising = new Map<WorkId, Building>(); private worker = false;
@@ -165,8 +167,26 @@ export class Stage {
     for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
     if (site) { this.rising.delete(job); this.sites.set(job, site); site.group.visible = false; this.scene.add(site.group); } return site;
   }
+  /** The next bit of getting the work places ready. False once there is nothing left to do. */
+  private raise(ms: number) {
+    const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
+    if (!this.figure) { this.solid(); return true; }
+    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) return false;
+    this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
+  }
+  /** The list of jobs is open, so he may be off to one at any moment. */
+  hurry = false; private warmed = new Set<WorkId>();
+  /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
+  private warm(site: Site) {
+    if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
+    this.dress(site.view); site.group.visible = true; gl.setRenderTarget(this.dark); void gl.compileAsync(this.scene, this.cam).catch(() => {});
+    site.group.visible = false; this.dress(undefined); this.scene.fog = was; this.scene.background = back; this.stale = stale; gl.setRenderTarget(null); if (site.view) this.lens.warm(this.dark);
+  }
+  private dark = new THREE.WebGLRenderTarget(1, 1);
   private prepare() {
-    const id = this.soon[0]; if (!id) { const job = this.worker && this.t > 4 ? (['forage', 'dig'] as const).find((j) => !this.sites.has(j)) : undefined; if (job) this.place(job, 3); else if (this.worker && this.t > 4) this.solid(); return; }
+    // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
+    const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
+    if (!id) return;
     if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
