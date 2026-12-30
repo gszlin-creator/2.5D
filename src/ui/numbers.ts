@@ -1,8 +1,9 @@
 import type { Combo, Status } from '../sim/engine';
 import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
-/* Everything a fight says in numbers and words, set in Grenze like the rest of the
-   interface (George, 30 Dec: lettering is let off the all-pixel rule). Only the flash and sparks behind it are on the picture's grid.
+/* Everything a fight says in numbers and words, set in our own
+   gothic pixel letters (tools/gothic-pixel.py). George is trying those out: GOTHIC = false, or ?text=plain in the address, brings
+   back Grenze. Skill names go on a scroll.
    What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
    What he deals flies up and away, what he takes drops, fire climbs, a drain is pulled towards the foe that drinks it.
    Only crits and finishers slam. To add a kind, add a row to KINDS; a status gets a row in SAYS. */
@@ -81,8 +82,10 @@ export const brief = (n: number) => (n < 10000 ? `${Math.round(n)}` : n < 1e6 ? 
 
 export interface Told { /** Which way the blow was going across the screen. */ dir?: number; crit?: Combo; /** A smaller line over it. */ over?: string }
 
-/** Height of the lettering and the width of its outline for each size, in CSS pixels. */
-const PX = [[22, 5], [27, 6], [40, 8], [54, 10]] as const;
+const GOTHIC = !(typeof location !== 'undefined' && /[?&]text=plain/.test(location.search));
+/** Type size, outline and height of a capital for each size of lettering, in CSS pixels. A gothic letter's pixel is always a whole number of the screen's. */
+const dpr = () => Math.min(globalThis.devicePixelRatio || 1, 4), snap = (n: number) => Math.round(n * dpr()) / dpr();
+const type = (size: Look['size']): [number, number, number] => { if (!GOTHIC) { const [px, edge] = ([[22, 5], [27, 6], [40, 8], [54, 10]] as const)[size]; return [px, edge, px * 0.68]; } const dot = snap([1.5, 2, 3, 4][size]); return [dot * 12.5, dot * 2, dot * 10]; };
 /** The same share of a grid of sixteen is missing at each stage, so the flash comes apart in pixels and never fades. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** A darker one of the same colour, so that a number stands clear of its own flash. */
@@ -90,18 +93,18 @@ const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
-  readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private main: string;
+  readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private main: string; private mid: number; private box = [0, 0];
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number) {
-    const [px, edge] = PX[k.size], { el } = this, st = el.style; this.main = k.ink[k.ink.length >> 1]; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
+    const [px, edge] = type(k.size), { el } = this, st = el.style; this.mid = k.scroll ? 0.5 : GOTHIC ? 0.4 : 0.55; st.transformOrigin = `50% ${this.mid * 100}%`; this.main = k.ink[k.ink.length >> 1]; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
       const [l, m, r, cap] = ['i', 'b', 'i', 'em'].map((t) => document.createElement(t)); el.className = `scroll ${k.scroll}`; cap.textContent = text[0]; m.append(cap, text.slice(1)); el.append(l, m, r);
-      const w = el.offsetWidth; st.setProperty('--half', `${w / 2 - 9}px`); this.w = w / cell; this.h = el.offsetHeight / cell;
-    } else { st.fontSize = `${px}px`; st.webkitTextStrokeWidth = `${edge}px`; st.color = this.main; this.set(text); }
+      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${w / 2 - 9}px`); this.w = w / cell; this.h = el.offsetHeight / cell;
+    } else { if (GOTHIC) el.className = 'gothic'; st.fontSize = `${px}px`; st.webkitTextStrokeWidth = `${edge}px`; st.color = this.main; this.set(text); }
   }
-  set(text: string) { const [px, edge] = PX[this.k.size], { el } = this; el.textContent = text; const w = el.offsetWidth + edge; this.w = w / this.cell; this.h = (px * 0.68 + edge + (this.k.tilt ? w * 0.1 : 0)) / this.cell; }
+  set(text: string) { const [, edge, tall] = type(this.k.size), { el } = this; el.textContent = text; this.box = [el.offsetWidth, el.offsetHeight]; const w = this.box[0] + edge; this.w = w / this.cell; this.h = (tall + edge + (this.k.tilt && !GOTHIC ? w * 0.1 : 0)) / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {
-    const { el, k } = this, st = el.style; st.transform = `translate(${(x * this.cell).toFixed(1)}px, ${(y * this.cell).toFixed(1)}px) scale(${big.toFixed(3)}) translate(-50%, ${k.scroll ? -50 : -55}%)${k.tilt ? ` rotate(${k.tilt}deg)` : ''}`;
+    const { el, k } = this, st = el.style; st.transform = `translate(${snap(x * this.cell - this.box[0] / 2)}px, ${snap(y * this.cell - this.box[1] * this.mid)}px)${big === 1 ? '' : ` scale(${big.toFixed(3)})`}${k.tilt && !GOTHIC ? ` rotate(${k.tilt}deg)` : ''}`;
     const now = `${white}${show.toFixed(2)}`; if (now === this.was) return; this.was = now;
     st.visibility = 'visible'; if (k.scroll) st.setProperty('--open', show.toFixed(2)); else { st.opacity = show.toFixed(2); st.color = white ? '#fff' : this.main; }
   }
@@ -118,7 +121,7 @@ export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
   /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
   private c = document.createElement('canvas');
-  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; for (const f of ['800 27px Grenze', '27px "Pirata One"', '27px "Scroll Capital"']) void document.fonts.load(f, 'L1'); }
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; for (const f of ['800 27px Grenze', '27px "Pirata One"', '27px "Scroll Capital"', '25px "Underdeep Gothic Pixel"']) void document.fonts.load(f, 'L1'); }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */

@@ -122,7 +122,7 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 
 ## What the fight says
 
-Numbers and words over a fight (`src/ui/numbers.ts`) are set in Grenze, like the interface; lettering is let off the all-pixel rule. Only the flash and sparks behind a crit are drawn on the picture's own pixel grid. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll, inked in black, red and gold, and only one is ever out.
+Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`; `?text=plain` in the address, or `GOTHIC` in that file, brings back Grenze. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll, inked in black, red and gold, and only one is ever out.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 
