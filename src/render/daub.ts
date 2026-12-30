@@ -23,8 +23,10 @@ export const daub = (() => {
         vW=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);
       #endif`);
     q.fragmentShader = q.fragmentShader
-      .replace('// moss and dust settle on whatever lies flat', `if(vSkin.y<.5){float iron=step(7.5,vSkin.x)*step(vSkin.x,8.5),calm=vSkin.x>2.5&&vSkin.x<3.5?.78:vSkin.x<.5?.8:mix(.35,1.,iron);
-          skinC=mix(skinC,textureLod(uSkin,vec3(vT,vSkin.x),mix(5.,8.,iron)),calm);slope=mix(slope,vec4(.5,.5,slope.z,.83),min(1.,calm*mix(.92,1.,iron)));
+      .replace('// moss and dust settle on whatever lies flat', `if(vSkin.y<.5){float iron=step(7.5,vSkin.x)*step(vSkin.x,8.5),calm=vSkin.x>2.5&&vSkin.x<3.5?.78:vSkin.x<.5?.8:mix(.35,.6,iron);
+          skinC=mix(skinC,textureLod(uSkin,vec3(vT,vSkin.x),5.),calm);slope=mix(slope,vec4(.5,.5,slope.z,.83),calm*mix(.92,.75,iron));
+          // metal keeps its own colour and shows its dents and wear as flat patches of light and shade
+          if(iron>.5){vec3 far=textureLod(uSkin,vec3(vT,vSkin.x),9.).rgb,fine=textureLod(uSkin,vec3(vT,vSkin.x),3.).rgb;float wear=dot(fine,vec3(.3,.6,.1))/max(dot(far,vec3(.3,.6,.1)),.02);skinC.rgb=far*mix(1.,clamp(floor(wear*4.+.5)/4.,.6,1.4),.5);}
           float m0=max(skinC.r,max(skinC.g,skinC.b));skinC.rgb*=mix(1.,(floor(m0*9.)+.5)/9./max(m0,.02),.8);}`)
       .replace('#include <roughnessmap_fragment>', `float gloss=uGloss[int(vSkin.x+.5)],damp=smoothstep(.45,.75,texture2D(uCloud,vW.xz*.11+vW.y*.07).r)*.8;
         float roughnessFactor=clamp(.92-gloss*.75-damp*(vWN.y>.6?.45:.05)-(slope.z-.5)*.2,.24,1.);diffuseColor.rgb*=1.-damp*.2;`)
@@ -130,13 +132,13 @@ export function shaft(c: string, k: number, a: V, b: V, r0: number, r1: number) 
     vertexShader: 'varying vec3 N,V,w;varying vec2 u;void main(){u=uv;N=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);V=normalize(-p.xyz);w=position;gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying vec3 N,V,w;varying vec2 u;uniform vec3 c;uniform float t;uniform sampler2D n;void main(){float e=pow(abs(dot(normalize(N),normalize(V))),4.),q=texture2D(n,vec2(u.x*2.+t*.004,u.y*.12)).r*.7+texture2D(n,w.xy*.06+vec2(t*.005,-t*.007)).g*.6;gl_FragColor=vec4(c*e*q*smoothstep(0.,.5,1.-u.y)*smoothstep(0.,.6,u.y),1.);}' }));
 }
-/** Dust that catches the light, one or two pixels each. b: the box it drifts in, as x, y, z ranges. */
+/** Dust that catches the light, one or two pixels each. It is on a layer the water does not reflect. b: the box it drifts in, as x, y, z ranges. */
 export function motes(n: number, b: [number, number, number, number, number, number], c: string, k: number, r: () => number) {
   const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), s = new Float32Array(n * 2); for (let i = 0; i < n; i++) { p.set([r(), r(), r()], i * 3); s.set([(0.45 + r() * 0.8) ** 2 * k, r()], i * 2); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 2));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { t: env.uT, c: { value: new THREE.Color(c) }, lo: { value: new THREE.Vector3(b[0], b[2], b[4]) }, hi: { value: new THREE.Vector3(b[1] - b[0], b[3] - b[2], b[5] - b[4]) } },
     vertexShader: 'attribute vec2 s;uniform float t;uniform vec3 lo,hi;varying float k;void main(){vec3 q=fract(position+vec3(t*(.006+.01*s.y),t*(.004+.012*s.y),0.));k=s.x*(.55+.45*sin(t*(.6+s.y)+s.y*40.))*smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(0.,.12,q.y)*smoothstep(1.,.88,q.y);q=lo+q*hi;q.x+=sin(t*.5+s.y*30.)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);gl_PointSize=1.;if(k<.6)gl_Position=vec4(2.,2.,2.,1.);}',
-    fragmentShader: 'uniform vec3 c;varying float k;void main(){gl_FragColor=vec4(c*k,1.);}' })); m.frustumCulled = false; return m;
+    fragmentShader: 'uniform vec3 c;varying float k;void main(){gl_FragColor=vec4(c*k,1.);}' })); m.frustumCulled = false; m.layers.set(1); return m;
 }
 
 /** What a figure is painted with. It writes a mark in the alpha channel, by which the lens knows to leave it nearly clean. */

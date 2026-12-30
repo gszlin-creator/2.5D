@@ -6,7 +6,7 @@ import { env } from './surface';
    everything the lens does to it (haze round lamps, shade in corners, focus, glow, film colour) happens on that same grid.
    What it keeps of the impressionists is their light: shade near him leans cool and what is lit leans warm, in flat steps.
    Nothing is broken up or speckled, because that muddies the glow and the haze.
-   Only whole pixels are ever enlarged, so nothing on screen is smooth. */
+   The finished light itself comes in flat steps, and only whole pixels are ever enlarged, so nothing on screen is smooth. */
 
 /** A lamp as the air round it sees it. k is how thick the haze looks. */
 export interface Burning { p: THREE.Vector3; c: THREE.Color; k: number }
@@ -88,7 +88,7 @@ export class Lens {
       void main(){vec3 c=texture2D(b,v).rgb*4.;for(int i=0;i<8;i++){float q=float(i)*.785;c+=texture2D(b,v+vec2(cos(q),sin(q))*p*1.2).rgb;}gl_FragColor=vec4(texture2D(a,v).rgb+c/12.*.92,1.);}`);
 
     // Old glass, and film. Nothing is laid over the light after this.
-    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 } }, `
+    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 } }, `
       uniform sampler2D tC,tB,t2,t3;uniform float ex;
       vec3 photo(vec2 v){vec2 q=v-.5;float r2=dot(q*vec2(.7,1.),q*vec2(.7,1.));vec2 o=q*r2*.007;
         vec3 c=vec3(texture2D(tC,v+o).r,texture2D(tC,v).g,texture2D(tC,v-o).b);
@@ -100,7 +100,9 @@ export class Lens {
         float veil=.35+.65*smoothstep(0.,.35,dot(wide,vec3(.33)));c=c*(1.-.05*veil)+vec3(.020,.034,.040)*veil;
         return clamp(c*(1.-smoothstep(.08,.42,r2)*.55),0.,1.);}
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
-      void main(){gl_FragColor=vec4(enc(photo(v)),1.);}`);
+      // the light itself comes in flat steps, so that glow, haze and anything far off are as clearly pixel as what is near
+      uniform float step0;
+      void main(){vec3 c=enc(photo(v));float l=max(c.r,max(c.g,c.b)),n=step0,q=l*n;q=(floor(q)+.5)/n;gl_FragColor=vec4(n>0.?c*q/max(l,1e-3):c,1.);}`);
     this.mShow = pass({ t: { value: this.pix.texture } }, 'uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
   }
 

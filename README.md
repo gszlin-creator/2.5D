@@ -48,7 +48,7 @@ He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.
 
 ### Fishing and digging are seen through the Lens
 
-`src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the two rooms. A site opts in with a `view`; the rest of the game still goes through `post.ts`.
+`src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. The finished picture is cut into 18 steps of brightness (`step0`), so glow, haze and far things show clear pixel edges too. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the two rooms. A site opts in with a `view`; the rest of the game still goes through `post.ts`.
 
 - The camera stands still, so that edges do not crawl along the grid. Shaking moves by whole pixels.
 - `Figure` marks its pixels with alpha 0.5, and the lens then softens its light steps on him.
