@@ -493,15 +493,17 @@ export class Stage {
   }
   private heaved(dt: number) {
     const d = this.drop; if (!d) return;
-    const k = (d.t += dt) / d.land, m = d.a.mesh, h = this.heroAt, p = this.landed ?? this.mark, high = 2.3, after = d.t - d.land;
+    const k = (d.t += dt) / d.land, m = d.a.mesh, h = this.heroAt, p = (this.landed ?? this.mark).clone(), after = d.t - d.land;
+    // against something enormous it has to be bigger, start higher and come down on the side you can see
+    const vast = this.foe?.giant ? 1 : 0, size = 0.8 + vast * 0.5, high = vast ? Math.min(5, this.foe!.tall + 0.7) : 2.3, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); p.x += sx * 1.3 * vast; p.z += sz * 1.3 * vast; const rx = vast ? sx * 0.9 - this.dir.x * 0.5 : this.dir.x, rz = vast ? sz * 0.9 - this.dir.y * 0.5 : this.dir.y;
     m.visible = true;
     if (k < 1) {
       // out of the mouth of the sack, up, a moment to be appreciated, and down
       const up = Math.min(1, k / 0.55), e = 1 - (1 - up) ** 3, fall = Math.max(0, (k - 0.8) / 0.2) ** 2, s = 0.25 + 0.75 * e;
-      m.scale.setScalar(s * 0.8); m.position.set(h.x + (p.x - h.x) * e, h.y + 1.6 + (high - 1.6) * e - (high - this.top) * fall, h.z + (p.z - h.z) * e - 0.2);
+      m.scale.setScalar(s * size); m.position.set(h.x + (p.x - h.x) * e, h.y + 1.6 + (high - 1.6) * e - (high - this.top) * fall, h.z + (p.z - h.z) * e - 0.2);
     } else {
       const roll = Math.min(1, Math.max(0, after - 0.3) / 0.45), y = this.top * (1 - roll * roll);
-      m.scale.setScalar(0.8); m.position.set(p.x + this.dir.x * roll * 1.1, p.y + y + (roll < 1 ? 0 : Math.abs(Math.sin((after - 0.75) * 9)) * 0.12 * Math.max(0, 1.1 - after)), p.z + this.dir.y * roll * 1.1 - 0.1 - roll * 0.4);
+      m.scale.setScalar(size); m.position.set(p.x + rx * roll * 1.1, p.y + y + (roll < 1 ? 0 : Math.abs(Math.sin((after - 0.75) * 9)) * 0.12 * Math.max(0, 1.1 - after)), p.z + rz * roll * 1.1 - 0.1 - roll * 0.4);
       d.a.u.gone.value = Math.max(0, (after - 0.95) * 1.8);
       if (after > 1.6) { m.visible = false; this.drop = null; this.landed = null; }
     }
@@ -753,7 +755,7 @@ export class Stage {
     this.corpses = this.corpses.filter((c) => c.t <= 0.7);
     if (this.walking && Math.random() < dt * 9) this.sparks.add(at.x - rx * 0.2, at.y + 0.08, at.z + 0.1, -0.5, 0.7, 0, DUST, 0.8, 0.08, 0.5, 1);
 
-    this.things(dt, draw); this.top = foe?.giant ? 0.5 : Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt);
+    this.things(dt, draw); this.top = foe?.giant ? foe.tall * 0.42 : Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt);
     if (this.honed && Math.random() < dt * 9) this.sparks.add(at.x + this.dir.x * 0.4 + Math.random() * 0.5 - 0.25, at.y + 0.8 + Math.random() * 0.6, at.z + 0.3, 0, 0.25, 0, GOLD, 4, 0.1, 0.35, 0);
     this.papers.update(dt); this.loose.update(dt, this.sackAt);
 
