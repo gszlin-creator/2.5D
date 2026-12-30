@@ -95,7 +95,7 @@ float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){
   // everything snaps to his pixels
-  float px=.023/sz;vec2 p=(floor(q/px)+.5)*px;float r=length(p),beat=floor(now*14.)/14.;
+  float px=(kind==2||kind==3?.04:.03)/sz;vec2 p=(floor(q/px)+.5)*px;float r=length(p),beat=floor(now*14.)/14.;
   if(kind==0){float k=1.-age;gl_FragColor=vec4(mix(c*vec3(.7,.25,.2),c,step(.45,k))*(.4+1.5*k*k),1.);return;}
   if(kind==1){
     // billows: lumps that part company as it thins

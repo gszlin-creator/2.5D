@@ -8,9 +8,20 @@ const SURFACE = /* glsl */ `
   // distance to the nearest seam between cells, and which cell
   vec2 cells(vec3 q){vec3 i=floor(q),f=fract(q);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h1(i+g),h1(i+g+7.3),h1(i+g+3.1))*.8+.1;vec3 e=g+o-f;float d=dot(e,e);if(d<a){b=a;a=d;id=h1(i+g+1.7);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
   void surface(vec3 p,float up,float kind,float moss,float fine,inout vec3 base,out vec3 bump,out float gloss){
-    // modelled in clay: moss carries how worn or how hidden the place is, and the paint follows that in broad square-edged patches
-    if(kind>10.5){gloss=kind>14.5&&kind<16.5?.7:0.;float g=h1(floor(p*24.*fine)),b=h1(floor(p*9.*fine+3.)),v=clamp(moss+(g-.5)*.1+(b-.5)*.12,0.,.999),t=floor(v*6.)/5.;
-      vec3 low=base*vec3(.2,.17,.27),high=base*vec3(1.75,1.55,1.15)+vec3(.012,.01,.004);base=t<.5?mix(low,base,t*2.):mix(base,high,t*2.-1.);bump=vec3(0.);return;}
+    // Modelled in clay. moss says how hidden (0) or how worn (1) the place is. The paint is laid in whole flat shapes: creases,
+    // the plain colour, and worn edges. Over that go touches: patches of the same brightness but a warmer, cooler, rosier or
+    // greener hue, side by side, so the colour is alive and never dirty. Everything is cut to pixels. Skin (18) is left quiet.
+    if(kind>10.5){
+      gloss=kind>14.5&&kind<16.5?.7:0.;float quiet=step(17.5,kind),cloth=step(16.5,kind)*(1.-quiet);
+      vec3 q=(floor(p*34.*fine)+.5)/(34.*fine);vec2 a=cells(q*2.5*fine+3.),b=cells(q*vec3(12.,10.,12.)*fine);float px=h1(floor(p*34.*fine)+.5);
+      float v=moss+(a.y-.5)*.2*(1.-quiet)+(b.y-.5)*.1*(1.-quiet);
+      {float m=max(max(base.r,max(base.g,base.b)),.004);base*=exp2(floor(log2(m)*1.6+(px-.5)*.8+.5)/1.6)/m;}
+      vec3 worn=base*vec3(1.75,1.5,1.16)+vec3(.03,.022,.01);
+      base=v<.33?base*vec3(.42,.36,.56):v>.7?worn:base;
+      float k=.8*(1.-quiet)*(1.-cloth*.5);
+      vec3 hue=b.y<.22?vec3(1.3,.97,.68):b.y<.44?vec3(.74,1.,1.4):b.y<.58?vec3(1.22,.88,1.12):b.y<.7?vec3(.86,1.12,.82):vec3(1.);
+      base*=mix(vec3(1.),hue,k)*(1.+(floor(px*3.)-1.)*.085*(1.-quiet));
+      bump=(vec3(a.y,fract(a.y*7.3),fract(a.y*13.7))-.5)*.62*(1.-quiet)*(1.-cloth*.7);return;}
     vec3 cut=vec3(7.,9.,7.);float facet=.34,deep=.2;gloss=0.;
     if(kind>.5&&kind<1.5){cut=vec3(12.,5.,8.);}
     if(kind>1.5&&kind<2.5){cut=vec3(6.,8.,6.);facet=.6;deep=.24;}
@@ -50,7 +61,7 @@ export const hide = new THREE.ShaderMaterial({
     void main(){
       vec3 N=normalize(n);if(!gl_FrontFacing&&(k.x<9.5||k.x>10.5))N=-N;
       if(k.x>4.5&&k.x<5.5){gl_FragColor=vec4(c*(1.+.5*smoothstep(.4,1.,N.z)),.75);return;}
-      vec3 base=c,bump;float gloss,up=normalize(wn).y;surface(p,up,k.x,k.y,1.5,base,bump,gloss);if(k.x>16.5&&!gl_FrontFacing)base*=.3;N=normalize(N+bump);
+      vec3 base=c,bump;float gloss,up=normalize(wn).y;surface(p,up,k.x,k.y,1.5,base,bump,gloss);if(k.x>16.5&&k.x<17.5&&!gl_FrontFacing)base*=.3;N=normalize(N+bump);
       float d=dot(N,normalize(vec3(-.5,.72,.52)))*.5+.5+up*.05;d+=gloss*.4*step(.9,dot(N,normalize(vec3(-.38,.62,.68))));
       float t=floor(clamp(d,0.,.999)*5.)/4.;
       vec3 dark=base*vec3(.2,.17,.34)+vec3(.003,.002,.01),mid=base*vec3(.72,.68,.8),hot=base*vec3(1.5,1.4,1.1)+vec3(.03,.026,.008);
@@ -70,12 +81,17 @@ export function solidHide(u: Tints) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         hLit=step(4.5,vK.x)*step(vK.x,5.5);hBump=vec3(0.);hGloss=0.;
         if(uGone>0.&&h1(floor(vP*16.))*.7+.3*clamp(vW.y/5.,0.,1.)<uGone)discard;
-        if(hLit<.5)surface(vP,normalize(vU).y,vK.x,vK.y,1.,diffuseColor.rgb,hBump,hGloss);if(vK.x>16.5&&!gl_FrontFacing)diffuseColor.rgb*=.3;`)
+        if(hLit<.5)surface(vP,normalize(vU).y,vK.x,vK.y,1.,diffuseColor.rgb,hBump,hGloss);if(vK.x>16.5&&vK.x<17.5&&!gl_FrontFacing)diffuseColor.rgb*=.3;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(vK.x>9.5&&vK.x<10.5&&!gl_FrontFacing)normal=-normal;normal=normalize(normal+hBump);`)
+      .replace('#include <opaque_fragment>', `
+        // light falls in flat steps, cool where it is dark and warm where it is bright
+        if(hLit<.5){vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.0005));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.95+.5),Q=exp2(s*.95);
+          outgoingLight=diffuseColor.rgb*li*(Q/L)*mix(vec3(.84,.92,1.26),vec3(1.1,1.,.86),clamp((s+2.)*.33,0.,1.))+totalEmissiveRadiance;}
+        #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `
         float rim=pow(1.-abs(normal.z),3.);
-        totalEmissiveRadiance=mix(diffuseColor.rgb*(.12+uGlow*.06+hLit*(1.2+uGlow)+hGloss*step(.93,dot(normal,normalize(vec3(-.4,.6,.65))))*1.6+rim*.22*(1.-hLit)),uTint*(.3+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash*mix(rim*2.2,.6+.4*rim,smoothstep(.12,.4,uFlash)));
+        totalEmissiveRadiance=mix(diffuseColor.rgb*(.12+uGlow*.06+hLit*(1.2+uGlow)+hGloss*step(.93,dot(normal,normalize(vec3(-.4,.6,.65))))*1.6+step(.42,rim)*.13*(1.-hLit)),uTint*(.3+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash*mix(rim*2.2,.6+.4*rim,smoothstep(.12,.4,uFlash)));
         if(uGone>0.&&h1(floor(vP*16.))*.7+.3*clamp(vW.y/5.,0.,1.)<uGone+.06)totalEmissiveRadiance+=vec3(2.2,1.1,.3);`);
   };
   return m;

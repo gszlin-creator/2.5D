@@ -53,7 +53,7 @@ export class Glints {
   }
   /** One spark. tail: how many cooler ones follow in its path, for anything fast. */
   add(p: THREE.Vector3, x: number, y: number, z: number, c: THREE.Color, o: Spark = {}) {
-    const seed = Math.random(), start = this.u.now.value + (o.wait ?? 0), boost = o.boost ?? 5, life = o.life ?? 0.7, size = o.size ?? (Math.random() < 0.25 ? 2 : 1);
+    const seed = Math.random(), start = this.u.now.value + (o.wait ?? 0), boost = o.boost ?? 5, life = o.life ?? 0.7, size = o.size ?? (Math.random() < 0.12 ? 3 : Math.random() < 0.45 ? 2 : 1);
     for (let i = 0; i <= (o.tail ?? 0); i++) this.put(p, x, y, z, c, start + i * 0.014, life * (1 - i * 0.05), i ? 1 : size, 0, seed, o.g ?? 0, o.swirl ?? 0, o.drag ?? 0, boost * Math.pow(0.6, i));
   }
   /** A point of light that opens into four rays and closes. arms: their length in game pixels. */
