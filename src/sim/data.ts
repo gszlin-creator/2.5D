@@ -1,0 +1,93 @@
+/** Static game data. No DOM and no three.js in src/sim, so a server can run the same code. */
+
+export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy';
+export type PassiveId = 'cinder' | 'fingers' | 'hide' | 'scrounger' | 'showoff';
+
+/** When the goblin may use a skill on its own. Rules plus order are the rotation. */
+export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'hurt';
+export const RULES: Record<Rule, string> = {
+  ready: 'As soon as ready',
+  counter: 'When the foe casts',
+  burning: 'While the foe burns',
+  stagger: 'While the foe staggers',
+  hurt: 'Below half health',
+};
+
+export interface Skill {
+  id: SkillId;
+  name: string;
+  unlock: number;
+  /** Seconds. */
+  cd: number;
+  cast: number;
+  power: 'blade' | 'lantern' | 'none';
+  tag: 'Damage' | 'Burn' | 'Counter' | 'Heal' | 'Haste' | 'Slow';
+  rules: Rule[];
+  text: string;
+}
+
+export const SKILLS: Record<SkillId, Skill> = {
+  bonk: { id: 'bonk', name: 'Big bonk', unlock: 1, cd: 7, cast: 0.8, power: 'blade', tag: 'Damage', rules: ['ready', 'stagger'], text: 'One slow, heavy swing. Hits twice as hard on a staggered foe.' },
+  kindle: { id: 'kindle', name: 'Kindle', unlock: 1, cd: 9, cast: 0.4, power: 'lantern', tag: 'Burn', rules: ['ready', 'stagger'], text: 'Sets the foe burning for 6 seconds.' },
+  guard: { id: 'guard', name: 'Pot lid', unlock: 2, cd: 8, cast: 0, power: 'none', tag: 'Counter', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.' },
+  gale: { id: 'gale', name: 'Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', tag: 'Damage', rules: ['burning', 'ready', 'stagger'], text: 'A gust that bursts any burn into one big flare.' },
+  snack: { id: 'snack', name: 'Toadstool snack', unlock: 4, cd: 17, cast: 0.6, power: 'lantern', tag: 'Heal', rules: ['hurt', 'ready'], text: 'Heals a quarter of your health.' },
+  sand: { id: 'sand', name: 'Pocket sand', unlock: 5, cd: 11, cast: 0, power: 'blade', tag: 'Counter', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe.' },
+  frost: { id: 'frost', name: 'Frost line', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', tag: 'Slow', rules: ['ready', 'counter', 'stagger'], text: 'Slows everything the foe does by 40% for 5 seconds.' },
+  frenzy: { id: 'frenzy', name: 'Goblin frenzy', unlock: 9, cd: 22, cast: 0.3, power: 'none', tag: 'Haste', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.' },
+};
+export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
+
+/** The core skill has no cooldown. It fires whenever its energy is full. */
+export const CORE = { name: 'Lampburst', cast: 0.5, energy: 100, text: 'Fires when the lantern is full. Swings and blocks fill it faster.' };
+
+export const PASSIVES: Record<PassiveId, { name: string; unlock: number; text: string }> = {
+  cinder: { name: 'Cinder teeth', unlock: 3, text: 'Burning foes take 15% more damage.' },
+  hide: { name: 'Thick hide', unlock: 3, text: 'Take 12% less damage.' },
+  scrounger: { name: 'Scrounger', unlock: 4, text: 'Find 30% more gold.' },
+  fingers: { name: 'Quick fingers', unlock: 6, text: '12% haste, always.' },
+  showoff: { name: 'Show-off', unlock: 8, text: 'Lampburst adds 25% damage for 5 seconds.' },
+};
+export const PASSIVE_IDS = Object.keys(PASSIVES) as PassiveId[];
+
+/** Levels at which each rotation slot and passive slot opens. */
+export const SLOT_LEVELS = [1, 1, 2, 5];
+export const PASSIVE_LEVELS = [3, 8];
+
+export const TICK = 0.1;
+export const RAGE_AFTER = 50;
+export const KILLS_PER_MILE = 5;
+export const BOSS_EVERY = 5;
+export const OFFLINE_CAP_S = 8 * 60 * 60;
+
+export type FoeId = 'mossling' | 'hog' | 'cairn' | 'wisp' | 'toad' | 'moth';
+
+/** heavy: one huge blow, block it. channel: hurts and heals until broken, interrupt it. */
+export interface Cast { name: string; kind: 'heavy' | 'channel'; time: number; first: number; every: number; mult: number }
+export interface Foe {
+  id: FoeId; name: string; hp: number; dmg: number; swing: number; reward: number; casts: Cast[]; boss?: boolean;
+}
+
+export const FOES: Record<FoeId, Foe> = {
+  mossling: { id: 'mossling', name: 'Mossling', hp: 1, dmg: 1, swing: 1.8, reward: 1, casts: [] },
+  wisp: { id: 'wisp', name: 'Lampwisp', hp: 0.8, dmg: 0.6, swing: 1.1, reward: 1, casts: [] },
+  hog: { id: 'hog', name: 'Bramblehog', hp: 1.3, dmg: 1, swing: 2, reward: 1.3, casts: [{ name: 'Bristle rush', kind: 'heavy', time: 1.4, first: 3, every: 8, mult: 2.4 }] },
+  cairn: { id: 'cairn', name: 'Cairnback', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Rockfall', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
+  toad: { id: 'toad', name: 'The Toll Toad', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
+    { name: 'Collect the toll', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
+  moth: { id: 'moth', name: 'The Lamplighter Moth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
+    { name: 'Drink the light', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
+    { name: 'Wingfall', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
+};
+
+export type GearId = 'blade' | 'coat' | 'lantern';
+export const GEAR: Record<GearId, { name: string; text: string }> = {
+  blade: { name: 'Bent shortsword', text: 'Swings and Big bonk' },
+  coat: { name: 'Patchwork coat', text: 'Health' },
+  lantern: { name: 'Borrowed lantern', text: 'Fire, frost, healing and Lampburst' },
+};
+
+export const xpFor = (level: number) => Math.round(26 * 1.3 ** (level - 1));
+export const gearCost = (rank: number) => Math.round(18 * 1.34 ** rank);
+export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;
+export const bossFor = (mile: number): FoeId => ((mile / BOSS_EVERY) % 2 === 1 ? 'toad' : 'moth');

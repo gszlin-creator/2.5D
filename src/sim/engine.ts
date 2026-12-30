@@ -1,0 +1,395 @@
+import {
+  type Cast, type FoeId, type GearId, type PassiveId, type Rule, type SkillId,
+  CORE, FOES, KILLS_PER_MILE, OFFLINE_CAP_S, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK,
+  bossFor, gearCost, isBossMile, xpFor,
+} from './data';
+
+export interface Slot { skill: SkillId; rule: Rule }
+
+/** One fighter. `party` holds only the player today; companions can join as more of these. */
+export interface Fighter {
+  slots: (Slot | null)[];
+  passives: (PassiveId | null)[];
+  hp: number;
+  energy: number;
+  cds: Partial<Record<SkillId, number>>;
+  swing: number;
+  casting: { id: SkillId | 'core'; left: number; total: number; manual: boolean } | null;
+  /** A skill the player tapped; it goes next, ahead of the rotation. */
+  queued: SkillId | null;
+  guard: number;
+  guardManual: boolean;
+  frenzy: number;
+  showoff: number;
+}
+
+export interface Enemy {
+  id: FoeId;
+  hp: number;
+  maxHp: number;
+  dmg: number;
+  swing: number;
+  next: number[];
+  cast: { i: number; left: number } | null;
+  burn: number;
+  burnPower: number;
+  stagger: number;
+  slow: number;
+  age: number;
+}
+
+/** Plain JSON. The whole game is `state` plus `step(state)`. */
+export interface State {
+  v: 2;
+  seed: number;
+  level: number;
+  xp: number;
+  gold: number;
+  gear: Record<GearId, number>;
+  party: Fighter[];
+  mile: number;
+  kills: number;
+  mode: 'walk' | 'fight' | 'down';
+  timer: number;
+  enemy: Enemy | null;
+  bossReady: boolean;
+  bossRun: boolean;
+  bossesBeaten: number;
+}
+
+export type Event =
+  | { t: 'walk' } | { t: 'spawn'; id: FoeId }
+  | { t: 'swing'; amount: number }
+  | { t: 'cast'; id: SkillId | 'core'; time: number }
+  | { t: 'land'; id: SkillId | 'core'; amount: number; flare: boolean }
+  | { t: 'burn'; amount: number } | { t: 'heal'; amount: number }
+  | { t: 'foeSwing'; amount: number; blocked: boolean }
+  | { t: 'foeCast'; name: string; kind: Cast['kind'] }
+  | { t: 'foeHeavy'; amount: number; blocked: boolean }
+  | { t: 'foeDrain'; amount: number }
+  | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
+  | { t: 'kill'; id: FoeId; gold: number; xp: number }
+  | { t: 'level'; level: number; unlocked: string[] }
+  | { t: 'mile'; mile: number } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
+
+export function newGame(seed = 7): State {
+  const me: Fighter = {
+    slots: [{ skill: 'kindle', rule: 'ready' }, { skill: 'bonk', rule: 'ready' }, null, null],
+    passives: [null, null], hp: 0, energy: 0, cds: {}, swing: 0.5, casting: null, queued: null, guard: 0, guardManual: false, frenzy: 0, showoff: 0,
+  };
+  const s: State = {
+    v: 2, seed, level: 1, xp: 0, gold: 0, gear: { blade: 0, coat: 0, lantern: 0 }, party: [me],
+    mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
+  };
+  me.hp = maxHp(s);
+  return s;
+}
+
+const base = (s: State) => 10 * (1 + 0.1 * (s.level - 1));
+export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * (1 + 0.14 * s.gear.coat));
+export const bladePower = (s: State) => base(s) * (1 + 0.14 * s.gear.blade);
+export const lanternPower = (s: State) => base(s) * (1 + 0.14 * s.gear.lantern);
+export const unlocked = (s: State, id: SkillId) => s.level >= SKILLS[id].unlock;
+export const slotOpen = (s: State, i: number) => s.level >= SLOT_LEVELS[i];
+export const passiveOpen = (s: State, i: number) => s.level >= PASSIVE_LEVELS[i];
+const has = (f: Fighter, p: PassiveId) => f.passives.includes(p);
+export const haste = (f: Fighter) => (1 + (has(f, 'fingers') ? 0.12 : 0)) * (f.frenzy > 0 ? 1.4 : 1);
+/** Long fights turn against you, so out-healing a boss is not a plan. */
+export const rage = (e: Enemy) => 1 + 0.05 * Math.max(0, e.age - RAGE_AFTER);
+
+function rand(s: State): number {
+  s.seed = (s.seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function makeEnemy(id: FoeId, mile: number): Enemy {
+  const f = FOES[id], hp = Math.round(62 * 1.142 ** (mile - 1) * f.hp);
+  return { id, hp, maxHp: hp, dmg: 7 * 1.1 ** (mile - 1) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+}
+
+function spawn(s: State, ev: Event[]) {
+  let id: FoeId;
+  if (s.bossRun) id = bossFor(s.mile);
+  else {
+    const pool: FoeId[] = s.mile < 2 ? ['mossling'] : s.mile < 3 ? ['mossling', 'wisp', 'hog'] : ['mossling', 'wisp', 'hog', 'cairn'];
+    id = pool[Math.floor(rand(s) * pool.length)];
+  }
+  s.enemy = makeEnemy(id, s.mile);
+  s.mode = 'fight';
+  for (const f of s.party) {
+    Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5 });
+    if (s.bossRun) Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, frenzy: 0, showoff: 0 });
+  }
+  ev.push({ t: 'spawn', id });
+}
+
+function hurt(f: Fighter, e: Enemy, amount: number): number {
+  const k = (e.stagger > 0 ? 1.35 : 1) * (e.burn > 0 && has(f, 'cinder') ? 1.15 : 1) * (f.showoff > 0 ? 1.25 : 1);
+  const dealt = Math.max(1, Math.round(amount * k));
+  e.hp -= dealt;
+  return dealt;
+}
+
+const foeCast = (e: Enemy): Cast | null => (e.cast ? FOES[e.id].casts[e.cast.i] : null);
+
+function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean {
+  if ((f.cds[skill] ?? 0) > 0) return false;
+  switch (rule) {
+    case 'ready': return true;
+    case 'burning': return e.burn > 0;
+    case 'stagger': return e.stagger > 0;
+    case 'hurt': return f.hp < maxHp(s) / 2;
+    case 'counter': {
+      const c = foeCast(e);
+      if (!c || !e.cast) return false;
+      // Pot lid is short, so it waits for the blow. Sand only answers a channel.
+      if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7;
+      if (skill === 'sand') return c.kind === 'channel';
+      return true;
+    }
+  }
+}
+
+function stagger(e: Enemy, manual: boolean, ev: Event[]) {
+  e.stagger = manual ? 4.5 : 2.5;
+  e.cast = null;
+  ev.push({ t: 'stagger', perfect: manual });
+}
+
+function start(f: Fighter, id: SkillId | 'core', manual: boolean, ev: Event[]) {
+  const time = (id === 'core' ? CORE.cast : SKILLS[id].cast) / haste(f);
+  if (id === 'core') f.energy = 0; else f.cds[id] = SKILLS[id].cd;
+  f.casting = { id, left: time, total: time, manual };
+  ev.push({ t: 'cast', id, time });
+}
+
+function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: boolean, ev: Event[]) {
+  const blade = bladePower(s), lamp = lanternPower(s);
+  let amount = 0, flare = false;
+  switch (id) {
+    case 'core': amount = hurt(f, e, lamp * 3.6); if (has(f, 'showoff')) f.showoff = 5; break;
+    case 'bonk': amount = hurt(f, e, blade * (e.stagger > 0 ? 6 : 3)); break;
+    case 'kindle': amount = hurt(f, e, lamp * 0.8); e.burn = 6; e.burnPower = lamp * 0.55; break;
+    case 'gale': flare = e.burn > 0; amount = hurt(f, e, lamp * 1.2 + e.burn * e.burnPower * 1.7); e.burn = 0; break;
+    case 'frost': amount = hurt(f, e, lamp * 2); e.slow = 5; break;
+    case 'guard': f.guard = 0.9; f.guardManual = manual; break;
+    case 'sand':
+      amount = hurt(f, e, blade * 0.8);
+      if (foeCast(e)?.kind === 'channel') { ev.push({ t: 'broken' }); stagger(e, manual, ev); }
+      break;
+    case 'frenzy': f.frenzy = 6; break;
+    case 'snack': {
+      const heal = Math.round(Math.min(maxHp(s) - f.hp, maxHp(s) * 0.25));
+      f.hp += heal; ev.push({ t: 'heal', amount: heal }); break;
+    }
+  }
+  ev.push({ t: 'land', id, amount, flare });
+}
+
+function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
+  const h = haste(f), dt = TICK;
+  for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - dt * h);
+  f.energy = Math.min(CORE.energy, f.energy + 5 * dt * h);
+  f.guard = Math.max(0, f.guard - dt); f.frenzy = Math.max(0, f.frenzy - dt); f.showoff = Math.max(0, f.showoff - dt);
+  f.swing -= dt * h;
+
+  if (f.casting) {
+    f.casting.left -= dt;
+    if (f.casting.left > 1e-6) return;
+    const { id, manual } = f.casting;
+    f.casting = null;
+    land(s, f, e, id, manual, ev);
+    f.swing = Math.max(f.swing, 0.35);
+    return;
+  }
+  // A tap goes first, then the core skill, then the rotation from the top, then a plain swing.
+  let next: SkillId | 'core' | null = null, manual = false;
+  if (f.queued && !((f.cds[f.queued] ?? 0) > 0)) { next = f.queued; manual = true; f.queued = null; }
+  const slots = f.slots.filter((x, i): x is Slot => !!x && slotOpen(s, i));
+  if (!next && f.energy >= CORE.energy) next = 'core';
+  next ??= slots.find((x) => allows(s, f, e, x))?.skill ?? null;
+  if (next) {
+    start(f, next, manual, ev);
+    if (f.casting!.left <= 0) { f.casting = null; land(s, f, e, next, manual, ev); }
+    return;
+  }
+  if (f.swing <= 0) {
+    f.swing = 1;
+    f.energy = Math.min(CORE.energy, f.energy + 5);
+    ev.push({ t: 'swing', amount: hurt(f, e, bladePower(s)) });
+  }
+}
+
+function foeTurn(s: State, e: Enemy, ev: Event[]) {
+  const f = s.party[0], spec = FOES[e.id];
+  e.age += TICK;
+  if (e.burn > 0) {
+    const before = Math.ceil(e.burn - 1e-6);
+    e.burn = Math.max(0, e.burn - TICK);
+    if (Math.ceil(e.burn - 1e-6) < before) ev.push({ t: 'burn', amount: hurt(f, e, e.burnPower) });
+  }
+  const dt = TICK * (e.slow > 0 ? 0.6 : 1);
+  e.slow = Math.max(0, e.slow - TICK);
+  if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; }
+  const take = (raw: number, cut: number) => {
+    const amount = Math.max(1, Math.round(raw * rage(e) * cut * (has(f, 'hide') ? 0.88 : 1)));
+    f.hp -= amount;
+    return amount;
+  };
+  for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
+  if (e.cast) {
+    const c = spec.casts[e.cast.i], was = e.cast.left;
+    e.cast.left -= dt;
+    if (c.kind === 'channel' && Math.floor(was / 0.5) !== Math.floor(Math.max(0, e.cast.left) / 0.5)) {
+      const amount = take((e.dmg * c.mult) / (c.time / 0.5), 1);
+      e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.012));
+      ev.push({ t: 'foeDrain', amount });
+    }
+    if (e.cast.left <= 1e-6) {
+      e.cast = null;
+      if (c.kind === 'heavy') {
+        const blocked = f.guard > 0;
+        ev.push({ t: 'foeHeavy', amount: take(e.dmg * c.mult, blocked ? 0.15 : 1), blocked });
+        if (blocked) { f.energy = Math.min(CORE.energy, f.energy + 30); stagger(e, f.guardManual, ev); }
+      }
+      e.swing = Math.max(e.swing, 1);
+    }
+    return;
+  }
+  const ready = e.next.findIndex((n) => n <= 0);
+  if (ready >= 0) {
+    const c = spec.casts[ready];
+    e.next[ready] = c.every;
+    e.cast = { i: ready, left: c.time };
+    ev.push({ t: 'foeCast', name: c.name, kind: c.kind });
+    return;
+  }
+  e.swing -= dt;
+  if (e.swing <= 0) {
+    e.swing = spec.swing;
+    const blocked = f.guard > 0;
+    ev.push({ t: 'foeSwing', amount: take(e.dmg, blocked ? 0.15 : 1), blocked });
+  }
+}
+
+function win(s: State, e: Enemy, ev: Event[]) {
+  const r = FOES[e.id].reward;
+  const gold = Math.round(5 * 1.13 ** (s.mile - 1) * r * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * (has(s.party[0], 'scrounger') ? 1.3 : 1));
+  // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
+  const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));
+  const xp = Math.max(1, Math.round(8 * 1.12 ** (s.mile - 1) * r * learn));
+  s.gold += gold; s.xp += xp;
+  ev.push({ t: 'kill', id: e.id, gold, xp });
+  while (s.xp >= xpFor(s.level)) {
+    s.xp -= xpFor(s.level);
+    s.level++;
+    for (const f of s.party) f.hp = maxHp(s);
+    ev.push({ t: 'level', level: s.level, unlocked: [
+      ...SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level).map((k) => SKILLS[k].name),
+      ...PASSIVE_IDS.filter((k) => PASSIVES[k].unlock === s.level).map((k) => PASSIVES[k].name),
+    ] });
+  }
+  s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
+  const on = () => { s.mile++; s.kills = 0; ev.push({ t: 'mile', mile: s.mile }); };
+  if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); }
+  else if (!s.bossReady && ++s.kills >= KILLS_PER_MILE) {
+    if (isBossMile(s.mile)) { s.bossReady = true; ev.push({ t: 'bossReady' }); } else on();
+  }
+  ev.push({ t: 'walk' });
+}
+
+/** Advance a tenth of a second, in place. Chance comes only from state.seed, so it replays exactly. */
+export function step(s: State): Event[] {
+  const ev: Event[] = [];
+  if (s.mode !== 'fight') {
+    for (const f of s.party) {
+      f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * (s.mode === 'down' ? 0.33 : 0.11) * TICK);
+      f.casting = null;
+      for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - TICK * haste(f));
+    }
+    s.timer -= TICK;
+    if (s.timer <= 1e-6) {
+      if (s.mode === 'down') { s.mode = 'walk'; s.timer = 2; ev.push({ t: 'walk' }); } else spawn(s, ev);
+    }
+    return ev;
+  }
+  const e = s.enemy!;
+  for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
+  if (e.hp > 0) foeTurn(s, e, ev);
+  if (e.hp <= 0) { win(s, e, ev); return ev; }
+  if (s.party[0].hp <= 0) {
+    const boss = s.bossRun;
+    s.party[0].hp = 0; s.party[0].casting = null;
+    s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;
+    if (!s.bossReady) s.kills = 0;
+    ev.push({ t: 'down', boss });
+  }
+  return ev;
+}
+
+/* ---- Player commands: the only inputs, each one checkable by a server. ---- */
+
+/** Bring a ready skill forward. It must be in the rotation; nothing is aimed or steered. */
+export function tap(s: State, id: SkillId): boolean {
+  const f = s.party[0];
+  if (s.mode !== 'fight' || (f.cds[id] ?? 0) > 0.5 || !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))) return false;
+  f.queued = id;
+  return true;
+}
+
+/** Put a skill in a slot. If it already sits in another slot, the two trade places. */
+export function equip(s: State, slot: number, id: SkillId): boolean {
+  const f = s.party[0];
+  if (!SKILLS[id] || !unlocked(s, id) || !(slot in f.slots) || !slotOpen(s, slot)) return false;
+  const at = f.slots.findIndex((x) => x?.skill === id);
+  if (at === slot) return true;
+  const was = f.slots[slot];
+  f.slots[slot] = at >= 0 ? f.slots[at] : { skill: id, rule: SKILLS[id].rules[0] };
+  if (at >= 0) f.slots[at] = was;
+  return true;
+}
+
+export function setRule(s: State, slot: number, rule: Rule): boolean {
+  const x = s.party[0].slots[slot];
+  if (!x || !SKILLS[x.skill].rules.includes(rule)) return false;
+  x.rule = rule;
+  return true;
+}
+
+export function togglePassive(s: State, id: PassiveId): boolean {
+  const f = s.party[0], at = f.passives.indexOf(id);
+  if (at >= 0) { f.passives[at] = null; return true; }
+  if (s.level < PASSIVES[id].unlock) return false;
+  const open = f.passives.map((_, i) => i).filter((i) => passiveOpen(s, i));
+  if (!open.length) return false;
+  f.passives[open.find((i) => !f.passives[i]) ?? open[open.length - 1]] = id;
+  return true;
+}
+
+export function challenge(s: State): boolean {
+  if (!s.bossReady || s.bossRun) return false;
+  Object.assign(s, { bossRun: true, enemy: null, mode: 'walk', timer: 2.4 });
+  return true;
+}
+
+export function buyGear(s: State, id: GearId): boolean {
+  const cost = gearCost(s.gear[id]);
+  if (s.gold < cost) return false;
+  const before = maxHp(s);
+  s.gold -= cost; s.gear[id]++;
+  s.party[0].hp += maxHp(s) - before;
+  return true;
+}
+
+export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number }
+
+/** Play out time away with the real rules, capped, and without starting boss fights. */
+export function catchUp(s: State, seconds: number): Away {
+  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, mile: s.mile };
+  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0 };
+  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
+  away.levels = s.level - from.level; away.miles = s.mile - from.mile;
+  return away;
+}

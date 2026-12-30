@@ -1,0 +1,4 @@
+<body style="background:#6b8a50;margin:0"><script type="module">
+import {HERO_FRAMES,FOE_ART,SKILL_ART,PASSIVE_ART,PORTRAIT} from '/src/render/sprites.ts';
+for(const g of [Object.values(HERO_FRAMES).flat(),Object.values(FOE_ART),[...Object.values(SKILL_ART),...Object.values(PASSIVE_ART),PORTRAIT]]){const d=document.createElement('div');for(const p of g){const c=p.canvas();c.style.cssText=`image-rendering:pixelated;width:${c.width*2.6}px;margin:2px`;d.append(c)}document.body.append(d)}
+document.title='ok'</script>
