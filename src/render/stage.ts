@@ -454,7 +454,7 @@ export class Stage {
   }
   /** One stroke of the bellows: wind you can see leaving the nozzle, and what it does to whatever is in front of it. */
   private gust(n: number, lit: boolean) {
-    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.05; a.z += this.dir.y * 1.05; a.y += 0.95;
+    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1; a.x += this.dir.x * 1.05; a.z += this.dir.y * 1.05; a.y += 0.95;
     const sx = -this.dir.y, sz = this.dir.x; this.art.star(a, 0.2 + n * 0.06, STEAM, 0.1);
     // it leaves the nozzle turning, and the turn opens out until it is as wide as whatever is in the way
     const far = Math.max(1.2, Math.hypot(p.x - a.x, p.z - a.z) + 0.7);
