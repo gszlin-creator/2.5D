@@ -16,12 +16,13 @@ export const SURFACE = /* glsl */ `
     // from the way the surface faces. No single-pixel grain: that read as mottled, and none at all read as smooth
     vec3 n=floor(normalize(facing)*1.7+.5);float t=dot(n/max(length(n),.5),vec3(.2,.8,.56))+(h1(n+4.)-.5)*.7; // neighbours differ a little, so each panel shows
     if(kind<18.5)return b*(t>.72?vec3(1.42,1.34,1.04):t>.28?vec3(1.06):t>-.12?vec3(.72,.8,.8):vec3(.5,.62,.7));
-    // sacking: the same panels, big folds hanging from the neck, a seam somebody else sewed, a stain or two, and a faint weave
-    vec3 w=floor(p*22.),q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*3.+sin(y*5.)*.7+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*2.6+7.);
+    // sacking: the same panels, big folds hanging from the neck, a seam somebody else sewed, and a faint weave
+    vec3 w=floor(p*22.),q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*3.+sin(y*5.)*.7+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*vec3(3.4,2.5,3.4)+7.);
     b*=t>.6?vec3(1.3,1.24,1.04):t>.05?vec3(1.):vec3(.7,.67,.74);
     b*=mod(w.x+w.y+w.z,2.)<.5?vec3(.94,.93,.95):vec3(1.03,1.03,1.);
     b*=fold<.16?vec3(.5,.45,.5):fold<.44?vec3(.8,.77,.8):vec3(1.04);
-    if(c.y<.2)b*=vec3(.74,.7,.7);
+    // slack cloth: broad facets, each one flat tone, with a dark crease where two meet
+    b*=c.y<.3?vec3(.5,.45,.52):c.y>.66?vec3(1.55,1.42,1.1):vec3(1.);if(c.x<.08)b*=vec3(.5,.45,.52);
     if(seam<.05)b*=.42;else if(seam<.17&&mod(w.y,3.)<.5)b=vec3(.42,.36,.24);
     return b;
   }
