@@ -160,7 +160,7 @@ function hideOf(rim: string, k: number, from: V, u: Tints) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=k.x>3.5&&k.x<4.5?.35:.72;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=k.x>3.5&&k.x<4.5?.4:0.;')
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else{
           // light falls on him in a few flat steps, dithered into one another pixel by pixel, cool where it is dark and warm where it is bright, and a thin cold edge from behind
-          vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5+(dots(gl_FragCoord.xy)-.5)*.75),Q=exp2(s*.85);
+          vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5+(dots(gl_FragCoord.xy)-.5)*(k.x>17.5&&k.x<18.5?.45:.75)),Q=exp2(s*.85);
           Q=max(Q,.75); // his dark side never sinks into the dark behind him
           outgoingLight+=diffuseColor.rgb*li*(Q/L*mix(vec3(.84,.92,1.2),vec3(1.06,1.,.9),clamp((s+2.)*.33,0.,1.))-1.);
           if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-max(0.,normal.z),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
@@ -175,7 +175,7 @@ export class Figure {
   readonly group = new THREE.Group(); readonly mesh = this.group; readonly tall: number;
   readonly u: Tints = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, gone: { value: 0 }, glow: { value: 0 } }; private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined;
   constructor(private model: Creature, rim = '#2f8f94', k = 1.1, from: V = [0.2, 0.9, 0]) {
-    this.hide = hideOf(rim, k, from, this.u); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, wide: 0.024, inner: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    this.hide = hideOf(rim, k, from, this.u); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, hair: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
     this.tip = model.root.getObjectByName('tip');
   }
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }
