@@ -75,7 +75,7 @@ export function solidHide(u: Tints) {
         if(vK.x>9.5&&vK.x<10.5&&!gl_FrontFacing)normal=-normal;normal=normalize(normal+hBump);`)
       .replace('#include <emissivemap_fragment>', `
         float rim=pow(1.-abs(normal.z),3.);
-        totalEmissiveRadiance=mix(diffuseColor.rgb*(.12+uGlow*.06+hLit*(1.2+uGlow)+hGloss*step(.93,dot(normal,normalize(vec3(-.4,.6,.65))))*1.6+rim*.22*(1.-hLit)),uTint,uFlash*mix(rim*2.2,.6+.4*rim,smoothstep(.12,.4,uFlash)));
+        totalEmissiveRadiance=mix(diffuseColor.rgb*(.12+uGlow*.06+hLit*(1.2+uGlow)+hGloss*step(.93,dot(normal,normalize(vec3(-.4,.6,.65))))*1.6+rim*.22*(1.-hLit)),uTint*(.3+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash*mix(rim*2.2,.6+.4*rim,smoothstep(.12,.4,uFlash)));
         if(uGone>0.&&h1(floor(vP*16.))*.7+.3*clamp(vW.y/5.,0.,1.)<uGone+.06)totalEmissiveRadiance+=vec3(2.2,1.1,.3);`);
   };
   return m;
