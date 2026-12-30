@@ -455,18 +455,6 @@ function ferryman(): Model {
   } };
 }
 
-/** One of the Lich Skull's former employees. Works for whoever is holding the skull. */
-export function recruit(): Model {
-  const rib = mat('dccca0', 2), old = mat('a08c68', 2), rag = mat('5c2c30', 3), blade = mat('8c7c74', 4), eye = mat('78f0e0', 5);
-  const root = new Joint(), hips = root.joint([0, 0.72, 0]); hips.ball([0, 0, 0], [0.15, 0.08, 0.1], old).box([0, -0.1, 0.06], [0.22, 0.26, 0.05], rag).box([0, -0.12, -0.08], [0.2, 0.3, 0.05], rag);
-  const l = [1, -1].map((s) => { const j = hips.joint([0.1 * s, -0.03, 0]); j.limb([[0, 0, 0], [0.02 * s, -0.33, 0.06], [0.02 * s, -0.64, -0.02]], [0.055, 0.045, 0.035], rib).ball([0.02 * s, -0.67, 0.05], [0.05, 0.035, 0.11], rib); return j; });
-  const body = hips.joint([0, 0.08, 0], [0.15, 0, 0]); body.limb([[0, 0, -0.03], [0, 0.48, -0.03]], [0.045, 0.04], old); for (let i = 0; i < 3; i++) for (const s of [1, -1]) body.limb([[0, 0.18 + i * 0.11, -0.06], [0.16 * s, 0.17 + i * 0.11, 0], [0.02 * s, 0.14 + i * 0.11, 0.14]], [0.026, 0.028, 0.022], rib); body.bar([-0.22, 0.48, 0], [0.22, 0.48, 0], 0.045, 0.045, rib);
-  const head = body.joint([0, 0.55, 0.03]); head.ball([0, 0.13, 0], [0.15, 0.15, 0.16], rib).box([0, 0, 0.08], [0.14, 0.09, 0.12], rib); for (const s of [1, -1]) head.ball([0.06 * s, 0.12, 0.125], [0.045, 0.048, 0.04], black).ball([0.06 * s, 0.12, 0.155], 0.022, eye);
-  const arm = (s: number) => { const j = body.joint([0.23 * s, 0.47, 0]); j.limb([[0, 0, 0], [0.05 * s, -0.27, 0.02], [0.03 * s, -0.45, 0.2]], [0.045, 0.036, 0.035], rib); return j; }, L = arm(1), R = arm(-1);
-  R.limb([[-0.03, -0.45, 0.14], [-0.03, -0.42, 0.3]], [0.03, 0.03], old).plate([[0, -0.05], [0.75, -0.07], [0.86, 0.04], [0, 0.05]], 0.04, blade, [-0.03, -0.41, 0.28], [0, -Math.PI / 2, 0]);
-  return { root, w: 2.4, h: 2.1, pose(p) { const a = Math.sin(p.attack * Math.PI), on = p.anim === 'walk' ? Math.sin(p.walk) : 0; l.forEach((j, i) => j.bend(on * (i ? -0.95 : 0.95))); hips.shift(0, Math.abs(on) * 0.09, 0); body.bend(0.1 + a * 0.5, a * 0.4, 0); head.bend(-0.1 + Math.sin(p.t * 11) * 0.1); L.bend(-0.4 - on * 0.7); R.bend(-2.2 * (1 - a) + a * 0.3, 0, -0.1); } };
-}
-
 export const BEASTS: Record<FoeId, () => Model> = {
   cutpurse: () => sized(rat(), 0.86, 2.4, 1.7), spindle: spider, phial, knucklebone, watchman: () => sized(watchman(), 1.12, 5.2, 4.6), leechling, hound, crab, wisp, ferryman: () => sized(ferryman(), 1.12, 5.6, 5.1), cairn, crow, cap: bailiff, toad, moth,
 };

@@ -14,7 +14,7 @@ npm run build   # one self-contained dist/index.html
 ## How a fight works
 
 - The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack.
-- Up to four skills sit in the rotation, read from the top. Each has a cooldown and a rule: as soon as ready, when the foe casts, while it burns, while it staggers, or below half health.
+- Up to four skills sit in the rotation, read from the top. Each has a cooldown and a rule: as soon as ready, when the foe casts, while it burns, staggers or is trapped, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the rotation that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
 - Time away is played out by the same rules, up to eight hours, and never starts a boss fight.
@@ -23,18 +23,24 @@ npm run build   # one self-contained dist/index.html
 
 The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that take turns between cleaver, fist, boot and whatever is in the sack), tinkers (Patched Bellows, Quick Stitches, Pot Lid) and throws things (Lit Bottle, Jaw Trap, Pocket Sand). Test for a new one: if a knight would do it the same way, it is not goblin yet. Skill ids in the code are older than the names and stay, so saves keep working.
 
-## Relics
+## Skills learnt from foes
 
-Bigger skills, each won the first time its owner is beaten (`relic` in `SKILLS`, `src/sim/data.ts`). They share the four slots with the basic skills.
+There is one list of skills and no second system beside it. Some come with levels; the rest are learnt the first time a foe is beaten (`from` in `SKILLS`, `src/sim/data.ts`). The test for a new one: it must open a combination that was not there before. A bigger version of an existing skill does not get in.
 
-| Relic | From | Skill |
+| Skill | From | What it does to the others |
 | --- | --- | --- |
-| Ember Jar | Cutpurse | Firebrand: a blast, then a hot burn |
-| Lich Skull | Knucklebone | Bone Rush: three skeletons run in |
-| Coffin Bell | The Watchman | Death Knell: doubles the next damaging skill, softens the foe's next hit |
-| Leeching Idol | Leechling | Blood Tithe: tears health out and keeps half |
-| Rusted Anchor | Mire Crab | Undertow: ignores shells, delays the next big move |
-| Ferryman's Lantern | The Ferryman | Soulwake: the next two damaging skills hit harder |
+| Hot Coals | Cutpurse | Doubles a burn already going, so it belongs between Lit Bottle and Patched Bellows |
+| Skull Toss | Knucklebone | Hits twice as hard on a foe in the Jaw Trap |
+| Sharpen | The Watchman | Doubles whichever damaging skill comes next |
+| Bite | Leechling | Heals for half its damage, and twice that from a burning foe |
+| Throw Anchor | Mire Crab | Ignores shells and holds back the next big move, which buys time for a counter |
+| Rummage | The Ferryman | Takes 6 seconds off every other skill's rest |
+
+Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit Bottle, then Patched Bellows. Pocket Sand also blinds, softening the next hit.
+
+## Interface
+
+`src/ui/kit.ts` draws every board, disc, stitch and glyph in code. The rules of the style are at the top of `style.css`: cobbled by shape and never by clutter, one green thing shouts at a time, red and violet belong to foes' casts, and sentences stay level. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
 ## Layout
 
@@ -52,7 +58,7 @@ Bigger skills, each won the first time its owner is beaten (`relic` in `SKILLS`,
 - **The rules can run on a server.** Seeded randomness, fixed 0.1 s steps and JSON state mean a backend can replay a player's commands and check the result. Saves are local for now, so the clock and the save can be tampered with.
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
-Font: Jersey 15, SIL Open Font License.
+Fonts: Grenze for names and numbers, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
 
 ## The underground
 

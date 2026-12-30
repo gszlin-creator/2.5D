@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, SKILLS, regionAt } from '../src/sim/data';
-import { type Event, type State, buyGear, catchUp, challenge, equip, newGame, setRule, settle, step, tap, togglePassive } from '../src/sim/engine';
+import { FOES, REGIONS, SKILLS, SKILL_IDS, regionAt } from '../src/sim/data';
+import { type Event, type State, buyGear, catchUp, challenge, equip, makeEnemy, newGame, setRule, settle, step, tap, togglePassive } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, reach, sample, slots } from './duel';
 
@@ -78,8 +78,8 @@ describe('the rotation decides boss fights', () => {
 it('every counter cast has a skill that answers it', () => {
   const kinds = new Set(Object.values(FOES).flatMap((f) => f.casts.map((c) => c.kind)));
   expect([...kinds].sort()).toEqual(['channel', 'heavy']);
-  expect(SKILLS.guard.tag).toBe('Counter');
-  expect(SKILLS.sand.tag).toBe('Counter');
+  expect(SKILLS.guard.rules).toContain('counter');
+  expect(SKILLS.sand.rules).toContain('counter');
 });
 
 describe('layout', () => {
@@ -98,29 +98,46 @@ describe('regions', () => {
   });
 });
 
-describe('relics', () => {
-  it('are won once, from the foe that carried them, and only then can be used', () => {
-    const s = newGame(); expect(equip(s, 1, 'jar')).toBe(false);
-    const got = run(s, 3000).filter((e) => e.t === 'relic').map((e) => e.t === 'relic' && e.id);
-    expect(got).toEqual(['jar', 'skull']); expect(equip(s, 1, 'jar')).toBe(true);
-  });
-  it('spends a boost on the next skill that does damage, not on a heal', () => {
+describe('skills learnt from foes', () => {
+  /** A long fight against something that never falls, with every skill known. */
+  const fight = (rot: Parameters<typeof slots>, ticks = 200, set: (s: State) => void = () => {}) => {
     const s = newGame(); while (s.mode !== 'fight') step(s);
-    s.level = 9; s.relics = ['bell', 'soul']; s.enemy!.hp = s.enemy!.maxHp = 1e6;
-    const f = s.party[0]; f.slots = slots('bell', 'soul', 'snack', 'bonk'); f.hp = 50;
-    const ev = run(s, 60), hit = ev.find((e) => e.t === 'land' && e.id === 'bonk');
-    expect(ev.some((e) => e.t === 'heal')).toBe(true);
-    const plain = newGame(); while (plain.mode !== 'fight') step(plain); plain.level = 9; plain.enemy!.hp = plain.enemy!.maxHp = 1e6; plain.party[0].slots = slots('bonk');
-    const base = run(plain, 60).find((e) => e.t === 'land' && e.id === 'bonk');
-    if (hit?.t !== 'land' || base?.t !== 'land') throw new Error('no headbutt');
-    expect(hit.amount / base.amount).toBeGreaterThan(2.4);
-    expect(f.toll).toBe(false); expect(f.wake).toBeLessThan(2);
+    Object.assign(s, { level: 9, learnt: SKILL_IDS.filter((k) => SKILLS[k].from) }); s.enemy!.hp = s.enemy!.maxHp = 1e6; s.enemy!.dmg = 0;
+    s.party[0].slots = slots(...rot); s.party[0].hp = 40; set(s);
+    return { s, ev: run(s, ticks) };
+  };
+  const first = (ev: Event[], id: string) => { const e = ev.find((x) => x.t === 'land' && x.id === id); if (e?.t !== 'land') throw new Error(`no ${id}`); return e.amount; };
+
+  it('are learnt once, by beating the foe that has them, and only then can be used', () => {
+    const s = newGame(); expect(equip(s, 1, 'coals')).toBe(false);
+    const got = run(s, 3000).flatMap((e) => (e.t === 'learn' ? [e.id] : []));
+    expect(got).toEqual(['coals', 'skulls']); expect(equip(s, 1, 'coals')).toBe(true);
   });
-  it('carries an old save over: relics it has passed, and no foe that has left', () => {
-    const s = newGame(); s.mile = 8; delete s.relics; s.mode = 'fight'; s.enemy = { ...s.enemy!, id: 'hog' as never };
+  it('spend an edge on the next skill that does damage, not on a heal', () => {
+    const { s, ev } = fight(['sharpen', 'snack', 'bonk'], 60);
+    expect(ev.some((e) => e.t === 'heal')).toBe(true);
+    expect(first(ev, 'bonk') / first(fight(['bonk'], 60).ev, 'bonk')).toBeCloseTo(2, 0);
+    expect(s.party[0].sharp).toBe(false);
+  });
+  it('make order matter: trap then skulls, bottle then coals then bellows, burn then bite', () => {
+    expect(first(fight(['frost', 'skulls']).ev, 'skulls') / first(fight([['skulls', 'ready'], 'frost']).ev, 'skulls')).toBeCloseTo(2, 0);
+    expect(first(fight(['kindle', 'coals', 'gale']).ev, 'gale')).toBeGreaterThan(1.5 * first(fight(['kindle', 'gale']).ev, 'gale'));
+    const healed = (rot: Parameters<typeof slots>) => fight(rot, 40).ev.flatMap((e) => (e.t === 'heal' ? [e.amount] : []))[0];
+    expect(healed(['kindle', ['bite', 'burning']])).toBeGreaterThan(1.8 * healed(['bite']));
+  });
+  it('hurry the others along when he rummages', () => {
+    const casts = (rot: Parameters<typeof slots>) => fight(rot, 600).ev.filter((e) => e.t === 'cast' && e.id === 'bonk').length;
+    expect(casts(['rummage', 'bonk'])).toBeGreaterThan(casts(['bonk']));
+  });
+  it('carry old saves over: what was won, where it was slotted, and no foe that has left', () => {
+    const s = newGame(); s.mile = 8; s.mode = 'fight'; s.enemy = { ...makeEnemy('cutpurse', 8), id: 'hog' as never };
+    Object.assign(s, { relics: ['jar', 'bell'] }); s.party[0].slots = [{ skill: 'bell' as never, rule: 'hurt' }, { skill: 'bonk', rule: 'stagger' }, { skill: 'jar' as never, rule: 'ready' }, null];
     settle(s);
-    expect([...s.relics!].sort()).toEqual(['bell', 'idol', 'jar', 'skull']); expect(s.enemy).toBeNull();
+    expect(s.learnt).toEqual(['coals', 'sharpen']); expect(s.enemy).toBeNull();
+    expect(s.party[0].slots).toEqual([{ skill: 'sharpen', rule: 'ready' }, { skill: 'bonk', rule: 'stagger' }, { skill: 'coals', rule: 'ready' }, null]);
     expect(() => run(s, 500)).not.toThrow();
+    const older = newGame(); older.mile = 8; settle(older);
+    expect([...older.learnt!].sort()).toEqual(['bite', 'coals', 'sharpen', 'skulls']);
   });
 });
 

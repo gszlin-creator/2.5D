@@ -22,19 +22,26 @@ const saved = load();
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 
-const pops = document.getElementById('pops')!;
+const pops = document.getElementById('pops')!, foe = document.getElementById('foe')!;
 const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (text, kind, x, y) => {
   if (pops.childElementCount > 24) pops.firstElementChild!.remove();
   const n = document.createElement('span');
   n.textContent = text; n.className = kind;
-  const half = kind.startsWith('call') || kind === 'word' ? text.length * 4.6 + 12 : 14;
-  n.style.left = `${Math.max(half, Math.min(pops.clientWidth - half, x))}px`; n.style.top = `${Math.max(118, y)}px`;
+  const half = kind.startsWith('call') || kind === 'word' ? text.length * 5 + 14 : 14;
+  n.style.left = `${Math.max(half, Math.min(pops.clientWidth - half, x))}px`; // clear of the foe's name
+  n.style.top = `${Math.max(!foe.hidden && x > foe.offsetLeft - half ? foe.offsetTop + foe.offsetHeight + 12 : 118, y)}px`;
   n.onanimationend = () => n.remove();
   pops.append(n);
 });
-const panel = new Panel(stage.face(), () => state, () => stage.approachBoss(), save);
+// The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
+const frameFight = () => {
+  const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById('skills')!.getBoundingClientRect();
+  const beside = skills.height > skills.width, over = skills.width > 0 && skills.left < view.right && skills.top < view.bottom;
+  stage.inset(over && beside ? view.right - skills.left : 0, over && !beside ? (view.bottom - skills.top) * 0.85 : 0);
+};
+const panel = new Panel(stage.face(), stage.poses(), () => state, () => stage.approachBoss(), save, () => requestAnimationFrame(frameFight));
 addEventListener('resize', () => panel.arrange(layoutFor(innerWidth, innerHeight)));
-new ResizeObserver(() => stage.resize()).observe(document.getElementById('view')!);
+new ResizeObserver(() => { stage.resize(); frameFight(); }).observe(document.getElementById('view')!);
 stage.resize();
 
 function resume(at: number) {

@@ -1,30 +1,33 @@
 /** Static game data. No DOM and no three.js in src/sim, so a server can run the same code. */
 
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
-  | 'skull' | 'jar' | 'bell' | 'anchor' | 'idol' | 'soul';
+  | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage';
 export type PassiveId = 'cinder' | 'fingers' | 'hide' | 'scrounger' | 'showoff';
 
 /** When the Merchant may use a skill on his own. Rules plus order are the rotation. */
-export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'hurt';
+export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
 export const RULES: Record<Rule, string> = {
   ready: 'As soon as ready',
   counter: 'When the foe casts',
   burning: 'While the foe burns',
   stagger: 'While the foe staggers',
+  trapped: 'While the foe is trapped',
   hurt: 'Below half health',
 };
 
 export interface Skill {
   id: SkillId;
   name: string;
-  /** Level at which he learns it. Relic skills are won from a foe instead. */
+  /** Level at which he learns it, or the foe that teaches it by losing, and what he says about that. */
   unlock: number;
-  relic?: { name: string; from: FoeId; said: string };
+  from?: FoeId;
+  said?: string;
   /** Seconds. */
   cd: number;
   cast: number;
   power: 'blade' | 'lantern' | 'none';
-  tag: 'Damage' | 'Burn' | 'Counter' | 'Heal' | 'Haste' | 'Slow' | 'Boost';
+  /** Everything he does is one of these. */
+  kind: 'Brawling' | 'Tinkering' | 'Throwing';
   rules: Rule[];
   text: string;
   /** What the Merchant has to say about it. Never carries a rule. */
@@ -32,22 +35,22 @@ export interface Skill {
 }
 
 export const SKILLS: Record<SkillId, Skill> = {
-  bonk: { id: 'bonk', name: 'Headbutt', unlock: 1, cd: 7, cast: 0.8, power: 'blade', tag: 'Damage', rules: ['ready', 'stagger'], text: 'A run-up and a forehead. Hits twice as hard on a staggered foe.', quip: 'Mine is thicker. We checked.' },
-  kindle: { id: 'kindle', name: 'Lit Bottle', unlock: 1, cd: 9, cast: 0.4, power: 'lantern', tag: 'Burn', rules: ['ready', 'stagger'], text: 'Throws burning lamp oil. The foe burns for 6 seconds.', quip: 'Waste of a good bottle.' },
-  guard: { id: 'guard', name: 'Pot Lid', unlock: 2, cd: 8, cast: 0, power: 'none', tag: 'Counter', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.', quip: 'Dented by experts.' },
-  gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', tag: 'Damage', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
-  snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', tag: 'Heal', rules: ['hurt', 'ready'], text: 'Heals a quarter of your health.', quip: 'Most of me is original.' },
-  sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', tag: 'Counter', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe.', quip: 'Locally sourced.' },
-  frost: { id: 'frost', name: 'Jaw Trap', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', tag: 'Slow', rules: ['ready', 'counter', 'stagger'], text: 'Throws a trap that slows everything the foe does by 40% for 5 seconds.', quip: 'Came with a foot. Kept the foot.' },
-  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 9, cd: 22, cast: 0.3, power: 'none', tag: 'Haste', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
+  bonk: { id: 'bonk', name: 'Headbutt', unlock: 1, cd: 7, cast: 0.8, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'A run-up and a forehead. Hits twice as hard on a staggered foe.', quip: 'Mine is thicker. We checked.' },
+  kindle: { id: 'kindle', name: 'Lit Bottle', unlock: 1, cd: 9, cast: 0.4, power: 'lantern', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Throws burning lamp oil. The foe burns for 6 seconds.', quip: 'Waste of a good bottle.' },
+  guard: { id: 'guard', name: 'Pot Lid', unlock: 2, cd: 8, cast: 0, power: 'none', kind: 'Brawling', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.', quip: 'Dented by experts.' },
+  gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
+  snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a quarter of your health.', quip: 'Most of me is original.' },
+  sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
+  frost: { id: 'frost', name: 'Jaw Trap', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
+  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 9, cd: 22, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 
-  // Relics: bigger skills, taken from whoever was holding them.
-  jar: { id: 'jar', name: 'Firebrand', unlock: 0, relic: { name: 'Ember Jar', from: 'cutpurse', said: 'Still warm. Mine.' }, cd: 17, cast: 0.7, power: 'lantern', tag: 'Burn', rules: ['ready', 'stagger'], text: 'A heavy blast. The foe burns hot for 6 seconds.', quip: 'Warm enough to cook on. Once.' },
-  skull: { id: 'skull', name: 'Bone Rush', unlock: 0, relic: { name: 'Lich Skull', from: 'knucklebone', said: 'A king. Was.' }, cd: 15, cast: 0.6, power: 'blade', tag: 'Damage', rules: ['ready', 'stagger'], text: 'Three skeletons run in and strike.', quip: 'Previous owner unlikely to contest ownership.' },
-  bell: { id: 'bell', name: 'Death Knell', unlock: 0, relic: { name: 'Coffin Bell', from: 'watchman', said: 'Sounds expensive.' }, cd: 18, cast: 0.6, power: 'lantern', tag: 'Boost', rules: ['ready', 'hurt', 'counter'], text: 'Doubles your next damaging skill, heals a little, and cuts the foe’s next hit by 60%.', quip: 'You ring it after someone dies. Seems inefficient.' },
-  idol: { id: 'idol', name: 'Blood Tithe', unlock: 0, relic: { name: 'Leeching Idol', from: 'leechling', said: 'A donation. I have the receipt.' }, cd: 16, cast: 0.5, power: 'lantern', tag: 'Heal', rules: ['ready', 'hurt', 'stagger'], text: 'Tears health out of the foe and keeps half of it.', quip: 'It takes ten percent. Of everything.' },
-  anchor: { id: 'anchor', name: 'Undertow', unlock: 0, relic: { name: 'Rusted Anchor', from: 'crab', said: 'Heavy. Good.' }, cd: 17, cast: 0.8, power: 'blade', tag: 'Damage', rules: ['ready', 'stagger'], text: 'A crushing hit that ignores shells. Pushes the foe’s next big move back 4 seconds.', quip: 'A very short leash for a very dead sailor.' },
-  soul: { id: 'soul', name: 'Soulwake', unlock: 0, relic: { name: 'Ferryman’s Lantern', from: 'ferryman', said: 'He won’t need the light.' }, cd: 20, cast: 0.3, power: 'lantern', tag: 'Boost', rules: ['ready', 'burning', 'stagger'], text: 'Your next two damaging skills hit 60% harder.', quip: 'One fare. Two passengers. Perfectly legal.' },
+  // Learnt by beating a foe. Each one is there for what it does to the others, never as a bigger version of them.
+  coals: { id: 'coals', name: 'Hot Coals', unlock: 0, from: 'cutpurse', said: 'It had a jar of these. Had.', cd: 13, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['burning', 'ready', 'stagger'], text: 'Doubles a burn that is already going and starts its time again. Does little on its own.', quip: 'Best served on something already on fire.' },
+  skulls: { id: 'skulls', name: 'Skull Toss', unlock: 0, from: 'knucklebone', said: 'He had spares.', cd: 11, cast: 0.6, power: 'blade', kind: 'Throwing', rules: ['trapped', 'ready', 'stagger'], text: 'Throws three skulls. Hits twice as hard on a trapped foe.', quip: 'Previous owners unlikely to contest it.' },
+  sharpen: { id: 'sharpen', name: 'Sharpen', unlock: 0, from: 'watchman', said: 'Kept his whetstone. He kept the grudge.', cd: 15, cast: 0.7, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'burning', 'trapped'], text: 'The next skill that does damage hits twice as hard.', quip: 'I also do headbutts.' },
+  bite: { id: 'bite', name: 'Bite', unlock: 0, from: 'leechling', said: 'Learnt from a professional.', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'hurt', 'stagger'], text: 'Heals half the damage it does. Heals twice as much from a burning foe.', quip: 'Better cooked.' },
+  anchor: { id: 'anchor', name: 'Throw Anchor', unlock: 0, from: 'crab', said: 'Heavy. Good.', cd: 17, cast: 0.8, power: 'blade', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Goes straight through shells and holds back the foe’s next big move by 4 seconds.', quip: 'The boat was not using it.' },
+  rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'He wanted a coin. I found everything else.', cd: 21, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -119,9 +122,9 @@ export const FOES: Record<FoeId, Foe> = {
 
 export type GearId = 'blade' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string; quip: string }> = {
-  blade: { name: 'Notched Cleaver', text: 'Swings, Headbutt and Pocket Sand', quip: 'One previous owner. Briefly.' },
-  coat: { name: 'Patchwork Coat', text: 'Health', quip: 'Nine coats, in a sense.' },
-  lantern: { name: 'Borrowed Lantern', text: 'Bottle, bellows, trap and Paid in Full', quip: 'Borrowed. The owner has stopped asking.' },
+  blade: { name: 'Notched Cleaver', text: 'Swings, headbutts, bites and heavy things thrown', quip: 'One previous owner. Briefly.' },
+  coat: { name: 'Patchwork Coat', text: '', quip: 'Nine coats, in a sense.' },
+  lantern: { name: 'Borrowed Lantern', text: 'Fire, traps and Paid in Full', quip: 'Borrowed. The owner has stopped asking.' },
 };
 
 export const xpFor = (level: number) => Math.round(26 * 1.3 ** (level - 1));

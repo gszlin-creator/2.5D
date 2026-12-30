@@ -21,9 +21,8 @@ export interface Fighter {
   guardManual: boolean;
   frenzy: number;
   showoff: number;
-  /** The Coffin Bell has rung: the next damaging skill counts twice. Soulwake: how many more hit harder. */
-  toll?: boolean;
-  wake?: number;
+  /** The next skill that does damage counts twice. */
+  sharp?: boolean;
 }
 
 export interface Enemy {
@@ -39,9 +38,9 @@ export interface Enemy {
   stagger: number;
   slow: number;
   age: number;
-  /** Hits landed in a row, for foes that get keener. dread: its next hit is softened. */
+  /** Hits landed in a row, for foes that get keener. blind: sand in its eyes, so its next hit is softened. */
   bites?: number;
-  dread?: boolean;
+  blind?: boolean;
 }
 
 /** Plain JSON. The whole game is `state` plus `step(state)`. */
@@ -63,8 +62,8 @@ export interface State {
   bossesBeaten: number;
   /** Kills by foe. Missing in older saves. */
   beaten?: Partial<Record<FoeId, number>>;
-  /** Relic skills won so far. Missing in older saves. */
-  relics?: SkillId[];
+  /** Skills learnt from foes so far. Missing in older saves. */
+  learnt?: SkillId[];
 }
 
 export type Event =
@@ -79,7 +78,7 @@ export type Event =
   | { t: 'foeDrain'; amount: number }
   | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
-  | { t: 'relic'; id: SkillId }
+  | { t: 'learn'; id: SkillId }
   | { t: 'level'; level: number; unlocked: string[] }
   | { t: 'mile'; mile: number } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
 
@@ -100,7 +99,7 @@ const base = (s: State) => 10 * (1 + 0.1 * (s.level - 1));
 export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * (1 + 0.14 * s.gear.coat));
 export const bladePower = (s: State) => base(s) * (1 + 0.14 * s.gear.blade);
 export const lanternPower = (s: State) => base(s) * (1 + 0.14 * s.gear.lantern);
-export const unlocked = (s: State, id: SkillId) => (SKILLS[id].relic ? !!s.relics?.includes(id) : s.level >= SKILLS[id].unlock);
+export const unlocked = (s: State, id: SkillId) => (SKILLS[id].from ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= SLOT_LEVELS[i];
 export const passiveOpen = (s: State, i: number) => s.level >= PASSIVE_LEVELS[i];
 const has = (f: Fighter, p: PassiveId) => f.passives.includes(p);
@@ -132,7 +131,7 @@ function spawn(s: State, ev: Event[]) {
   s.mode = 'fight';
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5 });
-    if (s.bossRun) Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, frenzy: 0, showoff: 0, toll: false, wake: 0 });
+    if (s.bossRun) Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, frenzy: 0, showoff: 0, sharp: false });
   }
   ev.push({ t: 'spawn', id });
 }
@@ -149,10 +148,13 @@ const foeCast = (e: Enemy): Cast | null => (e.cast ? FOES[e.id].casts[e.cast.i] 
 
 function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean {
   if ((f.cds[skill] ?? 0) > 0) return false;
+  // no point turning out the sack with nothing to hurry along
+  if (skill === 'rummage' && !f.slots.some((x) => x && x.skill !== skill && (f.cds[x.skill] ?? 0) >= 5)) return false;
   switch (rule) {
     case 'ready': return true;
     case 'burning': return e.burn > 0;
     case 'stagger': return e.stagger > 0;
+    case 'trapped': return e.slow > 0;
     case 'hurt': return f.hp < maxHp(s) / 2;
     case 'counter': {
       const c = foeCast(e);
@@ -184,8 +186,8 @@ function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
 }
 
 function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: boolean, ev: Event[]) {
-  // a boost waits for something it can boost
-  const boost = id === 'bell' ? 1 : (f.toll ? 2 : 1) * (f.wake ? 1.6 : 1), blade = bladePower(s) * boost, lamp = lanternPower(s) * boost;
+  // an edge waits for something to use it on
+  const boost = f.sharp ? 2 : 1, blade = bladePower(s) * boost, lamp = lanternPower(s) * boost;
   let amount = 0, flare = false;
   switch (id) {
     case 'core': amount = hurt(f, e, lamp * 3.6, 'lantern'); if (has(f, 'showoff')) f.showoff = 5; break;
@@ -195,24 +197,23 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
     case 'frost': amount = hurt(f, e, lamp * 2, 'lantern'); e.slow = 5; break;
     case 'guard': f.guard = 0.9; f.guardManual = manual; break;
     case 'sand':
-      amount = hurt(f, e, blade * 0.8, 'blade');
+      amount = hurt(f, e, blade * 0.8, 'blade'); e.blind = true;
       if (foeCast(e)?.kind === 'channel') { ev.push({ t: 'broken' }); stagger(e, manual, ev); }
       break;
     case 'frenzy': f.frenzy = 6; break;
-    case 'jar': amount = hurt(f, e, lamp * 2.4, 'lantern'); e.burn = 6; e.burnPower = lamp * 0.9; break;
-    case 'skull': amount = hurt(f, e, blade * 6.5, 'blade'); break;
-    case 'anchor': amount = hurt(f, e, blade * 7, 'crush'); e.next = e.next.map((n) => n + 4); break;
-    case 'bell': { e.dread = true; mend(s, f, maxHp(s) * 0.08, ev); break; }
-    case 'idol': amount = hurt(f, e, lamp * 3, 'lantern'); mend(s, f, Math.min(amount * 0.5, maxHp(s) * 0.14), ev); break;
-    case 'soul': break;
+    case 'coals': flare = e.burn > 0; amount = hurt(f, e, lamp * 0.8, 'lantern'); if (flare) { e.burn = 6; e.burnPower *= 2; } break;
+    case 'skulls': flare = e.slow > 0; amount = hurt(f, e, blade * (flare ? 6 : 3), 'blade'); break;
+    case 'bite': flare = e.burn > 0; amount = hurt(f, e, blade * 2.6, 'blade'); mend(s, f, Math.min(amount * 0.5, maxHp(s) * 0.055) * (flare ? 2 : 1), ev); break;
+    case 'anchor': amount = hurt(f, e, blade * 5, 'crush'); e.next = e.next.map((n) => n + 4); break;
+    case 'rummage': for (const k of SKILL_IDS) if (k !== id && f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - 6); break;
+    case 'sharpen': break;
     case 'snack': {
       const heal = Math.round(Math.min(maxHp(s) - f.hp, maxHp(s) * 0.25));
       f.hp += heal; ev.push({ t: 'heal', amount: heal }); break;
     }
   }
-  if (amount) { if (f.toll) f.toll = false; if (f.wake) f.wake--; }
-  if (id === 'bell') f.toll = true;
-  if (id === 'soul') f.wake = 2;
+  if (amount) f.sharp = false;
+  if (id === 'sharpen') f.sharp = true;
   ev.push({ t: 'land', id, amount, flare });
 }
 
@@ -262,8 +263,8 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   e.slow = Math.max(0, e.slow - TICK);
   if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; }
   const take = (raw: number, cut: number) => {
-    const amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.dread ? 0.4 : 1) * (has(f, 'hide') ? 0.88 : 1)));
-    f.hp -= amount; e.dread = false;
+    const amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1) * (has(f, 'hide') ? 0.88 : 1)));
+    f.hp -= amount; e.blind = false;
     return amount;
   };
   for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
@@ -315,8 +316,8 @@ function win(s: State, e: Enemy, ev: Event[]) {
   s.beaten = { ...s.beaten, [e.id]: (s.beaten?.[e.id] ?? 0) + 1 };
   ev.push({ t: 'kill', id: e.id, gold, xp });
   if (FOES[e.id].mend) s.party[0].hp = Math.min(maxHp(s), s.party[0].hp + Math.round(maxHp(s) * FOES[e.id].mend!));
-  const relic = SKILL_IDS.find((k) => SKILLS[k].relic?.from === e.id);
-  if (relic && !unlocked(s, relic)) { s.relics = [...(s.relics ?? []), relic]; ev.push({ t: 'relic', id: relic }); }
+  const lesson = SKILL_IDS.find((k) => SKILLS[k].from === e.id);
+  if (lesson && !unlocked(s, lesson)) { s.learnt = [...(s.learnt ?? []), lesson]; ev.push({ t: 'learn', id: lesson }); }
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
     s.level++;
@@ -420,9 +421,21 @@ export function buyGear(s: State, id: GearId): boolean {
 
 export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number }
 
-/** Saves from before relics: hand over whatever the rooms already cleared would have given. */
-export function settle(s: State) {
-  s.relics ??= SKILL_IDS.filter((k) => { const from = SKILLS[k].relic?.from; for (let m = 1; from && m < s.mile; m++) { const r = regionAt(m), n = roomOf(m); if ((n === BOSS_EVERY ? r.boss : r.foes[n - 1]) === from) return true; } return false; });
+/** What the relic skills became, for saves made while there were relics. */
+const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 'sharpen', idol: 'bite', soul: 'rummage' };
+
+/** Bring an older save up to date: nothing earned is lost, and nothing it names has to still exist. */
+export function settle(s: State & { relics?: string[] }) {
+  const now = (k: string) => RENAMED[k] ?? k as SkillId;
+  if (s.relics) { s.learnt = [...new Set([...(s.learnt ?? []), ...s.relics.map(now)])]; delete s.relics; }
+  // from before foes taught anything: whatever the rooms already cleared would have given
+  s.learnt ??= SKILL_IDS.filter((k) => { const { from } = SKILLS[k]; for (let m = 1; from && m < s.mile; m++) { const r = regionAt(m), n = roomOf(m); if ((n === BOSS_EVERY ? r.boss : r.foes[n - 1]) === from) return true; } return false; });
+  for (const f of s.party) {
+    f.slots = f.slots.map((x) => { if (!x) return x; const skill = now(x.skill), k = SKILLS[skill]; return k ? { skill, rule: k.rules.includes(x.rule) ? x.rule : k.rules[0] } : null; });
+    f.cds = Object.fromEntries(Object.entries(f.cds).map(([k, v]) => [now(k), v]));
+    if (f.casting && f.casting.id !== 'core' && !SKILLS[f.casting.id]) f.casting = null;
+    if (f.queued && !SKILLS[f.queued]) f.queued = null;
+  }
   if (s.enemy && !FOES[s.enemy.id]) Object.assign(s, { enemy: null, mode: 'walk', timer: 2, bossRun: false });
   return s;
 }

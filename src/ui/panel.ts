@@ -1,53 +1,44 @@
 import {
   CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
-  bossFor, gearCost, isBossMile, xpFor, type GearId, type PassiveId, type Rule, type SkillId,
+  bossFor, gearCost, isBossMile, xpFor, type GearId, type Rule, type SkillId,
   placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, maxHp, passiveOpen, setRule, slotOpen, tap, togglePassive, unlocked } from '../sim/engine';
-import { PASSIVE_ART, SKILL_ART } from '../render/sprites';
-import type { Paint } from '../render/paint';
+import { arrow, burst, cut, cutAll, disc, edge, glyph, shard, sign, slam } from './kit';
 import { type Layout, layoutFor, roomy } from './layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const cache = new Map<Paint, HTMLCanvasElement>();
-/** A fresh copy of a pixel icon. */
-function art(p: Paint) {
-  const src = cache.get(p) ?? p.canvas(); cache.set(p, src);
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.className = 'px';
-  c.getContext('2d')!.drawImage(src, 0, 0);
-  return c;
-}
-function el(tag: string, cls = '', ...kids: (Node | string)[]) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
+/** Build from markup. Everything passed in is our own text, never a player's. */
+function make<T extends HTMLElement = HTMLElement>(html: string) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; }
 const short = (n: number) => (n < 10000 ? `${Math.floor(n)}` : n < 1e6 ? `${(n / 1000).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}m`);
 
+export type Pose = 'idle' | 'hone' | 'swing' | 'tantrum' | 'lamp';
 type Tab = 'rotation' | 'tricks' | 'gear';
 const TABS: Record<Tab, string> = { rotation: 'Rotation', tricks: 'Tricks', gear: 'Gear' };
 
 export class Panel {
   private tab: Tab | null = null;
   private slot = 0;
-  private info: SkillId = 'kindle';
-  private discs: { root: HTMLButtonElement; cd: HTMLElement; num: HTMLElement; key: string }[] = [];
+  private discs: { root: HTMLButtonElement; num: HTMLElement; key: string }[] = [];
   private hintUntil = 0;
   private seen = new Set<Tab>();
-  private lastGold = -1;
+  private lastPurse = '';
   private layout: Layout = 'tall';
   /** The panel is open only because there was room, not because the player asked. */
   private lent = false;
 
-  constructor(face: HTMLElement, private get: () => State, onBoss: () => void, private save: () => void) {
+  constructor(face: HTMLElement, private poses: Record<Pose, HTMLCanvasElement>, private get: () => State, onBoss: () => void, private save: () => void, private onArrange: () => void) {
     $('face').append(face);
-    for (const t of Object.keys(TABS) as Tab[]) {
-      const b = el('button', '', TABS[t]) as HTMLButtonElement;
-      b.dataset.tab = t; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'sheet');
+    (Object.keys(TABS) as Tab[]).forEach((t, i) => {
+      const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
+      b.dataset.rest = b.dataset.fill;
       b.onclick = () => { this.lent = false; this.open(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
-    }
-    $('boss').className = 'go';
-    $('boss').onclick = () => { if (challenge(get())) { this.open(null); onBoss(); this.hint(''); } };
+    });
+    $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.hint(''); } }); };
     for (let i = 0; i < 5; i++) {
-      const cd = el('span', 'cd'), num = el('em'), root = el('button', 'skill') as HTMLButtonElement;
-      this.discs.push({ root, cd, num, key: '' });
+      const root = make<HTMLButtonElement>('<button class="skill"></button>');
+      this.discs.push({ root, num: document.createElement('em'), key: '' });
       root.onclick = () => {
         const s = get(), x = s.party[0].slots[i - 1];
         if (i === 0) this.hint(CORE.text, 3);
@@ -58,6 +49,7 @@ export class Panel {
     }
     this.open(null);
     this.arrange(layoutFor(innerWidth, innerHeight));
+    cutAll($('game'));
   }
   private get wide() { return roomy(this.layout); }
 
@@ -66,6 +58,7 @@ export class Panel {
     const before = this.wide; this.layout = l; $('game').dataset.layout = l;
     if (this.wide && !this.tab) { this.lent = true; this.open('rotation'); }
     else if (before && !this.wide && this.lent) this.open(null);
+    this.onArrange();
   }
 
   hint(text: string, seconds = 6) { $('hint').textContent = text; $('hint').style.opacity = text ? '1' : '0'; this.hintUntil = performance.now() + seconds * 1000; }
@@ -76,11 +69,17 @@ export class Panel {
 
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'rotation';
+    const fresh = t !== this.tab;
     this.tab = t;
     if (t) this.seen.delete(t);
-    for (const b of $('tabs').querySelectorAll('button')) b.setAttribute('aria-expanded', String(b.dataset.tab === t));
-    $('sheet').hidden = !t;
-    this.draw();
+    for (const b of $('tabs').querySelectorAll('button')) {
+      const on = b.dataset.tab === t;
+      b.setAttribute('aria-expanded', String(on)); b.dataset.fill = on ? 'var(--green)' : b.dataset.rest; if (on) b.dataset.key = 'var(--bone)'; else delete b.dataset.key;
+      cut(b);
+    }
+    $('sheet').hidden = !t; $('game').classList.toggle('open', !!t);
+    this.draw(fresh);
+    if (fresh) this.onArrange();
   }
 
   events(ev: Event[]) {
@@ -96,7 +95,7 @@ export class Panel {
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Challenge it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); break; }
-      case 'relic': { const k = SKILLS[e.id]; this.queue(`${k.relic!.name}. “${k.relic!.said}” New skill: ${k.name}.`, 7); this.seen.add('rotation'); this.draw(); break; }
+      case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
     }
   }
 
@@ -109,87 +108,107 @@ export class Panel {
     return 'So close. Tap a counter yourself for a longer stagger, or buy gear.';
   }
 
+  /** The top of a panel: him, the edge he leans over, the painted title and his remark. */
+  private head(title: string, say: string, pose: Pose) {
+    const h = make(`<header class="head">${shard()}${edge()}<div class="slab title${title.length > 9 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)" data-mend="30">${sign(title)}</div><p class="say">${say}</p></header>`);
+    const src = this.poses[pose], c = make<HTMLCanvasElement>('<canvas class="pose px" aria-hidden="true"></canvas>');
+    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0);
+    h.querySelector('.shard')!.after(c);
+    return h;
+  }
+
   away(a: Away) {
     const d = $<HTMLDialogElement>('away'), h = Math.floor(a.seconds / 3600), m = Math.floor((a.seconds % 3600) / 60);
-    const dl = el('dl');
-    for (const [k, v] of [['Foes beaten', short(a.kills)], ['Gold', short(a.gold)], ['Levels', `+${a.levels}`], ['Rooms', `+${a.miles}`]]) dl.append(el('dt', '', k), el('dd', '', v));
-    const b = el('button', 'go', 'Back to business') as HTMLButtonElement; b.onclick = () => d.close();
-    d.replaceChildren(el('h2', '', 'While you were away'), el('p', '', `The Merchant kept working for ${h ? `${h} h ` : ''}${m} min.`), dl, el('p', 'quip', 'You were gone. I kept a tab.'), b);
-    if (!d.open) d.showModal();
+    const time = [h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minute${m > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+    const body = make(`<div class="body tally"><b class="big">+${short(a.gold)}</b><span>gold in ${time || 'no time at all'}</span><ul>${[['Foes beaten', short(a.kills)], ['Rooms cleared', a.miles], ['Levels gained', a.levels]].map(([k, v], i) => `<li style="--n:${i + 1}">${k} <b>${v}</b></li>`).join('')}</ul></div>`);
+    const b = make<HTMLButtonElement>('<button class="slab go main" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="14">Back to business</button>');
+    b.onclick = () => slam(d.querySelector('[data-boards]')!, () => d.close());
+    body.append(b);
+    d.replaceChildren(this.head('Still alive', 'You were gone. I kept a tab.', 'lamp'), body, make('<div data-boards aria-hidden="true"></div>'));
+    d.setAttribute('aria-label', 'While you were away'); d.dataset.layout = this.layout;
+    d.tabIndex = -1; if (!d.open) d.showModal();
+    d.focus();
+    cutAll(d); this.enter(d);
     this.draw();
   }
 
+  /** Rows shoot in, once, when a panel opens. */
+  private enter(e: HTMLElement) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); setTimeout(() => e.classList.remove('enter'), 700); }
   private act(ok: boolean) { if (ok) this.save(); this.draw(); }
 
   /** Rebuild the open sheet. Called on changes only, never per frame. */
-  draw() {
-    const s = this.get(), f = s.party[0], sheet = $('sheet'), top = sheet.scrollTop;
-    if (!this.tab) return;
-    sheet.replaceChildren();
-    if (this.tab === 'rotation') {
-      sheet.append(el('p', '', 'Read from the top. The first skill that may fire, does.'));
-      f.slots.forEach((x, i) => {
-        if (!slotOpen(s, i)) return;
-        const row = el('div', `row${i === this.slot ? ' on' : ''}`), pick = el('div', 'icon');
-        pick.append(x ? art(SKILL_ART[x.skill]) : '');
-        const body = el('div');
-        if (x && i !== this.slot) body.append(el('b', '', SKILLS[x.skill].name), el('small', '', RULES[x.rule]));
-        else if (x) {
-          body.append(el('b', '', SKILLS[x.skill].name));
-          const sel = document.createElement('select');
-          sel.id = `rule${i}`; sel.setAttribute('aria-label', `When to use ${SKILLS[x.skill].name}`);
-          for (const r of SKILLS[x.skill].rules) sel.add(new Option(RULES[r], r, false, r === x.rule));
-          sel.onchange = () => this.act(setRule(s, i, sel.value as Rule));
-          sel.onclick = (e) => e.stopPropagation();
-          body.append(sel);
-        } else body.append(el('b', '', 'Empty slot'), el('small', '', 'Pick a skill below'));
-        const nudge = el('div', 'nudge');
-        for (const [d, sign, word] of [[-1, '▲', 'earlier'], [1, '▼', 'later']] as const) {
-          const b = el('button', '', sign) as HTMLButtonElement, j = i + d;
-          b.setAttribute('aria-label', `Move ${word}`); b.disabled = !(j in f.slots) || !slotOpen(s, j);
-          b.onclick = (e) => { e.stopPropagation(); [f.slots[i], f.slots[j]] = [f.slots[j], f.slots[i]]; this.slot = j; this.act(true); };
+  private draw(fresh = false) {
+    const s = this.get(), sheet = $('sheet'), top = fresh ? 0 : sheet.querySelector('.body')?.scrollTop ?? 0;
+    if (!this.tab) { sheet.replaceChildren(); return; }
+    const body = make('<div class="body"></div>');
+    sheet.replaceChildren(this.tab === 'rotation' ? this.head('Rotation', 'Read from the top. First one ready, fires.', 'hone')
+      : this.tab === 'tricks' ? this.head('Tricks', this.trickLine(), 'tantrum') : this.head('Gear', 'No refunds. No questions, either.', 'swing'), body);
+    if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'tricks') this.drawTricks(body, s); else this.drawGear(body, s);
+    cutAll(sheet); body.scrollTop = top; this.bought = null;
+    if (fresh) this.enter(sheet);
+  }
+
+  private drawRotation(body: HTMLElement, s: State) {
+    const f = s.party[0], here = f.slots[this.slot];
+    f.slots.forEach((x, i) => {
+      if (!slotOpen(s, i)) return;
+      const on = i === this.slot, k = x && SKILLS[x.skill];
+      const row = make(`<div class="slab row${on ? ' sel' : ''}" style="--n:${i}" ${on ? 'data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="20"' : 'data-fill="transparent" role="button" tabindex="0"'}>
+        <b class="n">${i + 1}</b>${disc(x ? x.skill : null)}<div class="what"><b>${k ? k.name : 'Empty'}</b>${x && !on ? `<small>${RULES[x.rule]}</small>` : k ? '' : '<small>Pick a skill below</small>'}</div></div>`);
+      if (x && k && on) {
+        const sel = document.createElement('select');
+        sel.id = `rule${i}`; sel.setAttribute('aria-label', `When to use ${k.name}`);
+        for (const r of k.rules) sel.add(new Option(RULES[r], r, false, r === x.rule));
+        sel.onchange = () => this.act(setRule(s, i, sel.value as Rule));
+        row.querySelector('.what')!.append(sel);
+      }
+      if (on) {
+        const nudge = make('<span class="nudge"></span>');
+        for (const d of [-1, 1]) {
+          const j = i + d, b = make<HTMLButtonElement>(`<button aria-label="Move ${d < 0 ? 'earlier' : 'later'}">${arrow(d < 0)}</button>`);
+          b.disabled = !(j in f.slots) || !slotOpen(s, j);
+          b.onclick = () => { [f.slots[i], f.slots[j]] = [f.slots[j], f.slots[i]]; this.slot = j; this.act(true); };
           nudge.append(b);
         }
-        row.append(el('span', 'n', `${i + 1}`), pick, body, i === this.slot ? nudge : '');
-        row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-pressed', String(i === this.slot));
-        row.onkeydown = (ev) => { if (ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); row.click(); } };
-        row.onclick = () => { if (i === this.slot) return; this.slot = i; if (x) this.info = x.skill; this.draw(); };
-        sheet.append(row);
-      });
-      const grid = el('div', 'grid'), k = SKILLS[this.info];
-      for (const id of SKILL_IDS) {
-        const open = unlocked(s, id), on = f.slots.some((x, i) => x?.skill === id && slotOpen(s, i)), ic = el('div', 'icon');
-        ic.append(art(SKILL_ART[id]));
-        const b = el('button', open ? '' : 'shut', ic, open ? SKILLS[id].name : SKILLS[id].relic ? (s.beaten?.[SKILLS[id].relic.from] || regionAt(s.mile).foes.includes(SKILLS[id].relic.from) || regionAt(s.mile).boss === SKILLS[id].relic.from ? `Beat ${FOES[SKILLS[id].relic.from].name.replace('The ', '')}` : 'Relic') : `Level ${SKILLS[id].unlock}`) as HTMLButtonElement;
-        b.setAttribute('aria-pressed', String(on));
-        b.onclick = () => { this.info = id; this.act(open && equip(s, this.slot, id)); };
-        grid.append(b);
+        row.append(nudge);
+      } else {
+        row.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); row.click(); } };
+        row.onclick = () => { this.slot = i; this.draw(); };
       }
-      sheet.append(el('h2', '', `Put in slot ${this.slot + 1}`), grid,
-        el('p', 'info', el('b', '', k.name), ' ', el('span', 'tag', k.tag), ` · ${k.cd} s cooldown${k.relic ? ` · ${k.relic.name}` : ''}`, document.createElement('br'), k.text), el('p', 'quip', k.quip));
-    } else if (this.tab === 'tricks') {
-      const open = PASSIVE_LEVELS.filter((_, i) => passiveOpen(s, i)).length;
-      sheet.append(el('h2', '', 'Tricks of the trade'), el('p', '', open ? `Always on. You can use ${open === 1 ? 'one' : 'two'} at a time${open === 1 ? `, and two from level ${PASSIVE_LEVELS[1]}` : ''}.` : `Always on. The first opens at level ${PASSIVE_LEVELS[0]}.`));
-      for (const id of PASSIVE_IDS) {
-        const p = PASSIVES[id], can = s.level >= p.unlock, on = f.passives.includes(id), ic = el('div', 'icon'); ic.append(art(PASSIVE_ART[id as PassiveId]));
-        const b = el('button', 'go', on ? 'Using' : can ? 'Use' : `Level ${p.unlock}`) as HTMLButtonElement;
-        b.disabled = !can || !open; b.setAttribute('aria-pressed', String(on));
-        b.onclick = () => this.act(togglePassive(s, id));
-        const row = el('div', `row${on ? ' on' : ''}`, ic, el('div', '', el('b', '', p.name), el('small', '', p.text), el('small', 'quip', p.quip)), b);
-        row.style.gridTemplateColumns = '44px minmax(0,1fr) auto';
-        sheet.append(row);
-      }
-    } else {
-      sheet.append(el('h2', '', 'Gear'), el('p', '', 'Gold makes it easier. A better rotation makes it shorter.'));
-      const now: Record<GearId, string> = { blade: `${bladePower(s).toFixed(0)} blade power`, coat: `${maxHp(s)} health`, lantern: `${lanternPower(s).toFixed(0)} lantern power` };
-      for (const id of Object.keys(GEAR) as GearId[]) {
-        const cost = gearCost(s.gear[id]), b = el('button', 'go', `${short(cost)} gold`) as HTMLButtonElement;
-        b.disabled = s.gold < cost; b.setAttribute('aria-label', `Improve ${GEAR[id].name} for ${cost} gold`);
-        b.onclick = () => this.act(buyGear(s, id));
-        sheet.append(el('div', 'row gear', el('div', '', el('b', '', `${GEAR[id].name} +${s.gear[id]}`), el('small', '', GEAR[id].text), el('small', '', now[id]), el('small', 'quip', GEAR[id].quip)), b));
-      }
-    }
-    sheet.scrollTop = top;
+      body.append(row);
+    });
+    if (here) { const k = SKILLS[here.skill]; body.append(make(`<p class="info">${k.text} <span>${k.cd} s rest.</span> <q>${k.quip}</q></p>`)); }
+    // what he knows and is not using, then what he could learn next. The rest stays a surprise.
+    const near = (id: SkillId) => { const { from, unlock } = SKILLS[id], r = regionAt(s.mile); return from ? r.foes.includes(from) || r.boss === from : unlock <= s.level + 2; };
+    const spare = SKILL_IDS.filter((id) => unlocked(s, id) && !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))), next = SKILL_IDS.filter((id) => !unlocked(s, id) && near(id));
+    if (spare.length || next.length) body.append(make(`<h3>${spare.length ? `Swap into ${this.slot + 1}` : 'Still to learn'}</h3>`));
+    const bag = make('<div class="bag"></div>');
+    for (const id of spare) { const b = make<HTMLButtonElement>(`<button data-put="${id}">${disc(id)}<span>${SKILLS[id].name}</span></button>`); b.onclick = () => this.act(equip(s, this.slot, id)); bag.append(b); }
+    for (const id of next) { const { from, unlock, name } = SKILLS[id]; bag.append(make(`<div class="later">${disc(id, 'cool')}<span>${from ? `Beat ${FOES[from].name.replace('The ', '')}` : `Level ${unlock}`}</span><span class="sr">to learn ${name}</span></div>`)); }
+    body.append(bag);
+  }
+
+  private trickLine() { const s = this.get(), open = PASSIVE_LEVELS.filter((_, i) => passiveOpen(s, i)).length; return open === 0 ? `Always on. The first at level ${PASSIVE_LEVELS[0]}.` : open === 1 ? `Always on. One now, two from level ${PASSIVE_LEVELS[1]}.` : 'Always on. Two at a time.'; }
+  private drawTricks(body: HTMLElement, s: State) {
+    PASSIVE_IDS.forEach((id, i) => {
+      const p = PASSIVES[id], can = s.level >= p.unlock && passiveOpen(s, 0), on = s.party[0].passives.includes(id);
+      const e = make(`<div class="slab item" style="--n:${i}" data-cut="${'abc'[i % 3]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${glyph(id)}</span><div><b>${p.name}</b><span class="stat">${p.text}</span><q>${p.quip}</q></div>
+        <button class="price word${on ? ' on' : can ? '' : ' no'}" aria-pressed="${on}" aria-label="${can ? `Use ${p.name}` : `${p.name}, from level ${p.unlock}`}" ${can ? '' : 'disabled'}>${on ? 'Using' : can ? 'Use' : `Level ${p.unlock}`}</button></div>`);
+      e.querySelector('button')!.onclick = () => this.act(togglePassive(s, id));
+      body.append(e);
+    });
+  }
+
+  private bought: GearId | null = null;
+  private drawGear(body: HTMLElement, s: State) {
+    const stat: Record<GearId, [string, (s: State) => number]> = { blade: ['blade power', bladePower], coat: ['health', maxHp], lantern: ['lantern power', lanternPower] };
+    (Object.keys(GEAR) as GearId[]).forEach((id, i) => {
+      const cost = gearCost(s.gear[id]), no = s.gold < cost, [word, of] = stat[id], then = { ...s, gear: { ...s.gear, [id]: s.gear[id] + 1 } };
+      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abc'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${glyph(id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div><b>${GEAR[id].name}</b><span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}<q>${GEAR[id].quip}</q></div>
+        <button class="price go${no ? ' no' : ''}" ${no ? 'disabled' : ''} aria-label="Improve ${GEAR[id].name} for ${cost} gold"><i class="coin"></i>${short(cost)}</button></div>`);
+      e.querySelector('button')!.onclick = () => { const ok = buyGear(s, id); if (ok) this.bought = id; this.act(ok); };
+      body.append(e);
+    });
   }
 
   /** Per-frame readouts: text and widths only. */
@@ -197,47 +216,57 @@ export class Panel {
     const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
     const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; };
-    w('hp', f.hp / full); txt('hpText', `${Math.ceil(f.hp)} / ${full}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', placeName(s.mile));
+    // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
+    const share = String(Math.max(0, Math.ceil((f.hp / full) * 40) / 40)), hp = $('hp');
+    if (hp.dataset.frac !== share) { hp.dataset.frac = share; cut(hp); }
+    txt('hpNow', short(Math.max(0, Math.ceil(f.hp)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', placeName(s.mile));
     const pips = `${s.mile}:${s.kills}:${s.bossReady}`;
     if ($('pips').dataset.k !== pips) {
       $('pips').dataset.k = pips;
-      $('pips').replaceChildren(...Array.from({ length: KILLS_PER_MILE + +isBossMile(s.mile) }, (_, i) => el('i', i === KILLS_PER_MILE ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < s.kills ? 'on' : '')));
+      $('pips').replaceChildren(...Array.from({ length: KILLS_PER_MILE + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === KILLS_PER_MILE ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < s.kills ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
-    if (s.bossReady) txt('boss', `Challenge ${FOES[bossFor(s.mile)].name}`);
+    if (s.bossReady) txt('bossName', `Challenge ${FOES[bossFor(s.mile)].name.replace('The ', 'the ')}`);
 
     $('foe').hidden = !e;
     if (e) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
-      txt('foeName', spec.name); w('foeHp', e.hp / e.maxHp); txt('foeText', short(Math.max(0, e.hp)));
-      $('castbar').hidden = !c; $('foeNote').hidden = !!c; txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
-      if (c) { txt('castName', c.name); w('castFill', c.kind === 'heavy' ? 1 - e.cast!.left / c.time : e.cast!.left / c.time); $('castbar').className = `${c.kind}${c.kind === 'channel' || e.cast!.left <= 0.75 ? ' now' : ''}`; }
+      txt('foeName', spec.name); w('foeHp', e.hp / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
+      $('foe').classList.toggle('long', spec.name.length > 13);
+      if (c) {
+        const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = heavy ? 'guard' : 'sand';
+        txt('castName', c.name); w('castFill', e.cast!.left / c.time);
+        txt('castTip', f.slots.some((x, i) => x?.skill === skill && slotOpen(s, i)) ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
+        if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
+      }
     }
+    if (!e?.cast) $('castbar').hidden = true;
 
     this.discs.forEach((d, i) => {
-      const x = i ? f.slots[i - 1] : null, shut = i > 0 && (!x || !slotOpen(s, i - 1)), id = i === 0 ? 'core' : x?.skill;
-      const key = `${shut ? (slotOpen(s, i - 1) ? 'empty' : 'shut') : id}`;
+      const x = i ? f.slots[i - 1] : null, room = !i || slotOpen(s, i - 1), shut = i > 0 && (!x || !room), id = i === 0 ? 'core' : x?.skill;
+      const key = shut ? (room ? 'empty' : 'shut') : id!;
       if (d.key !== key) {
         d.key = key;
-        const disc = el('span', 'disc');
-        if (!shut) disc.append(art(SKILL_ART[id!]));
-        disc.append(d.cd, d.num);
-        d.root.replaceChildren(disc, el('small', '', shut ? (key === 'empty' ? 'Empty' : `Level ${SLOT_LEVELS[i - 1]}`) : i ? SKILLS[id as SkillId].name : CORE.name));
-        d.root.setAttribute('aria-label', shut ? 'Empty slot' : i ? `Use ${SKILLS[id as SkillId].name} next` : CORE.name);
+        d.root.innerHTML = (shut ? '' : burst()) + disc(shut ? null : id!);
+        d.root.querySelector('.disc')!.append(d.num);
+        d.root.setAttribute('aria-label', shut ? (room ? 'Empty slot' : `Slot opens at level ${SLOT_LEVELS[i - 1]}`) : i ? `Use ${SKILLS[id as SkillId].name} next` : CORE.name);
       }
-      const left = shut || !i ? 0 : f.cds[id as SkillId] ?? 0, k = i ? left / (shut ? 1 : SKILLS[id as SkillId].cd) : 1 - f.energy / CORE.energy;
-      d.cd.style.setProperty('--k', shut ? '0' : k.toFixed(3));
-      const n = shut ? '' : i ? (left > 0.05 ? `${Math.ceil(left)}` : '') : '';
+      const left = shut || !i ? 0 : f.cds[id as SkillId] ?? 0, open = left <= 0.05;
+      if (!i) d.root.style.setProperty('--k', `${Math.round(f.energy / CORE.energy * 50) * 2}%`);
+      const n = shut ? (room ? '+' : '') : i && !open ? `${Math.ceil(left)}` : '';
       if (d.num.textContent !== n) d.num.textContent = n;
-      const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null, open = left <= 0;
-      const answer = !!c && open && ((id === 'guard' && c.kind === 'heavy' && e!.cast!.left < 0.75) || (id === 'sand' && c.kind === 'channel'));
-      d.root.className = `skill${shut ? ' shut' : ''}${!shut && open && k <= 0 ? ' ready' : ''}${f.casting && f.casting.id === id ? ' cast' : ''}${i && f.queued === id ? ' queued' : ''}${answer ? ' answer' : ''}`;
+      const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
+      const answer = !!c && !shut && open && ((id === 'guard' && c.kind === 'heavy') || (id === 'sand' && c.kind === 'channel'));
+      const cls = `skill${i ? '' : ' lamp'}${shut ? ' shut' : open ? '' : ' cool'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && !shut && f.queued === id ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}`;
+      if (d.root.className !== cls) d.root.className = cls;
     });
 
     const afford = (Object.keys(GEAR) as GearId[]).some((g) => s.gold >= gearCost(s.gear[g]));
     for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford : this.seen.has(b.dataset.tab as Tab)));
-    if (this.tab === 'gear' && this.lastGold !== s.gold) this.draw();
-    this.lastGold = s.gold;
+    // only when something becomes affordable, or stops being
+    const purse = (Object.keys(GEAR) as GearId[]).map((g) => +(s.gold >= gearCost(s.gear[g]))).join('');
+    if (this.tab === 'gear' && this.lastPurse !== purse) this.draw();
+    this.lastPurse = purse;
     if (this.hintUntil && performance.now() > this.hintUntil) { const n = this.waiting.shift(); if (n) this.hint(...n); else { $('hint').style.opacity = '0'; this.hintUntil = 0; } }
   }
 }

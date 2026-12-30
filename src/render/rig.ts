@@ -179,3 +179,13 @@ export function still(gl: THREE.WebGLRenderer, model: Model, yaw: number, pose: 
   g.putImageData(im, 0, 0);
   return c;
 }
+
+/** The same picture without its empty edges. */
+export function trim(src: HTMLCanvasElement) {
+  const { width: w, height: h } = src, d = src.getContext('2d')!.getImageData(0, 0, w, h).data;
+  let [l, t, r, b] = [w, h, 0, 0];
+  for (let i = 3; i < d.length; i += 4) if (d[i]) { const x = ((i - 3) / 4) % w, y = Math.floor(i / 4 / w); l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  const c = document.createElement('canvas'); c.width = Math.max(1, r - l + 1); c.height = Math.max(1, b - t + 1);
+  c.getContext('2d')!.drawImage(src, -l, -t);
+  return c;
+}
