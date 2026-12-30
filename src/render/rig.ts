@@ -49,6 +49,7 @@ export class Joint extends THREE.Object3D {
   }
   /** Tapered bar between two points. flat squeezes it sideways into a blade, ear or feather. */
   bar(a: V, b: V, r0: number, r1: number, m: Mat, flat = 1, sides = 7) {
+    const clay = m.kind === 9 || m.kind === 2 ? Clay.on(this) : null; if (clay && flat === 1 && Math.min(r0, r1) > clay.cell * 1.7) { clay.run(this, clay.as(m), [[...a, r0], [...b, r1]], { k: 0.04, firm: true }); return this; }
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
     const g = new THREE.CylinderGeometry(Math.max(r1, 0.001), r0, d.length(), sides, 1);
     g.scale(1, 1, flat);

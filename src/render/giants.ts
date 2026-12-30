@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { FoeId } from '../sim/data';
 import { Clay, stuff } from './clay';
 import { limber } from './limber';
@@ -17,51 +18,46 @@ export const doing = (p: Pose) => {
 };
 export const candle = (j: Joint, x: number, y: number, z: number, h: number, r = 0.07) => { j.bar([x, y - 0.08, z], [x, y + h, z], r * 1.25, r, wax, 1, 7).bar([x, y + h, z], [x, y + h + r * 2.2, z], r * 0.55, 0.004, flame, 1, 5); for (let i = 0; i < 3; i++) { const q = i * 2.1 + x * 9; j.bar([x + Math.cos(q) * r, y + h * 0.9, z + Math.sin(q) * r], [x + Math.cos(q) * r * 1.25, y + h * (0.1 + 0.2 * i) - 0.1, z + Math.sin(q) * r * 1.25], r * 0.3, r * 0.45, wax, 1, 5); } };
 export const chain = (j: Joint, a: V, b: V, sag: number, n: number, m = iron, r = 0.035) => { const at = (k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * sag, a[2] + (b[2] - a[2]) * k]; for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 0.86) / n); if (i % 2) j.bar(p, q, r * 1.7, r * 1.7, m, 0.35, 6); else j.bar(p, q, r * 0.9, r * 0.9, m, 1, 5); } };
-export const skullAt = (j: Joint, at: V, s: number, turn: V = [0, 0, 0]) => { const k = j.joint(at, turn); k.ball([0, 0, 0], [s, s * 1.02, s * 1.15], pale).box([0, -s * 0.85, s * 0.45], [s * 1.05, s * 0.55, s * 0.8], pale); for (const x of [1, -1]) k.ball([x * s * 0.42, -s * 0.06, s * 0.98], [s * 0.3, s * 0.34, s * 0.25], black); };
+export const skullAt = (j: Joint, at: V, s: number, turn: V = [0, 0, 0]) => { const k = j.joint(at, turn); k.ball([0, 0, 0], [s, s * 1.02, s * 1.15], pale).box([0, -s * 0.85, s * 0.45], [s * 1.05, s * 0.55, s * 0.8], pale); for (const x of [1, -1]) k.ball([x * s * 0.42, -s * 0.06, s * 1.02], [s * 0.21, s * 0.25, s * 0.18], black); };
 
-/** The Sexton: a tomb that got tired of being visited. */
+/** The Sexton: the mourner off somebody's tomb. It has been bent over that grave so long that the graveyard grew up its back. */
 function sexton(): Model {
-  const stone = mat('6c6870', 2, 0.42), dark = mat('4a464e', 2, 0.2), cut = mat('86807c', 2, 0.12), hole = mat('100c10'), cloth = mat('6c1c18', 3), lining = mat('34100f', 3), gilt = mat('a07c34', 4);
-  const root = new Joint(), hips = root.joint([0, 1.42, 0]);
-  carve(hips, dark, [[-0.42, 0.66, 0.46, -0.46], [0, 0.86, 0.56, -0.58], [0.34, 0.8, 0.5, -0.54]], [0, 0, 0], [0, 0.2, 0], 8, 0.14);
-  drape(hips, cloth, lining, 0.62, 0.74, 1.05, { at: [0, 0.16, 0.6], folds: 2, deep: 0.05, tear: 0.4, seed: 2 });
-  // the scales, in gilt, on what is left of a banner
-  hips.box([0, -0.26, 0.66], [0.34, 0.035, 0.05], gilt).box([0, -0.36, 0.66], [0.035, 0.36, 0.05], gilt); for (const s of [1, -1]) hips.box([0.16 * s, -0.36, 0.67], [0.02, 0.18, 0.04], gilt).box([0.16 * s, -0.46, 0.67], [0.13, 0.04, 0.05], gilt);
-  const legs = [1, -1].map((s) => {
-    const l = root.joint([0.52 * s, 1.36, 0]), shin = l.joint([0.05 * s, -0.62, 0.06]);
-    carve(l, stone, [[-0.66, 0.36, 0.36, -0.34], [-0.2, 0.46, 0.44, -0.42], [0.12, 0.38, 0.36, -0.36]], [0.04 * s, 0, 0], [0, s * 0.3, 0], 7, 0.2);
-    carve(shin, dark, [[-0.6, 0.42, 0.42, -0.4], [-0.26, 0.4, 0.38, -0.36], [0.06, 0.3, 0.3, -0.28]], [0, 0, 0], [0, 0.4, 0], 6, 0.16);
-    shin.box([0.02 * s, -0.63, 0.16], [0.86, 0.26, 1.12], stone, [0, 0.12 * s, 0]).box([0.02 * s, -0.5, 0.42], [0.62, 0.2, 0.5], cut, [0.18, 0.12 * s, 0]); return { l, shin };
-  });
-  // the chest is the coffin, stood on its end, with a niche where a heart would go
-  const chest = hips.joint([0, 0.3, 0]);
-  carve(chest, stone, [[-0.06, 0.78, 0.5, -0.56], [0.5, 1.06, 0.68, -0.72], [1.2, 1.3, 0.8, -0.84], [1.62, 1.22, 0.7, -0.82], [1.86, 0.82, 0.42, -0.66]], [0, 0, 0], [0.12, 0.39, 0], 8, 0.08);
-  for (const s of [1, -1]) chest.box([0.47 * s, 0.86, 0.84], [0.17, 1.1, 0.24], cut, [0.1, 0, 0]);
-  chest.box([0, 1.45, 0.92], [1.16, 0.2, 0.32], cut, [0.1, 0, 0]).box([0, 0.3, 0.76], [1.16, 0.18, 0.32], cut, [0.1, 0, 0]).box([0, 0.88, 0.7], [0.82, 1.02, 0.12], hole, [0.1, 0, 0]);
-  skullAt(chest, [-0.17, 0.52, 0.86], 0.14, [0, 0.2, 0]); skullAt(chest, [0.18, 0.5, 0.86], 0.13, [0, -0.3, 0.1]); skullAt(chest, [0.02, 0.74, 0.85], 0.13, [0.1, 0, -0.1]); candle(chest, 0.22, 0.72, 0.86, 0.16, 0.05); candle(chest, -0.24, 0.74, 0.86, 0.26, 0.05);
-  for (const x of [-0.27, 0, 0.27]) chest.bar([x, 0.3, 0.92], [x, 1.45, 1.0], 0.03, 0.03, rust, 1, 5); chest.bar([-0.42, 0.95, 0.97], [0.42, 0.95, 0.97], 0.028, 0.028, rust, 1, 5);
-  // shoulders: a capital on one side, the end of a slab on the other, both somebody's altar
-  carve(chest, cut, [[-0.3, 0.44, 0.44, -0.44], [0, 0.6, 0.62, -0.62], [0.24, 0.66, 0.68, -0.68], [0.38, 0.5, 0.5, -0.5]], [1.22, 1.52, -0.02], [0, 0.4, -0.3], 8, 0.1);
-  carve(chest, stone, [[-0.32, 0.5, 0.5, -0.5], [0.02, 0.74, 0.74, -0.7], [0.36, 0.7, 0.62, -0.68], [0.54, 0.4, 0.36, -0.4]], [-1.26, 1.54, -0.04], [0.06, 0.2, 0.26], 7, 0.24);
-  for (const [x, y, z, h, r] of [[-1.35, 2.04, 0.12, 0.36, 0.1], [-1.1, 2.06, -0.1, 0.22, 0.085], [-1.55, 1.96, -0.18, 0.18, 0.08], [-1.2, 1.98, 0.36, 0.14, 0.075], [1.3, 1.9, 0.1, 0.2, 0.08], [1.1, 1.92, -0.2, 0.32, 0.08]] as const) candle(chest, x, y, z, h, r);
-  // headstones he has picked up, or that were planted in him
-  for (const [x, z, h, a, b] of [[0.42, -0.62, 1.0, -0.36, -0.14], [-0.34, -0.68, 1.2, -0.3, 0.12], [0.02, -0.78, 0.8, -0.55, 0.02]] as const) { const g = chest.joint([x, 1.6, z], [a, 0, b]); g.box([0, h * 0.4, 0], [0.5, h * 0.8, 0.17], stone).bar([0, h * 0.8, -0.085], [0, h * 0.8, 0.085], 0.25, 0.25, stone, 1, 10); g.box([0, h * 0.62, -0.1], [0.07, 0.4, 0.04], dark).box([0, h * 0.7, -0.1], [0.24, 0.07, 0.04], dark); }
-  chain(chest, [-1.0, 1.3, 0.72], [0.98, 1.52, 0.7], 0.62, 22, iron, 0.045);
-  // head: a knight's, small, off some other tomb
-  const head = chest.joint([0, 1.94, 0.56], [0.16, 0, 0]);
-  carve(head, cut, [[-0.24, 0.2, 0.2, -0.22], [0, 0.27, 0.32, -0.26], [0.2, 0.28, 0.27, -0.28], [0.38, 0.17, 0.13, -0.2], [0.44, 0.05, 0.03, -0.1]], [0, 0, 0], [0, 0.26, 0], 10, 0.06);
-  head.box([0, 0.06, 0.29], [0.4, 0.055, 0.06], hole).box([0, 0.06, 0.3], [0.045, 0.42, 0.07], stone).ball([0.1, 0.06, 0.3], [0.045, 0.024, 0.03], flame).ball([-0.1, 0.06, 0.3], [0.045, 0.024, 0.03], flame);
-  const arm = (s: number) => { const a = chest.joint([1.36 * s, 1.36, 0.06], [0.1, 0, 0.16 * s]), f = a.joint([0.2 * s, -0.86, 0.02], [-0.42, 0, -0.1 * s]); carve(a, dark, [[-0.92, 0.3, 0.32, -0.3], [-0.4, 0.38, 0.38, -0.38], [0.16, 0.34, 0.34, -0.34]], [0.1 * s, 0, 0], [0, 0.5, 0.18 * s], 7, 0.2); return { a, f }; };
-  const L = arm(1), R = arm(-1);
-  // one forearm is a length of column, the other a stack of dressed blocks with a hand on the end
-  for (let i = 0; i < 12; i++) { const q = (i / 12) * 6.283; L.f.bar([Math.cos(q) * 0.42, 0.1, Math.sin(q) * 0.42], [Math.cos(q) * 0.5, -1.06, Math.sin(q) * 0.5], 0.11, 0.13, stone, 1, 5); }
-  L.f.bar([0, 0.12, 0], [0, -1.08, 0], 0.42, 0.5, dark, 1, 12).bar([0, 0.02, 0], [0, 0.2, 0], 0.6, 0.52, cut, 1, 12); carve(L.f, cut, [[-1.42, 0.5, 0.52, -0.5], [-1.26, 0.68, 0.68, -0.68], [-1.02, 0.6, 0.6, -0.6]], [0, 0, 0], [0, 0.2, 0], 9, 0.22);
-  carve(R.f, stone, [[-0.5, 0.4, 0.42, -0.42], [0.14, 0.38, 0.4, -0.38]], [0, 0, 0], [0, 0.5, 0], 6, 0.1); carve(R.f, cut, [[-0.98, 0.36, 0.38, -0.38], [-0.54, 0.44, 0.46, -0.46]], [0.02, 0, 0], [0, 0.9, 0], 6, 0.12);
-  const fist = R.f.joint([0, -1.12, 0.04]); for (let i = 0; i < 4; i++) fist.box([-0.05, 0.06 - (i % 2) * 0.02, -0.27 + i * 0.18], [0.52, 0.3, 0.16], i % 2 ? stone : dark, [0, 0, 0.1]); fist.box([0.2, 0.06, 0.02], [0.2, 0.36, 0.5], stone);
-  // the spade: half shovel, half headsman
-  const spade = fist.joint([0, 0, 0], [1.42, 0, 0]); spade.limb([[0, -1.1, 0], [0.02, 0.4, 0], [0, 1.5, 0]], [0.075, 0.085, 0.09], oak).bar([-0.24, -1.12, 0], [0.24, -1.12, 0], 0.06, 0.06, oak);
-  spade.plate([[-0.14, 1.2], [0.14, 1.2], [0.3, 1.42], [0.62, 1.5], [0.68, 2.2], [0.56, 2.75], [0.1, 3.0], [-0.34, 2.8], [-0.46, 2.1], [-0.4, 1.5]], 0.09, iron, [0, 0, 0], [0, 1.57, 0]); spade.plate([[0.55, 1.5], [0.7, 1.52], [0.8, 2.2], [0.64, 2.85], [0.1, 3.12], [0.1, 2.98], [0.52, 2.74], [0.62, 2.2]], 0.035, mat('b0b0ac', 4), [0, 0, 0], [0, 1.57, 0]); spade.box([0, 1.36, 0], [0.24, 0.34, 0.26], rust);
-  const loose = limber([[head, 11, 0.5], [L.f, 9, 0.55], [chest, 13, 0.3], [fist, 13, 0.35]]);
+  const stone = stuff('78747a', 'stone', { moss: 0.12, amp: 0.45, under: '4c4852' }), fold = stuff('8c8684', 'stone', { amp: 0.3, under: '504a54' }), dark = stuff('4c4852', 'stone', { amp: 0.5 }), worn = stuff('a49c92', 'stone', { amp: 0.35 }), old = stuff('6c6870', 'stone', { moss: 0.5 }), hole = mat('08060a');
+  const cloth = mat('6c1c18', 3), lining = mat('34100f', 3), root = new Joint(), hips = root.joint([0, 1.25, 0]), clay = new Clay(root, 0.05, 0.12), chest = hips.joint([0, 0.55, 0.02]), head = chest.joint([-0.06, 1.22, 0.78], [0.3, 0.1, 0.06]);
+  // carved cloth, heavier on the side it drags
+  clay.body(hips, stone, [[0.08, -1.3, -0.3, 1.22, 1.12], [0.04, -0.95, -0.24, 1.04, 0.98], [0, -0.3, -0.12, 0.8, 0.78], [0, 0.4, -0.04, 0.78, 0.68], [0, 0.8, 0.0, 0.84, 0.66]], { k: 0.2 });
+  clay.body(chest, stone, [[0, -0.2, -0.06, 0.76, 0.64], [0, 0.35, -0.06, 0.92, 0.74], [0.02, 0.85, -0.08, 1.14, 0.84], [-0.02, 1.25, -0.02, 1.0, 0.8], [-0.04, 1.42, 0.24, 0.62, 0.6]], { k: 0.2 });
+  // folds fall from the shoulders, gather at the belt, and spread where they reach the floor
+  for (let i = 0; i < 17; i++) { const q = -2.7 + i * 0.335 + rnd(i) * 0.14, S = Math.sin(q), C = Math.cos(q), l = 0.75 + rnd(i * 3) * 0.6, r = 0.07 + rnd(i * 5) * 0.075, t = (rnd(i * 7) - 0.5) * 0.35; clay.run(hips, i % 3 ? fold : dark, [[S * 0.74, 0.55, C * 0.62 - 0.02, r * 0.5], [Math.sin(q + t * 0.4) * 0.82, -0.1, Math.cos(q + t * 0.4) * 0.8 - 0.1, r], [Math.sin(q + t) * 1.06, -0.8, Math.cos(q + t) * 1.02 - 0.22, r * 1.4], [Math.sin(q + t) * 1.3 * (0.9 + l * 0.12), -1.24, Math.cos(q + t) * 1.22 - 0.28, r * 1.5]], { k: 0.09 }); }
+  for (const [x0, x1, z, r] of [[-0.62, -0.1, 0.66, 0.1], [-0.36, 0.04, 0.74, 0.08], [0.58, 0.1, 0.68, 0.1], [0.34, 0.02, 0.74, 0.075], [-0.86, -0.36, 0.5, 0.09], [0.84, 0.42, 0.5, 0.09]] as const) clay.run(chest, fold, [[x0, 1.16, z - 0.14, r * 0.6], [(x0 + x1) / 2 + x0 * 0.1, 0.6, z + 0.04, r], [x1, 0.0, z - 0.02, r * 0.8], [x1 * 1.2, -0.4, z - 0.06, r * 0.4]], { k: 0.09 });
+  clay.run(hips, dark, [[-0.78, 0.36, 0.0, 0.08], [-0.5, 0.26, 0.52, 0.09], [0.02, 0.2, 0.72, 0.09], [0.54, 0.3, 0.5, 0.09], [0.8, 0.42, -0.02, 0.08]], { k: 0.05 });
+  // the stole of the tithe, the only real cloth on him
+  drape(chest, cloth, lining, 0.24, 0.3, 1.7, { at: [-0.2, 0.86, 0.86], turn: [0.1, 0, 0.03], folds: 1.4, deep: 0.035, tear: 0.4, seed: 2 }); drape(chest, cloth, lining, 0.22, 0.27, 1.15, { at: [0.2, 0.9, 0.86], turn: [0.1, 0, -0.05], folds: 1.4, deep: 0.035, tear: 0.6, seed: 5 });
+  // a hood with very little in it
+  clay.run(head, stone, [[0, -0.3, -0.42, 0.44], [0, 0.04, -0.2, 0.44], [0, 0.1, 0.12, 0.42], [0.01, 0.12, 0.36, 0.33]], { k: 0.2 }).run(head, fold, [[-0.3, -0.42, 0.2, 0.1], [-0.36, -0.06, 0.4, 0.1], [-0.2, 0.32, 0.5, 0.1], [0.02, 0.42, 0.58, 0.11], [0.22, 0.32, 0.5, 0.1], [0.36, -0.06, 0.4, 0.1], [0.28, -0.44, 0.2, 0.1]], { k: 0.09 });
+  clay.lump(head, dark, [0, -0.06, 0.5], [0.27, 0.36, 0.42], { cut: true, k: 0.05 }).run(head, worn, [[0, 0.16, 0.12, 0.14], [0, -0.02, 0.24, 0.13], [0.01, -0.24, 0.27, 0.12], [0.01, -0.42, 0.24, 0.09]], { k: 0.06, flat: [[1, 0, 0], 1.45] }).run(head, worn, [[0, 0.06, 0.33, 0.035], [0.01, -0.1, 0.4, 0.05], [0.01, -0.15, 0.36, 0.03]], { k: 0.04 });
+  for (const s of [1, -1]) { clay.lump(head, dark, [0.09 * s, 0.0, 0.38], [0.062, 0.05, 0.07], { cut: true, k: 0.03 }); head.ball([0.09 * s, -0.005, 0.34], [0.045, 0.035, 0.03], hole).ball([0.09 * s, -0.005, 0.365], [0.024, 0.017, 0.016], flame); } clay.run(head, dark, [[-0.07, -0.29, 0.38, 0.014], [0.0, -0.275, 0.4, 0.022], [0.08, -0.3, 0.38, 0.014]], { cut: true, k: 0.02 });
+  // grief is patient: turf, headstones, and one arch of the chapel it knelt in
+  clay.lump(chest, old, [0.06, 1.3, -0.42], [0.9, 0.42, 0.56], { k: 0.25 }).lump(chest, old, [-0.72, 1.12, -0.2], [0.42, 0.34, 0.44], { k: 0.2 });
+  for (const [x, y, z, h, w, lx, lz, n] of [[0.52, 1.5, -0.46, 0.92, 0.25, 0.2, -0.3, 1], [-0.5, 1.46, -0.6, 1.15, 0.27, -0.16, -0.42, 2], [0.04, 1.52, -0.8, 0.7, 0.23, 0.05, -0.5, 3], [-0.92, 1.24, -0.3, 0.55, 0.2, -0.3, -0.2, 4]] as const) { clay.run(chest, worn, [[x, y - 0.2, z, w], [x + lx * h * 0.6, y + h * 0.55, z + lz * h * 0.55, w * 1.04], [x + lx * h, y + h * 0.88, z + lz * h * 0.88, w * 0.92]], { k: 0.05, firm: true, flat: [[0.15 * n - 0.3, 0.3, 1], 0.36] }); clay.lump(chest, old, [x, y - 0.02, z], [w * 1.3, 0.16, 0.24], { k: 0.12 }); }
+  clay.run(chest, stone, [[0.86, 1.0, -0.62, 0.2], [0.98, 1.75, -0.72, 0.15], [0.8, 2.35, -0.78, 0.14], [0.36, 2.72, -0.8, 0.12], [0.16, 2.78, -0.8, 0.1]], { k: 0.08, firm: true }).lump(chest, stone, [0.97, 1.72, -0.72], [0.22, 0.09, 0.22], { k: 0.04 });
+  for (const [x, y, z, h, r] of [[-0.62, 1.52, 0.02, 0.36, 0.085], [-0.8, 1.42, 0.12, 0.2, 0.075], [-0.46, 1.5, 0.2, 0.15, 0.07], [0.66, 1.46, 0.08, 0.26, 0.08], [0.82, 1.34, 0.16, 0.13, 0.07]] as const) candle(chest, x, y, z, h, r);
+  chain(chest, [-0.9, 0.98, 0.56], [0.86, 0.94, 0.6], 0.62, 20, iron, 0.045);
+  /** Arms too long for a man, in sleeves too long for the arms. The fingers have been broken off and worn down, some of them. */
+  const arm = (s: number) => {
+    const a = chest.joint([0.94 * s, 1.0, 0.14], [0.1, 0, 0.12 * s]), f = a.joint([0.26 * s, -0.92, 0.1], [-0.42, 0, -0.1 * s]), h = f.joint([0, -1.08, 0.06]);
+    clay.run(a, stone, [[-0.2 * s, 0.1, -0.06, 0.46], [0.14 * s, -0.25, 0.0, 0.4], [0.26 * s, -0.92, 0.1, 0.27]], { k: 0.24 }).run(f, stone, [[0, 0.06, 0, 0.28], [0, -0.35, 0.02, 0.3], [0, -0.78, 0.0, 0.36]], { k: 0.16 }).run(f, fold, [[0.02 * s, -0.1, -0.2, 0.12], [0.05 * s, -0.6, -0.4, 0.15], [0.04 * s, -1.05, -0.62, 0.11], [0, -1.35, -0.7, 0.03]], { k: 0.16, flat: [[1, 0, 0], 0.6] }).run(f, fold, [[0.05 * s, -0.5, -0.18, 0.12], [0.08 * s, -0.95, -0.34, 0.12], [0.08 * s, -1.22, -0.4, 0.03]], { k: 0.12 });
+    clay.lump(f, dark, [0, -1.04, 0.02], [0.25, 0.24, 0.25], { cut: true, k: 0.06 }); for (let i = 0; i < 4; i++) { const q = i * 1.4 + 0.4; clay.run(a, i % 2 ? fold : dark, [[Math.sin(q) * 0.3 + 0.02 * s, 0.06, Math.cos(q) * 0.3, 0.05], [Math.sin(q + 0.3) * 0.36 + 0.16 * s, -0.36, Math.cos(q + 0.3) * 0.34, 0.085], [Math.sin(q + 0.5) * 0.24 + 0.26 * s, -0.86, Math.cos(q + 0.5) * 0.24 + 0.1, 0.05]], { k: 0.07 }); }
+    clay.run(f, worn, [[0, -0.7, 0.02, 0.15], [0, -1.08, 0.05, 0.14]], { k: 0.05 }).lump(h, worn, [0, -0.16, 0.0], [0.15, 0.24, 0.24], { k: 0.09 });
+    for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 0.135, l = i === (s > 0 ? 2 : 0) ? 0.45 : 1; clay.run(h, worn, [[0, -0.26, z, 0.08], [0.05 * s, -0.48, z * 1.25, 0.068], ...(l < 1 ? [] : [[-0.05 * s, -0.68, z * 1.2, 0.058], [-0.17 * s, -0.74, z * 1.1, 0.04]] as [number, number, number, number][])], { k: 0.05 }); } clay.run(h, worn, [[-0.02 * s, -0.12, 0.2, 0.08], [-0.14 * s, -0.3, 0.3, 0.065], [-0.24 * s, -0.42, 0.24, 0.045]], { k: 0.06 }); return { a, f, h };
+  };
+  const L = arm(1), R = arm(-1), fist = R.h;
+  // the spade, ground thin on one side from use
+  const spade = fist.joint([0.03, -0.42, 0], [1.42, 0, 0]); spade.limb([[0.02, -1.3, 0], [0.06, -0.7, 0.02], [0.05, -0.1, 0.02], [-0.03, 0.6, 0], [0, 1.45, 0]], [0.07, 0.085, 0.09, 0.08, 0.1], oak);
+  spade.plate([[-0.14, 1.2], [0.14, 1.2], [0.3, 1.42], [0.62, 1.5], [0.7, 1.9], [0.62, 2.3], [0.66, 2.5], [0.46, 2.84], [0.1, 3.0], [-0.34, 2.8], [-0.4, 2.45], [-0.5, 2.1], [-0.4, 1.5]], 0.08, iron, [0, 0, 0], [0, 1.57, 0]); spade.plate([[0.62, 1.52], [0.7, 1.55], [0.8, 1.9], [0.7, 2.3], [0.75, 2.52], [0.52, 2.94], [0.1, 3.12], [0.1, 2.98], [0.44, 2.82], [0.62, 2.48], [0.57, 2.3], [0.66, 1.9]], 0.03, mat('b0b0ac', 4), [0, 0, 0], [0, 1.57, 0]); spade.bar([0, 1.1, 0], [0, 1.5, 0], 0.15, 0.13, rust, 1, 8);
+  // knees move under the cloth; the feet are only guessed at
+  const legs = [1, -1].map((s) => { const l = root.joint([0.44 * s, 1.1, 0.2]), shin = l.joint([0.04 * s, -0.5, 0.24]); clay.run(l, stone, [[0, 0.05, 0, 0.36], [0.03 * s, -0.42, 0.24, 0.34]], { k: 0.3 }).run(shin, stone, [[0, 0, 0, 0.33], [0.02 * s, -0.35, 0.16, 0.3], [0.03 * s, -0.5, 0.3, 0.26]], { k: 0.3 }); for (let i = 0; i < 3; i++) clay.run(shin, worn, [[(0.02 + (i - 1) * 0.13) * s, -0.5, 0.42, 0.09], [(0.02 + (i - 1) * 0.16) * s, -0.54, 0.66 - Math.abs(i - 1) * 0.05, 0.06]], { k: 0.05 }); return { l, shin }; });
+  const loose = limber([[head, 9, 0.5], [L.f, 9, 0.55], [chest, 13, 0.3], [fist, 13, 0.35], [L.h, 12, 0.4]]);
   return { root, w: 5, h: 4.4, foe: true, solid: true, pose(p) {
     const { chan, lift, hit, up, e, br, st } = doing(p), k = lift * (1 - hit), sag = 1 - e;
     hips.shift(0, -sag * 0.92 - hit * 0.24 + br * 0.015, hit * 0.42 - k * 0.2).bend(sag * 0.3 - k * 0.06 + hit * 0.2, -k * 0.34 + hit * 0.22, st * 0.08);
@@ -69,7 +65,7 @@ function sexton(): Model {
     head.bend(sag * 0.7 + k * 0.2 - hit * 0.55 + st * 0.5, Math.sin(p.t * 0.7) * 0.22 * e * (1 - k) + k * 0.3, st * 0.3);
     R.a.bend(sag * 0.5 - k * 2.5 - hit * 0.95 + br * 0.02, 0, -0.1 * k); R.f.bend(-k * 0.5 - hit * 0.1 + sag * 0.3, 0, 0); fist.bend(-sag * 1.4 + k * 0.5 + (1 - k) * (1 - hit) * -0.18 + hit * 1.3, 0, 0);
     // out of the ground comes one stone fist, and then the rest of him leans on it
-    const reach = Math.sin(Math.min(1, up * 1.6) * Math.PI); L.a.bend(sag * 0.5 - reach * 1.5 + k * 0.5 - hit * 0.35 - chan, 0, -0.12 * k); L.f.bend(-0.1 - reach * 0.4 + k * 0.1 + br * 0.03, 0, 0);
+    const reach = Math.sin(Math.min(1, up * 1.6) * Math.PI); L.a.bend(sag * 0.5 - reach * 1.5 + k * 0.25 - hit * 0.35 - chan, 0, -0.12 * k); L.f.bend(-0.1 - reach * 0.4 + k * 0.1 + br * 0.03, 0, 0);
     for (const [i, { l, shin }] of legs.entries()) { const s = i ? -1 : 1; l.bend(-sag * 1.25 - hit * (i ? -0.22 : 0.62) + k * (i ? -0.1 : 0.12), s * 0.08, 0).shift(0, -sag * 0.6 - hit * 0.12, 0); shin.bend(sag * 1.3 + hit * (i ? 0.1 : 0.5), 0, 0); }
     loose(p.t);
   } };
@@ -88,7 +84,7 @@ function hoard(): Model {
   /** Overlapping coins, each tipped up off the skin so its edge catches the light. */
   const scale = (j: Joint, at: ReturnType<typeof flesh>, rows: number, u: [number, number], q: number, r: number, seed: number) => {
     for (let i = 0; i < rows; i++) { const n = Math.max(3, Math.round((q * 2) / (r * 1.05))); for (let k = 0; k <= n; k++) {
-      const f = rnd(i * 31 + k * 7 + seed), a = at(u[0] + (u[1] - u[0]) * ((i + (f - 0.5) * 0.4) / rows), ((k + (i % 2) * 0.5) / n - 0.5) * 2 * q), z = r * (0.82 + f * 0.42), n1 = a.n.clone().multiplyScalar(0.93).addScaledVector(a.t, 0.42).normalize(), c = a.p.clone().addScaledVector(a.n, 0.05).addScaledVector(a.t, -r * 0.4), d = c.clone().addScaledVector(n1, 0.075), m = coins[Math.floor(rnd(i * 13 + k * 3 + seed * 5) ** 1.3 * coins.length)];
+      const f = rnd(i * 31 + k * 7 + seed), g = rnd(i * 17 + k * 23 + seed * 3); if (g > 0.9) continue; const a = at(u[0] + (u[1] - u[0]) * ((i + (f - 0.5) * 0.4) / rows), ((k + (i % 2) * 0.5) / n - 0.5) * 2 * q), z = r * (0.62 + f * f * 0.85), n1 = a.n.clone().multiplyScalar(0.93).addScaledVector(a.t, 0.12 + g * 0.6).addScaledVector(new THREE.Vector3().crossVectors(a.n, a.t), (rnd(i * 5 + k * 41 + seed) - 0.5) * 0.7).normalize(), c = a.p.clone().addScaledVector(a.n, 0.05).addScaledVector(a.t, -r * 0.4), d = c.clone().addScaledVector(n1, 0.075), m = coins[Math.floor(rnd(i * 13 + k * 3 + seed * 5) ** 1.3 * coins.length)];
       j.bar(c.toArray() as V, d.toArray() as V, z, z, m, 1, 11); if (f > 0.35) j.bar(d.toArray() as V, d.addScaledVector(n1, 0.012).toArray() as V, z * 0.74, z * 0.7, dull, 1, 9);
     } }
   };
@@ -119,7 +115,7 @@ function hoard(): Model {
 
 /** The Undertow: whatever fell off Tallow Quay, it swallowed; and then the end of the quay. */
 function undertow(): Model {
-  const skin = mat('38504c', 7), back = mat('223430', 7), belly = mat('9ca488', 7), gum = mat('6c2c34', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('4c6834', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('70ffd8', 5), eye = mat('d8f0c0', 5);
+  const skin = mat('38504c', 7), back = mat('223430', 7), belly = mat('9ca488', 7), gum = mat('6c2c34', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('3c5430', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('70ffd8', 5), eye = mat('c89838', 5);
   const root = new Joint(), body = root.joint([0, 1.25, -0.4]);
   const B = flesh(body, skin, [[0, -0.62, -2.9, 0.42, 0.34], [0, -0.42, -2.1, 0.78, 0.66], [0, -0.05, -1.1, 1.18, 1.05], [0, 0.18, -0.2, 1.42, 1.2], [0, 0.12, 0.6, 1.36, 1.05], [0, 0.05, 1.1, 1.1, 0.8]], { back, belly, lump: 0.035, pitch: 2.4 });
   const head = body.joint([0, 0.2, 0.8]), jaw = head.joint([0, -0.42, 0]);
@@ -127,13 +123,13 @@ function undertow(): Model {
   flesh(jaw, skin, [[0, 0, -0.5, 1.16, 0.5], [0, -0.1, 0.3, 1.32, 0.34], [0, -0.08, 0.95, 1.22, 0.25], [0, 0.0, 1.46, 0.84, 0.15], [0, 0.04, 1.62, 0.5, 0.06]], { back: gum, belly, lump: 0.02 });
   for (let i = 0; i < 17; i++) { const q = (i / 16 - 0.5) * 2.7, x = Math.sin(q) * 1.16, z = 0.35 + Math.cos(q) * 1.12, l = 0.2 + rnd(i) * 0.24; tusk(head, [x, -0.12, z], [x * 1.03, -0.24, z + 0.03], [x * 0.97, -0.18 - l, z - 0.05], 0.055, tooth); if (i % 2) tusk(jaw, [x * 0.95, 0.1, z - 0.03], [x, 0.26, z + 0.02], [x * 0.96, 0.2 + l * 0.9, z - 0.04], 0.055, tooth); }
   jaw.ball([0, 0.13, 0.5], [0.62, 0.1, 0.8], gum);
-  for (const s of [1, -1]) { head.ball([0.92 * s, 0.5, 0.62], [0.24, 0.2, 0.26], back).ball([1.03 * s, 0.52, 0.74], [0.1, 0.09, 0.1], black).ball([1.07 * s, 0.53, 0.79], [0.045, 0.045, 0.05], eye); head.ball([0.24 * s, 0.14, 1.42], [0.07, 0.05, 0.07], black); }
+  for (const s of [1, -1]) { head.ball([0.92 * s, 0.5, 0.62], [0.24, 0.2, 0.26], back).ball([1.03 * s, 0.52, 0.74], [0.1, 0.09, 0.1], black).ball([1.07 * s, 0.53, 0.79], [0.03, 0.045, 0.05], eye); head.ball([0.24 * s, 0.14, 1.42], [0.07, 0.05, 0.07], black); }
   const barbs = [[0.86, 0, 1.2, 1.5], [-0.86, 0, 1.2, 1.5], [0.42, -0.02, 1.5, 0.95], [-0.42, -0.02, 1.5, 0.95]].map(([x, y, z, l]) => { const a = head.joint([x, y, z]), b = a.joint([Math.sign(x) * l * 0.32, -l * 0.18, l * 0.22]); a.limb([[0, 0, 0], [Math.sign(x) * l * 0.2, 0.05, l * 0.14], [Math.sign(x) * l * 0.32, -l * 0.18, l * 0.22]], [0.075, 0.06, 0.05], back); b.limb([[0, 0, 0], [Math.sign(x) * l * 0.1, -l * 0.35, l * 0.04], [Math.sign(x) * l * 0.02, -l * 0.62, -l * 0.02]], [0.05, 0.035, 0.008], back); return [a, b]; });
   coat(body, B, { n: 150, len: 0.6, w: 0.13, m: weed, u: [0.22, 0.95], q: [-1.7, 1.7], lift: 0.2, droop: 0.75, seed: 4 }); coat(head, H, { n: 46, len: 0.42, w: 0.1, m: weed, u: [0.05, 0.55], q: [-1.3, 1.3], lift: 0.2, droop: 0.7, seed: 6 });
   // the end of the quay
-  const quay = body.joint([0, 1.0, -0.45], [-0.12, 0.1, 0.09]);
-  for (const [x, z, h] of [[0.86, 0.62, 1.35], [-0.86, 0.62, 0.95], [0.86, -0.9, 0.9], [-0.86, -0.9, 1.7]]) quay.bar([x, -0.7, z], [x * 1.02, h, z], 0.15, 0.125, oak, 1, 8).bar([x * 1.02, h, z], [x * 1.02, h + 0.07, z], 0.15, 0.13, copper, 1, 8).bar([x, h * 0.62, z], [x, h * 0.62 + 0.17, z], 0.17, 0.17, rope, 1, 9);
-  for (let i = 0; i < 8; i++) if (i !== 5) quay.box([rnd(i + 3) * 0.24 - 0.12, 0.34 + rnd(i) * 0.05, -0.98 + i * 0.25], [2.1 + rnd(i * 3) * 0.5, 0.09, 0.21], plank, [rnd(i) * 0.1 - 0.05, rnd(i + 9) * 0.12 - 0.06, rnd(i * 2) * 0.08 - 0.04]); for (const x of [0.72, -0.72]) quay.box([x, 0.24, -0.1], [0.14, 0.16, 2.1], oak);
+  const quay = body.joint([0.05, 0.92, -0.5], [-0.2, 0.22, 0.17]);
+  for (const [x, z, h] of [[0.86, 0.62, 1.1], [-0.86, 0.62, 0.45], [0.86, -0.9, 0.6], [-0.86, -0.9, 1.7]]) quay.bar([x, -0.7, z], [x * 1.02, h, z], 0.15, 0.125, oak, 1, 8).bar([x * 1.02, h, z], [x * 1.02, h + 0.07, z], 0.15, 0.13, copper, 1, 8).bar([x, h * 0.62, z], [x, h * 0.62 + 0.17, z], 0.17, 0.17, rope, 1, 9);
+  for (let i = 0; i < 8; i++) if (i !== 5 && i !== 2) quay.box([rnd(i + 3) * 0.7 - 0.35, 0.34 + rnd(i) * 0.05, -0.98 + i * 0.25], [2.1 + rnd(i * 3) * 0.5, 0.09, 0.21], plank, [rnd(i) * 0.1 - 0.05, rnd(i + 9) * 0.5 - 0.25, rnd(i * 2) * 0.24 - 0.12]); for (const x of [0.72, -0.72]) quay.box([x, 0.24, -0.1], [0.14, 0.16, 2.1], oak);
   quay.bar([-0.88, 1.6, -0.9], [-0.3, 1.86, -0.5], 0.05, 0.045, copper, 1, 6); const lamp = quay.joint([-0.3, 1.84, -0.5]); lamp.bar([0, 0, 0], [0, -0.2, 0], 0.015, 0.015, iron, 1, 4).bar([0, -0.2, 0], [0, -0.3, 0], 0.06, 0.17, copper, 1, 6).bar([0, -0.3, 0], [0, -0.58, 0], 0.115, 0.115, glim, 1, 6).bar([0, -0.58, 0], [0, -0.66, 0], 0.17, 0.12, copper, 1, 6); for (let i = 0; i < 4; i++) { const q = i * 1.571 + 0.78; lamp.bar([Math.cos(q) * 0.13, -0.3, Math.sin(q) * 0.13], [Math.cos(q) * 0.13, -0.6, Math.sin(q) * 0.13], 0.018, 0.018, copper, 1, 4); }
   chain(quay, [0.88, 0.9, 0.62], [0.88, 0.62, -0.9], 0.3, 12, rope, 0.04); chain(body, [1.1, 0.75, 0.6], [1.38, -0.7, -0.5], 0.2, 13, iron, 0.05);
   const arms = [1, -1].map((s) => {
@@ -262,7 +258,7 @@ export const clayed = (make: () => Model, cell: number, warp = 0.1, hair = 0.4) 
 /** make, how much bigger than drawn, how far off it stands, how far the camera pulls back, and how high it looks. */
 export interface Giant { make: () => Model; size: number; gap: number; zoom: number; look: number }
 export const GIANTS: Partial<Record<FoeId, Giant>> = {
-  watchman: { make: clayed(sexton, 0.055), size: 1.42, gap: 4.9, zoom: 2.15, look: 2.1 }, ferryman: { make: clayed(undertow, 0.055), size: 1.5, gap: 5.6, zoom: 2.15, look: 1.7 },
+  watchman: { make: sexton, size: 1.42, gap: 4.9, zoom: 2.15, look: 2.1 }, ferryman: { make: clayed(undertow, 0.055), size: 1.5, gap: 5.6, zoom: 2.15, look: 1.7 },
   toad: { make: clayed(hoard, 0.055), size: 1.5, gap: 5.4, zoom: 2.2, look: 1.9 }, moth: { make: clayed(rootstag, 0.055), size: 1.4, gap: 5.7, zoom: 2.25, look: 1.9 },
   crab: { make: clayed(crab, 0.045), size: 1.25, gap: 3.5, zoom: 1.4, look: 1.2 }, cairn: { make: mole, size: 1.3, gap: 3.5, zoom: 1.4, look: 1.3 },
 };
