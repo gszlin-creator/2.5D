@@ -1,4 +1,4 @@
-import type { SkillId, GearId } from '../sim/data';
+import type { SkillId, GearId, JobId } from '../sim/data';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
    angles, crisp outlines, and a few big fixings that each mean something. Everything is drawn here, so it stays
@@ -59,8 +59,12 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | GearId | 'core';
+export type Glyph = SkillId | GearId | JobId | 'core';
 const G: Record<Glyph, string> = {
+  fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
+  forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
+  dig: '<path d="M3 17C13 5 31 1 46 9l-1 5c-6-2-11-2-15-1l4 5-5 5-6-6C15 20 9 21 5 23z"/><path d="M21 17l6 6L10 45l-7-6z"/>',
+  tinker: '<path d="M13 5h21l9 8-4 4-6-4v7H13z"/><path d="M19 20h9l2 25h-13z"/>',
   core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT,
   bonk: `<path d="M2 13l13 4c5-6 13-6 18 0l13-4-9 14c0 10-7 16-13 16S11 37 11 27z"/><path d="M15 25l7 3-6 2zM33 25l-7 3 6 2zM16 35h16l-3 3-2-2-3 3-3-3-2 2z" ${HOLE}/><path d="M24 1l2 6h-4zM12 3l5 5-4 1zM36 3l-5 5 4 1z"/>`,
   kindle: `<path d="M17 21h14v5c5 2 6 5 6 8v11H11V34c0-3 1-6 6-8z"/><path d="M24 1c1 5 8 7 6 14-1 3-3 4-6 4s-6-2-6-6c0-3 3-4 3-7 2 1 3 2 3 4 1-3 1-6 0-9z"/><path d="M15 34h18v4H15z" ${HOLE}/>`,

@@ -142,6 +142,26 @@ export const GEAR: Record<GearId, { name: string; text: string; quip: string }> 
   lantern: { name: 'Borrowed Lantern', text: 'Fire, traps and Paid in Full', quip: 'Borrowed. The owner has stopped asking.' },
 };
 
+/** One thing at a time. Fighting is the main one; the other three each make him better at it. */
+export type JobId = 'fight' | 'forage' | 'dig' | 'tinker';
+export type WorkId = Exclude<JobId, 'fight'>;
+export const JOBS_LEVEL = 3;
+/** time: seconds from one haul, or one blow of the hammer, to the next. */
+export const JOBS: Record<JobId, { name: string; place: string; doing: string; time: number; text: string; quip: string }> = {
+  fight: { name: 'Fight', place: '', doing: 'Fighting', time: 0, text: 'Gold, levels and new skills.', quip: 'They started it. Broadly.' },
+  forage: { name: 'Forage', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub, eaten when a fight goes badly.', quip: 'Gone fishing. Keep my place.' },
+  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, for making gear better.', quip: 'Finders, keepers. Diggers, owners.' },
+  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Turns scrap into better gear.', quip: 'It is not broken. It is waiting.' },
+};
+export const WORK_IDS: WorkId[] = ['forage', 'dig', 'tinker'];
+/** Every tally mark on a job makes it this much quicker. */
+export const JOB_PACE = 0.05;
+/** Eaten below half health in a fight, one at a time. */
+export const GRUB = { heals: 0.08, every: 12 };
+/** Improving a piece takes this many blows, and this much scrap with each. */
+export const blowsFor = (rank: number) => 10 + 2 * rank;
+export const scrapPer = (rank: number) => Math.max(1, Math.round((gearCost(rank) * 0.6) / blowsFor(rank)));
+
 export const xpFor = (level: number) => Math.round(26 * 1.3 ** (level - 1));
 export const gearCost = (rank: number) => Math.round(18 * 1.34 ** rank);
 export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;

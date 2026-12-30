@@ -42,6 +42,10 @@ Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit B
 
 Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). There are ten tally marks per skill, from 20 uses to 23,000, and each takes 2% off its rest. The third mark offers two twists: one at a time, free to change, chosen in the Rotation screen. A twist must change what the skill does for the others or when it is worth using. A bigger number alone does not qualify.
 
+## Four jobs
+
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same gear levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
+
 ## Interface
 
 `src/ui/kit.ts` draws every board, disc, stitch and glyph in code. The rules of the style are at the top of `style.css`: cobbled by shape and never by clutter, one green thing shouts at a time, red and violet belong to foes' casts, and sentences stay level. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.

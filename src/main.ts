@@ -1,6 +1,6 @@
 import './ui/style.css';
 import { TICK } from './sim/data';
-import { type State, catchUp, newGame, settle, step } from './sim/engine';
+import { type State, catchUp, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { layoutFor } from './ui/layout';
@@ -35,11 +35,13 @@ const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (
 });
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
-  const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById('skills')!.getBoundingClientRect();
+  const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();
   const beside = skills.height > skills.width, over = skills.width > 0 && skills.left < view.right && skills.top < view.bottom;
-  stage.inset(over && beside ? view.right - skills.left : 0, over && !beside ? (view.bottom - skills.top) * 0.85 : 0);
+  // on a phone held sideways the open panel stands over the right half
+  const sheet = document.getElementById('sheet')!.getBoundingClientRect(), cover = sheet.height >= view.height - 1 && sheet.left > view.left + 60 && sheet.left < view.right ? view.right - sheet.left : 0;
+  stage.inset(cover || (over && beside ? view.right - skills.left : 0), over && !beside ? (view.bottom - skills.top) * 0.85 : 0);
 };
-const panel = new Panel(stage.face(), stage.poses(), () => state, () => stage.approachBoss(), save, () => requestAnimationFrame(frameFight));
+const panel = new Panel(stage.face(), stage.poses(), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 addEventListener('resize', () => panel.arrange(layoutFor(innerWidth, innerHeight)));
 new ResizeObserver(() => { stage.resize(); frameFight(); }).observe(document.getElementById('view')!);
 stage.resize();
@@ -70,6 +72,7 @@ function frame(now: number) {
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.setFight(state.enemy, state.party[0]);
+  if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.frame(dt);
   panel.frame();
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }

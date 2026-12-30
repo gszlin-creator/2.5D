@@ -1,7 +1,7 @@
 import {
-  type Cast, type FoeId, type GearId, type Rule, type SkillId,
-  CORE, FOES, KILLS_PER_MILE, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
-  BOSS_EVERY, bossFor, regionAt, roomOf, gearCost, isBossMile, xpFor,
+  type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
+  CORE, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, KILLS_PER_MILE, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
+  BOSS_EVERY, bossFor, regionAt, roomOf, blowsFor, gearCost, isBossMile, scrapPer, xpFor,
 } from './data';
 
 export interface Slot { skill: SkillId; rule: Rule }
@@ -67,6 +67,18 @@ export interface State {
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
+  /** What he is doing. Everything below is missing in older saves, which are fighting. */
+  job?: JobId;
+  /** Seconds to the next haul, and how many he has brought in at each job. */
+  work?: number;
+  worked?: Partial<Record<WorkId, number>>;
+  grub?: number;
+  scrap?: number;
+  /** Seconds until he will eat again. */
+  full?: number;
+  /** The piece on the bench, and the blows already struck on each. */
+  bench?: GearId;
+  blows?: Partial<Record<GearId, number>>;
 }
 
 export type Event =
@@ -82,6 +94,7 @@ export type Event =
   | { t: 'spike'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
   | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
+  | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; id: GearId; rank: number } | { t: 'eat'; amount: number }
   | { t: 'level'; level: number; unlocked: string[] }
   | { t: 'mile'; mile: number } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
 
@@ -368,9 +381,42 @@ function win(s: State, e: Enemy, ev: Event[]) {
   ev.push({ t: 'walk' });
 }
 
+export const jobOf = (s: State): JobId => s.job ?? 'fight';
+export const jobMarks = (s: State, job: WorkId) => markOf(s.worked?.[job] ?? 0);
+export const paceOf = (s: State, job: WorkId) => JOBS[job].time * (1 - JOB_PACE * jobMarks(s, job));
+/** Scrap keeps up with the gold of the deepest room reached, so a dig is worth its time at any depth. */
+export const haulOf = (s: State, job: WorkId) => (job === 'forage' ? 1 : job === 'dig' ? Math.round(2 * 1.13 ** (s.mile - 1)) : 1);
+/** What is on the bench: his choice, or whatever is furthest behind. */
+export const benchOf = (s: State): GearId => s.bench ?? (Object.keys(GEAR) as GearId[]).reduce((a, g) => (s.gear[g] < s.gear[a] ? g : a));
+
+function improve(s: State, id: GearId) { const before = maxHp(s); s.gear[id]++; s.party[0].hp += maxHp(s) - before; }
+
+function workTurn(s: State, job: WorkId, ev: Event[]) {
+  for (const f of s.party) f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * 0.11 * TICK);
+  s.work = (s.work ?? paceOf(s, job)) - TICK;
+  if (s.work > 1e-6) return;
+  s.work = paceOf(s, job);
+  let amount = haulOf(s, job);
+  if (job === 'forage') s.grub = (s.grub ?? 0) + amount;
+  else if (job === 'dig') s.scrap = (s.scrap ?? 0) + amount;
+  else {
+    const id = benchOf(s), rank = s.gear[id]; amount = scrapPer(rank);
+    // out of scrap: he goes back to earning
+    if ((s.scrap ?? 0) < amount) { setJob(s, 'fight'); ev.push({ t: 'job', job: 'fight' }); return; }
+    s.scrap = s.scrap! - amount; s.bench = id;
+    const n = (s.blows?.[id] ?? 0) + 1, done = n >= blowsFor(rank);
+    s.blows = { ...s.blows, [id]: done ? 0 : n };
+    if (done) { improve(s, id); ev.push({ t: 'made', id, rank: rank + 1 }); }
+  }
+  ev.push({ t: 'haul', job, amount });
+  const n = (s.worked?.[job] ?? 0) + 1; s.worked = { ...s.worked, [job]: n };
+  if (MARKS.includes(n)) ev.push({ t: 'jobMark', job, mark: markOf(n) });
+}
+
 /** Advance a tenth of a second, in place. Chance comes only from state.seed, so it replays exactly. */
 export function step(s: State): Event[] {
-  const ev: Event[] = [];
+  const ev: Event[] = [], job = jobOf(s);
+  if (job !== 'fight') { workTurn(s, job, ev); return ev; }
   if (s.mode !== 'fight') {
     for (const f of s.party) {
       f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * (s.mode === 'down' ? 0.33 : 0.11) * TICK);
@@ -383,7 +429,9 @@ export function step(s: State): Event[] {
     }
     return ev;
   }
-  const e = s.enemy!;
+  const e = s.enemy!, me = s.party[0];
+  s.full = Math.max(0, (s.full ?? 0) - TICK);
+  if (s.grub && !s.full && me.hp < maxHp(s) / 2) { const amount = Math.round(maxHp(s) * GRUB.heals); s.grub--; s.full = GRUB.every; me.hp += amount; ev.push({ t: 'eat', amount }); }
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
   if (e.hp > 0) foeTurn(s, e, ev);
   if (e.hp <= 0) { win(s, e, ev); return ev; }
@@ -432,22 +480,38 @@ export function setTwist(s: State, id: SkillId, which: 0 | 1): boolean {
   return true;
 }
 
+/** Put him to something else. Whatever he was fighting is left where it stood, boss included. */
+export function setJob(s: State, job: JobId): boolean {
+  if (!JOBS[job] || s.level < JOBS_LEVEL || job === jobOf(s) || (job === 'tinker' && !canTinker(s))) return false;
+  Object.assign(s, { job, enemy: null, bossRun: false, mode: 'walk', timer: 2.4 });
+  Object.assign(s.party[0], { casting: null, queued: null });
+  if (job === 'fight') delete s.work; else s.work = paceOf(s, job);
+  return true;
+}
+export const canTinker = (s: State, id = benchOf(s)) => (s.scrap ?? 0) >= scrapPer(s.gear[id]);
+
+/** Choose the piece to work on. The blows already struck on the others are kept. */
+export function setBench(s: State, id: GearId): boolean {
+  if (!GEAR[id]) return false;
+  s.bench = id;
+  return true;
+}
+
 export function challenge(s: State): boolean {
   if (!s.bossReady || s.bossRun) return false;
-  Object.assign(s, { bossRun: true, enemy: null, mode: 'walk', timer: 2.4 });
+  delete s.work;
+  Object.assign(s, { job: 'fight', bossRun: true, enemy: null, mode: 'walk', timer: 2.4 });
   return true;
 }
 
 export function buyGear(s: State, id: GearId): boolean {
   const cost = gearCost(s.gear[id]);
   if (s.gold < cost) return false;
-  const before = maxHp(s);
-  s.gold -= cost; s.gear[id]++;
-  s.party[0].hp += maxHp(s) - before;
+  s.gold -= cost; improve(s, id);
   return true;
 }
 
-export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number }
+export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number; grub: number; scrap: number; gear: number }
 
 /** What the relic skills became, for saves made while there were relics. */
 const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 'sharpen', idol: 'bite', soul: 'rummage' };
@@ -466,15 +530,16 @@ export function settle(s: State & { relics?: string[] }) {
     if (f.casting && f.casting.id !== 'core' && !SKILLS[f.casting.id]) f.casting = null;
     if (f.queued && !SKILLS[f.queued]) f.queued = null;
   }
+  if (s.job && !JOBS[s.job]) s.job = 'fight';
   if (s.enemy && !FOES[s.enemy.id]) Object.assign(s, { enemy: null, mode: 'walk', timer: 2, bossRun: false });
   return s;
 }
 
 /** Play out time away with the real rules, capped, and without starting boss fights. */
 export function catchUp(s: State, seconds: number): Away {
-  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, mile: s.mile };
-  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0 };
-  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
-  away.levels = s.level - from.level; away.miles = s.mile - from.mile;
+  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, mile: s.mile, grub: s.grub ?? 0, scrap: s.scrap ?? 0 };
+  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0, grub: 0, scrap: 0, gear: 0 };
+  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.gear++; else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
+  away.levels = s.level - from.level; away.miles = s.mile - from.mile; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap;
   return away;
 }

@@ -132,7 +132,7 @@ function limb(a: number[], b: number[], r0: number, r1: number) {
 const lathe = (pts: [number, number][], n = 9) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
 const run = (pts: number[][], w: number[]) => mergeGeometries(pts.slice(1).map((p, i) => limb(pts[i], p, w[i], w[i + 1])));
 /** What stands behind the road instead of trees. All of it goes up into the dark or comes down out of it. */
-const TALL = {
+export const TALL = {
   column: () => lathe([[1.5, -1], [1.0, 0.3], [0.62, 1.6], [0.48, 3.2], [0.5, 4.8], [0.8, 7], [1.6, 10]]),
   cap: () => lathe([[0.3, -0.4], [0.2, 0.5], [0.15, 1.6], [0.2, 2.5]], 8),
   root: () => mergeGeometries([run([[0.6, 10, -0.5], [0.2, 6.5, 0], [0.5, 4, 0.1], [0, 2.2, 0], [0.1, 0.9, 0.1]], [0.5, 0.42, 0.34, 0.3, 0.26]), run([[0.1, 1, 0.1], [0.7, 0.35, 0.3], [1.5, -0.2, 0.3]], [0.22, 0.15, 0.06]), run([[0.1, 1, 0.1], [-0.6, 0.4, 0.4], [-1.3, -0.2, 0.6]], [0.22, 0.14, 0.05]), run([[0, 1.2, 0.1], [0.05, 0.3, 0.7], [0.3, -0.2, 1.2]], [0.18, 0.12, 0.05]), run([[0.5, 4, 0.1], [1.4, 3.1, 0.2], [1.3, 1.9, 0.4], [1.6, 1.2, 0.3]], [0.18, 0.13, 0.08, 0.02]), run([[0, 2.4, 0], [-0.8, 2.1, 0.2], [-0.9, 1.3, 0.3]], [0.13, 0.08, 0.02])]),
@@ -169,7 +169,7 @@ export class World {
   readonly group = new THREE.Group();
   readonly lamps: THREE.Vector3[] = [];
   private posts: THREE.Mesh[] = [];
-  private props: THREE.Object3D[] = [];
+  private props: THREE.Object3D[] = []; private dressing: THREE.Group[] = [];
   private flame!: THREE.MeshBasicMaterial; private spore!: THREE.MeshLambertMaterial;
   private chunks: Chunk[] = [];
   private windows: THREE.MeshLambertMaterial;
@@ -247,18 +247,20 @@ export class World {
       const floor = new THREE.Mesh(land, groundMaterial(tone));
       floor.receiveShadow = true;
       group.add(floor);
+      // everything that stands about, so that a work site can be laid out without it
+      const dress = new THREE.Group(); group.add(dress); this.dressing.push(dress);
       const tuftOwn = tuft.clone(), tile = new THREE.InstancedBufferAttribute(new Float32Array(PLANTS), 1);
       tuftOwn.setAttribute('tile', tile);
       const plants = inst(tuftOwn, plant, PLANTS, false, group);
       plants.setColorAt(0, C.set(1, 1, 1));
-      const stands = KINDS.map((k, i) => inst(tall[i], tallMat[k], 11, true, group));
-      const hoods = inst(hood, hoodMat, 11, true, group), glows = inst(gills, this.spore, 11, false, group);
+      const stands = KINDS.map((k, i) => inst(tall[i], tallMat[k], 11, true, dress));
+      const hoods = inst(hood, hoodMat, 11, true, dress), glows = inst(gills, this.spore, 11, false, dress);
       const fangs = inst(teeth, rockMat, 10, false, group), cables = inst(cable, iron, 10, false, group), embers = inst(ember, this.lampMat, 10, false, group);
-      const bushes = inst(bush, leaf, 16, true, group); bushes.setColorAt(0, C);
+      const bushes = inst(bush, leaf, 16, true, dress); bushes.setColorAt(0, C);
       const rocks = inst(rock, rockMat, 16, true, group);
-      const pillars = inst(pillar, railStone, 20, true, group), chains = inst(chain, railIron, 20, true, group);
-      const graves = stones.map((g) => inst(g, rockMat, 14, true, group));
-      const candles = inst(candle, wax, 16, false, group), wicks = inst(wick, this.flame, 16, false, group), shrooms = inst(shroom, this.spore, 14, false, group);
+      const pillars = inst(pillar, railStone, 20, true, dress), chains = inst(chain, railIron, 20, true, dress);
+      const graves = stones.map((g) => inst(g, rockMat, 14, true, dress));
+      const candles = inst(candle, wax, 16, false, dress), wicks = inst(wick, this.flame, 16, false, dress), shrooms = inst(shroom, this.spore, 14, false, group);
       const flag = new THREE.Group(), shelf = new THREE.Group(), ruin = new THREE.Group();
       const drape = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.7).translate(0, -0.85, 0.06), cloth); drape.position.y = 2.6; flag.add(new THREE.Mesh(pole, wood), drape);
 shelf.add(new THREE.Mesh(shelving, rockMat), new THREE.Mesh(tenants, boneMat), new THREE.Mesh(sockets, new THREE.MeshBasicMaterial({ color: 0x080608 })), new THREE.Mesh(leafing, gilt));
@@ -266,12 +268,12 @@ shelf.add(new THREE.Mesh(shelving, rockMat), new THREE.Mesh(tenants, boneMat), n
       broken.position.x = 2.9; ruin.add(whole, broken, hung);
       const beyond = new THREE.Mesh(arcade, rockMat);
       for (const g of [flag, shelf, ruin]) for (const m of g.children) m.castShadow = m.receiveShadow = true;
-      group.add(flag, shelf, ruin, beyond);
+      dress.add(flag, shelf, ruin, beyond);
       this.props.push(flag);
       const lampPost = new THREE.Mesh(post, iron); lampPost.castShadow = true;
       const lamp = new THREE.Mesh(box(0.2, 0.28, 0.2, 0.42, 1.6, 0), this.lampMat);
       const halo = new THREE.Sprite(this.halo); halo.position.set(0.42, 1.6, 0.1); halo.scale.setScalar(2.4);
-      lampPost.add(lamp, halo); group.add(lampPost);
+      lampPost.add(lamp, halo); dress.add(lampPost);
       const house = new THREE.Group();
       const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.2, 2.6).translate(0, 1.1, 0), this.windows);
       const gable = new THREE.BufferGeometry();
@@ -281,7 +283,7 @@ shelf.add(new THREE.Mesh(shelving, rockMat), new THREE.Mesh(tenants, boneMat), n
       const top = new THREE.Mesh(gable, roof);
       const chimney = new THREE.Mesh(box(0.5, 1.5, 0.5, 1.1, 3.1, -0.3), rockMat);
       for (const m of [body, top, chimney]) { m.castShadow = m.receiveShadow = true; house.add(m); }
-      group.add(house);
+      dress.add(house);
       this.group.add(group);
       const at = new THREE.Vector3(); this.lamps.push(at); this.posts.push(lampPost);
 
@@ -402,11 +404,14 @@ shelf.add(new THREE.Mesh(shelving, rockMat), new THREE.Mesh(tenants, boneMat), n
     return this.river;
   }
 
-  showRing(x: number | null) {
+  /** Leave out everything that stands about: only ground, water, plants and what hangs from the roof. */
+  bare(yes: boolean) { for (const d of this.dressing) d.visible = !yes; }
+  /** clear: a patch with no plants or railings on it, and no ring either. */
+  showRing(x: number | null, clear?: { x: number; z: number; r: number }) {
     this.ringMesh.visible = x !== null;
     this.posts.forEach((p, i) => { p.visible = x === null || Math.abs(this.lamps[i].x - x) > 5.2; });
-    for (const p of this.props) p.visible = x === null || Math.abs(p.position.x + p.parent!.position.x - x) > 5.4;
-    if (x === null) { ring.value.set(0, 0, 0); return; }
+    for (const p of this.props) p.visible = x === null || Math.abs(p.position.x + p.parent!.parent!.position.x - x) > 5.4;
+    if (x === null) { ring.value.set(clear?.x ?? 0, clear?.z ?? 0, clear?.r ?? 0); if (clear) { this.posts.forEach((p, i) => { p.visible = Math.abs(this.lamps[i].x - clear.x) > clear.r; }); for (const p of this.props) p.visible = Math.abs(p.position.x + p.parent!.parent!.position.x - clear.x) > clear.r; } return; }
     const z = roadZ(x);
     this.ringMesh.position.set(x, 0.13, z);
     ring.value.set(x, z, 4.35);

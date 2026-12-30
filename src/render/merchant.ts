@@ -119,6 +119,9 @@ export function merchant(): Model {
 
   // tools of the trade, each out of the sack only while it is wanted
   const flask = bottle(L.hand.joint([0, -0.1, 0.08])), jaws = L.hand.joint([0, -0.16, 0.1], [1.2, 0, 0]); trap(jaws); jaws.scale.setScalar(0.85);
+  const rod = R.hand.joint([0, -0.06, 0.05]); rod.limb([[0, -0.05, -0.3], [0, 0.1, 0.35], [0, 0.42, 0.85], [0, 0.62, 1.12]], [0.032, 0.028, 0.018, 0.01], wood).ball([0.05, 0.02, 0.02], [0.03, 0.07, 0.07], iron);
+  const pick = R.hand.joint([0, -0.06, 0.04]); pick.bar([0, 0, -0.25], [0, 0, 0.85], 0.034, 0.04, wood).limb([[0, 0.42, 0.62], [0, 0.18, 0.8], [0, 0, 0.84], [0, -0.18, 0.8], [0, -0.42, 0.62]], [0.012, 0.045, 0.06, 0.045, 0.012], iron);
+  const hammer = R.hand.joint([0, -0.06, 0.04]); hammer.bar([0, 0, -0.12], [0, 0, 0.46], 0.03, 0.03, wood).box([0, 0, 0.5], [0.15, 0.34, 0.16], iron);
   const needle = R.hand.joint([0, -0.08, 0.08]); needle.bar([0, 0, 0], [0, 0, 0.3], 0.018, 0.005, iron).limb([[0, 0, 0], [0.08, -0.1, -0.02], [0.02, -0.22, 0.03]], [0.014, 0.014, 0.01], red);
   const bellows = body.joint([0, 0.26, 0.5]), puff = bellows.joint([0, 0, 0]);
   bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
@@ -130,7 +133,7 @@ export function merchant(): Model {
     pose({ t, anim, k, walk }: Pose) {
       // He trudges: short flat steps, the weight rolling from side to side, the load swinging a beat late.
       const s = Math.sin(walk), c = Math.cos(walk), on = anim === 'walk' ? 1 : 0, br = Math.sin(t * 1.9), look = Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6;
-      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul'; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
+      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; rod.visible = anim === 'fish' || anim === 'hook'; pick.visible = anim === 'dig'; hammer.visible = anim === 'hammer'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul' && !rod.visible && !pick.visible && !hammer.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
       root.position.set(0, on ? Math.abs(s) * 0.025 - 0.02 : 0, 0); root.rotation.set(0, 0, 0);
       legL.bend(on ? s * 0.62 - 0.05 : -0.12); legR.bend(on ? -s * 0.44 + 0.06 : 0.14);
       hips.shift(0, on ? 0 : br * 0.008); hips.bend(0, 0, on * s * 0.05);
@@ -164,6 +167,21 @@ export function merchant(): Model {
         // both arms back over his head and into the sack, then the whole of him forward
         case 'haul': { const back = Math.min(1, k * 2.4), out = Math.max(0, Math.min(1, (k - 0.5) * 7)); body.bend(-0.42 * back + 1.05 * out, 0, Math.sin(t * 40) * 0.03 * (1 - out)); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-3.0 * back + 1.9 * out, 0, 0.12 * s); a.fore.bend(-1.1 * back + 1.0 * out); a.hand.bend(0.2); } legL.bend(-0.5); legR.bend(0.45); head.bend(-0.1 * out, 0, 0); jaw.bend(0.5 * back); root.position.z = 0.2 * out; earL.bend(0, 0, -0.5 * back + 0.9 * out); earR.bend(0, 0, 0.5 * back - 0.9 * out); break; }
         case 'hone': { const q = Math.sin(t * 19); body.bend(0.22, 0.1, 0); R.up.bend(-0.9, 0, 0.35); R.fore.bend(-0.9, 0, 0.5); R.hand.bend(-0.4); L.up.bend(-1 + q * 0.16, 0, -0.3); L.fore.bend(-0.85 - q * 0.3, 0, -0.45); L.hand.bend(0.3); head.bend(0.3, q * 0.05, 0.12); jaw.bend(0.12); break; }
+        // sat on the end of the jetty, feet over the water, in no hurry
+        case 'fish': case 'hook': {
+          const pull = anim === 'hook' ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0, nib = anim === 'fish' ? Math.max(0, (k - 0.86) / 0.14) * Math.sin(t * 30) * 0.05 : 0;
+          root.position.y = -0.3; legL.bend(-1.35 + Math.sin(t * 1.3) * 0.14); legR.bend(-1.35 - Math.sin(t * 1.3) * 0.14); body.bend(0.1 + br * 0.02 - pull * 0.5, 0, 0);
+          R.up.bend(-0.75 - pull * 0.9 + nib, 0, 0.12); R.fore.bend(-0.75 - pull * 0.4); R.hand.bend(0.95 + nib); L.up.bend(-0.6 - pull * 0.9, 0, -0.12); L.fore.bend(-0.95, 0, -0.35); L.hand.bend(0.3);
+          head.bend(0.05 - pull * 0.25, look * 0.16, Math.sin(t * 0.5) * 0.08); jaw.bend(pull * 0.5); earL.bend(0, 0, flop + pull * 0.4); earR.bend(0, 0, -flop - pull * 0.4); break;
+        }
+        // up slowly, a moment at the top, and down all at once as k comes round
+        case 'dig': case 'hammer': {
+          const heavy = anim === 'dig' ? 1 : 0.72, up = k < 0.12 ? 0 : Math.min(1, (k - 0.12) / 0.5), down = Math.max(0, (k - 0.86) / 0.14) ** 2, q = (up * up * (3 - 2 * up)) * (1 - down), jolt = Math.max(0, 1 - k / 0.12);
+          body.bend((0.42 - 0.62 * q) * heavy, 0.25 * q * heavy, 0); root.position.y = -0.05 * (1 - q) - jolt * 0.02; legL.bend(-0.45); legR.bend(0.42);
+          R.up.bend(-0.75 - 1.85 * q * heavy, 0, 0.18); R.fore.bend(-0.35 - 0.5 * q); R.hand.bend(anim === 'dig' ? 0.45 - 0.9 * q : 0.2 - 0.7 * q);
+          if (anim === 'dig') { L.up.bend(-0.85 - 1.7 * q, 0, -0.25); L.fore.bend(-0.4 - 0.5 * q, 0, -0.2); L.hand.bend(0.4); } else { L.up.bend(-0.7, 0, -0.1); L.fore.bend(-0.7, 0, -0.2); L.hand.bend(0.2); }
+          head.bend(-0.18 * (1 - q) + 0.1 * q + jolt * 0.1, 0, 0); jaw.bend(0.12 + q * 0.25); earL.bend(0, 0, -0.25 * q + jolt * 0.35); earR.bend(0, 0, 0.25 * q - jolt * 0.35); break;
+        }
         case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); body.bend(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;
         case 'hurt': body.bend(-0.5 * hold, 0.3, 0.15); head.bend(-0.3, 0, 0.3); L.up.bend(-1.3, 0, 0.9); R.up.bend(-1.1, 0, -1); root.position.z = -0.14 * hold; jaw.bend(0.5); earL.bend(0, 0, -0.5); earR.bend(0, 0, 0.5); break;
         case 'down': { const f = Math.min(1, k * 5); root.rotation.x = 1.3 * f; root.position.set(0, 0.2 * f, -0.75 * f); L.up.bend(-2.2, 0, 0.7); L.fore.bend(-0.3); R.up.bend(-2.0, 0, -0.9); R.fore.bend(-0.2); neck.bend(-0.4 * f); break; }
