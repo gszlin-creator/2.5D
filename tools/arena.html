@@ -13,7 +13,7 @@ for(const job of (q.get('job')||'').split(',').filter(Boolean)){s.job=job;s.enem
 if(!q.get('job')&&!q.get('face'))for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
   s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
   stage.events([{t:'spawn',id:foe}]);if(q.get('yaw')){stage.shot=[+q.get('yaw'),+(q.get('pitch')||.36),0];stage.yaw=stage.shot[0];stage.pitch=stage.shot[1]}
-  const e={id:foe,burn:0,stagger:0,slow:0,cast:null,swing:9};stage.setFight(e);step(+(q.get('wait')||2.2));stage.art.seals.forEach(x=>x.from=-99);
+  const e={id:foe,burn:0,stagger:0,slow:0,cast:null,swing:9,next:[]};stage.setFight(e);step(+(q.get('wait')||2.2));stage.art.seals.forEach(x=>x.from=-99);
   let flare=0,a=act;if(a.endsWith('!')){flare=1;a=a.slice(0,-1)}
   if(SKILLS[a]||a==='core'){const time=a==='core'?.5:SKILLS[a].cast;e.burn=flare?1:0;stage.setFight(e);stage.events([{t:'cast',id:a,time}]);stage.later(time,()=>{if(a==='kindle'||a==='coals')e.burn=1;if(a==='gale')e.burn=0;if(a==='grave')e.hole=true;if(a==='core'&&q.get('load')==='spade')e.slow=1;if(a==='core'&&q.get('load')==='club')e.burn=1;if(a==='frost')e.slow=1;stage.events([...(a==='snack'?[{t:'heal',amount:20}]:[]),{t:'land',id:a,amount:42,flare:!!flare}])})}
   else if(a==='heavy'||a==='channel'){e.cast={i:0,left:9};stage.events([{t:'foeCast',kind:a,name:'x'}])}

@@ -18,7 +18,9 @@ export class Solid {
     this.mesh.scale.setScalar(size); bake(model.root, this.hide, big ? 0.12 : 0.06); this.mesh.add(model.root);
     this.mesh.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; } });
   }
-  show(dir: number, pose: Pose) { this.mesh.rotation.y = dir; this.model.pose(pose); }
+  /** A body finds its own feet and hands by asking where its joints are. It is asked on its own, away from the scene, because a blow squashes the
+      whole of it for a moment and directions measured through a squash are wrong. */
+  show(dir: number, pose: Pose) { const r = this.model.root, on = r.parent; this.mesh.rotation.y = dir; r.parent = null; r.updateMatrixWorld(true); this.model.pose(pose); r.parent = on; r.updateWorldMatrix(true, true); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   /** Kept for the next time one of these turns up. */
   dispose() { this.u.gone.value = this.u.flash.value = 0; }

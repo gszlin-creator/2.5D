@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, REGIONS, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, buyGear, carry, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { type Event, type State, blowIn, buyGear, carry, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, reach, sample, slots } from './duel';
 
@@ -239,5 +239,21 @@ describe('foes', () => {
     const s = newGame(), first: string[] = [];
     for (const e of run(s, 3000)) if (e.t === 'spawn' && !first.includes(e.id)) first.push(e.id);
     expect(first).toEqual(REGIONS[0].foes);
+  });
+});
+
+describe('what a foe is about to do', () => {
+  it('is known to the tenth of a second, and nothing lands unannounced', () => {
+    for (const mile of [1, 2, 3, 4, 6, 7, 8, 9, 12]) {
+      const s = newGame(5); s.mile = mile; let said = 9, blows = 0;
+      for (let n = 0; n < 1200; n++) {
+        const ev = step(s), hit = ev.some((x) => x.t === 'foeSwing' || x.t === 'foeHeavy');
+        if (hit) { expect(said).toBeLessThan(0.11); blows++; }
+        // it may be held up, by a blow that stuns or slows it, but never brought forward
+        const now = s.enemy ? blowIn(s.enemy) : 9; if (!hit && s.enemy && said < 8 && now < 8) expect(now).toBeGreaterThan(said - 0.11); said = now;
+        if (s.enemy) s.enemy.hp = s.enemy.maxHp; s.party[0].hp = maxHp(s);
+      }
+      expect(blows).toBeGreaterThan(10);
+    }
   });
 });
