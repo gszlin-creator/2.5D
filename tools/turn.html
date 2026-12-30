@@ -1,0 +1,15 @@
+<body style="background:#222;margin:0;font:12px monospace;color:#ccc"><script type="module">
+// A big foe on a plain stage: ?foe=cairn&view=paint,grey,black&yaw=.5,1.6,2.8,-.8&do=idle,ready,hit
+import * as THREE from 'three';import {GIANTS} from '/src/render/giants.ts';import {BEASTS} from '/src/render/beasts.ts';import {Solid} from '/src/render/solid.ts';
+const q=new URLSearchParams(location.search),W=+(q.get('w')||460),H=+(q.get('h')||400),gl=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});gl.setSize(W,H);gl.shadowMap.enabled=true;
+for(const foe of (q.get('foe')||'cairn').split(',')){
+const g=GIANTS[foe]??{make:BEASTS[foe],size:1},t0=performance.now(),s=new Solid(g.make(),g.size),ms=performance.now()-t0,sc=new THREE.Scene();let tris=0;s.mesh.traverse(o=>{if(o.isMesh)tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
+sc.background=new THREE.Color(0x39424a);const sun=new THREE.DirectionalLight(0xffd8b0,3.2);sun.position.set(-4,7,5);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});sun.shadow.normalBias=.03;sun.shadow.mapSize.set(2048,2048);const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x4a463e}));fl.receiveShadow=true;sc.add(s.mesh,sun,new THREE.HemisphereLight(0x90a8c0,0x40382c,1.4),fl);
+const cam=new THREE.PerspectiveCamera(26,W/H,.1,60),grey=new THREE.MeshLambertMaterial({color:0x9a9a9a,side:2}),black=new THREE.MeshBasicMaterial({color:0});
+const P={idle:{},ready:{windup:1},hit:{slam:1},chan:{windup:1,anim:'channel'},low:{rise:.15}},own=new Map();s.mesh.traverse(o=>{if(o.isMesh)own.set(o,o.material)});
+let T=0;for(const v of (q.get('view')||'paint').split(','))for(const d of (q.get('do')||'idle').split(','))for(const y of (q.get('yaw')||'.6').split(',').map(Number)){
+ for(const [o,m] of own)o.material=v==='grey'?grey:v==='black'?black:m;const dist=+(q.get('dist')||4.4)*s.tall,a=.3;cam.position.set(Math.sin(y)*Math.cos(a)*dist,s.tall*.42+Math.sin(a)*dist,Math.cos(y)*Math.cos(a)*dist);cam.lookAt(0,s.tall*.42,0);
+ T+=9;s.show(gl,0,0,{t:T,anim:'idle',k:0,walk:0,windup:0,stun:0,attack:0,rise:1,...P[d]});gl.render(sc,cam);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(gl.domElement,0,0);document.body.append(c)}
+const n=document.createElement('div');n.textContent=foe+' '+Math.round(ms)+' ms, '+Math.round(tris)+' triangles';document.body.append(n)}
+document.title='done';
+</script></body>

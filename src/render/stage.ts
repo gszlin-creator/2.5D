@@ -8,12 +8,15 @@ import { merchant } from './merchant';
 import { Post } from './post';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
 import { type Light, LOOKS } from './regions';
-import { FOOT, Puppet, still } from './rig';
+import type { Clay } from './clay';
+import { FOOT, type Model, type Pose, Puppet, still } from './rig';
 import { Loose } from './loose';
 import { type Site, SITES } from './sites';
+import { type Giant, GIANTS } from './giants';
+import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
 import { paintSurfaces } from './surface';
-import { crescent, ringTex, softGlow } from './textures';
+import { softGlow } from './textures';
 import { World, height, roadDir, roadZ } from './world';
 
 type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobTrap' | 'fling' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer';
@@ -54,13 +57,15 @@ class Actor {
           #include <alphatest_fragment>
           vec2 gp=floor(vMapUv*uSize.xy);float gh=fract(sin(dot(gp,vec2(12.99,78.23)))*43758.5);
           if(gh*.75+vMapUv.y*.25<uGone) discard;`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=mix(diffuseColor.rgb*(.17+uGlow*(.07+lit*.93)),uTint,uFlash);if(uGone>0.&&gh*.75+vMapUv.y*.25<uGone+.09)totalEmissiveRadiance+=vec3(2.4,1.3,.4);');
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=mix(diffuseColor.rgb*(.17+uGlow*(.07+lit*.93)),uTint*(.12+1.1*max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))),uFlash);if(uGone>0.&&gh*.75+vMapUv.y*.25<uGone+.09)totalEmissiveRadiance+=vec3(2.4,1.3,.4);');
     };
     this.mesh = new THREE.Mesh(geo, m);
     this.shade = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
     this.shade.castShadow = true; this.mesh.add(this.shade);
   }
   face(cam: number, sun: number) { this.mesh.rotation.y = cam; this.shade.rotation.y = sun - cam; }
+  /** dir: which way it faces in the world; the drawing is made as the camera sees it. */
+  show(gl: THREE.WebGLRenderer, dir: number, cam: number, pose: Pose) { this.puppet.draw(gl, dir - cam, pose); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.shade.material.dispose(); }
 }
@@ -70,7 +75,8 @@ class Actor {
 const SHOTS = {
   walk: [[-1.0, 0.36, 0], [0.75, 0.25, 0], [-0.5, 0.5, 0], [-1.1, 0.22, 0], [0.95, 0.36, 0], [0.15, 0.34, 0]],
   fight: [[-0.6, 0.44, -0.8], [0.55, 0.3, 0.95], [-0.95, 0.46, -0.5], [0.8, 0.4, 1.1], [0.1, 0.32, -0.1], [-0.7, 0.34, -0.9], [0.4, 0.48, 0.6]],
-  boss: [[-0.75, 0.42, -0.9], [0.45, 0.3, 0.6], [-0.45, 0.3, -0.6]],
+  // never from its far side: anything this big would stand between him and the camera
+  boss: [[-0.6, 0.36, -0.75], [-0.3, 0.3, -0.4], [-0.45, 0.24, -0.6]],
 } as const;
 
 /** How each skill is prepared, and the shortest time that takes on screen. */
@@ -98,7 +104,7 @@ class Sparks {
   add(x: number, y: number, z: number, vx: number, vy: number, vz: number, color: THREE.Color, boost: number, size: number, life: number, gravity: number) {
     const i = this.n = (this.n + 1) % MAX;
     this.p.set([x, y, z], i * 3); this.v.set([vx, vy, vz], i * 3); this.c.set([color.r * boost, color.g * boost, color.b * boost], i * 3);
-    this.life[i] = this.span[i] = life; this.g[i] = gravity; this.size[i] = size;
+    this.life[i] = this.span[i] = life; this.g[i] = gravity; this.size[i] = size > 0.1 ? 0.046 : 0.024;
   }
   update(dt: number) {
     for (let i = 0; i < MAX; i++) {
@@ -125,7 +131,7 @@ type Air = Record<keyof Light | 'spore', THREE.Color>;
 const air = (l: Light, spore: string): Air => ({ key: new THREE.Color('#' + l.key), top: new THREE.Color('#' + l.top), low: new THREE.Color('#' + l.low), amb: new THREE.Color('#' + l.amb), gnd: new THREE.Color('#' + l.gnd), spore: new THREE.Color('#' + spore) });
 const AIR = Object.fromEntries(REGIONS.map(({ id }) => [id, { lit: air(LOOKS[id].lit, LOOKS[id].spore), out: air(LOOKS[id].out, LOOKS[id].spore) }])) as Record<RegionId, { lit: Air; out: Air }>;
 
-const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3), ICE = new THREE.Color(0.5, 0.85, 1), MINT = new THREE.Color(0.5, 1, 0.7), VIOLET = new THREE.Color(0.7, 0.3, 1), SAND = new THREE.Color(0.95, 0.75, 0.4), WAX = new THREE.Color(1, 0.16, 0.08), TEAL = new THREE.Color(0.25, 1, 0.75), DUST = new THREE.Color(0.55, 0.42, 0.28), WHITE = new THREE.Color(1, 1, 1);
+const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3), ICE = new THREE.Color(0.5, 0.85, 1), MINT = new THREE.Color(0.5, 1, 0.7), VIOLET = new THREE.Color(0.7, 0.3, 1), SAND = new THREE.Color(0.95, 0.75, 0.4), WAX = new THREE.Color(1, 0.16, 0.08), TEAL = new THREE.Color(0.25, 1, 0.75), DUST = new THREE.Color(0.55, 0.42, 0.28), WHITE = new THREE.Color(1, 1, 1), DIRT = new THREE.Color(0.33, 0.25, 0.18), GRIT = new THREE.Color(0.55, 0.42, 0.24), BONE = new THREE.Color(0.62, 0.55, 0.4), GLASS = new THREE.Color(0.25, 0.55, 0.42), STEEL = new THREE.Color(0.55, 0.78, 1), SOOT = new THREE.Color(0.17, 0.15, 0.16), STEAM = new THREE.Color(0.85, 0.85, 0.9), BLOOD = new THREE.Color(0.35, 0.02, 0.03), WATER = new THREE.Color(0.3, 0.6, 0.62);
 
 type Say = (text: string, kind: string, x: number, y: number) => void;
 
@@ -144,18 +150,27 @@ export class Stage {
   private sparks = new Sparks();
   private art = new Fx();
   private puppets = new Map<FoeId, Puppet>();
+  /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
+  private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
+  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
+  private prepare() {
+    const id = this.soon[0]; if (!id) return; if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
+    const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
+    if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
+  }
   private hero = new Actor(new Puppet(merchant()));
-  private foe: (Actor & { id: FoeId; boss: boolean; born: number }) | null = null;
-  private corpses: { a: Actor; t: number }[] = [];
-  private slash: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private ringFx: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private solids = new Map<FoeId, Solid>();
+  private foe: ((Actor | Solid) & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
+  /** The foe's own swing: how far drawn back, and its last blow. */
+  private ready = 0; private blowAt = -9; private slamAt = -9;
+  private corpses: { a: Actor | Solid; t: number }[] = [];
   private motes: THREE.Points;
   private shafts = new THREE.Group();
   private timers: { t: number; f: () => void }[] = [];
   private anim: { name: HeroAnim; from: number; until: number } = { name: 'idle', from: 0, until: 0 };
   private x = 0; private look = new THREE.Vector3(); private zoom = 1; private t = 0; private shake = 0; private hurtFx = 0;
-  private fx = { slash: 9, ring: 9 };
-  private lunge = 0; private foeLunge = 0; private windup = 0; private walking = true; private ringX: number | null = null;
+  private lunge = 0; private windup = 0; private walking = true; private ringX: number | null = null;
   /** Where the camera sits, where it is going, and which way the Merchant and his foe face. */
   private yaw = -0.6; private pitch = 0.36; private shot: readonly [number, number, number] = SHOTS.walk[0]; private shotAt = -9; private shotN = 0;
   private dir = new THREE.Vector2(1, 0); private turn = Math.PI / 2; private drawn = -1; private wound = 0; private dazed = 0;
@@ -196,9 +211,6 @@ export class Stage {
           c+=mix(vec3(1.,.55,.18),vec3(.2,.9,.7),step(.5,h(p+7.)))*on*(.5+night);gl_FragColor=vec4(c,1.);}`,
     }));
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
-    this.slash = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: crescent(), ...add }));
-    this.ringFx = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ringTex(), ...add }));
-    this.slash.visible = this.ringFx.visible = false;
     const glow = softGlow(), mp = new Float32Array(70 * 3);
     for (let i = 0; i < mp.length; i++) mp[i] = Math.random();
     this.motes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: glow, size: 0.24, ...add, color: 0xffe8b0 }));
@@ -208,7 +220,7 @@ export class Stage {
       m.position.set(-7 + i * 4.6, 4, -4.5 - (i % 2) * 2); m.rotation.z = -0.62; this.shafts.add(m);
     }
     this.scene.fog = new THREE.Fog(0xffffff, 17, 52);
-    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.slash, this.ringFx, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.cam);
+    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.cam);
     this.cam.add(this.receipt.mesh);
   }
 
@@ -251,7 +263,7 @@ export class Stage {
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
-    this.walking = s.mode === 'walk'; this.world.enter(regionAt(s.mile).id, this.x, true);
+    this.walking = s.mode === 'walk'; this.world.enter(regionAt(s.mile).id, this.x, true); this.expect(s.mile);
     this.ringX = s.bossRun ? this.x + (s.enemy ? 1.9 : 7.9) : null; this.world.showRing(this.ringX);
     if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; }
     if (s.enemy) this.spawn(s.enemy.id);
@@ -262,24 +274,24 @@ export class Stage {
   private later(t: number, f: () => void) { this.timers.push({ t: this.t + t, f }); }
   private play(name: HeroAnim, t: number) { this.anim = { name, from: this.t, until: this.t + t }; }
   private spray(n: number, x: number, y: number, z: number, c: THREE.Color, boost: number, speed: number, size: number, life: number, gravity = 7) {
+    if (c === DUST) { const p = new THREE.Vector3(x, y, z); if (n > 7) this.art.dust(p, Math.round(n * 0.55), speed * 0.75, 0.16 + size * 1.2, DIRT, life * 1.15); else for (let i = 0; i < Math.ceil(n / 3); i++) { const q = Math.random() * 6.28; this.art.puff(p, Math.cos(q) * speed * 0.3, 0.3, Math.sin(q) * speed * 0.3, 0.1 + size * 0.8, life, DIRT); } return; }
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, u = Math.random(), k = speed * (0.4 + Math.random() * 0.8); this.sparks.add(x, y, z, Math.cos(a) * k * u, k * (0.3 + 0.7 * Math.random()), Math.sin(a) * k * u * 0.6, c, boost * (0.7 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.8), life * (0.6 + Math.random() * 0.6), gravity); }
   }
   private get heroAt() { if (this.site) return this.site.spot.clone(); const z = roadZ(this.x); return new THREE.Vector3(this.x, height(this.x, z), z); }
   private sackV = new THREE.Vector3();
   private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.35, p.y + 1.25, p.z - this.dir.y * 0.35); }
   private get foeAt() { const x = this.x + this.dir.x * this.gap, z = roadZ(this.x) + this.dir.y * this.gap; return new THREE.Vector3(x, height(x, z) + (this.ringX !== null ? 0.1 : 0), z); }
-  private get gap() { return this.foe?.boss ? 3.9 : 2.75; }
-  private foeYaw(id: FoeId) {
-    const y = Math.atan2(-this.dir.x, -this.dir.y) - this.yaw, w = Math.atan2(Math.sin(y), Math.cos(y));
-    return id === 'moth' ? Math.max(-0.8, Math.min(0.8, w)) : w; // edge on, its wings would vanish
-  }
+  /** Where blows land: the near side of anything too big to be hit in the middle. */
+  private get mark() { const p = this.foeAt, g = this.foe?.giant; if (g) { p.x -= this.dir.x * g.gap * 0.32; p.z -= this.dir.y * g.gap * 0.32; } return p; }
+  private get gap() { return this.foe?.giant?.gap ?? 2.85; }
   /** A fresh angle for the next stretch, but never so soon that it feels restless. */
   private cut(kind: keyof typeof SHOTS, now = false) {
     if (calm || (!now && this.t - this.shotAt < 7)) return;
+    if (kind === 'fight' && this.foe?.giant) kind = 'boss';
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.3, { anim: 'stand' }, [44, 34, 42, 42]); }
+  face() { return still(this.gl, merchant(), 0.3, { anim: 'stand' }, [59, 46, 57, 57]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
     const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
@@ -291,9 +303,12 @@ export class Stage {
   }
 
   private spawn(id: FoeId) {
-    if (!this.puppets.has(id)) this.puppets.set(id, new Puppet(BEASTS[id]()));
-    const boss = !!FOES[id].boss;
-    this.foe = Object.assign(new Actor(this.puppets.get(id)!), { id, boss, born: this.t });
+    const boss = !!FOES[id].boss, giant = GIANTS[id]; let body: Actor | Solid;
+    if (giant) {
+      let s = this.solids.get(id); if (!s) this.solids.set(id, s = new Solid(this.model(id), giant.size));
+      this.corpses = this.corpses.filter((c) => c.a !== s); s.dispose(); body = s;
+    } else { if (!this.puppets.has(id)) this.puppets.set(id, new Puppet(this.model(id))); body = new Actor(this.puppets.get(id)!); }
+    this.foe = Object.assign(body, { id, boss, giant, born: this.t }); this.ready = 0; this.blowAt = this.slamAt = -9;
     if (boss && this.ringX !== null) { this.x = this.ringX - this.gap / 2; this.dir.set(this.ringX - this.x, roadZ(this.ringX) - roadZ(this.x)).normalize(); }
     else { this.cut('fight'); const [x, z] = roadDir(this.x), b = calm ? 0.1 : Math.max(-0.65, Math.min(0.65, this.shot[2] - this.shot[0] + (Math.random() - 0.5) * 0.2)); this.dir.set(x * Math.cos(b) - z * Math.sin(b), x * Math.sin(b) + z * Math.cos(b)); }
     if (boss) this.cut('boss', true);
@@ -345,7 +360,7 @@ export class Stage {
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
       case 'level': this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
-      case 'mile': this.world.enter(regionAt(e.mile).id, this.x); break;
+      case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.play('down', 2.4); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
   }
@@ -356,6 +371,8 @@ export class Stage {
     this.burning = !!e && e.burn > 0; this.stunned = !!e && e.stagger > 0; this.slowed = !!e && e.slow > 0;
     const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
+    // it draws back just before it strikes, so a blow can be seen coming
+    const near = e && !c && !this.stunned && e.swing < 0.45 ? 1 - Math.max(0, e.swing) / 0.45 : 0; this.ready = near * near * (3 - 2 * near);
   }
 
   /** The first two beats of a skill: gather light, mark the ground. */
@@ -386,7 +403,7 @@ export class Stage {
   }
   private heaved(dt: number, sun: number) {
     const d = this.drop; if (!d) return;
-    const k = (d.t += dt) / d.land, m = d.a.mesh, h = this.heroAt, p = this.landed ?? this.foeAt, high = 2.3, after = d.t - d.land;
+    const k = (d.t += dt) / d.land, m = d.a.mesh, h = this.heroAt, p = this.landed ?? this.mark, high = 2.3, after = d.t - d.land;
     m.visible = true;
     if (k < 1) {
       // out of the mouth of the sack, up, a moment to be appreciated, and down
@@ -404,7 +421,7 @@ export class Stage {
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
-    const from = this.heroAt, to = at ?? this.foeAt; from.y += 1.4; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
+    const from = this.heroAt, to = at ?? this.mark; from.y += 1.4; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
     const a = this.item(id, n); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: Math.max(0.05, time), arc }); a.mesh.visible = true;
   }
   private item(id: Prop, n: number) {
@@ -435,80 +452,82 @@ export class Stage {
     if (kind === 'heavy') { this.art.seal('ward', this.heroAt, boss ? 4.2 : 2.6, WAX, boss ? 2 : 1.6, 1); this.art.gather(from, WAX, 1, 12, 2.4); }
     else { this.art.seal('ward', this.foeAt, boss ? 5.5 : 3.2, VIOLET, boss ? 4 : 2.6, 1.3); this.art.gather(from, VIOLET, 1.6, 22, 3); }
   }
-  private ripple(p: THREE.Vector3, c: THREE.Color, k: number) { this.ringFx.position.copy(p).add(new THREE.Vector3(0, 0.12, 0)); this.ringFx.material.color.copy(c).multiplyScalar(2.2); this.ringFx.userData.k = k; this.fx.ring = 0; }
+  /** A ring of dust, thrown out along the ground. */
+  private ripple(p: THREE.Vector3, _c: THREE.Color, k: number) { this.art.dust(p, Math.round(12 + k * 8), 2.8 + k * 1.6, 0.17 + k * 0.06, DIRT, 0.9); }
   private hit(id: SkillId | 'core' | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut') {
-    const foe = this.foe, p = this.foeAt, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
+    const foe = this.foe, p = this.mark, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
     if (id === 'guard' || id === 'snack') return;
     if (id === 'frenzy') {
       this.play('tantrum', 0.7); this.hero.flash(0xff6030, 0.5); this.art.seal('crack', h, 3, EMBER, 1.2, 1.2); this.art.punch(0.3); this.shake = Math.max(this.shake, 0.25);
       this.spray(26, h.x, h.y + 0.1, h.z, DUST, 0.45, 3.6, 0.12, 0.7, 3);
+      this.loose.spill('rock', h, 7, 2.4, 0, 0.9);
       // steam, both ears
-      for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, a = h.clone(); a.y += 1.5; const b = a.clone(); b.x += s * Math.cos(this.yaw) * (0.8 + Math.random() * 0.6); b.z -= s * Math.sin(this.yaw) * (0.8 + Math.random() * 0.6); b.y += 0.3 + Math.random() * 0.6; this.art.streak(a, b, WHITE, { time: 0.3, len: 0.6, w: 0.09, wait: i * 0.05 }); }
+      for (let i = 0; i < 12; i++) { const e = i % 2 ? 1 : -1, a = h.clone(), x = Math.cos(this.yaw) * e, z = -Math.sin(this.yaw) * e; a.y += 1.35; a.x += x * 0.3; a.z += z * 0.3; this.art.puff(a, x * (1.6 + Math.random()), 0.8 + Math.random() * 0.8, z * (1.6 + Math.random()), 0.09 + Math.random() * 0.08, 0.5 + Math.random() * 0.3, STEAM, i * 0.05, 0.9); }
       return;
     }
     if (id === 'sharpen') { const m = h.clone(); m.y += 1.3; this.hero.flash(0xffe0a0, 0.35); this.art.burst(m, GOLD, 10, 1.4, 0.06, 0.3); this.art.punch(0.15); return; }
     if (id === 'rummage') { this.hero.flash(0xffe0a0, 0.3); this.art.coil(h, GOLD, 0.9, 2.2, 0.7); this.spray(18, h.x, h.y + 1.8, h.z, GOLD, 1.6, 3.4, 0.08, 0.8, 6); return; }
     if (id === 'coals') {
-      const m = p.clone(); m.y += mid; this.art.burst(m, EMBER, flare ? 18 : 9, flare ? 2.4 : 1.4, 0.08, 0.4); this.art.seal('crack', p, flare ? 4 : 2.6, EMBER, 2.2, 1.8); this.pulse(p, 0xff6018, flare ? 34 : 16);
-      for (let i = 0; i < 18; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; this.sparks.add(m.x, m.y, m.z + 0.2, Math.cos(q) * v, 1.5 + Math.random() * 2, Math.sin(q) * v, EMBER, 3, 0.13, 0.9, 9); }
-      // fed, the fire stands up in a ring
-      if (flare) for (let i = 0; i < 22; i++) { const q = (i / 22) * 6.28, r = 0.8 + Math.random() * 0.6, b = new THREE.Vector3(p.x + Math.cos(q) * r, p.y, p.z + Math.sin(q) * r), e = b.clone(); e.y += 1.4 + Math.random() * 1.5; e.x += Math.random() * 0.8 - 0.4; this.art.streak(b, e, i % 4 ? EMBER : GOLD, { time: 0.4 + Math.random() * 0.4, len: 0.6, w: 0.12, wait: Math.random() * 0.35 }); }
+      const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.5, EMBER, 0.13); this.art.seal('crack', p, flare ? 3.6 : 2, EMBER, 2.6, 1.9); this.pulse(p, 0xff6018, flare ? 32 : 14); this.art.dust(p, 8, 2, 0.2, SOOT, 0.8);
+      this.art.shards(m, 16, 3.4, 0.055, EMBER, { glow: true, boost: 1.5, g: 9, life: 1 }); for (let i = 0; i < 18; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; this.art.ember(m, Math.cos(q) * v, 1.5 + Math.random() * 2.5, Math.sin(q) * v, EMBER, 1.8, 0.9, 6); }
+      if (flare) this.art.blaze(p, 1.2, 50, 0.6, 0.5); else this.art.blaze(p, 0.6, 7, 0.3, 0.26);
     }
     if (id === 'skulls') {
-      const m = p.clone(); m.y += mid; this.art.burst(m, SAND, flare ? 18 : 10, flare ? 2.3 : 1.4, 0.07, 0.3); this.shake = Math.max(this.shake, flare ? 0.45 : 0.25); if (flare) this.art.punch(0.45);
-      this.spray(flare ? 34 : 18, m.x, m.y, m.z + 0.3, SAND, 0.8, 4.2, 0.1, 0.8, 8);
+      const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.6, BONE, 0.13); this.shake = Math.max(this.shake, flare ? 0.4 : 0.22); this.art.punch(flare ? 0.2 : 0.06);
+      this.art.shards(m, flare ? 28 : 15, 4, 0.055, BONE, { life: 0.9 }); for (let i = 0; i < 6; i++) { const q = i * 1.05; this.art.puff(m, Math.cos(q) * 1.4, 0.5, Math.sin(q) * 1.4, 0.16, 0.6, BONE); }
     }
     if (id === 'bite') {
       this.play('butt', 0.42); this.lunge = 1; this.leap = 1;
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid; const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-      // two rows of teeth, meeting
-      for (let i = -3; i <= 3; i++) for (const up of [1, -1]) { const b = m.clone().addScaledVector(side, i * 0.2); b.y += up * (0.75 - Math.abs(i) * 0.09); const e = b.clone(); e.y = m.y + up * 0.05; this.art.streak(b, e, WHITE, { time: 0.18, len: 0.8, w: 0.1, wait: 0.05 }); }
-      this.later(0.12, () => { this.art.burst(m, WAX, 12, 1.5, 0.07, 0.3); this.spray(16, m.x, m.y, m.z + 0.2, WAX, 1.4, 3.6, 0.09, 0.6, 8); }); this.shake = Math.max(this.shake, 0.3); this.art.punch(0.35);
+      // two rows of teeth, meeting: one from above, one from below
+      this.art.slash(m.clone().add(new THREE.Vector3(0, 0.12, 0)), 0.62, Math.PI / 2, BONE, 0.24); this.art.slash(m.clone().add(new THREE.Vector3(0, -0.12, 0)), 0.62, -Math.PI / 2, BONE, 0.24); void side;
+      this.later(0.07, () => { this.art.star(m, 0.5, WAX, 0.12); this.art.shards(m, 14, 3, 0.04, BLOOD, { life: 0.6 }); }); this.shake = Math.max(this.shake, 0.26); this.art.punch(0.1);
     }
     if (id === 'anchor') {
       if (this.drop) { this.landed = p.clone(); this.drop.t = this.drop.land; }
-      this.flat = 0.7; this.stop = 0.07; this.shake = Math.max(this.shake, 0.55); this.art.seal('crack', p, 4.2, SAND, 1.4, 1); this.ripple(p, SAND, 0.7);
-      this.spray(18, p.x, p.y + 0.3, p.z + 0.4, TEAL, 1, 4.5, 0.09, 0.8, 9); this.spray(26, p.x, p.y + 0.1, p.z + 0.5, DUST, 0.45, 4.2, 0.14, 0.7, 5);
+      this.flat = 0.7; this.stop = 0.07; this.shake = Math.max(this.shake, 0.55); this.art.seal('crack', p, 4, SAND, 3, 0.3); this.ripple(p, SAND, 1); this.loose.spill('rock', p.clone().add(new THREE.Vector3(0, 0.2, 0)), 14, 3.4, 0, 1.2); this.art.punch(0.15);
+      this.art.shards(p.clone().add(new THREE.Vector3(0, 0.4, 0)), 18, 4, 0.04, WATER, { up: 1.3 }); this.spray(26, p.x, p.y + 0.1, p.z + 0.5, DUST, 0.45, 4.2, 0.14, 0.7, 5);
     }
     if (id === 'swing') {
       this.lunge = move === 'fling' ? 0 : 1;
-      if (move === 'cut' || move === 'cutUp') {
-        this.fx.slash = 0; this.slash.position.set(h.x * 0.3 + p.x * 0.7 + Math.sin(this.yaw) * 0.9, h.y + 1, h.z * 0.3 + p.z * 0.7 + Math.cos(this.yaw) * 0.9);
-        this.slash.scale.setScalar(0.8); this.slash.rotation.z = (Math.random() - 0.5) * 0.9; this.slash.material.color.set(0xcfeeff).multiplyScalar(0.9);
-      } else { const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += move === 'kick' ? 0.5 : mid; this.art.burst(m, SAND, 7, 0.9, 0.05, 0.2); this.spray(6, m.x, m.y, m.z + 0.2, DUST, 0.45, 2.6, 0.08, 0.4); }
+      const m = p.clone().addScaledVector(new THREE.Vector3(this.dir.x, 0, this.dir.y), -0.6).add(new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(0.7)); m.y = h.y + 1.05;
+      if (move === 'cut' || move === 'cutUp') { const side = Math.sign(Math.cos(this.turn - this.yaw - Math.PI / 2)) || 1; this.art.slash(m, 0.95, (side > 0 ? 0 : Math.PI) + (move === 'cut' ? -0.35 : 0.45) + (Math.random() - 0.5) * 0.3, STEEL); this.art.shards(m, 4, 2.6, 0.035, foe?.id === 'watchman' ? GRIT : BLOOD, { life: 0.4 }); }
+      else { if (move === 'kick') m.y -= 0.5; this.art.star(m, 0.4, BONE); this.art.puff(m, 0, 0.3, 0, 0.14, 0.4, DIRT); this.art.shards(m, 4, 2, 0.03, DIRT, { life: 0.4 }); }
     }
     if (id === 'bonk') {
       // skull first, at a run
       this.play('butt', 0.42); this.lunge = 1; this.leap = 1;
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid;
-      this.art.burst(m, GOLD, 20, 2.3, 0.08, 0.4); this.art.burst(m, WHITE, 8, 1.2, 0.12, 0.2); this.art.seal('crack', p, 4.2, SAND, 1.2, 1); this.ripple(p, SAND, 0.8); this.art.punch(0.7); this.pulse(m, 0xffd080, 14); this.shake = Math.max(this.shake, 0.45);
-      this.spray(22, p.x, p.y + 0.1, p.z + 0.4, DUST, 0.45, 3.8, 0.12, 0.6);
-      for (let i = 0; i < 9; i++) { const q = (i / 9) * 6.28; this.sparks.add(m.x, m.y + 0.4, m.z + 0.2, Math.cos(q) * 1.6, 2 + Math.random(), Math.sin(q) * 1.6, GOLD, 2.6, 0.13, 0.8, 5); }
+      this.art.star(m, 1.05, SAND, 0.17); this.art.seal('crack', p, 3, SAND, 2.4, 0.25); this.ripple(p, SAND, 0.5); this.loose.spill('rock', p.clone().add(new THREE.Vector3(0, 0.2, 0)), 7, 2.6, 0, 1); this.stop = 0.05; this.art.punch(0.16); this.pulse(m, 0xffd080, 14); this.shake = Math.max(this.shake, 0.45);
     }
     if (id === 'gale') {
+      // a cone of old dust off the bellows, and whatever was alight goes up with it
       const a = h.clone(); a.y += 0.9; a.x += this.dir.x * 0.8; a.z += this.dir.y * 0.8;
-      for (let i = 0; i < 12; i++) { const b = p.clone(); b.y += 0.2 + Math.random() * 1.8; b.x += this.dir.x * 1.5 - this.dir.y * (Math.random() * 2.4 - 1.2); b.z += this.dir.y * 1.5 + this.dir.x * (Math.random() * 2.4 - 1.2); const c = a.clone().lerp(b, 0.5); c.y += Math.random() * 0.8 - 0.2; this.art.streak(a, b, i % 3 ? SAND : WHITE, { c, time: 0.32, len: 0.5, w: 0.04 + Math.random() * 0.05, wait: i * 0.018 }); }
-      for (let i = 0; i < 16; i++) { const v = 4 + Math.random() * 4; this.sparks.add(a.x, a.y, a.z, this.dir.x * v, Math.random() * 1.6 - 0.2, this.dir.y * v, i % 2 ? DUST : EMBER, i % 2 ? 0.45 : 2, 0.09, 0.45, 1); }
-      this.art.punch(0.25);
+      for (let i = 0; i < 20; i++) { const v = 4 + Math.random() * 6, w = (Math.random() - 0.5) * 2.6; this.art.puff(a, this.dir.x * v - this.dir.y * w, (Math.random() - 0.35) * 1.8, this.dir.y * v + this.dir.x * w, 0.13 + Math.random() * 0.17, 0.35 + Math.random() * 0.35, i % 3 ? GRIT : SOOT, i * 0.012); }
+      this.art.punch(0.1);
+      if (flare) {
+        const m = p.clone(); m.y += mid * 0.8; this.art.star(m, 1.5, EMBER, 0.2); this.art.blaze(p, 1.4, 54, 0.4, 0.62); this.art.seal('crack', p, 4.4, EMBER, 3, 2.4);
+        for (let i = 0; i < 11; i++) { const q = (i / 11) * 6.28, v = 2.4 + Math.random() * 2; this.art.puff(m, Math.cos(q) * v, 2.2 + Math.random() * 2.6, Math.sin(q) * v, 0.2 + Math.random() * 0.2, 0.7 + Math.random() * 0.6, SOOT, 0.12 + Math.random() * 0.14, 1.2); }
+        for (let i = 0; i < 34; i++) { const q = Math.random() * 6.28, v = 2 + Math.random() * 5; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 5, Math.sin(q) * v, EMBER, 1.8, 0.6 + Math.random() * 0.9, 5, 0.026); }
+        this.pulse(p, 0xff7020, 34); this.shake = Math.max(this.shake, 0.3); this.stop = 0.05; this.art.punch(0.25, 0.4, 0.2);
+      }
     }
     if (id === 'kindle') {
       // glass, then oil, then regret
-      const m = p.clone(); m.y += mid; this.art.burst(m, EMBER, 16, 2.1, 0.08, 0.4); this.art.seal('crack', p, 3.2, EMBER, 2.2, 1.6);
-      for (let i = 0; i < 14; i++) { const q = Math.random() * 6.28, v = 2 + Math.random() * 2.5; this.sparks.add(m.x, m.y, m.z + 0.2, Math.cos(q) * v, 1 + Math.random() * 2.5, Math.sin(q) * v, i % 2 ? TEAL : EMBER, 1.3, 0.08, 0.6, 8); }
-      for (let i = 0; i < 14; i++) { const q = Math.random() * 6.28, r = Math.random() * 0.9, b = new THREE.Vector3(p.x + Math.cos(q) * r, p.y, p.z + Math.sin(q) * r), e = b.clone(); e.y += 1.3 + Math.random() * 1.7; e.x += Math.random() * 0.8 - 0.4; this.art.streak(b, e, EMBER, { time: 0.4 + Math.random() * 0.3, len: 0.6, w: 0.11, wait: Math.random() * 0.3 }); }
-      this.pulse(p, 0xff7020, 30); this.art.punch(0.3);
+      const m = p.clone(); m.y += mid; 
+      this.art.star(m, 0.7, EMBER, 0.12); this.art.shards(m, 12, 4, 0.045, GLASS, { glow: true, boost: 0.8 }); this.art.shards(m, 9, 3, 0.05, EMBER, { glow: true, boost: 1.6, life: 0.6 });
+      this.art.blaze(p, 0.95, 44, 0.8, 0.36); this.art.seal('crack', p, 2.6, EMBER, 2.6, 1.8); this.pulse(p, 0xff7020, 26); this.art.punch(0.1);
     }
-    if (id === 'sand') { this.play('fling', 0.3); for (let i = 0; i < 34; i++) { const v = 4 + Math.random() * 5; this.sparks.add(h.x + this.dir.x * 0.6, h.y + 0.9, h.z + this.dir.y * 0.6 + 0.2, this.dir.x * v, 0.5 + Math.random() * 2.4, this.dir.y * v + (Math.random() - 0.5) * 1.5, SAND, 0.5, 0.07, 0.5, 5); } }
-    if (id === 'gale' && flare) { { const m = p.clone(); m.y += mid; this.art.burst(m, EMBER, 20, 3.4, 0.08, 0.5); this.art.seal('crack', p, 5, EMBER, 1.6, 2.2); this.art.punch(0.6, 0.5, 0.25); } this.spray(46, p.x, p.y + mid, p.z + 0.3, EMBER, 3.4, 6, 0.14, 0.7, 2); this.ripple(p, EMBER, 1); this.pulse(p, 0xff7020, 28); this.shake = Math.max(this.shake, 0.2); }
-    if (id === 'frost') { const m = p.clone(); m.y += 0.3; this.art.burst(m, WHITE, 12, 1.5, 0.07, 0.25); this.art.seal('crack', p, 3, SAND, 1.1, 0.9); this.art.punch(0.35); this.shake = Math.max(this.shake, 0.28); this.spray(18, p.x, p.y + 0.2, p.z + 0.5, GOLD, 2.2, 3.6, 0.07, 0.5, 7); this.spray(10, p.x, p.y + 0.1, p.z + 0.4, DUST, 0.45, 2.6, 0.11, 0.5); }
+    if (id === 'sand') { this.play('fling', 0.3); const a = h.clone(); a.x += this.dir.x * 0.6; a.y += 0.95; a.z += this.dir.y * 0.6; for (let i = 0; i < 13; i++) { const v = 6 + Math.random() * 7; this.art.puff(a, this.dir.x * v, 0.3 + Math.random() * 1.6, this.dir.y * v + (Math.random() - 0.5) * 2, 0.12 + Math.random() * 0.16, 0.5 + Math.random() * 0.3, GRIT, i * 0.008); } this.art.shards(a, 26, 1.6, 0.022, GRIT, { dir: this.dir.clone().multiplyScalar(6.5), up: 1.2, g: 8, life: 0.55 }); }
+    if (id === 'frost') { const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += 0.3; this.art.star(m, 0.62, STEEL, 0.13); this.art.seal('crack', p, 2.4, SAND, 2, 0.3); this.art.dust(p, 11, 2.4, 0.2, DIRT, 0.7); this.loose.spill('rock', m, 5, 2, 0, 0.9); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 3; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 3, Math.sin(q) * v, GOLD, 1.8, 0.4 + Math.random() * 0.3, 9); } this.art.punch(0.1); this.shake = Math.max(this.shake, 0.24); }
     if (id === 'core') {
       // it arrives with the blow, and brings its own thunder
       if (this.drop) { this.landed = p.clone(); this.drop.t = this.drop.land; }
       const m = p.clone(); m.y += 0.3; this.flat = 1; this.stop = 0.13; this.woodcut(0xb06a1c, 0.2); this.shake = Math.max(this.shake, 0.8);
-      this.art.burst(m, GOLD, 22, 4.2, 0.07, 0.5); this.art.seal('crack', p, 6.5, GOLD, 2, 0.9); this.art.punch(0.25); this.ripple(p, GOLD, 1.1); this.pulse(p, 0xffa030, 10);
+      this.art.star(m, 2.2, GOLD, 0.2); this.art.burst(m, GOLD, 26, 3.6, 0.07, 0.6); this.art.seal('crack', p, 6.5, GOLD, 4, 1.3); this.art.punch(0.25); this.ripple(p, GOLD, 1.8); this.loose.spill('rock', m, 26, 4.6, 0, 1.6); this.art.dust(p, 12, 1.4, 0.32, DIRT, 1.3); this.pulse(p, 0xffa030, 10);
       this.spray(70, p.x, p.y + 0.3, p.z + 0.4, GOLD, 2.6, 7.5, 0.11, 1.4, 9); this.spray(34, p.x, p.y + 0.1, p.z + 0.5, DUST, 0.45, 5, 0.15, 0.8, 5); m.y += 0.8; this.papers.toss(m, p.y, 10, 4.5);
     }
-    if (foe) { foe.flash(0xd8d0c0, id === 'swing' ? 0.3 : 0.5); this.spray(6, p.x - 0.3, p.y + mid, p.z + 0.3, WHITE, 1.8, 3, 0.07, 0.35); this.number(`${amount}`, id === 'bonk' || id === 'core' || flare || id === 'anchor' ? 'big' : 'hit', p, mid + 0.7); }
+    if (foe) { foe.flash(0xd8d0c0, (id === 'swing' ? 0.2 : 0.36) * (foe.giant ? 0.45 : 1));  this.number(`${amount}`, id === 'bonk' || id === 'core' || flare || id === 'anchor' ? 'big' : 'hit', p, mid + 0.7); }
   }
   /** The moment a piece of work pays. */
   private hauled(job: WorkId, amount: number) {
@@ -534,9 +553,9 @@ export class Stage {
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
   private struck(amount: number, heavy: boolean, blocked: boolean) {
     const h = this.heroAt;
-    this.foeLunge = 1;
+    if (heavy) { this.slamAt = this.t; this.wound = 0; } else this.blowAt = this.t; this.ready = 0;
     if (blocked) { this.hero.flash(0x9fe8ff, 0.5); this.spray(heavy ? 30 : 12, h.x + this.dir.x * 0.7, h.y + 1.1, h.z + this.dir.y * 0.7 + 0.2, ICE, 2.6, heavy ? 5 : 3, 0.08, 0.45, 5); this.number(heavy ? 'Parried' : 'Blocked', 'block', h, 2.2); if (heavy) { this.shake = 0.3; const m = h.clone(); m.y += 1; m.x += this.dir.x * 0.6; m.z += this.dir.y * 0.6; this.art.burst(m, ICE, 22, 3, 0.09); this.art.seal('ward', h, 3, ICE, 1, 2); this.art.punch(0.45); } return; }
-    this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); this.play('hurt', 0.22); this.number(`-${amount}`, heavy ? 'ouch big' : 'ouch', h, 2.1); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.8 : 0.08); if (heavy) { this.shake = 0.45; const m = h.clone(); m.y += 0.8; this.art.burst(m, WAX, 20, 3, 0.1); this.art.seal('crack', h, 3.6, WAX, 1.3, 1.4); this.art.punch(0.45); } });
+    this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); this.play('hurt', 0.22); this.number(`-${amount}`, heavy ? 'ouch big' : 'ouch', h, 2.1); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.26 : 0.05); if (heavy) { const big = !!this.foe?.giant; this.shake = big ? 0.6 : 0.4; const m = h.clone(); m.y += 0.7; this.art.star(m, big ? 1.1 : 0.7, WAX, 0.14); this.art.seal('crack', h, big ? 4.6 : 2.8, SAND, 3, 0.25); this.ripple(h, SAND, big ? 1.8 : 0.7); this.loose.spill('rock', h, big ? 24 : 8, big ? 4.4 : 2.6, 0, 1.3); this.art.punch(0.12); } });
   }
   private fell(gold: number) {
     if (!this.foe) return;
@@ -552,6 +571,7 @@ export class Stage {
 
   frame(dt: number) {
     if (this.stale) this.fit();
+    this.prepare();
     const raw = dt; dt = Math.min(dt, 0.05);
     this.ink = this.inkHold > 0 ? 1 : Math.max(0, this.ink - dt * 9); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;
@@ -585,43 +605,46 @@ export class Stage {
     if (step !== this.stepped) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0 });
 
     // foe
-    this.foeLunge = Math.max(0, this.foeLunge - dt * 3.2);
     if (foe) {
-      const p = this.foeAt, { boss, tall } = foe, age = t - foe.born, m = foe.mesh, w = this.windup;
+      const p = this.foeAt, { boss, tall, giant } = foe, age = t - foe.born, m = foe.mesh, w = this.windup;
       this.wound += ((this.stunned ? 0 : w) - this.wound) * (1 - Math.exp(-dt * 8)); this.dazed += (+this.stunned - this.dazed) * (1 - Math.exp(-dt * 10));
-      const drop = boss ? Math.max(0, 1 - age / 0.42) ** 2 * 7 : 0, away = boss ? 0 : Math.max(0, 1 - age / 0.45) * 3.4;
-      const push = away + (w ? Math.sin(t * 50) * 0.02 : 0) - Math.sin(this.foeLunge * Math.PI) * (boss ? 0.8 : 0.65), sq = boss && age > 0.42 ? Math.max(0, 0.7 - age) * 0.6 : 0;
-      m.position.set(p.x + this.dir.x * push, p.y + drop, p.z + this.dir.y * push); { const f = Math.min(1, this.flat * 1.6) * 0.42; m.scale.set(1 + sq + f * 0.6, 1 - sq - f, 1); }
+      // everything gets up from where it was lying; the small ones then come at a run
+      const rise = Math.min(1, age / (boss ? 1.25 : giant ? 0.75 : 0.4)), away = giant ? 0 : Math.max(0, 1 - age / 0.5) * 2.6;
+      const since = t - this.blowAt, after = t - this.slamAt, ease = (k: number) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+      const blow = Math.min(since / 0.06, 1) * (1 - ease((since - 0.16) / 0.36)), slam = Math.min(after / 0.09, 1) * (1 - ease((after - 0.5) / 0.75));
+      const push = away + (this.ready * 0.16 + this.wound * 0.22) * (1 - Math.max(blow, slam)) - Math.max(blow, slam) * (giant ? 0.5 : 0.95), f = Math.min(1, this.flat * 1.6) * (giant ? 0.16 : 0.42), size = giant?.size ?? 1;
+      m.position.set(p.x + this.dir.x * push, p.y, p.z + this.dir.y * push); m.scale.set(size * (1 + f * 0.6), size * (1 - f), giant ? size * (1 + f * 0.6) : 1);
       foe.face(this.yaw, sun);
-      if (draw) foe.puppet.draw(this.gl, this.foeYaw(foe.id), { t, anim: away > 0 ? 'walk' : 'idle', k: 0, walk: t * 13, windup: this.wound, stun: this.dazed, attack: this.foeLunge > 0 ? 1 - this.foeLunge : 0 });
+      if (draw || giant || since < 0.07 || after < 0.09) foe.show(this.gl, Math.atan2(-this.dir.x, -this.dir.y), this.yaw, { t, anim: this.channel && w ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, blow, slam, rise });
       foe.u.flash.value = Math.max(0, foe.u.flash.value - dt * 5.5);
       if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.05 + 0.04 * Math.sin(t * 16)); }
       if (this.channel && w && Math.random() < dt * 40) { const q = Math.random() * 6.28; this.sparks.add(p.x + Math.cos(q) * 2, p.y + 1.5 + Math.sin(q) * 2, p.z + 0.3, -Math.cos(q) * 3, -Math.sin(q) * 3, 0, VIOLET, 3, 0.1, 0.6, 0); }
-      if (this.burning && Math.random() < dt * 46) this.sparks.add(p.x + (Math.random() - 0.5) * tall * 0.8, p.y + Math.random() * tall * 0.7, p.z + 0.35, (Math.random() - 0.5) * 0.5, 1.4 + Math.random() * 1.6, 0, EMBER, 3, 0.13, 0.6, -1.5);
+      if (this.burning && Math.random() < dt * (giant ? 38 : 24)) {
+        // it has caught in two or three places, and those burn as one fire before it moves on
+        const seat = Math.floor(t * 0.7) * 3 + Math.floor(Math.random() * (giant ? 3 : 2)), h1 = Math.abs(Math.sin(seat * 91.7)), h2 = Math.abs(Math.sin(seat * 47.3)), w = tall * (giant ? 0.34 : 0.26), q = this.yaw + (h1 - 0.5) * 2, near = Math.random() - 0.5, sz = (giant ? 0.5 : 0.27) * (1.15 - Math.abs(near)) * (0.75 + Math.random() * 0.5);
+        const a = new THREE.Vector3(p.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, p.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); this.art.flame(a, sz, 0.35 + Math.random() * 0.25);
+        if (Math.random() < 0.4) { a.y += 0.3; this.art.puff(a, 0, 0.9, 0, 0.15, 1, SOOT, 0.1, 0.6); } if (Math.random() < 0.5) this.art.ember(a, (Math.random() - 0.5) * 0.8, 1.2 + Math.random() * 1.5, 0, EMBER, 1.8, 0.8, -0.5);
+      }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
     }
     for (const c of this.corpses) { c.t += dt; c.a.u.gone.value = c.t * 1.7; c.a.u.flash.value = Math.max(0, 0.5 - c.t); c.a.face(this.yaw, sun); if (c.t > 0.7) { this.scene.remove(c.a.mesh); c.a.dispose(); } }
     this.corpses = this.corpses.filter((c) => c.t <= 0.7);
     if (this.walking && Math.random() < dt * 9) this.sparks.add(at.x - rx * 0.2, at.y + 0.08, at.z + 0.1, -0.5, 0.7, 0, DUST, 0.8, 0.08, 0.5, 1);
 
-    this.things(dt, sun, draw); this.top = Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt, sun);
+    this.things(dt, sun, draw); this.top = foe?.giant ? 0.5 : Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt, sun);
     if (this.honed && Math.random() < dt * 9) this.sparks.add(at.x + this.dir.x * 0.4 + Math.random() * 0.5 - 0.25, at.y + 0.8 + Math.random() * 0.6, at.z + 0.3, 0, 0.25, 0, GOLD, 4, 0.1, 0.35, 0);
     this.papers.update(dt); this.loose.update(dt, this.sackAt);
 
-    // one-shot effects
-    const fx = this.fx; fx.slash += dt / 0.22; fx.ring += dt / 0.55;
-    this.slash.rotation.y = this.yaw; this.slash.visible = fx.slash < 1; this.slash.material.opacity = 1 - fx.slash;
-    this.ringFx.visible = fx.ring < 1; this.ringFx.material.opacity = 1 - fx.ring; this.ringFx.scale.setScalar(0.6 + (1 - (1 - fx.ring) ** 2) * 4.6 * (this.ringFx.userData.k ?? 1));
     this.sparks.update(dt); this.art.update(dt);
 
     // camera
     const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
-    const ahead = foe ? this.gap * (foe.boss ? 0.62 : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
+    const ahead = foe ? this.gap * (foe.giant ? 0.58 : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + 1.05 + (boss ? 0.6 : 0) - look.y) * e; }
-    const tight = !calm && this.close > 0; this.zoom += ((boss ? 1.5 : 1) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * narrow - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) - look.y) * e; }
+    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.36] : this.shot);
@@ -646,7 +669,7 @@ export class Stage {
     const el = mix(a.el, b.el), sx = Math.round(look.x * 4) / 4;
     this.sun.target.position.set(sx + 1, 0, -3); this.sun.position.set(sx + 1 - Math.cos(el) * 24, Math.sin(el) * 32, -3 + Math.cos(el) * 15);
     const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
-    (this.scene.fog as THREE.Fog).color.copy(this.air.low).lerp(this.air.top, 0.35);
+    this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); (this.scene.fog as THREE.Fog).color.copy(this.air.low).lerp(this.air.top, 0.35);
     this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, (this.scene.fog as THREE.Fog).color);
     this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (0.2 + this.night * 3.2) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;

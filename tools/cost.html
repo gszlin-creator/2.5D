@@ -1,0 +1,6 @@
+<body style="background:#222;color:#ccc;font:12px monospace"><pre id="o"></pre><script type="module">
+// What each foe costs: drawing it up, working the clay (spread over frames in play), and the last step when it turns up.
+import {GIANTS} from '/src/render/giants.ts';import {BEASTS} from '/src/render/beasts.ts';import {Solid} from '/src/render/solid.ts';import {Puppet} from '/src/render/rig.ts';
+for(const [id,m] of [...Object.entries(GIANTS).map(([k,g])=>[k,g.make]),...Object.entries(BEASTS)]){const a=performance.now(),x=m(),b=performance.now(),c=x.root.userData.clay;let most=0;for(;;){const t=performance.now(),done=c.ahead(3);most=Math.max(most,performance.now()-t);if(done)break}const d=performance.now();x.solid?new Solid(x,1):new Puppet(x);o.textContent+=`${id.padEnd(12)} drawn ${(b-a).toFixed(0)}  worked ${(d-b).toFixed(0)}  longest step ${most.toFixed(0)}  arrives ${(performance.now()-d).toFixed(0)} ms\n`}
+document.title='done';
+</script></body>

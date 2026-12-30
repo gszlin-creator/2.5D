@@ -44,12 +44,12 @@ export const SKILLS: Record<SkillId, Skill> = {
   frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 9, cd: 22, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 
   // Learnt by beating a foe. Each one is there for what it does to the others, never as a bigger version of them.
-  coals: { id: 'coals', name: 'Hot Coals', unlock: 0, from: 'cutpurse', said: 'It had a jar of these. Had.', cd: 13, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['burning', 'ready', 'stagger'], text: 'Doubles a burn that is already going and starts its time again. Does little on its own.', quip: 'Best served on something already on fire.' },
-  skulls: { id: 'skulls', name: 'Skull Toss', unlock: 0, from: 'knucklebone', said: 'He had spares.', cd: 11, cast: 0.6, power: 'blade', kind: 'Throwing', rules: ['trapped', 'ready', 'stagger'], text: 'Throws three skulls. Hits twice as hard on a trapped foe.', quip: 'Previous owners unlikely to contest it.' },
-  sharpen: { id: 'sharpen', name: 'Sharpen', unlock: 0, from: 'watchman', said: 'Kept his whetstone. He kept the grudge.', cd: 15, cast: 0.7, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'burning', 'trapped'], text: 'The next skill that does damage hits twice as hard.', quip: 'I also do headbutts.' },
+  coals: { id: 'coals', name: 'Hot Coals', unlock: 0, from: 'cutpurse', said: 'It was not using all of them.', cd: 13, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['burning', 'ready', 'stagger'], text: 'Doubles a burn that is already going and starts its time again. Does little on its own.', quip: 'Best served on something already on fire.' },
+  skulls: { id: 'skulls', name: 'Skull Toss', unlock: 0, from: 'knucklebone', said: 'It had spares.', cd: 11, cast: 0.6, power: 'blade', kind: 'Throwing', rules: ['trapped', 'ready', 'stagger'], text: 'Throws three skulls. Hits twice as hard on a trapped foe.', quip: 'Previous owners unlikely to contest it.' },
+  sharpen: { id: 'sharpen', name: 'Sharpen', unlock: 0, from: 'watchman', said: 'Very sharp, for a spade.', cd: 15, cast: 0.7, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'burning', 'trapped'], text: 'The next skill that does damage hits twice as hard.', quip: 'I also do headbutts.' },
   bite: { id: 'bite', name: 'Bite', unlock: 0, from: 'leechling', said: 'Learnt from a professional.', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'hurt', 'stagger'], text: 'Heals half the damage it does. Heals twice as much from a burning foe.', quip: 'Better cooked.' },
   anchor: { id: 'anchor', name: 'Throw Anchor', unlock: 0, from: 'crab', said: 'Heavy. Good.', cd: 17, cast: 0.8, power: 'blade', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Goes straight through shells and holds back the foe’s next big move by 4 seconds.', quip: 'The boat was not using it.' },
-  rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'He wanted a coin. I found everything else.', cd: 21, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
+  rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 21, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -114,29 +114,29 @@ export interface Foe {
 
 export const FOES: Record<FoeId, Foe> = {
   // The Tithe Chapel
-  cutpurse: { id: 'cutpurse', name: 'Cutpurse', hp: 1, dmg: 1, swing: 1.8, reward: 1, casts: [] },
-  spindle: { id: 'spindle', name: 'Spindle', hp: 1.3, dmg: 1, swing: 2, reward: 1.3, casts: [{ name: 'Pounce', kind: 'heavy', time: 1.4, first: 3, every: 8, mult: 2.4 }] },
-  phial: { id: 'phial', name: 'Phial', hp: 1.5, dmg: 0.9, swing: 2.2, reward: 1.3, casts: [], mend: 0.25 },
-  knucklebone: { id: 'knucklebone', name: 'Knucklebone', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Charge', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
-  watchman: { id: 'watchman', name: 'The Watchman', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
-    { name: 'Cleave', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
+  cutpurse: { id: 'cutpurse', name: 'Candle End', hp: 1, dmg: 1, swing: 1.8, reward: 1, casts: [] },
+  spindle: { id: 'spindle', name: 'Last Bell', hp: 1.3, dmg: 1, swing: 2, reward: 1.3, casts: [{ name: 'Toll', kind: 'heavy', time: 1.4, first: 3, every: 8, mult: 2.4 }] },
+  phial: { id: 'phial', name: 'Holy Water', hp: 1.5, dmg: 0.9, swing: 2.2, reward: 1.3, casts: [], mend: 0.25 },
+  knucklebone: { id: 'knucklebone', name: 'Old Bones', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Charge', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
+  watchman: { id: 'watchman', name: 'The Sexton', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
+    { name: 'Dig', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
   // The Drowned Undercroft
-  leechling: { id: 'leechling', name: 'Leechling', hp: 1.1, dmg: 0.9, swing: 1.4, reward: 1.2, casts: [], drink: 0.5 },
-  hound: { id: 'hound', name: 'Drowned Hound', hp: 1.2, dmg: 0.6, swing: 1.1, reward: 1.3, casts: [], ramp: 0.35 },
-  crab: { id: 'crab', name: 'Mire Crab', hp: 1.4, dmg: 1, swing: 2.4, reward: 1.7, casts: [{ name: 'Pincer', kind: 'heavy', time: 1.5, first: 4, every: 9, mult: 2.4 }], shell: [0.55, 1.3] },
-  wisp: { id: 'wisp', name: 'Lantern Wisp', hp: 1.1, dmg: 0.7, swing: 1.3, reward: 1.4, casts: [{ name: 'Flare', kind: 'channel', time: 2.2, first: 4, every: 10, mult: 2.2 }] },
-  ferryman: { id: 'ferryman', name: 'The Ferryman', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
-    { name: 'Take the Fare', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
-    { name: 'Oar', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
+  leechling: { id: 'leechling', name: 'Blocked Drain', hp: 1.1, dmg: 0.9, swing: 1.4, reward: 1.2, casts: [], drink: 0.5 },
+  hound: { id: 'hound', name: 'Wet Dog', hp: 1.2, dmg: 0.6, swing: 1.1, reward: 1.3, casts: [], ramp: 0.35 },
+  crab: { id: 'crab', name: 'Salvage', hp: 1.4, dmg: 1, swing: 2.4, reward: 1.7, casts: [{ name: 'Haul In', kind: 'heavy', time: 1.5, first: 4, every: 9, mult: 2.4 }], shell: [0.55, 1.3] },
+  wisp: { id: 'wisp', name: 'Leading Light', hp: 1.1, dmg: 0.7, swing: 1.3, reward: 1.4, casts: [{ name: 'This Way', kind: 'channel', time: 2.2, first: 4, every: 10, mult: 2.2 }] },
+  ferryman: { id: 'ferryman', name: 'The Undertow', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
+    { name: 'Pull Under', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
+    { name: 'High Water', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
   // Penny Pit and Rootvault
-  cairn: { id: 'cairn', name: 'Cemetery Tortoise', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Subsidence', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
-  crow: { id: 'crow', name: 'Gibbet Crow', hp: 1, dmg: 0.8, swing: 1.3, reward: 1.2, casts: [{ name: 'Eye Peck', kind: 'heavy', time: 1.2, first: 4, every: 9, mult: 2.4 }] },
-  cap: { id: 'cap', name: 'Bone Bailiff', hp: 1.5, dmg: 1, swing: 2.1, reward: 1.5, casts: [{ name: 'Read the Charges', kind: 'channel', time: 2.5, first: 4, every: 10, mult: 2.4 }] },
-  toad: { id: 'toad', name: 'The Toll Toad', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
-    { name: 'Collect the Toll', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
-  moth: { id: 'moth', name: 'The Lamplighter Moth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
+  cairn: { id: 'cairn', name: 'Loose Ceiling', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Cave In', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
+  crow: { id: 'crow', name: 'The Canary', hp: 1, dmg: 0.8, swing: 1.3, reward: 1.2, casts: [{ name: 'Early Warning', kind: 'heavy', time: 1.2, first: 4, every: 9, mult: 2.4 }] },
+  cap: { id: 'cap', name: 'Night Shift', hp: 1.5, dmg: 1, swing: 2.1, reward: 1.5, casts: [{ name: 'Lights Out', kind: 'channel', time: 2.5, first: 4, every: 10, mult: 2.4 }] },
+  toad: { id: 'toad', name: 'The Takings', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
+    { name: 'Hands Off', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
+  moth: { id: 'moth', name: 'The Old Growth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
     { name: 'Drink the Light', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
-    { name: 'Wingfall', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
+    { name: 'Timber', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
 };
 
 export type GearId = 'blade' | 'coat' | 'lantern';
@@ -172,21 +172,21 @@ export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;
 
 /** The Merchant's notes on a foe: a first impression, and a correction once he has beaten one. */
 export const NOTES: Record<FoeId, [string, string]> = {
-  cutpurse: ['Mindless vermin.', 'Picked my pocket. I respect the ambition.'],
-  spindle: ['Eight legs. Eight boots.', 'Eight legs. One fang worth keeping.'],
-  phial: ['A perfectly good drink.', 'Dissolved my spoon. Price by the barrel.'],
-  knucklebone: ['Too fat to run.', 'Runs downhill. I was downhill.'],
-  watchman: ['No pulse. Off duty.', 'Still collecting tithes. Admirable contract.'],
-  leechling: ['A small withdrawal.', 'Charges interest in blood.'],
-  hound: ['Good dog.', 'Has a second opinion. And a third.'],
-  crab: ['A portable cemetery.', 'Paid my respects. It kept the change.'],
-  wisp: ['Free light.', 'Knows my routine. Unsettling.'],
-  ferryman: ['Perhaps he takes credit.', 'Apparently he takes souls.'],
-  cairn: ['Slow. Reliable. Full.', 'Two vacancies. I took a card.'],
-  crow: ['Brought its own rope.', 'It knew my name. I did not ask how.'],
-  cap: ['Dead nine years. Still in arrears.', 'I signed for him. Different name.'],
-  toad: ['A toad with a till.', 'Exact change only. I left a tooth.'],
-  moth: ['Eats lamps. I have a lamp.', 'It only wanted to be warm.'],
+  cutpurse: ['A rat, but lit.', 'Smells of church. Burns for an hour.'],
+  spindle: ['A bell. On the floor. With legs.', 'It tolled for me. Wrong address.'],
+  phial: ['Blessed. By whom, unclear.', 'Bottled some. Bottle left.'],
+  knucklebone: ['Wearing other people.', 'Runs downhill. I was downhill.'],
+  watchman: ['Someone is very sorry.', 'Dug me a hole. Measured first. Polite.'],
+  leechling: ['There goes the plumbing.', 'It wanted a hug. With teeth.'],
+  hound: ['Good dog.', 'Not a good dog.'],
+  crab: ['Free boat.', 'Boat was taken.'],
+  wisp: ['Someone left a light on.', 'It was not left. It was bait.'],
+  ferryman: ['Low tide. Good time to cross.', 'That was not the quay.'],
+  cairn: ['The roof is looking at me.', 'Stood under it. Will not again.'],
+  crow: ['If it stops singing, run.', 'It does not sing.'],
+  cap: ['His shift ended nine years ago.', 'Offered to cover. He took it badly.'],
+  toad: ['Unattended money.', 'Attended money.'],
+  moth: ['Just a tree.', 'Trees do not usually kneel on you.'],
 };
 export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have reached terms.', 'Resting my face.'];
 

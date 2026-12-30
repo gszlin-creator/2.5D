@@ -284,7 +284,7 @@ export function merchant(): Model {
         case 'dig': case 'hammer': {
           const heavy = anim === 'dig' ? 1 : 0.72, up = k < 0.12 ? 0 : Math.min(1, (k - 0.12) / 0.5), down = Math.max(0, (k - 0.86) / 0.14) ** 2, q = (up * up * (3 - 2 * up)) * (1 - down), jolt = Math.max(0, 1 - k / 0.12);
           spine((0.42 - 0.62 * q) * heavy, 0.25 * q * heavy, 0); legL.bend(-0.45 - 0.35 * (1 - q)); legR.bend(0.3 - 0.2 * (1 - q)); kneeL = 0.35 + 0.6 * (1 - q) + jolt * 0.15; kneeR = 0.3 + 0.35 * (1 - q) + jolt * 0.15;
-          R.up.bend(-0.75 - 1.85 * q * heavy, 0, -0.16 - 0.85 * q); R.fore.bend(-0.35 - 0.4 * q); R.hand.bend(anim === 'dig' ? 0.45 - 0.9 * q : 0.2 - 0.7 * q);
+          R.up.bend(-0.75 - 1.85 * q * heavy, 0, -0.16 - 0.85 * q); R.fore.bend(-0.35 - 0.4 * q); R.hand.bend(anim === 'dig' ? 0.45 - 0.9 * q : 0.2 - 0.66 * q);
           if (anim === 'dig') { L.up.bend(-0.85 - 1.7 * q, 0, -0.25 + 0.75 * q); L.fore.bend(-0.4 - 0.5 * q, 0, -0.2); L.hand.bend(0.4); } else { L.up.bend(-0.7, 0, -0.1); L.fore.bend(-0.7, 0, -0.2); L.hand.bend(0.2); }
           head.bend(-0.18 * (1 - q) + 0.1 * q + jolt * 0.1, 0, 0); jaw.bend(0.12 + q * 0.25); earL.bend(0, 0, (-0.25 * q + jolt * 0.35) * STIFF); earR.bend(0, 0, (0.25 * q - jolt * 0.35) * STIFF); break;
         }

@@ -9,7 +9,7 @@ npm test        # rules, balance and replay tests
 npm run build   # one self-contained dist/index.html
 ```
 
-`tools/sprites.html` (with `npm run dev` running) shows a model from five sides and in its poses: `?m=merchant,toad,crow&z=3`.
+`tools/sprites.html` (with `npm run dev` running) shows a model from five sides and in its poses: `?m=merchant,spindle,crow&z=3`.
 
 ## How a fight works
 
@@ -29,12 +29,12 @@ There is one list of skills and no second system beside it. Some come with level
 
 | Skill | From | What it does to the others |
 | --- | --- | --- |
-| Hot Coals | Cutpurse | Doubles a burn already going, so it belongs between Lit Bottle and Patched Bellows |
-| Skull Toss | Knucklebone | Hits twice as hard on a foe in the Jaw Trap |
-| Sharpen | The Watchman | Doubles whichever damaging skill comes next |
-| Bite | Leechling | Heals for half its damage, and twice that from a burning foe |
-| Throw Anchor | Mire Crab | Ignores shells and holds back the next big move, which buys time for a counter |
-| Rummage | The Ferryman | Takes 6 seconds off every other skill's rest |
+| Hot Coals | Candle End | Doubles a burn already going, so it belongs between Lit Bottle and Patched Bellows |
+| Skull Toss | Old Bones | Hits twice as hard on a foe in the Jaw Trap |
+| Sharpen | The Sexton | Doubles whichever damaging skill comes next |
+| Bite | Blocked Drain | Heals for half its damage, and twice that from a burning foe |
+| Throw Anchor | Salvage | Ignores shells and holds back the next big move, which buys time for a counter |
+| Rummage | The Undertow | Takes 6 seconds off every other skill's rest |
 
 Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit Bottle, then Patched Bellows. Pocket Sand also blinds, softening the next hit.
 
@@ -72,14 +72,14 @@ Fonts: Grenze for names and numbers, Alegreya Sans for reading, Jersey 15 for pa
 
 It never comes up for air: no sky, sun or horizon. Time is kept by the lamps, which are lit, turned down, put out and lit again.
 
-A region is five rooms. Each of the first four opens with a new foe and mixes in the ones already met; the boss waits in the fifth. Beating the Watchman gets the Vestry Key, which opens the Undercroft. After the last region the list starts again a floor further down, and harder.
+A region is five rooms. Each of the first four opens with a new foe and mixes in the ones already met; the boss waits in the fifth. Beating the Sexton gets the Vestry Key, which opens the Undercroft. After the last region the list starts again a floor further down, and harder.
 
 | Region | Foes | Boss |
 | --- | --- | --- |
-| Tithe Chapel | Cutpurse, Spindle, Phial, Knucklebone | The Watchman (block) |
-| Drowned Undercroft | Leechling, Drowned Hound, Mire Crab, Lantern Wisp | The Ferryman (break, then block) |
-| Penny Pit | Knucklebone, Gibbet Crow, Bone Bailiff, Spindle | The Toll Toad |
-| Rootvault | Phial, Cemetery Tortoise, Gibbet Crow, Lantern Wisp | The Lamplighter Moth |
+| Tithe Chapel | Candle End, Last Bell, Holy Water, Old Bones | The Sexton (block) |
+| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
+| Penny Pit | Old Bones, The Canary, Night Shift, Last Bell | The Takings |
+| Rootvault | Holy Water, Loose Ceiling, The Canary, Leading Light | The Old Growth |
 
 To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 
