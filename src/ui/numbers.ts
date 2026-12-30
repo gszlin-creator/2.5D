@@ -1,5 +1,6 @@
 import type { Combo, Status } from '../sim/engine';
-import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
+import { ready, scroll } from './scroll';
+import { FOES, type FoeId, SKILLS, type SkillId, CORE } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
    on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
@@ -104,21 +105,19 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** A darker one of the same colour, so that a number stands clear of its own flash. */
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
-/** The rolled end of a skill's scroll, one letter to a pixel. The sheet between the two ends is style.css's. */
-const ROLL = '...gg... .kkkkkk. ' + 'kmppmmdk '.repeat(6) + 'kmpgmmdk kmgrgmdk kgrrrgdk kgrrrgdk kmgrgmdk kmpgmmdk ' + 'kmppmmdk '.repeat(6) + '.kkkkkk. ...gg...', PAINT: Record<string, string> = { k: '#16130f', p: '#fbf0cc', m: '#dcc288', d: '#a5834a', g: '#c98f22', r: '#a3201a' };
-function roll() {
-  const rows = ROLL.split(' '), c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = rows[0].length; c.height = rows.length;
-  rows.forEach((r, y) => [...r].forEach((p, x) => { if (p !== '.') { g.fillStyle = PAINT[p]; g.fillRect(x, y, 1, 1); } })); return `url(${c.toDataURL()})`;
-}
+/** Size of the script on a skill's scroll, in CSS pixels. The finisher's is larger. */
+const SCRIPT = (wide: number, grand: boolean) => Math.round((wide < 480 ? 27 : wide < 900 ? 31 : 36) * (grand ? 1.25 : 1));
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
   readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private mid: number; private box = [0, 0]; private dot: number;
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number) {
-    const { el } = this, st = el.style; this.dot = snap(k.scroll ? (k.scroll === 'grand' ? 2.5 : host.clientWidth < 480 ? 1.67 : 2) : DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
+    const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      const [l, m, r, cap] = ['i', 'b', 'i', 'em'].map((t) => document.createElement(t)); el.className = `scroll ${k.scroll}`; cap.textContent = text[0]; m.append(cap, text.slice(1)); el.append(l, m, r);
-      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${w / 2 - this.dot * 4}px`); this.w = w / cell; this.h = el.offsetHeight / cell;
+      // copies, because the same name can be on its way out while it comes in again
+      const p = scroll(text, SCRIPT(host.clientWidth, k.scroll === 'grand'), dpr()), copy = (c: HTMLCanvasElement, w: number) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.style.width = `${w}px`; n.style.height = `${p.h}px`; return n; };
+      el.className = 'scroll'; el.setAttribute('aria-label', text); el.append(copy(p.ends[0], p.end), copy(p.sheet, p.w), copy(p.ends[1], p.end)); st.setProperty('--end', `${p.end}px`);
+      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${(w - p.end) / 2}px`); this.w = w / cell; this.h = p.h / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
   set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
@@ -141,7 +140,7 @@ export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
   /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
   private c = document.createElement('canvas');
-  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); host.style.setProperty('--roll', roll()); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */
@@ -152,8 +151,9 @@ export class Numbers {
     this.box = [w, h]; this.cell = cell;
     this.w = Math.ceil(w / cell); this.h = Math.ceil(h / cell); this.c.width = this.w; this.c.height = this.h;
     this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
+    const at = `${SCRIPT(this.host.clientWidth, false)}|${dpr()}`; if (at !== this.inked) { this.inked = at; void ready([...Object.values(SKILLS).map((s): [string, number] => [s.name, SCRIPT(this.host.clientWidth, false)]), [CORE.name, SCRIPT(this.host.clientWidth, true)]], dpr()); }
   }
-  private box = [0, 0]; private wide = 1;
+  private box = [0, 0]; private wide = 1; private inked = '';
   private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell); }
   private drop(p: Pop) { p.s.el.remove(); p.over?.el.remove(); }
 
