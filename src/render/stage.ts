@@ -38,6 +38,8 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
 const STEPS = { scuttle: 8, walk: 5.8, idle: 0 };
 const WORK: WorkId[] = ['forage', 'dig', 'tinker'];
 const DAY_S = 260;
+/** Mist far back leans this way everywhere, as in the fishing room. */
+const FAR_MIST = new THREE.Color('#1c6068');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Camera bearings as [yaw, pitch, facing]. Yaw 0 is side on to the road, below 0 follows from behind, above 0 looks back.
@@ -254,7 +256,7 @@ export class Stage {
   }
   private film = [1, 0, 0, 1, 1]; private slide: [number, number] = [0, 0];
   /** How the road and its fights look through the Lens, and what a blow does to it. */
-  private open: Haze = { lamps: [], focus: 14, near: 0.36, far: 0.34, blur: 0.2, air: 0.011, mist: new THREE.Color(), mistK: 0.08, exposure: 1.15, clear: 1 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
+  private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.14, blur: 0.5, air: 0.022, mist: new THREE.Color(), mistK: 0.5, exposure: 1.15, clear: 0.3 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
@@ -840,7 +842,7 @@ export class Stage {
 {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
-      if (!view) { v.clear = site ? 0.45 : 1; v.focus = dist; v.exposure = (site ? 1.35 : 1.75) + this.night * 0.3; v.mist.copy(this.haze.color); v.lamps = this.lampsAir(near); }
+      if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }
 
