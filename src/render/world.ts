@@ -4,7 +4,7 @@ import type { RegionId } from '../sim/data';
 import { type Item, model } from './models';
 import { LOOKS, type Look } from './regions';
 import { Pour } from './scenery';
-import { type Glim, HEAD, LIGHT, MIST, STRIP, type Shade, TAIL, TILE, env, layer, lightMap, scenery } from './surface';
+import { CALM, type Glim, HEAD, LIGHT, MIST, STRIP, type Shade, TAIL, TILE, env, layer, lightMap, scenery } from './surface';
 import { leafCard, plantAtlas, rng, softGlow } from './textures';
 
 /* The underworld is one endless road along +x, built from recycled chunks. The same height and road
@@ -59,6 +59,7 @@ function groundMaterial(tone: Tone) {
         float lay=mix(green>.5?${layer('moss')}.:${layer('dirt')}.,${layer('rock')}.,steep);
         vec3 at=vec3(steep>.5?wall:flat2*1.13+.37,lay);
         vec4 un=texture(uSkin,at),sl=texture(uSlope,at),ps=texture(uSlope,vec3(flat2,${layer('flag')}.));
+        ${CALM(`${layer('flag')}.`, `vec3(flat2,${layer('flag')}.)`, 'pv', 'ps')}${CALM('lay', 'at', 'un', 'sl')}
         paved*=1.-steep;vec4 slope=mix(sl,ps,paved);vec3 px=mix(un.rgb,pv.rgb,paved);
         vec3 hue=mix(mix(mix(uDirt,uMoss,green),uRock,steep),uPaving,paved);
         // moss creeps along the joints of the paving
@@ -93,7 +94,7 @@ function plantMaterial() {
         transformed.x+=sway*position.y*2.;
         transformed*=step(uRing.z,distance(wp,uRing.xy));
         vec4 lm=lightAt(wp);vGlow=burn(lm.rgb)*(.35+position.y*1.2);vW=(modelMatrix*vec4(ip+transformed,1.)).xyz;`)
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(.32,1.12,clamp(position.y*2.1,0.,1.));');
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(.62,1.04,clamp(position.y*2.1,0.,1.));');
     leafy(s);
   };
   return m;
