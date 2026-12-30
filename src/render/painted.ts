@@ -41,7 +41,7 @@ export function* quay(): Building {
   const group = new THREE.Group(); group.position.set(5.75, 0, 0); const at = group.position, r = rng(31), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(1.7, 2.7, 17), POOL = -0.5;
   const view: View = {
     eye: eye.clone().add(at), aim: V(0.3, 2.35, 0).add(at), fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: new THREE.Color('#0f343c'), fog: fogged('#0f343c', 0.03), lamps: [],
-    focus: 17, near: 0.09, far: 0.24, blur: 0.4, air: 0.017, mist: new THREE.Color('#2a8088'), mistK: 0.5, exposure: 1.15,
+    focus: 17, near: 0.09, far: 0.24, blur: 0.4, air: 0.017, mist: new THREE.Color('#2a8088'), mistK: 0.4, exposure: 1.25, clear: 0.35,
   };
   group.add(new THREE.HemisphereLight('#4c98a0', '#070b0e', 0.9)); const cold = new THREE.DirectionalLight('#6fd0dc', 3.2); cold.position.set(16, 16, -12); group.add(cold, cold.target);
 
@@ -80,7 +80,7 @@ export function* quay(): Building {
   const line = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 1, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.54, 0.4), fog: false })), float = loosePart(new Kit(0, 0).add('cap', ball(0.085, 0, 0.03, 0), { c: 'e03828' }).add('bone', [ball(0.086, 0, 0, 0, 1, 0.8, 1), box(0.03, 0.2, 0.03, 0, 0.15, 0)], { c: 'f0e8d0' }), false); group.add(line, float);
   const tip = V(0.2, 0.98, 1.0), end = V(0, 0, 0), d = V(0, 0, 0), UP = V(0, 1, 0), REST = V(1.7, -0.45, 1.5); water.float.value.set(REST.x + at.x, REST.z);
   return {
-    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(-0.75, 0.06, 0).add(at), turn: Math.PI / 2 - 0.62, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view, catch: V(2.45, -0.5, 1.5),
+    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(-0.45, 0.06, 0.92).add(at), turn: Math.PI / 2 - 0.62, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view, catch: V(2.45, -0.5, 1.5),
     resize: (w, h) => water.resize(w, h),
     update(t, k, rod) {
       lamps.flicker(t); hook.rotation.z = Math.sin(t * 0.8) * 0.045;
@@ -99,7 +99,7 @@ export function* seam(): Building {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(57), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(-1.4, 1.9, 18), HIM = V(0.1, 0, 0);
   const view: View = {
     eye: eye.clone().add(at), aim: V(0.5, 5.3, 0).add(at), fov: 42, at: [0.42, 0.91], room: [5, 6.7], back: new THREE.Color('#0e262a'), fog: fogged('#0e262a', 0.021), lamps: [],
-    focus: 18, near: 0.09, far: 0.3, blur: 0.12, air: 0.02, mist: new THREE.Color('#2a5c5c'), mistK: 0.7, exposure: 1.2,
+    focus: 18, near: 0.09, far: 0.3, blur: 0.12, air: 0.02, mist: new THREE.Color('#2a5c5c'), mistK: 0.5, exposure: 1.32, clear: 0.35,
   };
   group.add(new THREE.HemisphereLight('#4f8a8c', '#0c0a0c', 0.9)); const cold = new THREE.DirectionalLight('#a8dcd0', 2.4); cold.position.set(-12, 20, 16); group.add(cold, cold.target);
 
@@ -149,7 +149,7 @@ export function* seam(): Building {
   }).sort((a, b) => a.order - b.order);
   let gone = 0, fall = 9, clock = 0; const M = new THREE.Matrix4(), ONE = V(1, 1, 1), NONE = V(0, 0, 0);
   return {
-    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: HIM.clone().add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
+    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(HIM.x + 0.27, 0, 0).add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
     wear(n, live) {
       const was = lumps[gone % FACE], left = n % FACE, through = live && left === 0;
       // the pit fills its own holes: when he gets through, the next face comes down from above

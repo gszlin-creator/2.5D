@@ -82,6 +82,7 @@ function frame(now: number) {
   }
   stage.setFight(state.enemy, state.party[0]);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
+  stage.hurry = panel.showing === 'jobs';
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);

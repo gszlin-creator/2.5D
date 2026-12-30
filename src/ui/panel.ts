@@ -85,6 +85,7 @@ export class Panel {
   private queue(text: string, seconds: number) { if (performance.now() > this.hintUntil) this.hint(text, seconds); else this.waiting = [...this.waiting.slice(-2), [text, seconds]]; }
   private waiting: [string, number][] = [];
 
+  get showing() { return this.tab; }
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'rotation';
     const fresh = t !== this.tab;

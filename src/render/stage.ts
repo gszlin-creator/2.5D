@@ -5,7 +5,7 @@ import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type Skil
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
-import { merchant } from './merchant';
+import { goblin } from './goblin';
 import { Figure } from './daub';
 import { type Air as Haze, type Burning, Lens, type View } from './lens';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
@@ -33,7 +33,8 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
   [['idle', 0.25, 0], ['scuttle', 0.7, 1.2], ['walk', 1.2, 1.3]],
 ];
 /** How far his legs turn over for each step of road. */
-const STEPS = { scuttle: 7.6, walk: 2.7, idle: 0 };
+const STEPS = { scuttle: 8, walk: 5.8, idle: 0 };
+const WORK: WorkId[] = ['forage', 'dig', 'tinker'];
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -119,7 +120,8 @@ export class Stage {
   private art = new Fx();
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
-  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private near = new Set<FoeId>();
+  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
   private rising = new Map<WorkId, Building>(); private worker = false;
@@ -128,13 +130,30 @@ export class Stage {
     for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
     if (site) { this.rising.delete(job); this.sites.set(job, site); site.group.visible = false; this.scene.add(site.group); } return site;
   }
+  /** The next bit of getting the work places ready. False once there is nothing left to do. */
+  private raise(ms: number) {
+    const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
+    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) return false;
+    this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
+  }
+  /** The list of jobs is open, so he may be off to one at any moment. */
+  hurry = false; private warmed = new Set<WorkId>();
+  /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
+  private warm(site: Site) {
+    if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
+    this.dress(site.view); site.group.visible = true; gl.setRenderTarget(this.dark); void gl.compileAsync(this.scene, this.cam).catch(() => {});
+    site.group.visible = false; this.dress(undefined); this.scene.fog = was; this.scene.background = back; this.stale = stale; gl.setRenderTarget(null); if (site.view) this.lens.warm(this.dark);
+  }
+  private dark = new THREE.WebGLRenderTarget(1, 1);
   private prepare() {
-    const id = this.soon[0]; if (!id) { const job = this.worker && this.t > 4 ? (['forage', 'dig'] as const).find((j) => !this.sites.has(j)) : undefined; if (job) this.place(job, 3); return; }
+    // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
+    const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
+    if (!id) return;
     if (this.solids.has(id)) { this.soon.shift(); return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
-  private hero = new Figure(merchant()); private catchOf: Figure | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
+  private hero = new Figure(goblin()); private catchOf: Figure | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
   private solids = new Map<FoeId, Solid>();
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
@@ -233,7 +252,7 @@ export class Stage {
   }
   private film = [1, 0, 0, 1, 1]; private slide: [number, number] = [0, 0];
   /** How the road and its fights look through the Lens, and what a blow does to it. */
-  private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.24, blur: 0.3, air: 0.024, mist: new THREE.Color(), mistK: 0.35, exposure: 1.15 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
+  private open: Haze = { lamps: [], focus: 14, near: 0.36, far: 0.34, blur: 0.2, air: 0.011, mist: new THREE.Color(), mistK: 0.08, exposure: 1.15, clear: 1 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
@@ -303,7 +322,7 @@ export class Stage {
   }
   private get heroAt() { if (this.site) return this.site.spot.clone(); const z = roadZ(this.x); return new THREE.Vector3(this.x, height(this.x, z), z); }
   private sackV = new THREE.Vector3();
-  private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.35, p.y + 1.25, p.z - this.dir.y * 0.35); }
+  private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.45, p.y + 1.25, p.z - this.dir.y * 0.45); }
   private get foeAt() { const x = this.x + this.dir.x * this.gap, z = roadZ(this.x) + this.dir.y * this.gap; return new THREE.Vector3(x, height(x, z) + (this.ringX !== null ? 0.1 : 0), z); }
   /** Where blows land: the near side of anything too big to be hit in the middle. */
   private get mark() { const p = this.foeAt, g = this.foe?.giant; if (g) { p.x -= this.dir.x * g.gap * 0.32; p.z -= this.dir.y * g.gap * 0.32; } return p; }
@@ -317,11 +336,11 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.3, { anim: 'stand' }, [59, 46, 57, 57]); }
+  face() { return still(this.gl, goblin(), 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
-    const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
-    return { idle: at(-0.35, { anim: 'stand' }), hone: at(0.8, { anim: 'cutUp', k: 0.55 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
+    const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, goblin(), yaw, pose));
+    return { idle: at(-0.35, { anim: 'stand' }), hone: at(-0.5, { anim: 'hone', k: 0.4 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
   }
   private number(what: string | number, kind: Kind, at: THREE.Vector3, up: number, o: Told = {}) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.3; p.project(this.cam);
@@ -446,7 +465,7 @@ export class Stage {
   }
   /** One stroke of the bellows: wind you can see leaving the nozzle, and what it does to whatever is in front of it. */
   private gust(n: number, lit: boolean) {
-    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.05; a.z += this.dir.y * 1.05; a.y += 0.95;
+    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.4; a.z += this.dir.y * 1.4; a.y += 0.68;
     const sx = -this.dir.y, sz = this.dir.x; this.art.star(a, 0.2 + n * 0.06, STEAM, 0.1);
     for (let i = 0; i < 9 + n * 2; i++) {
       // a cone of long pale strokes, curling over at the far end
@@ -494,7 +513,7 @@ export class Stage {
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
-    const from = this.heroAt, to = at ?? this.mark; from.y += 1.4; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
+    const from = this.heroAt, to = at ?? this.mark; from.y += 1.25; from.x += this.dir.x * 0.25; from.z += this.dir.y * 0.25; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
     const a = this.item(id, n); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: Math.max(0.05, time), arc, hot: id === 'bottle' || id === 'jar' }); a.mesh.visible = true; a.mesh.scale.setScalar(at ? 1 : 1.35);
   }
   private item(id: Prop, n: number) {
@@ -631,7 +650,7 @@ export class Stage {
     if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'gold', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
-  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 0.75 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * 1.2, p.y + y, p.z + this.dir.y * 1.2 + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 1.1 : 0.65, d = hard ? 1.22 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
   private stepped = -1; private way = 0; private wayAt = 0; private legs = 0;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;
@@ -759,7 +778,7 @@ export class Stage {
     const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
     this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); this.haze.color.copy(this.air.low).lerp(this.air.top, 0.35);
     this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, this.haze.color);
-    this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (4 + this.night * 5) * (0.95 + Math.sin(t * 11) * 0.05);
+    this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (2.6 + this.night * 3.4) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;
     const near = [...this.world.lamps].sort((p, q) => Math.abs(p.x - look.x) - Math.abs(q.x - look.x));
     if (!view) this.posts.forEach((l, n) => { if (site) { const [p, c, k] = site.lights[n]; l.position.copy(p); l.color.set(c); l.intensity = k * (1 + Math.sin(t * 11 + n * 3) * 0.05); } else { l.position.copy(near[n]); l.color.set(0xff9c48); l.intensity = this.world.lampsLit * 15; } });
@@ -780,7 +799,7 @@ export class Stage {
 {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
-      if (!view) { v.focus = dist; v.exposure = 1.4 + this.night * 0.3; v.mist.copy(this.haze.color); v.lamps = this.lampsAir(near); }
+      if (!view) { v.clear = site ? 0.45 : 1; v.focus = dist; v.exposure = (site ? 1.35 : 1.75) + this.night * 0.3; v.mist.copy(this.haze.color); v.lamps = this.lampsAir(near); }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }
 

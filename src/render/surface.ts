@@ -227,7 +227,7 @@ const TAIL = /* glsl */ `
 `;
 
 /** Quiets the pattern of a surface, so that shape and light do the work, and lays what is left in a few flat tones. Joints, boards and books keep more of theirs. */
-const CALM = (kind: string, at: string, c: string, slope: string) => `{float kd=${kind},calm=kd<.5||kd>3.5&&kd<5.5||kd>12.5&&kd<13.5||kd>14.5?.42:.68;
+const CALM = (kind: string, at: string, c: string, slope: string) => `{float kd=${kind},calm=kd<.5||kd>3.5&&kd<5.5||kd>12.5&&kd<13.5||kd>14.5?.6:.84;
           ${c}=mix(${c},textureLod(uSkin,${at},5.),calm);${slope}=mix(${slope},vec4(.5,.5,${slope}.z,.83),calm*.75);float m0=max(${c}.r,max(${c}.g,${c}.b));${c}.rgb*=mix(1.,(floor(m0*9.)+.5)/9./max(m0,.02),.8);}`;
 /** For scenery built by scenery.ts: each corner says which surface it wears, what it burns with and how it hangs. */
 export function sceneryMaterial(o: { local?: boolean } = {}) {
