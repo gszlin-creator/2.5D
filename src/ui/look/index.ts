@@ -12,8 +12,8 @@ export interface Look {
   name: string; css: string;
   /** Finer dots than the usual, in CSS pixels, and how many of them a drawing may hang over by. */
   dot?: number; bleed?: number;
-  /** Puts a picture into the look's own colours. */
-  tint?(c: HTMLCanvasElement): HTMLCanvasElement;
+  /** How large a call-out's lettering is, for a look that sets its own. */
+  measure?(text: string, grand: boolean, room: number): { w: number; h: number };
   board(s: Sheet, b: Board): void;
   ground(w: number, h: number, top: number, him?: Sheet): Sheet;
   shard(w: number, h: number): Sheet;

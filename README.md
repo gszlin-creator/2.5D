@@ -94,7 +94,7 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 - **The rules can run on a server.** Seeded randomness, fixed 0.1 s steps and JSON state mean a backend can replay a player's commands and check the result. Saves are local for now, so the clock and the save can be tampered with.
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
-Fonts: Grenze for names and numbers, our own Underdeep Gothic Pixel for what a fight says, Underdeep Blackletter for skill names, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
+Fonts: Grenze for names and numbers, our own Underdeep Gothic Pixel for what a fight says, Underdeep Blackletter for skill names, Alegreya Sans for reading, Jersey 15 for paper inside the world. Underdeep Poster (look 4 only, cut from Grenze Gotisch and Grenze by `tools/poster.py`) for its names and titles. All SIL Open Font License.
 
 ## The underground
 

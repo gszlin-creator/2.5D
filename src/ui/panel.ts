@@ -5,8 +5,8 @@ import {
   placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
-import { burst, chips, cut, cutAll, disc, shard, sign, slam, sweep, tally, thing } from './kit';
-import { LOOKS, dotOf, look, onLook, place } from './look';
+import { burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
+import { dotOf, look, onLook, place } from './look';
 import { setMug } from './look/mono';
 import { Sheet } from './look/dots';
 import { type Layout, layoutFor, roomy } from './layout';
@@ -154,7 +154,7 @@ export class Panel {
   /** Him as he stands now, with whatever he is holding. Each picture is drawn the first time it is wanted. */
   private paste(c: HTMLCanvasElement, pose: Pose) {
     const hand = handOf(this.get()), key = hand + pose; let src = this.cuts.get(key); if (!src) this.cuts.set(key, src = this.cut(hand, pose));
-    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); look.tint?.(c); c.dataset.pose = pose;
+    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); c.dataset.pose = pose;
   }
 
   away(a: Away) {
@@ -182,7 +182,7 @@ export class Panel {
     const m = host.querySelector<HTMLCanvasElement>('canvas.shard'); if (m?.clientWidth) look.shard(Math.round(m.clientWidth / DOT), Math.round(m.clientHeight / DOT)).to(m);
   }
   /** His face for the finisher's call, ready before it is wanted. */
-  pay() { const src = this.cut(handOf(this.get()), 'swing'), c = document.createElement('canvas'); if (this.paid) return; this.paid = true; c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); LOOKS[3].tint!(c); const m = new Sheet(c.width, c.height); m.d.set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)); setMug(m); }
+  pay() { const src = this.cut(handOf(this.get()), 'swing'), c = document.createElement('canvas'); if (this.paid) return; this.paid = true; c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); const m = new Sheet(c.width, c.height); m.d.set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)); setMug(m); }
   private paid = false;
   private walls = new Map<string, Sheet>();
   /** Rows shoot in, once, when a panel opens. */
@@ -312,7 +312,7 @@ export class Panel {
   frame(owed = { foe: 0, hero: 0, dying: false }) {
     const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s), life = Math.max(0, f.hp - owed.hero);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
-    const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; };
+    const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; }, title = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.innerHTML = lockup(v); };
     // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
     const share = String(Math.max(0, Math.min(1, Math.ceil((life / full) * 40) / 40))), hp = $('hp');
     if (hp.dataset.frac !== share) { hp.dataset.frac = share; cut(hp); }
@@ -323,18 +323,18 @@ export class Panel {
       $('pips').replaceChildren(...Array.from({ length: KILLS_PER_MILE + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === KILLS_PER_MILE ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < s.kills ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
-    if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; txt('bossName', `Fight ${name.replace('The ', 'the ')}`); }
+    if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     // the last foe keeps its name until it has been seen to fall
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
-      txt('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
+      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
       $('foe').classList.toggle('long', spec.name.length > 13);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = heavy ? 'guard' : 'sand';
-        txt('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
+        title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
         txt('castTip', f.slots.some((x, i) => x?.skill === skill && slotOpen(s, i)) ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
@@ -342,7 +342,7 @@ export class Panel {
     const job = jobOf(s);
     if (job !== 'fight') {
       const j = JOBS[job], bar = $('castbar'), pace = paceOf(s, job), k = benchOf(s);
-      txt('castName', j.doing); w('castFill', 1 - (s.work ?? 0) / pace);
+      title('castName', j.doing); w('castFill', 1 - (s.work ?? 0) / pace);
       txt('castTip', job === 'tinker' ? `${GEAR[k].name}, ${s.blows?.[k] ?? 0} of ${blowsFor(s.gear[k])}. ${this.stockOf(s, job)}` : `${j.place}. ${this.stockOf(s, job)}`);
       if (bar.dataset.fill !== 'var(--bone)' || bar.hidden) { bar.dataset.fill = 'var(--bone)'; bar.hidden = false; cut(bar); }
     } else if (!e?.cast) $('castbar').hidden = true;

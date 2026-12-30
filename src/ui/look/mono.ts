@@ -1,6 +1,7 @@
-import { Sheet, type Pt, type Ramp, clamp, ease, glide, hash, lettering, ramp, shape } from './dots';
+import { Sheet, type Pt, type Ramp, clamp, ease, glide, hash, ramp, shape } from './dots';
 import type { Board, Look } from './index';
 import { bigIcon } from './icons';
+import { MINOR } from './words';
 
 /* Look 4. One colour and no texture: black, one green, and a near white that is only ever for what matters now. Everything
    is a hard cut, in finer dots than the world so that it stays crisp. The goblin is in the shapes: ears on whatever is
@@ -10,6 +11,8 @@ const B = 24;
 const inside = (p: readonly Pt[]) => { const f = shape(p); return (x: number, y: number) => f(x, y)[0] >= 0; };
 const fill = (s: Sheet, p: readonly Pt[], c: number | ((x: number, y: number) => number)) => { const f = inside(p), X = p.map((q) => q[0]), Y = p.map((q) => q[1]); s.fill((x, y) => (f(x, y) ? (typeof c === 'number' ? c : c(x, y)) : 0), Math.min(...X), Math.min(...Y), Math.max(...X) + 1, Math.max(...Y) + 1); };
 const move = (p: readonly Pt[], dx: number, dy: number): Pt[] => p.map(([x, y]) => [x + dx, y + dy]);
+/** The same shape in one flat colour. */
+const tone = (a: Sheet, c: number) => { const o = new Sheet(a.w, a.h); for (let i = 0; i < a.d.length; i++) if (a.d[i]) o.d[i] = c; return o; };
 /** Printer's dots, square ones, that grow with v. */
 const dots = (x: number, y: number, v: number, n = 8) => { const X = (x + y) % n, Y = ((x - y) % n + n) % n, r = clamp(v) * n * 0.5; return Math.abs(X - n / 2) < r && Math.abs(Y - n / 2) < r; };
 /** Two ears, the far one longer, so that a board is also a head turned a little away. */
@@ -33,10 +36,19 @@ function board(s: Sheet, b: Board) {
   if (b.side) { const x = B + w - b.side, q: Pt[] = [[x + 20, B - 5], [B + w + 5, B + 1], [B + w - 5, B + h - 3], [x + 5, B + h + 6]], no = b.sideRole === 'dim', on = b.sideRole === 'hot'; if (!no) fill(s, move(q, 5, 5), on ? LEAF : MOSS); const o = new Sheet(s.w, s.h); fill(o, q, no ? DEEP : on ? PALE : LEAF); o.edge(INK, 3); s.stamp(o); }
 }
 let mug: Sheet | undefined;
-/** Any picture in this look's own colours. */
-export const duotone = (c: HTMLCanvasElement) => { const g = c.getContext('2d')!, im = g.getImageData(0, 0, c.width, c.height), d = new Uint32Array(im.data.buffer), R = [INK, MOSS, FERN, LEAF, PALE]; for (let i = 0; i < d.length; i++) if (d[i] >>> 24 > 100) { const r = d[i] & 255, e = (d[i] >> 8) & 255, b = (d[i] >> 16) & 255, l = r > 170 && e < 90 ? 255 : r * 0.36 + e * 0.54 + b * 0.1; d[i] = R[l < 34 ? 0 : l < 68 ? 1 : l < 112 ? 2 : l < 172 ? 3 : 4]; } g.putImageData(im, 0, 0); return c; };
+/** Lettering set like a playbill: a great first letter hanging below the line, and the little words small and raised. */
+const set = new Map<string, { w: number; h: number; on: Uint8Array }>();
+function poster(text: string, big: boolean) {
+  const id = `${+big}${text}`, had = set.get(id); if (had) return had;
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, f = (n: string, px = 40) => `${px}px "Underdeep Poster ${n}"`, base = big ? 54 : 34, h = big ? 78 : 50;
+  const lay = (draw: boolean) => { let x = 2; for (const w of text.split(' ')) { const put = (t: string, font: string, dy: number) => { g.font = font; if (draw) g.fillText(t, x, base + dy); x += Math.round(g.measureText(t).width); }; if (MINOR.test(w)) put(w, big ? f('Middle') : f('Small', 20), big ? -8 : -5); else { put(w[0], f(big ? 'Huge' : 'Large'), big ? 12 : 8); if (w.length > 1) put(w.slice(1), f(big ? 'Large' : 'Middle'), 0); } x += big ? 9 : 6; } return x; };
+  const w = c.width = lay(false) + 2; c.height = h; lay(true); const im = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h); for (let i = 0; i < on.length; i++) on[i] = +(im[i * 4 + 3] > 127);
+  const out = { w, h, on }; if (document.fonts.check(f('Large'))) set.set(id, out); return out;
+}
+const fits = (text: string, grand: boolean, room: number) => grand && room > 230 && poster(text, true).w < room * 0.96;
 export const mono: Look = {
-  name: 'One colour', css: 'mono', dot: 1, bleed: B, tint: duotone, board,
+  name: 'One colour', css: 'mono', dot: 1, bleed: B, board,
+  measure(text, grand, room) { const p = poster(text, fits(text, grand, room)); return { w: grand ? room : p.w + 44, h: grand ? (room > 230 ? 116 : 84) : 82 }; },
   ground(w, h, top, him) {
     const s = new Sheet(w, h), far = w * 0.9;
     s.fill((x, y) => { const e = top ? top - 6 - (x / w) * 30 : -1; if (y < e) return 0; if (top && y < e + 9) return x > w * 0.4 ? LEAF : INK; if (top && y < e + 12) return INK; const q = (x - w) * 0.8 + (y - top) * 0.55; if (q > -w * 0.5 && q < -w * 0.06) return dots(x, y, (q + w * 0.5) / (w * 0.44) * 0.9, 10) ? MOSS : DEEP; return q >= -w * 0.06 && q < w * 0.1 && y < h ? MOSS : DEEP; });
@@ -59,14 +71,14 @@ export const mono: Look = {
       const t = clamp((u * 1.3 - lag) / 1.1), half = 0.56 - ease(t) * 0.75 * (0.5 + (i % 2 ? along : 1 - along)) - t * 0.2, d = Math.abs(f - 0.5); return d < half - 0.07 ? INK : d < half ? (i % 2 ? PALE : LEAF) : 0; });
   },
   shout(s, text, t, life, grand) {
-    const { w: tw, h: th, on } = lettering(text, 2), { w, h } = s, left = life - t, a = ease(t / 0.12), z = left < 0.14 ? clamp(left / 0.14) : 1, cy = h / 2, lean = grand ? 16 : 8, thick = (grand ? 50 : 24) * z, end = grand ? w + 40 : w - 10, x1 = (end + 20) * a - 10, x0 = left < 0.14 ? (1 - z) * w : grand ? -40 : 8;
+    const { w, h } = s, large = fits(text, grand, w), { w: tw, h: th, on } = poster(text, large), left = life - t, a = ease(t / 0.12), z = left < 0.14 ? clamp(left / 0.14) : 1, cy = h / 2, lean = grand ? 16 : 8, thick = (grand ? h * 0.48 : 24) * z, end = grand ? w + 40 : w - 10, x1 = (end + 20) * a - 10, x0 = left < 0.14 ? (1 - z) * w : grand ? -40 : 8;
     if (x1 < x0 + 4 || thick < 1) return;
     const slab = (d: number, e: number, k: number): Pt[] => [[x0 + d, cy + lean - thick * k + e], [x1 + d, cy - lean - thick * k * 1.12 + e], [x1 + d - (grand ? 0 : 20), cy - lean + thick * k + e], [x0 + d + (grand ? 0 : 12), cy + lean + thick * k * 0.9 + e]];
     fill(s, slab(6, 9, 1), LEAF); if (!grand && z === 1 && a > 0.9) fill(s, [[x1 - 50, cy - lean - thick + 2], [x1 + 4, cy - lean - thick - 22], [x1 - 6, cy]], LEAF); s.edge(INK, 3); const o = new Sheet(w, h); fill(o, slab(0, 0, grand ? 1 : 0.94), grand ? (x, y) => (dots(x, y, (x / w - 0.35) * 1.5, 12) ? LEAF : INK) : INK); s.stamp(o);
     // for the finisher he looks out of the cut himself
-    let drop = 0; if (grand && mug && z === 1) { const m = mug, k = Math.max(2, Math.round(h / 34)), slip = Math.round((1 - ease((t - 0.05) / 0.16)) * w * 0.4), mx = w - m.w * k * 0.98 + slip, tight = tw + w * 0.06 > mx + m.w * k * 0.25, my = cy - m.h * k * 0.39 - (tight ? thick * 0.5 : 0), f = inside(slab(0, 0, 0.98)); s.fill((x, y) => (f(x, y) ? m.get(Math.floor((x - mx) / k), Math.floor((y - my) / k)) : 0)); if (tight) { const low = cy + 4, o2 = new Sheet(w, h); fill(o2, [[-9, low + lean], [w + 9, low - lean], [w + 9, cy + thick - lean], [-9, cy + thick + lean]], INK); s.stamp(o2); drop = 21; } }
-    if (z < 0.6) return; const tx = grand ? Math.round(w * 0.06) : Math.round((w - tw) / 2) - 4, ty = Math.round(cy - 10 + (grand ? 3 : 0) + drop), l = new Sheet(w, h), show = clamp((t - 0.05) / 0.12) * (tw + 20), jump = Math.round((1 - ease((t - 0.05) / 0.12)) * -26);
-    for (let j = 0; j < th; j++) for (let i = 0; i < tw && i < show; i++) if (on[j * tw + i]) l.set(tx + i + jump, ty + j - Math.floor(i / 26) * 2 * (lean / 8) + (grand ? lean * 0.5 : 4), PALE); l.edge(INK, 3); s.stamp(l);
+    let drop = 0; if (grand && mug && z === 1) { const m = mug, k = Math.max(2, Math.round(h / 38)), slip = Math.round((1 - ease((t - 0.05) / 0.16)) * w * 0.4), mx = w - m.w * k * 0.98 + slip, tight = tw + w * 0.06 > mx + m.w * k * 0.38, my = cy - m.h * k * 0.39 - (tight ? thick * 0.5 : 0), f = inside(slab(0, 0, 0.98)); s.fill((x, y) => (f(x, y) ? m.get(Math.floor((x - mx) / k), Math.floor((y - my) / k)) : 0)); if (tight) { const low = cy + (large ? -8 : 0), o2 = new Sheet(w, h); fill(o2, [[-9, low + lean], [w + 9, low - lean], [w + 9, cy + thick - lean], [-9, cy + thick + lean]], INK); s.stamp(o2); drop = large ? 26 : 19; } }
+    if (z < 0.6) return; const tx = grand ? Math.round(w * 0.06) : Math.round((w - tw) / 2) - 4, ty = Math.round(cy - (large ? 38 : 24)) + drop, l = new Sheet(w, h), show = clamp((t - 0.05) / 0.12) * (tw + 20), jump = Math.round((1 - ease((t - 0.05) / 0.12)) * -26);
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw && i < show; i++) if (on[j * tw + i]) l.set(tx + i + jump, ty + j - Math.round(Math.floor(i / 26) * 52 * lean / w) + (grand ? lean * 0.5 : 4), PALE); const back = new Sheet(w, h); for (let k = 3; k > 0; k--) back.stamp(tone(l, FERN), k, k); back.stamp(l); back.edge(INK, 3); s.stamp(back);
   },
 };
 /** His face, cut from a pose, for the finisher. */

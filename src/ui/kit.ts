@@ -1,6 +1,7 @@
 import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
 import { BLEED, Sheet, ramp } from './look/dots';
 import { type Board, type DiscState, type Role, look, onLook, dotOf, place, seedOf, tintOf, under } from './look';
+import { MINOR } from './look/words';
 import { bigIcon, drawIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
 
@@ -64,13 +65,13 @@ const G: Record<Glyph, string> = {
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 
 /** Every picture has to be learnt before it can be drawn small. */
-export const ready = Promise.all([learnIcons(G, 26), learnIcons(G, 40), document.fonts.load('25px "Underdeep Gothic Pixel"')]).then(() => { document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });
+export const ready = Promise.all([learnIcons(G, 26), learnIcons(G, 40), document.fonts.load('25px "Underdeep Gothic Pixel"'), ...['Small', 'Middle', 'Large', 'Huge'].map((n) => document.fonts.load(`40px "Underdeep Poster ${n}"`))]).then(() => { document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });
 /** A skill on its counter. Both its faces are drawn, at rest and ready, so that nothing is painted in a fight. */
 const DISC = 34;
 export const chips = (root: HTMLElement) => root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip);
 function chip(c: HTMLCanvasElement) {
   const id = c.dataset.id || null, was = `${look.css}|${id}|${c.dataset.state}`; const s = new Sheet(DISC * 2 / dotOf(), DISC * 2 / dotOf());
-  if (c.dataset.bare && look.tint) { const m = Math.round((s.w - 40) / 2); bigIcon(s, id!, m, m, 0xff050806, 0xffe0fbf4); } else if (c.dataset.bare) drawIcon(s, id!, 4, 4, ramp('0c0a0c 3a2c24 8c7450 f0e0b8')); else look.disc(s, id, tintOf(id), c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
+  if (c.dataset.bare && look.dot) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else if (c.dataset.bare) drawIcon(s, id!, 4, 4, ramp('0c0a0c 3a2c24 8c7450 f0e0b8')); else look.disc(s, id, tintOf(id), c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
 }
 export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${(['cool', 'ready', 'on'] as DiscState[]).filter((x) => k || x === 'cool').map((x) => `<canvas class="chip ${x}" data-id="${k ?? ''}" data-state="${k ? x : 'empty'}"></canvas>`).join('')}</span>`;
 /** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */
@@ -89,7 +90,9 @@ export const edge = () => '';
 /** What the Merchant stands against. */
 export const shard = () => '<canvas class="shard" aria-hidden="true"></canvas>';
 /** A title, its letters climbing in whole dots, never turned: a turned dot is not a dot. */
-export const sign = (t: string) => `<h2 aria-label="${t}">${[...t].map((c, i) => (c === ' ' ? '<i></i>' : `<span aria-hidden="true" data-t="${c}" style="--i:${i}">${c}</span>`)).join('')}</h2>`;
+export const sign = (t: string) => `<h2 aria-label="${t}">${[...t].map((c, i) => (c === ' ' ? '<i></i>' : `<span aria-hidden="true"${!i || (t[i - 1] === ' ' && c < 'a') ? ' class="cap"' : ''} data-t="${c}" style="--i:${i}">${c}</span>`)).join('')}</h2>`;
+/** A name set like a playbill: a great first letter on each word, and the little words small. Only some looks make use of it. */
+export const lockup = (t: string) => t.split(' ').map((w) => (MINOR.test(w) ? `<i class="lo">${w}</i>` : `<span class="cap">${w[0]}</span>${w.slice(1)}`)).join(' ');
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let going = 0;

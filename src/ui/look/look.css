@@ -81,15 +81,35 @@ dialog[data-layout=strip] .pose { height: 128px; bottom: 64px; } dialog[data-lay
 
 /* One colour: near white for what matters now, green for what can be done, black for the rest. Red and violet are a foe's, and nobody else's. */
 :root[data-look=mono] { --soot: #060805; --hi: #f4fbe0; --mid: #f4fbe0; --bone: #f4fbe0; --bone2: #cfe0a0; --faint: #8ba65a; --green: #b4dc30; --stat: #b4dc30; --card: #f4fbe0; --card2: #b4c890; --tagink: #060805; --tabink: #f4fbe0; --on: #060805; }
-[data-look=mono] .purse b, [data-look=mono] #looks .full { color: #f4fbe0; } [data-look=mono] .coin { background: conic-gradient(#f4fbe0 25%, #5d8420 0 50%, #b4dc30 0 75%, #d8f080 0); } [data-look=mono] #foeHp { background: #f4fbe0; } [data-look=mono] .foehp { height: 18px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
-[data-look=mono] #face canvas, [data-look=mono] img.thing { filter: grayscale(1) sepia(1) hue-rotate(38deg) saturate(2.4) contrast(1.35) brightness(1.1); }
-[data-look=mono] .title { color: #f4fbe0; } [data-look=mono] .title h2 { font-size: 62.5px; } [data-look=mono] .title.long h2 { font-size: 37.5px; } [data-look=mono] .say { color: #f4fbe0; }
+[data-look=mono] .purse b, [data-look=mono] #looks .full { color: #f4fbe0; } [data-look=mono] #foeHp { background: #f4fbe0; } [data-look=mono] .foehp { height: 18px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+[data-look=mono] .title { color: #f4fbe0; } [data-look=mono] .say { color: #f4fbe0; }
 [data-look=mono] .skill .disc em { font-size: 37.5px; --o: 3px; } [data-look=mono] .skill.cool .chip.ready { opacity: .4; } [data-look=mono] .skill .burst { display: none; } [data-look=mono] .practice .marks path[fill='#eab042'] { fill: #f4fbe0; } [data-look=mono] .marks path[fill='#4a4436'] { fill: #5d8420; }
-[data-look=mono] #game .mend, [data-look=mono] .mend { background: #2b4014; } [data-look=mono] .body h3 { font-size: 25px; } [data-look=mono] .price.no { color: #8ba65a; opacity: 1; }
+[data-look=mono] #game .mend, [data-look=mono] .mend { background: #2b4014; } [data-look=mono] .price.no { color: #8ba65a; opacity: 1; }
 [data-look=mono] .enter :is(.row, .item, .tally li) { animation: knife .2s calc(var(--n, 4) * 42ms) cubic-bezier(.1, .8, .2, 1) both; } @keyframes knife { from { translate: 105% -14px; } 70% { translate: -10px 0; } } [data-look=mono] .enter .title { animation: titlein .2s cubic-bezier(.1, .8, .2, 1.2) both; } [data-look=mono] .enter .pose { animation: knife .26s 40ms cubic-bezier(.1, .8, .2, 1) both; }
 [data-layout=strip] #tabs { gap: 6px; } [data-look=mono] [data-layout=strip] .skill .disc em { font-size: 25px; --o: 2px; }
 [data-look=mono] .say { background: #060805; width: fit-content; padding: 1px 8px 2px; margin-left: -8px; clip-path: polygon(4px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-[data-look=mono] [data-layout=strip] .title h2 { font-size: 50px; } [data-look=mono] [data-layout=strip] .title.long h2 { font-size: 37.5px; } [data-look=mono] [data-layout=strip] #tabs button { letter-spacing: -1px; }
-[data-look=mono] [data-layout=strip] .item { grid-template-columns: 52px minmax(0, 1fr); padding-right: 92px; } [data-look=mono] [data-layout=strip] .item b { font-size: 18.75px; } [data-look=mono] [data-layout=strip] .price { width: 84px; } [data-look=mono] [data-layout=strip] .ico { width: 52px; }
+
+[data-look=mono] [data-layout=strip] .item { grid-template-columns: 52px minmax(0, 1fr); padding-right: 88px; } [data-look=mono] [data-layout=strip] .price { width: 76px; } [data-look=mono] [data-layout=strip] .mend { font-size: 14.5px; padding-inline: 8px; } [data-look=mono] [data-layout=strip] .ico { width: 52px; }
 [data-look=mono] .row.sel .what { padding-left: 6px; } [data-look=mono] #castTip { position: relative; top: 4px; } [data-look=mono] .skill.cool .chip.ready { filter: sepia(1) hue-rotate(35deg) saturate(3) brightness(.8); }
 [data-look=mono] [data-layout=strip] .ico .patch { right: auto; left: 0; bottom: -10px; }
+
+/* The playbill: names and titles in Underdeep Poster (tools/poster.py), a great first letter hanging below the line. 40px, or 20px for the small cut, is one dot to a pixel; numbers keep the gothic pixels. */
+@font-face { font-family: 'Underdeep Poster Small'; src: url('./poster-s.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Middle'; src: url('./poster-m.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Large'; src: url('./poster-l.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Huge'; src: url('./poster-x.woff2') format('woff2'); }
+:root[data-look=mono] { --post: 'Underdeep Poster Middle', var(--goth); --fine: 'Underdeep Poster Small', var(--goth); --great: 'Underdeep Poster Large', var(--goth); }
+[data-look=mono] :is(.title h2, #foeName, #castName, #bossName, #tabs button, .row b, .body h3, .main, .learn, .go:not(.price), .price.word) { font-family: var(--post); -webkit-font-smoothing: none; } [data-look=mono] :is(.item b, .pocket b, .twist b) { font: 400 20px/20px var(--fine); }
+[data-look=mono] .cap { font-family: var(--great); position: relative; top: .2em; } [data-look=mono] .lo { font: 400 .5em/1 var(--fine); position: relative; top: -.14em; }
+[data-look=mono] #game#game :is(.row b, .row.sel b, .body h3, #tabs button), [data-look=mono] #game #bossName, [data-look=mono] :is(.main, .learn, .go:not(.price)) { font-size: 40px; line-height: 30px; } [data-look=mono] .price.word { font-size: 40px; } [data-look=mono] .price.no.word { font: 400 20px/1 var(--fine); }
+[data-look=mono][data-look] .title h2 { font-size: 80px; line-height: 56px; padding-top: 0; text-shadow: 2px 2px #5d8420, 4px 4px #5d8420, 6px 6px #5d8420; } [data-look=mono][data-look] .title.long h2 { font-size: 60px; line-height: 50px; padding-top: 0; text-shadow: 1.5px 1.5px #5d8420, 3px 3px #5d8420, 4.5px 4.5px #5d8420; } [data-look=mono] .title h2 span { translate: 0 calc(var(--i) * -2px); }
+[data-look=mono] #foe #foeName { font-size: 60px; line-height: 50px; } [data-look=mono] #foe.long #foeName { font-size: 40px; line-height: 36px; } [data-look=mono] .foehp { margin-top: 14px; }
+[data-look=mono] #castbar #castName { font-size: 60px; line-height: 36px; } [data-look=mono] #castbar.long #castName { font-size: 40px; line-height: 30px; }
+[data-look=mono] .pose { filter: drop-shadow(3px 0 0 #060805) drop-shadow(-3px 0 0 #060805) drop-shadow(0 -3px 0 #060805) drop-shadow(3px 0 0 #f4fbe0) drop-shadow(-3px 0 0 #f4fbe0) drop-shadow(0 -3px 0 #f4fbe0); }
+[data-look=mono] [data-layout=strip] .title h2 { font-size: 60px; line-height: 42px; } [data-look=mono] [data-layout=strip] .title.long h2 { font-size: 40px; line-height: 40px; } [data-look=mono] [data-layout=strip] #foe#foe #foeName { font-size: 40px; line-height: 36px; } [data-look=mono] [data-layout=strip] #castbar#castbar #castName { font-size: 40px; line-height: 28px; }
+@media (min-width: 1100px) { [data-look=mono] [data-layout=book] #foe #foeName { font-size: 80px; line-height: 64px; } [data-look=mono] [data-layout=book] #foe.long #foeName { font-size: 60px; } }
+[data-look=mono] #boss small { display: block; margin-bottom: 7px; } [data-look=mono] #boss #bossName { padding-bottom: 5px; }
+[data-look=mono] #game#game[data-layout=strip] #tabs button { font: 400 20px/1 var(--fine); } [data-look=mono] [data-layout=strip] .item { column-gap: 9px; } [data-look=mono] [data-layout=strip] .ico .patch { bottom: -14px; }
+[data-look=mono] #castbar { height: 98px; padding-top: 8px; } [data-look=mono] [data-layout=strip] #castbar { height: 74px; padding-top: 5px; } [data-look=mono] #castbar #castTip { top: 9px; } [data-look=mono] [data-layout=strip] #castbar #castTip { top: 7px; } [data-look=mono] #castbar.long #castTip { top: 5px; }
+[data-look=mono] .price:not(.word), [data-look=mono] .price:not(.word) b { font: 400 25px/1 var(--goth); }
+/* the finisher's call has the floor to itself for as long as it lasts; the skills can still be pressed */
+[data-look=mono] #game:has(.shout.grand) #skills { opacity: 0; }
+.lo { font-style: normal; }
+[data-look=mono] [data-layout=strip] .stat { font-size: 15.5px; letter-spacing: -.2px; }

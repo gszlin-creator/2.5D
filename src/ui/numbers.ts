@@ -116,8 +116,8 @@ class Label {
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand) / (look.dot ? 2 : 1)), m = look.dot ? 2 : 1, c = this.c = document.createElement('canvas'); this.s = new Sheet(grand ? Math.ceil(room / d) + 2 : lettering(text, m).w + 28 * m, (grand ? 50 : 38) * m); this.said = [text, grand];
-      el.className = 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
+      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand) / (look.dot ? 2 : 1)), m = look.dot ? 2 : 1, c = this.c = document.createElement('canvas'), own = look.measure?.(text, grand, Math.ceil(room / d) + 2); this.s = own ? new Sheet(own.w, own.h) : new Sheet(grand ? Math.ceil(room / d) + 2 : lettering(text, m).w + 28 * m, (grand ? 50 : 38) * m); this.said = [text, grand];
+      el.className = grand ? 'shout grand' : 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
   private c?: HTMLCanvasElement; private s?: Sheet; private said: [string, boolean] = ['', false]; private still = '';
@@ -161,7 +161,8 @@ export class Numbers {
 
   /** x, y in CSS pixels. amount: say a number instead of a text. */
   say(what: string | number, kind: Kind, x: number, y: number, o: Told = {}) {
-    let k: Look = KINDS[kind]; if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
+    let k: Look = KINDS[kind]; if (k.scroll === 'plain' && this.live.some((p) => p.k.scroll === 'grand' && p.t < p.k.life - 0.2)) return; // nothing talks over the finisher
+    if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
     const value = typeof what === 'number' ? what : undefined;
     if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? deep(k.ink[Math.min(2, k.ink.length - 1)]) };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
@@ -181,7 +182,7 @@ export class Numbers {
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
     }
     // the finisher's crosses the whole view, along the floor below the two of them
-    if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.7 : 0.64); } else
+    if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.68 : 0.64); } else
     // a scroll only ever moves up, or it would come down over him: to where it hides least of what is already there
     if (k.scroll) {
       const hides = (y: number) => this.live.reduce((n, q) => n + (q.t < q.k.life * 0.8 ? Math.max(0, Math.min(p.x + hw, q.nx + Math.max(q.s.w, q.over?.w ?? 0) / 2) - Math.max(p.x - hw, q.nx - Math.max(q.s.w, q.over?.w ?? 0) / 2)) * Math.max(0, Math.min(y + s.h / 2, q.ny + q.s.h / 2) - Math.max(y - s.h / 2, q.ny - q.s.h / 2 - (q.over?.h ?? 0))) : 0), 0);
