@@ -14,6 +14,7 @@ import { type Site, SITES } from './sites';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
+import { paintSurfaces } from './surface';
 import { softGlow } from './textures';
 import { World, height, roadDir, roadZ } from './world';
 
@@ -180,6 +181,7 @@ export class Stage {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.post = new Post(this.gl);
+    paintSurfaces(this.gl); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl));
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03;
     Object.assign(this.sun.shadow.camera, { left: -17, right: 17, top: 14, bottom: -14, near: 1, far: 70 });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.ShaderMaterial({
@@ -234,11 +236,11 @@ export class Stage {
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
     if (this.site) this.site.group.visible = false;
-    this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.bare(!!job);
+    this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.host(null);
     if (!job) return;
     let site = this.sites.get(job); if (!site) { this.sites.set(job, site = SITES[job]()); this.scene.add(site.group); }
     this.site = site; site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
-    this.world.group.visible = !!site.region; this.world.enter(site.region ?? 'pit', this.x, true); this.world.showRing(null, site.clear ? { x: site.spot.x, z: site.spot.z, r: site.clear } : undefined);
+    this.world.host(site.plot); this.world.group.visible = !!site.region; this.world.enter(site.region ?? 'pit', this.x, true); this.world.showRing(null, site.clear ? { x: site.spot.x, z: site.spot.z, r: site.clear } : undefined);
     this.anim.until = 0; this.look.x = 0; this.drawn = -1;
   }
   /** How far along the work is, 0..1 to the next haul. */
@@ -570,7 +572,7 @@ export class Stage {
       // to a boss he goes steadily, so that he arrives when the fight does
       let pace = 1; gait = 'walk';
       if (this.ringX === null) { const way = WAYS[this.way % WAYS.length]; let u = this.wayAt; for (const [g, long, fast] of way) { gait = g; pace = fast; if ((u -= long) < 0) break; } if (u >= 0) { this.way++; this.wayAt = 0; } this.wayAt += dt; }
-      const far = SPEED * pace * Math.min(raw, 0.25); this.x += far; this.legs += far * STEPS[gait];
+      const far = SPEED * pace * Math.min(raw, 0.05); this.x += far; this.legs += far * STEPS[gait];
     }
 
     // hero
@@ -655,7 +657,7 @@ export class Stage {
     this.sun.target.position.set(sx + 1, 0, -3); this.sun.position.set(sx + 1 - Math.cos(el) * 24, Math.sin(el) * 32, -3 + Math.cos(el) * 15);
     const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
     this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); (this.scene.fog as THREE.Fog).color.copy(this.air.low).lerp(this.air.top, 0.35);
-    this.world.update(look.x, t, this.night, this.sun.color, this.air.spore);
+    this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, (this.scene.fog as THREE.Fog).color);
     this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (0.2 + this.night * 3.2) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;
     const near = [...this.world.lamps].sort((p, q) => Math.abs(p.x - look.x) - Math.abs(q.x - look.x));

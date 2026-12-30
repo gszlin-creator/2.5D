@@ -1,49 +1,52 @@
 import type { RegionId } from '../sim/data';
+import type { Item } from './models';
 
 /* How each stretch of the underworld looks. A new region is one entry in REGIONS (src/sim/data.ts) for its name and
-   notes, and one here. There is no sky anywhere: only vaulting, roots, chains and the dark. */
+   notes, one here, and a layout in DRESS (world.ts). There is no sky anywhere: only vaulting, roots, chains and the dark. */
 
 type C = string;
 export interface Light { key: C; top: C; low: C; amb: C; gnd: C }
 export interface Look {
   /** While the road's lamps are lit, and after they go out. */
   lit: Light; out: Light;
-  dirt: [C, C]; moss: [C, C]; rock: C;
+  /** Colours of the ground, the paving, bare rock, and of everything built from stone. */
+  dirt: C; moss: C; rock: C; paving: C; stone: C;
+  /** How much of the paving is left, 0..1, and how far it reaches from the middle of the road. */
+  pave: number; wide: number;
   /** How much of the ground grows, and in which colours. */
   growth: number; blades: [C, C];
   leaf: C[]; bushes: number;
-  /** Shares of the tall things standing behind the road. */
-  tall: { column: number; cap: number; root: number; rib: number; frame: number };
-  /** Things hanging from the roof of the world, per stretch. */
-  teeth: number; chains: number;
-  graves: number; candles: number; fungus: number; ruins: boolean; houses: boolean;
-  /** Skulls on shelves, and a paved floor. */
-  shelves: boolean;
+  /** Clusters of stone teeth hanging from the roof. */
+  teeth: number;
+  /** Posts and chains along the road, how far back everything stands from it, and what lies about. */
+  kerb: boolean; verge: number; litter: number; scraps: Item[];
   /** What glows here when nothing else does. */
   spore: C;
-  /** 0 a canal behind the road, 1 water up to the kerb. */
-  flood: number;
+  /** flood: 0 a canal behind the road, 1 water up to the kerb. melt: 1 when the canal carries slag. */
+  flood: number; melt: number;
+  /** How much mist lies about, and how wet the stones are. */
+  haze: number; wet: number;
 }
 
 export const LOOKS: Record<RegionId, Look> = {
   chapel: {
     lit: { key: 'f0a868', top: '0b0d16', low: '2c4646', amb: '6c7c8c', gnd: '3a3230' }, out: { key: '5c8cb0', top: '04060e', low: '143238', amb: '3c5c80', gnd: '161e2c' },
-    dirt: ['4a4440', '6c645a'], moss: ['22302a', '46503a'], rock: '4c4a4c', growth: 0.3, blades: ['34402c', '5c6048'],
-    leaf: ['28382c', '3a4430'], bushes: 4, tall: { column: 4, cap: 0, root: 1, rib: 3, frame: 0 }, teeth: 5, chains: 3, graves: 13, candles: 14, fungus: 8, ruins: true, houses: false, shelves: true, spore: '3cb89c', flood: 0,
+    dirt: '594e49', moss: '41493b', rock: '5e5961', paving: '757078', stone: '817a83', pave: 0.95, wide: 3.1, growth: 0.16, blades: ['3c4a38', '74745a'],
+    leaf: ['34463a', '4a5440'], bushes: 2, teeth: 1, kerb: true, verge: 1.25, litter: 11, scraps: ['rubble0', 'rubble1', 'bones0', 'bones1', 'candles0', 'candles2', 'rubble1', 'tuft0'], spore: '3cb89c', flood: 0, melt: 0, haze: 0.75, wet: 0.12,
   },
   undercroft: {
     lit: { key: 'b8c8a0', top: '060e16', low: '1e5258', amb: '5c8c98', gnd: '1e3034' }, out: { key: '4ca0b0', top: '03080e', low: '0f3a42', amb: '34708a', gnd: '101f28' },
-    dirt: ['38423e', '5a6458'], moss: ['1a3430', '2e5446'], rock: '3c4c50', growth: 0.5, blades: ['1e443c', '4a7460'],
-    leaf: ['1c3c38', '2a5044'], bushes: 3, tall: { column: 5, cap: 1, root: 1, rib: 0, frame: 0 }, teeth: 8, chains: 5, graves: 6, candles: 9, fungus: 12, ruins: true, houses: false, shelves: false, spore: '48d8e0', flood: 1,
+    dirt: '46544d', moss: '315444', rock: '4b5f61', paving: '647c78', stone: '6b7f81', pave: 0.82, wide: 2.2, growth: 0.34, blades: ['26564a', '5a8a70'],
+    leaf: ['24504a', '346654'], bushes: 3, teeth: 3, kerb: true, verge: 1, litter: 9, scraps: ['rubble0', 'rubble1', 'barrel', 'tuft0', 'candles0', 'boulder0', 'crate'], spore: '48d8e0', flood: 1, melt: 0, haze: 1, wet: 0.85,
   },
   pit: {
-    lit: { key: 'ff9048', top: '120a0a', low: '50322a', amb: '8c6c64', gnd: '40281e' }, out: { key: 'c06038', top: '0a0608', low: '30201e', amb: '5c4c58', gnd: '241814' },
-    dirt: ['443630', '705244'], moss: ['302a24', '4c3c30'], rock: '54443c', growth: 0.08, blades: ['3c3a28', '5c4830'],
-    leaf: ['3c3424', '4c3c28'], bushes: 1, tall: { column: 3, cap: 0, root: 0, rib: 0, frame: 5 }, teeth: 6, chains: 8, graves: 2, candles: 5, fungus: 3, ruins: false, houses: true, shelves: false, spore: 'ff8838', flood: 0,
+    lit: { key: 'ff9c58', top: '120a0a', low: '50322a', amb: '8c7068', gnd: '40281e' }, out: { key: 'c06038', top: '0a0608', low: '30201e', amb: '5c4c58', gnd: '241814' },
+    dirt: '685043', moss: '504134', rock: '6b554b', paving: '735e50', stone: '7e6459', pave: 0.42, wide: 1.5, growth: 0.07, blades: ['4c4a34', '7c6444'],
+    leaf: ['4c4430', '5c4c34'], bushes: 1, teeth: 3, kerb: false, verge: 1, litter: 11, scraps: ['slag1', 'rubble0', 'rubble2', 'bones0', 'boulder1', 'crate', 'barrel', 'rubble1'], spore: 'ff8838', flood: 0, melt: 1, haze: 0.7, wet: 0,
   },
   rootvault: {
     lit: { key: 'd8c080', top: '08100e', low: '2a4c3a', amb: '6c8c74', gnd: '283424' }, out: { key: '70a8a0', top: '050a0c', low: '18403a', amb: '3c7070', gnd: '14241e' },
-    dirt: ['40382c', '645440'], moss: ['203c20', '4c6430'], rock: '404a3c', growth: 1, blades: ['284c24', '74803c'],
-    leaf: ['24441e', '3c5820', '543c20'], bushes: 14, tall: { column: 1, cap: 5, root: 6, rib: 0, frame: 0 }, teeth: 2, chains: 1, graves: 4, candles: 5, fungus: 14, ruins: true, houses: false, shelves: false, spore: '78e0a0', flood: 0,
+    dirt: '594935', moss: '42592d', rock: '4d5748', paving: '686e5e', stone: '6e7564', pave: 0.55, wide: 1.5, growth: 1, blades: ['305a2c', '8c9a4c'],
+    leaf: ['305a28', '4c7030', '6c5028'], bushes: 9, teeth: 1, kerb: true, verge: 1, litter: 13, scraps: ['tuft0', 'tuft1', 'cap2', 'boulder0', 'rubble1', 'tuft0', 'jar', 'bones1'], spore: '70e4b0', flood: 0, melt: 0, haze: 1, wet: 0.3,
   },
 };

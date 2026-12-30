@@ -16,38 +16,33 @@ export function tex(src: HTMLCanvasElement, repeat = false): THREE.CanvasTexture
   return t;
 }
 
-/** Eight 16px tiles: two grasses, wheat, then red, yellow, violet, blue and white flowers. */
+/** Eight 32px tiles: two grasses, reeds gone to seed, fern, broad leaf, glowing bells, dry twigs, pale flowers.
+    Mostly grey, so that each region can dye them. */
 export function plantAtlas() {
-  const s = new Paint(128, 16), r = rng(11);
-  const g = (v: number): RGB => [v, v, v];
-  const blades = (o: number, n: number, lo: number, hi: number, c: (k: number) => RGB) => {
-    for (let i = 0; i < n; i++) {
-      const x = o + 1 + Math.floor(r() * 13), h = lo + Math.floor(r() * (hi - lo)), tint = 0.82 + r() * 0.18;
-      for (let y = 0; y < h; y++) { const k = c(y / h).map((v) => v * tint) as RGB; s.set(x, 15 - y, k); s.set(x + 1, 15 - y, k.map((v) => v * 0.88) as RGB); }
-    }
+  const s = new Paint(256, 32), r = rng(11), g = (v: number, w = 0): RGB => [v + w, v, v - w * 1.5];
+  /** One stroke from the ground up, bending over, light on its upper side. */
+  const blade = (o: number, x: number, h: number, bend: number, w: number, lo: number, hi: number, tip?: RGB) => {
+    for (let y = 0; y < h; y++) { const k = y / h, cx = x + bend * k * k, t = Math.max(1, Math.round(w * (1 - k * 0.8))); for (let i = 0; i < t; i++) { const px = Math.round(cx + i); if (px > 0 && px < 31) s.set(o + px, 31 - y, tip && k > 0.72 ? tip : g(lo + (hi - lo) * k - (i ? 34 : 0) * +(bend >= 0) + (i ? 0 : -34) * +(bend < 0), 6)); } }
   };
-  blades(0, 9, 5, 14, (k) => g(105 + k * 150));
-  blades(16, 7, 3, 9, (k) => g(105 + k * 140));
-  blades(32, 7, 8, 16, (k) => (k > 0.55 ? [255, 226, 150] : [170, 178, 96]));
-  const petals: [RGB, RGB][] = [[[236, 62, 48], [150, 26, 38]], [[255, 216, 62], [220, 142, 24]], [[190, 112, 236], [116, 58, 176]], [[104, 142, 255], [54, 78, 196]], [[255, 250, 236], [206, 196, 206]]];
-  petals.forEach(([hi, lo], i) => {
-    const o = 48 + i * 16;
-    blades(o, 5, 4, 9, (k) => [70 + k * 50, 120 + k * 60, 50]);
-    for (let n = 0; n < 5; n++) {
-      const x = o + 2 + Math.floor(r() * 10), y = 2 + Math.floor(r() * 7);
-      s.set(x + 1, y, hi); s.set(x, y + 1, hi); s.set(x + 1, y + 1, i === 1 ? lo : [255, 236, 150]); s.set(x + 2, y + 1, hi); s.set(x + 1, y + 2, lo); s.set(x, y, lo); s.set(x + 2, y + 2, lo);
-    }
-  });
+  const leaf = (o: number, x: number, y: number, dx: number, dy: number, n: number, w: number, v: number) => { for (let i = 0; i < n; i++) { const k = i / n, q = Math.sin(k * 3.14) * w; for (let j = -Math.floor(q); j <= q; j++) { const px = Math.round(x + dx * i - dy * j), py = Math.round(y + dy * i + dx * j); if (px > 0 && px < 31 && py >= 0) s.set(o + px, py, g(j === 0 ? v - 45 : j < 0 ? v + 22 : v - 14, 5)); } } };
+  for (let i = 0; i < 15; i++) blade(0, 4 + r() * 24, 14 + r() * 17, (r() - 0.5) * 16, 2.4, 74, 235);
+  for (let i = 0; i < 17; i++) blade(32, 3 + r() * 26, 6 + r() * 11, (r() - 0.5) * 13, 2.4, 80, 225);
+  for (let i = 0; i < 9; i++) { const x = 5 + r() * 22, h = 20 + r() * 11, b = (r() - 0.5) * 8; blade(64, x, h, b, 1.4, 90, 190); for (let k = 0; k < 9; k++) s.set(64 + Math.round(x + b * (1 - k * 0.05) + (k % 2)), Math.max(0, Math.round(32 - h + k)), g(k % 3 ? 235 : 180, 14)); }
+  for (const [x, b, h] of [[9, -9, 22], [16, 1, 29], [22, 9, 23], [13, -5, 27]]) for (let y = 0; y < h; y++) { const k = y / h, cx = x + b * k * k, w = Math.sin(Math.min(1, k * 1.15 + 0.12) * 3.0) * 6; s.set(96 + Math.round(cx), 31 - y, g(100)); if (y % 2) for (let q = 1; q < w; q++) for (const d of [-1, 1]) { const px = Math.round(cx + d * q); if (px > 0 && px < 31) s.set(96 + px, Math.min(31, 31 - y + Math.round(q * 0.4)), g(110 + k * 90 + (d > 0 ? 28 : -8) - q * 6)); } }
+  for (const [x, y, dx, dy, n, w, v] of [[15, 31, -0.75, -0.65, 17, 4, 150], [16, 31, 0.8, -0.6, 17, 4, 175], [16, 31, -0.25, -0.95, 24, 4.4, 190], [15, 31, 0.4, -0.9, 22, 4, 205], [16, 31, 0.95, -0.25, 14, 3.2, 130]]) leaf(128, x, y, dx, dy, n, w, v);
+  for (let i = 0; i < 6; i++) { const x = 5 + r() * 21, h = 11 + r() * 15, b = (r() - 0.5) * 10; blade(160, x, h, b, 1.2, 70, 150); const X = 160 + Math.round(x + b), Y = Math.round(31 - h); for (let a = -2; a <= 2; a++) for (let c = 0; c < 4; c++) if (Math.abs(a) <= 1 + +(c > 0) - +(c > 2) * 0) s.set(X + a, Math.min(31, Y + c), c === 3 ? [200, 235, 220] : a < 0 ? [255, 255, 245] : [225, 245, 235]); }
+  for (let i = 0; i < 7; i++) { let x = 6 + r() * 20, y = 31, a = -1.57 + (r() - 0.5) * 1.2; for (let k = 0; k < 22; k++) { s.set(192 + Math.round(x), Math.round(y), g(90 + k * 4, 14)); x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; if (r() < 0.2) a += (r() - 0.5) * 1.5; if (x < 1 || x > 30 || y < 0) break; } }
+  for (let i = 0; i < 5; i++) blade(224, 5 + r() * 22, 8 + r() * 12, (r() - 0.5) * 10, 2, 80, 170);
+  for (let i = 0; i < 7; i++) { const x = 226 + Math.floor(r() * 25), y = 2 + Math.floor(r() * 15); for (const [a, b] of [[1, 0], [0, 1], [2, 1], [1, 2]]) { s.set(x + a, y + b, [250, 246, 232]); s.set(x + a + (a > 1 ? 1 : a < 1 ? -1 : 0), y + b + (b > 1 ? 1 : b < 1 ? -1 : 0), [214, 210, 206]); } s.set(x + 1, y + 1, [236, 190, 96]); for (let k = y + 4; k < 32; k++) if (!s.get(x + 1, k)) s.set(x + 1, k, g(105)); }
   return tex(s.canvas());
 }
 
-/** A loose handful of square leaves, white-based so each tree can tint it. */
+/** A spray of real leaves with a rib down each, white-based so that each bush can dye it. */
 export function leafCard() {
-  const s = new Paint(20, 20), r = rng(5);
-  for (let i = 0; i < 26; i++) {
-    const q = r() * 6.28, d = Math.sqrt(r()) * 7.6, x = Math.floor(10 + Math.cos(q) * d - 1), y = Math.floor(10 + Math.sin(q) * d - 1);
-    const v = 170 + Math.floor(r() * 3) * 40, n = 2 + Math.floor(r() * 2);
-    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) s.set(x + a, y + b, [v, v, v]);
+  const s = new Paint(40, 40), r = rng(5);
+  for (let i = 0; i < 19; i++) {
+    const q = r() * 6.28, d = Math.sqrt(r()) * 13, x = 20 + Math.cos(q) * d, y = 20 + Math.sin(q) * d, a = q + (r() - 0.5) * 1.6, n = 8 + r() * 5, v = 165 + r() * 60, c = Math.cos(a), e = Math.sin(a);
+    for (let k = 0; k < n; k += 0.5) { const w = Math.sin((k / n) * 3.0 + 0.1) * 3; for (let j = -w; j <= w; j += 0.5) { const t = Math.abs(j) < 0.4 ? v - 50 : j > 0 ? v + 25 : v - 12; s.set(x + c * (k - n / 2) - e * j, y + e * (k - n / 2) + c * j, [t, t, t - 8]); } }
   }
   return tex(s.canvas());
 }
@@ -56,54 +51,6 @@ export function noiseTile(hexes: string[], w = 32, h = 32, stretch = 1, seed = 3
   const s = new Paint(w, h), r = rng(seed), c = ramp(...hexes);
   for (let y = 0; y < h; y++) for (let x = 0; x < w;) { const n = 1 + Math.floor(r() * 3 * stretch), k = c[Math.floor(r() * c.length)]; for (let i = 0; i < n; i++, x++) s.set(x, y, k); }
   return tex(s.canvas(), true);
-}
-
-export function roofTile(hexes: string[]) {
-  const s = new Paint(32, 32), r = rng(8), c = ramp(...hexes);
-  for (let row = 0; row < 4; row++) for (let i = -1; i < 5; i++) {
-    const x0 = i * 8 + (row % 2) * 4, k = Math.floor(r() * (c.length - 2)) + 1;
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) s.set((x0 + x + 32) % 32, row * 8 + y, y === 7 || x === 7 ? c[0] : y < 2 ? c[Math.min(c.length - 1, k + 1)] : c[k]);
-  }
-  return tex(s.canvas(), true);
-}
-
-/** Timber-framed plaster wall with a window; `lit` returns only the window, for the night glow. */
-export function wall(lit: boolean) {
-  const s = new Paint(64, 40), r = rng(9);
-  const pl = ramp('c8b490', 'd8c6a0', 'e6d6b0'), wd = ramp('3c2420', '583830', '70483a'), st = ramp('565468', '6e6c7a', '88868c');
-  const none: RGB = [0, 0, 0];
-  for (let y = 0; y < 40; y++) for (let x = 0; x < 64; x++) {
-    const beam = x < 3 || x > 60 || y < 3 || (x > 30 && x < 34) || (y > 15 && y < 18) || Math.abs(x - 3 - (y - 18)) < 1.5 && y > 17 && x < 30;
-    const base = y > 32;
-    s.set(x, y, lit ? none : base ? st[Math.floor(r() * 3) * +(((x + (y > 36 ? 4 : 0)) % 9) > 0 && y !== 36)] : beam ? wd[Math.floor(r() * 3)] : pl[Math.floor(r() * 3)]);
-  }
-  for (const wx of [12, 42]) for (let y = 6; y < 16; y++) for (let x = wx; x < wx + 11; x++) {
-    const frame = y === 6 || y === 15 || x === wx || x === wx + 10 || x === wx + 5 || y === 10;
-    s.set(x, y, frame ? (lit ? none : wd[0]) : lit ? [255, 190, 90] : [255, 214, 130]);
-  }
-  if (!lit) for (let y = 19; y < 38; y++) for (let x = 40; x < 53; x++) s.set(x, y, y === 19 || x === 40 || x === 52 || x % 4 === 0 ? wd[0] : wd[1]);
-  return tex(s.canvas());
-}
-
-/** Round flagstone floor, laid in rings. */
-export function flagstones() {
-  const n = 192, s = new Paint(n, n), r = rng(21);
-  const c = ramp('33333c', '40424a', '4c4e54', '5a5a5c'), gap = ramp('1c1a1e', '2e3420');
-  const rings = [0, 12, 28, 46, 64, 82, 96].map((x) => x);
-  const cut = rings.map((_, i) => ({ k: i < 1 ? 1 : 5 + i * 3, o: r() * 6.28 }));
-  const tone = new Map<string, number>();
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const dx = x - n / 2 + 0.5, dy = y - n / 2 + 0.5, wob = Math.sin(dx * 0.21) * 1.2 + Math.sin(dy * 0.17) * 1.2, d = Math.hypot(dx, dy) + wob;
-    if (Math.hypot(dx, dy) > 95 + Math.sin(Math.atan2(dy, dx) * 23) * 1.6) continue;
-    let i = 0; while (i < 5 && d >= rings[i + 1]) i++;
-    const { k, o } = cut[i], a = ((Math.atan2(dy, dx) + o + 12.57) / 6.283) * k, f = a % 1, side = Math.min(f, 1 - f) * (6.283 / k) * d;
-    const id = `${i}:${Math.floor(a) % k}`;
-    if (!tone.has(id)) tone.set(id, Math.floor(r() * 3));
-    const edge = d - rings[i] < 1.3 || (k > 1 && side < 0.8);
-    const inlay = Math.abs(d - 55) < 0.7 || Math.abs(d - 60) < 0.7 || (Math.abs(d - 57) < 9 && Math.min(Math.abs(dx), Math.abs(dy)) < 0.8);
-    s.set(x, y, inlay && r() > 0.15 ? [150, 104, 52] : edge ? gap[+(r() > 0.7)] : c[Math.min(3, tone.get(id)! + +(r() > 0.84))]);
-  }
-  return tex(s.canvas());
 }
 
 export function crescent() {
@@ -129,14 +76,3 @@ export function softGlow() {
   return new THREE.CanvasTexture(c);
 }
 
-/** Torn red cloth with the scales on it, the one emblem everything here answers to. */
-export function banner() {
-  const s = new Paint(28, 56), r = rng(8), gold: RGB = [190, 134, 62];
-  for (let x = 0; x < 28; x++) { const end = 40 + Math.floor(r() * 14) - (x % 7 === 3 ? 9 : 0); for (let y = 0; y < end; y++) { const k = (x % 6 < 2 ? 0.72 : 1) * (0.85 + r() * 0.25), edge = x < 2 || x > 25 || y < 2; s.set(x, y, edge ? [112 * k, 74 * k, 40 * k] : [98 * k, 34 * k, 28 * k]); } }
-  const dot = (x: number, y: number) => s.set(x, y, gold);
-  for (let y = 9; y < 28; y++) dot(14, y);
-  for (let x = 6; x < 23; x++) dot(x, 12);
-  for (const c of [6, 22]) { for (let i = 0; i < 7; i++) { dot(c - Math.floor(i / 2), 13 + i); dot(c + Math.floor(i / 2), 13 + i); } for (let x = -4; x < 5; x++) { dot(c + x, 20); if (Math.abs(x) < 3) dot(c + x, 21); } }
-  for (let x = 10; x < 19; x++) dot(x, 28);
-  return tex(s.canvas());
-}
