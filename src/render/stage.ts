@@ -9,6 +9,7 @@ import { Post } from './post';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
 import { type Light, LOOKS } from './regions';
 import { FOOT, Puppet, still } from './rig';
+import { Loose } from './loose';
 import { type Site, SITES } from './sites';
 import { Papers, Receipt } from './spectacle';
 import { crescent, ringTex, softGlow } from './textures';
@@ -151,6 +152,8 @@ export class Stage {
   private dir = new THREE.Vector2(1, 0); private turn = Math.PI / 2; private drawn = -1; private wound = 0; private dazed = 0;
   private burning = false; private slowed = false; private channel = false; private stunned = false; private air: Air = air(LOOKS.chapel.lit, LOOKS.chapel.spore);
   private papers = new Papers();
+  /** Coins and rubble. A boss ring stands a step above the road. */
+  private loose = new Loose((x, z) => (this.site ? this.site.spot.y : height(x, z) + (this.ringX !== null && Math.abs(x - this.ringX) < 4.3 ? 0.12 : 0.02)));
   private receipt = new Receipt((k) => { this.shake = Math.max(this.shake, k); this.stop = 0.06; });
   /** Something enormous on its way down. t runs from leaving the sack; land is when it arrives. */
   private drop: { a: Actor; t: number; land: number } | null = null; private heavies = new Map<Heavy, Actor>(); private used = 0; private flat = 0;
@@ -195,7 +198,7 @@ export class Stage {
       m.position.set(-7 + i * 4.6, 4, -4.5 - (i % 2) * 2); m.rotation.z = -0.62; this.shafts.add(m);
     }
     this.scene.fog = new THREE.Fog(0xffffff, 17, 52);
-    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.slash, this.ringFx, this.motes, this.shafts, this.papers.mesh, this.cam);
+    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.slash, this.ringFx, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.cam);
     this.cam.add(this.receipt.mesh);
   }
 
@@ -222,7 +225,7 @@ export class Stage {
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
     if (this.site) this.site.group.visible = false;
-    this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.bare(!!job);
+    this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.bare(!!job);
     if (!job) return;
     let site = this.sites.get(job); if (!site) { this.sites.set(job, site = SITES[job]()); this.scene.add(site.group); }
     this.site = site; site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
@@ -236,7 +239,7 @@ export class Stage {
   /** Put things where a loaded save says they are, with no effects. */
   restore(s: State) {
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
-    if (job) { if (moved) this.settleIn(job); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
+    if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
     this.walking = s.mode === 'walk'; this.world.enter(regionAt(s.mile).id, this.x, true);
     this.ringX = s.bossRun ? this.x + (s.enemy ? 1.9 : 7.9) : null; this.world.showRing(this.ringX);
@@ -252,6 +255,8 @@ export class Stage {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, u = Math.random(), k = speed * (0.4 + Math.random() * 0.8); this.sparks.add(x, y, z, Math.cos(a) * k * u, k * (0.3 + 0.7 * Math.random()), Math.sin(a) * k * u * 0.6, c, boost * (0.7 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.8), life * (0.6 + Math.random() * 0.6), gravity); }
   }
   private get heroAt() { if (this.site) return this.site.spot.clone(); const z = roadZ(this.x); return new THREE.Vector3(this.x, height(this.x, z), z); }
+  private sackV = new THREE.Vector3();
+  private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.35, p.y + 1.25, p.z - this.dir.y * 0.35); }
   private get foeAt() { const x = this.x + this.dir.x * this.gap, z = roadZ(this.x) + this.dir.y * this.gap; return new THREE.Vector3(x, height(x, z) + (this.ringX !== null ? 0.1 : 0), z); }
   private get gap() { return this.foe?.boss ? 3.9 : 2.75; }
   private foeYaw(id: FoeId) {
@@ -264,7 +269,7 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.4, {}, [41, 33, 46, 46]); }
+  face() { return still(this.gl, merchant(), 0.4, {}, [43, 33, 46, 46]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
     const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
@@ -502,11 +507,18 @@ export class Stage {
       this.play('hook', 0.9); const from = p.clone(); from.x += 2.4; from.y -= 0.8; from.z += 0.25; const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
       this.spray(16, from.x, from.y + 0.1, from.z, ICE, 1.3, 3, 0.08, 0.6, 8);
       const a = this.item('fish', 0); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: 0.8, arc: 1.7 }); a.mesh.visible = true;
-    } else if (job === 'dig') { this.spray(14, p.x + 1.25, p.y + 0.8, p.z, GOLD, 2.2, 3.6, 0.08, 0.6, 8); this.later(0.05, () => this.toss('jar', 0.5, 0.9, 1, p.clone().add(new THREE.Vector3(-1.8, 1.1, 1.6)))); }
+    } else if (job === 'dig') {
+      const off = this.site?.wear?.(++this.loads, true), at = off?.at ?? p.clone().add(new THREE.Vector3(1.25, 0.8, 0)), back = new THREE.Vector3(-1.3, 0, 0);
+      at.x -= 0.25; this.loose.spill('rock', at, 9, 1.7, 0, 1.6, back); this.spray(10, at.x, at.y, at.z, DUST, 0.35, 2.4, 0.1, 0.7, 5); this.spray(8, at.x, at.y, at.z, GOLD, 2.2, 3.2, 0.08, 0.6, 8); this.shake = Math.max(this.shake, 0.14);
+      if (off?.through) {
+        const m = p.clone().add(new THREE.Vector3(1.4, 1.2, 0)); this.loose.spill('rock', m, 34, 3.2, 0, 1.9, back); this.loose.spill('coin', m, 26, 2.6, 0.2, 1.3, back);
+        this.spray(40, m.x, m.y, m.z, DUST, 0.35, 4, 0.13, 1.1, 4); this.art.burst(m, GOLD, 20, 2.8, 0.08, 0.4); this.pulse(p, 0xffc860, 16); this.shake = 0.5; this.number('Through', 'word', p, 2.9); this.later(1.55, () => { this.shake = Math.max(this.shake, 0.35); this.spray(30, m.x, p.y + 0.3, m.z, DUST, 0.35, 3, 0.13, 0.9, 4); });
+      } }
     if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'gold', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
   private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 0.75 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * 1.2, p.y + y, p.z + this.dir.y * 1.2 + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private loads = 0;
   private strokes = 0; private lastStroke = 0;
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
   private struck(amount: number, heavy: boolean, blocked: boolean) {
@@ -520,7 +532,9 @@ export class Stage {
     const p = this.foeAt, big = this.foe.boss, name = FOES[this.foe.id].name;
     this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; this.burning = false;
     this.spray(big ? 120 : 22, p.x, p.y + 0.7, p.z + 0.2, GOLD, 1.5, big ? 7 : 3.6, 0.09, big ? 1.6 : 0.9, 6);
-    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.woodcut(0xb06a1c, 0.24); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.later(0.75, () => this.receipt.show(name, gold)); }
+    // the purse goes up, and most of it comes down where he can reach it
+    { const m = p.clone(); m.y += big ? 1.3 : 0.7; this.loose.spill('coin', m, big ? 90 : Math.min(14, 4 + Math.round(Math.log2(1 + gold))), big ? 4.2 : 2.3, big ? 0.55 : 0, big ? 1.15 : 0.65); }
+    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.woodcut(0xb06a1c, 0.24); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.later(1.75, () => this.receipt.show(name, gold)); }
     else { const m = p.clone(); m.y += 0.6; this.papers.toss(m, p.y, 3, 3); }
     this.later(0.2, () => this.number(`+${gold} gold`, 'gold', p, 1.1));
   }
@@ -574,7 +588,7 @@ export class Stage {
 
     this.things(dt, sun, draw); this.top = Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt, sun);
     if (this.honed && Math.random() < dt * 9) this.sparks.add(at.x + this.dir.x * 0.4 + Math.random() * 0.5 - 0.25, at.y + 0.8 + Math.random() * 0.6, at.z + 0.3, 0, 0.25, 0, GOLD, 4, 0.1, 0.35, 0);
-    this.papers.update(dt);
+    this.papers.update(dt); this.loose.update(dt, this.sackAt);
 
     // one-shot effects
     const fx = this.fx; fx.slash += dt / 0.22; fx.ring += dt / 0.55;
