@@ -230,6 +230,8 @@ export class Stage {
   /** How much of the right and bottom the controls lie over, in CSS pixels. The fight is framed in what is left. */
   inset(right: number, bottom: number) { if (this.under.right !== right || this.under.bottom !== bottom) { this.under = { right, bottom }; this.stale = true; } }
   private under = { right: 0, bottom: 0 };
+  /** On a short screen the foe's name and health sit close to its face, so the camera gives them room. */
+  private short = 0;
   private stale = true;
   private fit() {
     this.stale = false;
@@ -241,7 +243,7 @@ export class Stage {
     this.post.resize(Math.round(w * dpr), Math.round(h * dpr));
     this.art.glints.u.res.value.set(Math.round(w * dpr), Math.round(h * dpr)); this.art.glints.u.cell.value = Math.max(1, Math.round(2 * dpr));
     const fw = Math.max(w * 0.35, w - this.under.right), fh = Math.max(h / 2, h - this.under.bottom);
-    this.cam.aspect = fw / fh; this.cam.setViewOffset(fw, fh, 0, 0, w, h);
+    this.short = Math.max(0, 1 - fh / 640); this.cam.aspect = fw / fh; this.cam.setViewOffset(fw, fh, 0, 0, w, h);
     this.sparks.scale.value = (fh * dpr) / 2 / Math.tan((this.cam.fov * Math.PI) / 360);
   }
 
@@ -382,7 +384,7 @@ export class Stage {
       }
       case 'land': this.hit(e.id, e.amount, e.flare); break;
       case 'burn': if (this.foe) this.number(`${e.amount}`, 'burn', this.foeAt, 0.8); break;
-      case 'heal': { this.art.coil(this.heroAt, MINT, 0.75, 2.1, 0.9); this.art.seal('ward', this.heroAt, 2.2, MINT, 1.2, 0.9); this.number(`+${e.amount}`, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
+      case 'heal': { this.art.embers(this.heroAt, 0.7, 40, 0.5, MINT, 1.6); this.pulse(this.heroAt, 0x70ffb0, 6); this.art.seal('ward', this.heroAt, 2.2, MINT, 1.2, 0.9); this.number(`+${e.amount}`, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
       case 'foeSwing': this.struck(e.amount, false, e.blocked); break;
       case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { const p = this.foeAt; this.omen(e.kind); this.number(e.name, `call ${e.kind}`, p, Math.min(3.1, (this.foe?.tall ?? 1.5) + 0.35)); break; }
@@ -430,7 +432,7 @@ export class Stage {
       case 'frost': at(0.57, () => this.toss('trap', (act.hit - 0.57) * pace, 0.8)); break;
       case 'anchor': this.heave(time, 'anchor'); break;
       // one at a time, so they can be counted
-      case 'skulls': for (const i of [0, 1, 2]) { at(0.2 + i * 0.28, () => this.toss('skull', 0.32 * pace, 0.45 + i * 0.25, i)); if (i < 2) at(0.52 + i * 0.28, () => { if (!this.foe) return; const m = this.mark; m.y += Math.min(1.1, this.foe.tall * 0.45); this.art.star(m, 0.45, BONE, 0.12); this.art.shards(m, 9, 3, 0.045, BONE, { life: 0.7 }); this.foe.flash(0xd8d0c0, 0.2); }); } break;
+      case 'skulls': for (const i of [0, 1, 2]) { at(0.2 + i * 0.28, () => this.toss('skull', 0.32 * pace, 0.45 + i * 0.25, i)); if (i < 2) at(0.52 + i * 0.28, () => { if (!this.foe) return; const m = this.mark; m.y += Math.min(1.1, this.foe.tall * 0.45); this.sting(m, BONE); this.art.shards(m, 6, 3, 0.045, BONE, { life: 0.7 }); this.pulse(m, 0xffe0a0, 9); this.foe.flash(0xd8d0c0, 0.2); }); } break;
       // sparks off the edge, once a stroke
       case 'sharpen': for (const w of [0.2, 0.45, 0.7, 0.92]) at(w, () => { const q = chest(); q.y += 0.25; this.art.star(q, 0.4, GOLD, 0.1); for (let i = 0; i < 16; i++) this.sparks.add(q.x, q.y + 0.1, q.z + 0.2, this.dir.x * (1 + Math.random() * 3) + Math.random() - 0.5, 1 + Math.random() * 2.4, this.dir.y * 3 * Math.random(), GOLD, 3, 0.07, 0.45, 8); }); break;
       // out it all comes
@@ -538,9 +540,12 @@ export class Stage {
       return;
     }
     if (id === 'sharpen') { const m = h.clone(); m.y += 1.3; m.x += this.dir.x * 0.6; m.z += this.dir.y * 0.6; this.hero.flash(0xffe0a0, 0.35); this.art.burst(m, GOLD, 10, 1.4, 0.06, 0.3); this.art.star(m, 1, GOLD, 0.3); this.art.punch(0.15); return; }
-    if (id === 'rummage') { this.hero.flash(0xffe0a0, 0.3); this.art.coil(h, GOLD, 0.9, 2.2, 0.7); this.spray(18, h.x, h.y + 1.8, h.z, GOLD, 1.6, 3.4, 0.08, 0.8, 6); return; }
+    if (id === 'rummage') { this.hero.flash(0xffe0a0, 0.3); this.art.embers(h, 0.8, 46, 0.4, GOLD, 2.2); this.art.star(h.clone().add(new THREE.Vector3(0, 1.9, 0)), 0.9, GOLD, 0.2); this.pulse(h, 0xffd070, 7); this.spray(18, h.x, h.y + 1.8, h.z, GOLD, 1.6, 3.4, 0.08, 0.8, 6); return; }
+    // every blow throws light: its own colour, on the ground and on both of them
+    const shine: Partial<Record<string, [THREE.Color, number, number, number]>> = { skulls: [GOLD, 40, 4.5, 0xffd890], bonk: [GOLD, 52, 5, 0xffd080], bite: [MINT, 34, 3.6, 0x80ffb0], anchor: [TEAL, 60, 5.5, 0x50e8d0], frost: [GOLD, 40, 4.4, 0xffd080] };
+    { const k = shine[id]; if (k) { const m = p.clone(); m.y += id === 'anchor' || id === 'frost' ? 0.4 : mid; m.x += Math.sin(this.yaw) * 0.6 - this.dir.x * 0.3; m.z += Math.cos(this.yaw) * 0.6 - this.dir.y * 0.3; this.art.star(m, 0.8, k[0], 0.17); this.art.spit(m, this.dir.x, this.dir.y, k[1], k[2], k[0]); this.pulse(m, k[3], 8); } }
     if (id === 'coals') {
-      const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.5, EMBER, 0.13); this.art.seal('crack', p, flare ? 3.6 : 2, EMBER, 2.6, 1.9); this.pulse(p, 0xff6018, flare ? 32 : 14); this.art.dust(p, 8, 2, 0.2, SOOT, 0.8);
+      const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.5, EMBER, 0.13); this.art.smoulder(p, flare ? 2 : 1.3, flare ? 70 : 44, 3); this.art.ring(p, EMBER, flare ? 44 : 24, flare ? 7 : 4, 0.5); this.pulse(p, 0xff6018, flare ? 24 : 13); this.art.dust(p, 8, 2, 0.2, SOOT, 0.8);
       this.art.shards(m, 16, 3.4, 0.055, EMBER, { glow: true, boost: 1.5, g: 9, life: 1 }); for (let i = 0; i < 18; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; this.art.ember(m, Math.cos(q) * v, 1.5 + Math.random() * 2.5, Math.sin(q) * v, EMBER, 1.8, 0.9, 6); }
       if (flare) this.art.blaze(p, 1.2, 50, 0.6, 0.5); else this.art.blaze(p, 0.6, 7, 0.3, 0.26);
     }
@@ -590,7 +595,9 @@ export class Stage {
       this.art.star(m, 1, EMBER, 0.16); this.art.shards(m, 10, 4, 0.045, GLASS, { glow: true, boost: 0.7 }); this.art.shards(m, 26, 4.4, 0.05, EMBER, { glow: true, boost: 1.7, life: 0.7 });
       this.art.ring(p, EMBER, 34, 5, 0.5); this.art.blaze(p, 0.85, 34, 0.7, 0.34); this.art.smoulder(p, 1.5, 46, 3); this.pulse(p, 0xff7020, 20); this.art.punch(0.1);
     }
-    if (id === 'sand') { const a = h.clone(); a.x += this.dir.x * 0.6; a.y += 0.95; a.z += this.dir.y * 0.6; for (let i = 0; i < 13; i++) { const v = 6 + Math.random() * 7; this.art.puff(a, this.dir.x * v, 0.3 + Math.random() * 1.6, this.dir.y * v + (Math.random() - 0.5) * 2, 0.12 + Math.random() * 0.16, 0.5 + Math.random() * 0.3, GRIT, i * 0.008); } this.art.shards(a, 26, 1.6, 0.022, GRIT, { dir: this.dir.clone().multiplyScalar(6.5), up: 1.2, g: 8, life: 0.55 }); const m = p.clone(); m.y += foe ? Math.min(2.4, foe.tall * 0.72) : 1; for (let i = 0; i < 10; i++) { const q = i * 0.63; this.art.puff(m, Math.cos(q) * 0.9, 0.2 + Math.random() * 0.5, Math.sin(q) * 0.9, 0.13 + Math.random() * 0.09, 0.8, GRIT, 0.12 + i * 0.01, -0.2); } }
+    if (id === 'sand') { const a = h.clone(); a.x += this.dir.x * 0.6; a.y += 0.95; a.z += this.dir.y * 0.6;
+      // it glitters as it goes, and hangs about his eyes
+      for (let i = 0; i < 70; i++) { const v = 4 + Math.random() * 7, w = (Math.random() - 0.5) * 3; this.art.glints.add(a, this.dir.x * v - this.dir.y * w, 0.6 + Math.random() * 2.4, this.dir.y * v + this.dir.x * w, i % 3 ? SAND : GOLD, { life: 0.6 + Math.random() * 0.7, drag: 2.2, swirl: 0.14, g: 0.8, boost: 3.6, wait: Math.random() * 0.1, tail: 1 }); } for (let i = 0; i < 13; i++) { const v = 6 + Math.random() * 7; this.art.puff(a, this.dir.x * v, 0.3 + Math.random() * 1.6, this.dir.y * v + (Math.random() - 0.5) * 2, 0.12 + Math.random() * 0.16, 0.5 + Math.random() * 0.3, GRIT, i * 0.008); } this.art.shards(a, 26, 1.6, 0.022, GRIT, { dir: this.dir.clone().multiplyScalar(6.5), up: 1.2, g: 8, life: 0.55 }); const m = p.clone(); m.y += foe ? Math.min(2.4, foe.tall * 0.72) : 1; for (let i = 0; i < 10; i++) { const q = i * 0.63; this.art.puff(m, Math.cos(q) * 0.9, 0.2 + Math.random() * 0.5, Math.sin(q) * 0.9, 0.13 + Math.random() * 0.09, 0.8, GRIT, 0.12 + i * 0.01, -0.2); } }
     if (id === 'frost') { const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += 0.3; this.art.star(m, 0.62, STEEL, 0.13); this.art.seal('crack', p, 2.4, SAND, 2, 0.3); this.art.dust(p, 11, 2.4, 0.2, DIRT, 0.7); this.loose.spill('rock', m, 5, 2, 0, 0.9); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 3; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 3, Math.sin(q) * v, GOLD, 1.8, 0.4 + Math.random() * 0.3, 9); } this.art.punch(0.1); this.shake = Math.max(this.shake, 0.24); }
     if (id === 'core') {
       // it arrives with the blow, and brings its own thunder
@@ -716,8 +723,8 @@ export class Stage {
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) - look.y) * e; }
-    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : 0) - look.y) * e; }
+    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.36] : this.shot);

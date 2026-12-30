@@ -166,6 +166,10 @@ export class Fx {
     for (const x of Object.values(g)) x.needsUpdate = true;
   }
   seal(kind: 'toll' | 'ward' | 'crack', at: P, size: number, col: THREE.Color, life: number, hot = 1.6, spin = 0.25) {
+    // a mark for protection or mending is a circle of small lights that catch one after another and lift off the floor
+    if (kind === 'ward') { this.halo(at, size * 0.5, col, life); return; }
+    // only something enormous breaks the ground; anything less throws grit and sparks out of it
+    if (kind === 'crack' && size < 4.2) { this.ring(at, col, Math.round(10 + size * 9), size * 1.7, 0.42); this.smoulder(at, size * 0.45, Math.round(size * 9), 0.9, col); return; }
     const s = this.seals.reduce((p, q) => (q.from + q.life < p.from + p.life ? q : p));
     s.m.position.copy(at); s.m.position.y += kind === 'crack' ? 0.1 : 0.13; s.m.scale.setScalar(size); s.m.rotation.y = kind === 'toll' ? 0.35 : Math.random() * 6; s.from = this.now.value; s.life = life; s.spin = kind === 'crack' ? 0 : spin;
     const u = s.m.material.uniforms; u.map.value = this.art[kind]; u.col.value.copy(col); u.hot.value = hot; u.scar.value = kind === 'crack' ? 1 : 0;
@@ -207,6 +211,18 @@ export class Fx {
   /** What is left on the stones afterwards, winking out. */
   smoulder(p: P, r: number, n: number, life: number, c = HOT) {
     for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, d = Math.pow(Math.random(), 0.7) * r; this.glints.add(v(p.x + Math.cos(q) * d, p.y + 0.13, p.z + Math.sin(q) * d), 0, 0, 0, c, { life: life * (0.35 + Math.random() * 0.65), boost: 3.5, wait: Math.random() * 0.15 }); }
+  }
+  halo(p: P, r: number, c: THREE.Color, life: number) {
+    const n = Math.round(26 + r * 18), turn = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const k = i / n, q = turn + k * 6.283, a = v(p.x + Math.cos(q) * r, p.y + 0.15, p.z + Math.sin(q) * r), w = k * 0.22; this.glints.add(a, 0, 0, 0, c, { life: life * (0.75 + Math.random() * 0.25), boost: 4, wait: w, size: i % 4 ? 1 : 2 });
+      if (i % 2) this.glints.add(a, 0, 0.7 + Math.random() * 1.5, 0, c, { life: 0.5 + Math.random() * 0.7, boost: 5, wait: w + Math.random() * 0.25, swirl: 0.05, tail: 2 });
+      if (i % 9 === 0) this.glints.glint(a, 4, c, 0.3, 5, w);
+    }
+  }
+  /** Sparks off a hit, more of them on the way it was going. */
+  spit(p: P, x: number, z: number, n: number, speed: number, c: THREE.Color, o: { life?: number; g?: number; up?: number } = {}) {
+    for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, k = speed * (0.3 + Math.random() * 0.9), on = Math.random() * speed * 0.7; this.glints.add(p, Math.cos(q) * k + x * on, (o.up ?? 0.9) * k * (Math.random() * 1.3 - 0.15), Math.sin(q) * k + z * on, c, { life: (o.life ?? 0.55) * (0.6 + Math.random() * 0.8), g: o.g ?? 8, boost: 6, tail: 2 }); }
   }
   /** Sparks thrown out flat, a hand above the ground, in a ring. */
   ring(p: P, c: THREE.Color, n: number, speed: number, life = 0.5) {
