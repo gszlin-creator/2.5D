@@ -1,0 +1,74 @@
+import { Sheet, type Pt, type Ramp, clamp, ease, glide, hash, lettering, ramp, shape } from './dots';
+import type { Board, Look } from './index';
+import { bigIcon } from './icons';
+
+/* Look 4. One colour and no texture: black, one green, and a near white that is only ever for what matters now. Everything
+   is a hard cut, in finer dots than the world so that it stays crisp. The goblin is in the shapes: ears on whatever is
+   chosen, and four claws through everything else. */
+const [INK, DEEP, MOSS, FERN, LEAF, PALE] = ramp('060805 141d0c 2b4014 5d8420 b4dc30 f4fbe0'), RED = ramp('4c0a0c c81e1e ff5a48'), VIOLET = ramp('2a1058 7a34dc b88cff');
+const B = 24;
+const inside = (p: readonly Pt[]) => { const f = shape(p); return (x: number, y: number) => f(x, y)[0] >= 0; };
+const fill = (s: Sheet, p: readonly Pt[], c: number | ((x: number, y: number) => number)) => { const f = inside(p), X = p.map((q) => q[0]), Y = p.map((q) => q[1]); s.fill((x, y) => (f(x, y) ? (typeof c === 'number' ? c : c(x, y)) : 0), Math.min(...X), Math.min(...Y), Math.max(...X) + 1, Math.max(...Y) + 1); };
+const move = (p: readonly Pt[], dx: number, dy: number): Pt[] => p.map(([x, y]) => [x + dx, y + dy]);
+/** Printer's dots, square ones, that grow with v. */
+const dots = (x: number, y: number, v: number, n = 8) => { const X = (x + y) % n, Y = ((x - y) % n + n) % n, r = clamp(v) * n * 0.5; return Math.abs(X - n / 2) < r && Math.abs(Y - n / 2) < r; };
+/** Two ears, the far one longer, so that a board is also a head turned a little away. */
+const ears = (w: number, h: number, k: number): Pt[][] => [[[B + 4, B + h * 0.45], [B - 10 * k, B - 13 * k], [B + 20 * k, B + 3]], [[B + w - 26 * k, B + 3], [B + w + 15 * k, B - 17 * k], [B + w - 2, B + h * 0.5]]];
+/** Claw marks: long, thin at both ends, and never quite level with each other. */
+function claws(s: Sheet, x: number, y: number, l: number, fat: number, c: number, lean = -0.62, n = 4) { for (let i = 0; i < n; i++) { const X = x + i * fat * 3.1, q = l * [0.8, 1, 0.94, 0.66][i % 4], Y = y + [14, 0, 5, 22][i % 4] * l / 120; fill(s, [[X, Y], [X + fat + lean * q * 0.45, Y + q * 0.45], [X + lean * q, Y + q], [X - fat * 0.3 + lean * q * 0.5, Y + q * 0.5]], c); } }
+
+function board(s: Sheet, b: Board) {
+  const { w, h, seed, role, what } = b, j = (i: number, n: number) => (hash(i, 4, seed) - 0.5) * n;
+  if (b.loud) {
+    const bad = role === 'heavy' ? RED : role === 'channel' ? VIOLET : null, k = what === 'title' ? 1.15 : what === 'tab' ? 0.7 : 1, t = b.point ? b.point * 1.2 : 0;
+    const p: Pt[] = t && bad ? [[B - 10, B + 5], [B + w - 8, B - 3], [B + w + t, B + h * 0.45], [B + w - 16, B + h + 1], [B - 10, B + h - 4]] : [[B + 5, B + 3], [B + w + 5, B - 4], [B + w - 9, B + h - 1], [B - 5, B + h + 3]];
+    const face = what === 'title' ? INK : bad ? bad[1] : PALE, back = what === 'title' ? LEAF : bad ? PALE : LEAF, all = [p, ...(bad ? [] : ears(w, h, k))];
+    for (const q of all) fill(s, move(q, 6, 7), back); s.edge(INK, 3); const o = new Sheet(s.w, s.h); for (const q of all) fill(o, q, face); if (!bad) { const e = ears(w, h, k); fill(o, [[e[1][0][0] + 12 * k, e[1][0][1] - 1], [e[1][1][0] - 7 * k, e[1][1][1] + 7 * k], [e[1][2][0] - 5, e[1][2][1] - 9 * k]], what === 'title' ? LEAF : INK); }
+    if (bad) fill(o, p, (x, y) => (dots(x, y, (x - B - w * 0.55) / w * 1.6) ? bad[0] : 0)); o.edge(what === 'title' ? PALE : INK, what === 'title' ? 2 : 3); s.stamp(o); return;
+  }
+  const p: Pt[] = [[B + 4 + j(1, 6), B + j(2, 5)], [B + w - (b.side ? b.side - 14 : 0) + j(3, 5), B + 2 + j(4, 6)], [B + w - (b.side ? b.side + 2 : 5) + j(5, 4), B + h + j(6, 4)], [B + j(7, 6), B + h - 2 + j(8, 5)]];
+  fill(s, move(p, 4, 5), what === 'tab' ? FERN : what === 'card' ? FERN : MOSS); fill(s, p, INK);
+  // one nick from the cleaver, always on the top edge
+  if (what !== 'button') { const x = B + w * (0.3 + hash(3, 3, seed) * 0.3); for (let i = 0; i < 7; i++) for (let y = 0; y < B + 9 - i * 1.4; y++) if (y > B - 8) { const at = Math.round(x + i - y * 0.3) + y * s.w; if (s.d[at] === INK) s.d[at] = 0; } }
+  if (b.side) { const x = B + w - b.side, q: Pt[] = [[x + 20, B - 5], [B + w + 5, B + 1], [B + w - 5, B + h - 3], [x + 5, B + h + 6]], no = b.sideRole === 'dim', on = b.sideRole === 'hot'; if (!no) fill(s, move(q, 5, 5), on ? LEAF : MOSS); const o = new Sheet(s.w, s.h); fill(o, q, no ? DEEP : on ? PALE : LEAF); o.edge(INK, 3); s.stamp(o); }
+}
+let mug: Sheet | undefined;
+/** Any picture in this look's own colours. */
+export const duotone = (c: HTMLCanvasElement) => { const g = c.getContext('2d')!, im = g.getImageData(0, 0, c.width, c.height), d = new Uint32Array(im.data.buffer), R = [INK, MOSS, FERN, LEAF, PALE]; for (let i = 0; i < d.length; i++) if (d[i] >>> 24 > 100) { const r = d[i] & 255, e = (d[i] >> 8) & 255, b = (d[i] >> 16) & 255, l = r > 170 && e < 90 ? 255 : r * 0.36 + e * 0.54 + b * 0.1; d[i] = R[l < 34 ? 0 : l < 68 ? 1 : l < 112 ? 2 : l < 172 ? 3 : 4]; } g.putImageData(im, 0, 0); return c; };
+export const mono: Look = {
+  name: 'One colour', css: 'mono', dot: 1, bleed: B, tint: duotone, board,
+  ground(w, h, top, him) {
+    const s = new Sheet(w, h), far = w * 0.9;
+    s.fill((x, y) => { const e = top ? top - 6 - (x / w) * 30 : -1; if (y < e) return 0; if (top && y < e + 9) return x > w * 0.4 ? LEAF : INK; if (top && y < e + 12) return INK; const q = (x - w) * 0.8 + (y - top) * 0.55; if (q > -w * 0.5 && q < -w * 0.06) return dots(x, y, (q + w * 0.5) / (w * 0.44) * 0.9, 10) ? MOSS : DEEP; return q >= -w * 0.06 && q < w * 0.1 && y < h ? MOSS : DEEP; });
+    fill(s, [[0, h * 0.52], [w * 0.55, h * 0.46], [w, h * 0.62], [w, h], [0, h]], INK);
+    if (him) { const k = Math.round(h * 0.6 / him.h), x0 = Math.round(w - him.w * k * 0.72), y0 = Math.round(h - him.h * k * 0.62); s.fill((x, y) => (y > h * 0.4 && him.get(Math.floor((x - x0) / k), Math.floor((y - y0) / k)) ? (s.d[y * w + x] === INK ? DEEP : INK) : 0)); }
+    claws(s, w * 0.2, top + 96, far * 0.5, 9, INK); return s;
+  },
+  shard(w, h) { const s = new Sheet(w, h); fill(s, [[w * 0.3, 0], [w, 0], [w, h], [0, h]], LEAF); fill(s, [[w * 0.3, 0], [w, 0], [w, h], [0, h]], (x, y) => (dots(x, y, 1 - x / w * 1.3, 10) ? INK : 0)); claws(s, w * 0.74, h * 0.04, h * 0.95, 8, INK); fill(s, [[w * 0.24, h * 0.12], [w * 0.32, h * 0.1], [w * 0.2, h * 0.62], [w * 0.13, h * 0.64]], PALE); return s; },
+  disc(s, id, _tint, state) {
+    const n = s.w, on = state === 'on' || state === 'answer', off = state === 'cool' || state === 'empty', q = (id ?? '').length % 2, p: Pt[] = q ? [[9, 12], [n - 14, 7], [n - 8, n - 16], [16, n - 9]] : [[13, 8], [n - 8, 12], [n - 14, n - 9], [8, n - 14]];
+    if (!off) fill(s, move(p, 4, 5), on ? PALE : LEAF); const e: Pt[][] = on ? [[[14, 24], [2, 1], [30, 10]], [[n - 32, 10], [n - 2, 0], [n - 10, 26]]] : []; const o = new Sheet(n, n); for (const a of [p, ...e]) fill(o, a, off ? INK : on ? LEAF : PALE); o.edge(off ? MOSS : INK, off ? 2 : 3); s.stamp(o);
+    if (id && state !== 'empty') bigIcon(s, id, Math.round((n - 40) / 2), Math.round((n - 40) / 2), off ? FERN : INK, off ? INK : on ? LEAF : PALE); s.edge(INK, 2);
+  },
+  health(s, w, h, k) { const n = 6, sw = w / n; for (let i = 0; i < n; i++) { const x = B + i * sw, u = [0, 5, -3, 3, -2, 4][i], q = clamp(k * n - i), full: Pt[] = [[x + 10, B + u], [x + sw + 7, B + u - 2], [x + sw - 4, B + h + u], [x, B + h + u - 1]]; fill(s, full, DEEP); if (q > 0.05) { const f = inside(full), cutAt = x + (sw + 4) * q; s.fill((X, Y) => (f(X, Y) && (q >= 1 || X < cutAt + (B + h + u - Y) * 0.35 - Math.abs((Y % 12) - 6)) ? PALE : 0), x - 2, B - 6, x + sw + 10, B + h + 8); } } s.edge(INK, 4); },
+  // four claws rake the screen from corner to corner and open until nothing is left; then what they tore falls away
+  wipe(s, u, out) {
+    const { w, h } = s, L = w + h * 0.5, n = 5;
+    s.fill((x, y) => { const a = (x + y * 0.5) / L * n, i = Math.floor(a), f = a - i, along = (y - x * 0.35 + w * 0.35) / (h + w * 0.35); if (i < 0) return 0; const lag = [0.12, 0, 0.05, 0.16, 0.08][i % 5];
+      if (!out) { const t = clamp((glide(u) * 1.35 - lag) / 1.05), reach = t * 2.4 - along * 1.05, half = clamp(reach) * 0.56, d = Math.abs(f - 0.5); return d < half - 0.07 ? INK : d < half ? (i % 2 ? LEAF : PALE) : 0; }
+      const t = clamp((u * 1.3 - lag) / 1.1), half = 0.56 - ease(t) * 0.75 * (0.5 + (i % 2 ? along : 1 - along)) - t * 0.2, d = Math.abs(f - 0.5); return d < half - 0.07 ? INK : d < half ? (i % 2 ? PALE : LEAF) : 0; });
+  },
+  shout(s, text, t, life, grand) {
+    const { w: tw, h: th, on } = lettering(text, 2), { w, h } = s, left = life - t, a = ease(t / 0.12), z = left < 0.14 ? clamp(left / 0.14) : 1, cy = h / 2, lean = grand ? 16 : 8, thick = (grand ? 50 : 24) * z, end = grand ? w + 40 : w - 10, x1 = (end + 20) * a - 10, x0 = left < 0.14 ? (1 - z) * w : grand ? -40 : 8;
+    if (x1 < x0 + 4 || thick < 1) return;
+    const slab = (d: number, e: number, k: number): Pt[] => [[x0 + d, cy + lean - thick * k + e], [x1 + d, cy - lean - thick * k * 1.12 + e], [x1 + d - (grand ? 0 : 20), cy - lean + thick * k + e], [x0 + d + (grand ? 0 : 12), cy + lean + thick * k * 0.9 + e]];
+    fill(s, slab(6, 9, 1), LEAF); if (!grand && z === 1 && a > 0.9) fill(s, [[x1 - 50, cy - lean - thick + 2], [x1 + 4, cy - lean - thick - 22], [x1 - 6, cy]], LEAF); s.edge(INK, 3); const o = new Sheet(w, h); fill(o, slab(0, 0, grand ? 1 : 0.94), grand ? (x, y) => (dots(x, y, (x / w - 0.35) * 1.5, 12) ? LEAF : INK) : INK); s.stamp(o);
+    // for the finisher he looks out of the cut himself
+    let drop = 0; if (grand && mug && z === 1) { const m = mug, k = Math.max(2, Math.round(h / 34)), slip = Math.round((1 - ease((t - 0.05) / 0.16)) * w * 0.4), mx = w - m.w * k * 0.98 + slip, tight = tw + w * 0.06 > mx + m.w * k * 0.25, my = cy - m.h * k * 0.39 - (tight ? thick * 0.5 : 0), f = inside(slab(0, 0, 0.98)); s.fill((x, y) => (f(x, y) ? m.get(Math.floor((x - mx) / k), Math.floor((y - my) / k)) : 0)); if (tight) { const low = cy + 4, o2 = new Sheet(w, h); fill(o2, [[-9, low + lean], [w + 9, low - lean], [w + 9, cy + thick - lean], [-9, cy + thick + lean]], INK); s.stamp(o2); drop = 21; } }
+    if (z < 0.6) return; const tx = grand ? Math.round(w * 0.06) : Math.round((w - tw) / 2) - 4, ty = Math.round(cy - 10 + (grand ? 3 : 0) + drop), l = new Sheet(w, h), show = clamp((t - 0.05) / 0.12) * (tw + 20), jump = Math.round((1 - ease((t - 0.05) / 0.12)) * -26);
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw && i < show; i++) if (on[j * tw + i]) l.set(tx + i + jump, ty + j - Math.floor(i / 26) * 2 * (lean / 8) + (grand ? lean * 0.5 : 4), PALE); l.edge(INK, 3); s.stamp(l);
+  },
+};
+/** His face, cut from a pose, for the finisher. */
+export const setMug = (c: Sheet) => { mug = c; };
+export type { Ramp };

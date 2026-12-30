@@ -23,7 +23,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
-wear(+(new URLSearchParams(location.search).get('look') ?? 1) - 1);
+wear(+(new URLSearchParams(location.search).get('look') ?? 4) - 1);
 await ready;
 const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -72,6 +72,7 @@ if (moved) {
   document.getElementById('foot')!.prepend(a);
 }
 
+panel.pay();
 demo.bar(document.getElementById('game')!, () => state, save);
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {

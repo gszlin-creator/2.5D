@@ -78,3 +78,18 @@ b, h2, h3, #tabs button, .price, .main, .go { -webkit-font-smoothing: none; lett
 [data-layout=strip] #castbar { height: 70px; padding-top: 7px; } [data-layout=strip] #castbar #castName { line-height: 26px; }
 #game:not([data-layout=book]) #looks button:not(.full, [aria-pressed=true]) { display: none; }
 dialog[data-layout=strip] .pose { height: 128px; bottom: 64px; } dialog[data-layout=strip] .shard { height: 116px; top: -114px; width: 170px; } dialog[data-layout=strip] { --top: 128px; grid-template-rows: 54px minmax(0, 1fr); } dialog[data-layout=strip] .big { font-size: 62.5px; }
+
+/* One colour: near white for what matters now, green for what can be done, black for the rest. Red and violet are a foe's, and nobody else's. */
+:root[data-look=mono] { --soot: #060805; --hi: #f4fbe0; --mid: #f4fbe0; --bone: #f4fbe0; --bone2: #cfe0a0; --faint: #8ba65a; --green: #b4dc30; --stat: #b4dc30; --card: #f4fbe0; --card2: #b4c890; --tagink: #060805; --tabink: #f4fbe0; --on: #060805; }
+[data-look=mono] .purse b, [data-look=mono] #looks .full { color: #f4fbe0; } [data-look=mono] .coin { background: conic-gradient(#f4fbe0 25%, #5d8420 0 50%, #b4dc30 0 75%, #d8f080 0); } [data-look=mono] #foeHp { background: #f4fbe0; } [data-look=mono] .foehp { height: 18px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+[data-look=mono] #face canvas, [data-look=mono] img.thing { filter: grayscale(1) sepia(1) hue-rotate(38deg) saturate(2.4) contrast(1.35) brightness(1.1); }
+[data-look=mono] .title { color: #f4fbe0; } [data-look=mono] .title h2 { font-size: 62.5px; } [data-look=mono] .title.long h2 { font-size: 37.5px; } [data-look=mono] .say { color: #f4fbe0; }
+[data-look=mono] .skill .disc em { font-size: 37.5px; --o: 3px; } [data-look=mono] .skill.cool .chip.ready { opacity: .4; } [data-look=mono] .skill .burst { display: none; } [data-look=mono] .practice .marks path[fill='#eab042'] { fill: #f4fbe0; } [data-look=mono] .marks path[fill='#4a4436'] { fill: #5d8420; }
+[data-look=mono] #game .mend, [data-look=mono] .mend { background: #2b4014; } [data-look=mono] .body h3 { font-size: 25px; } [data-look=mono] .price.no { color: #8ba65a; opacity: 1; }
+[data-look=mono] .enter :is(.row, .item, .tally li) { animation: knife .2s calc(var(--n, 4) * 42ms) cubic-bezier(.1, .8, .2, 1) both; } @keyframes knife { from { translate: 105% -14px; } 70% { translate: -10px 0; } } [data-look=mono] .enter .title { animation: titlein .2s cubic-bezier(.1, .8, .2, 1.2) both; } [data-look=mono] .enter .pose { animation: knife .26s 40ms cubic-bezier(.1, .8, .2, 1) both; }
+[data-layout=strip] #tabs { gap: 6px; } [data-look=mono] [data-layout=strip] .skill .disc em { font-size: 25px; --o: 2px; }
+[data-look=mono] .say { background: #060805; width: fit-content; padding: 1px 8px 2px; margin-left: -8px; clip-path: polygon(4px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+[data-look=mono] [data-layout=strip] .title h2 { font-size: 50px; } [data-look=mono] [data-layout=strip] .title.long h2 { font-size: 37.5px; } [data-look=mono] [data-layout=strip] #tabs button { letter-spacing: -1px; }
+[data-look=mono] [data-layout=strip] .item { grid-template-columns: 52px minmax(0, 1fr); padding-right: 92px; } [data-look=mono] [data-layout=strip] .item b { font-size: 18.75px; } [data-look=mono] [data-layout=strip] .price { width: 84px; } [data-look=mono] [data-layout=strip] .ico { width: 52px; }
+[data-look=mono] .row.sel .what { padding-left: 6px; } [data-look=mono] #castTip { position: relative; top: 4px; } [data-look=mono] .skill.cool .chip.ready { filter: sepia(1) hue-rotate(35deg) saturate(3) brightness(.8); }
+[data-look=mono] [data-layout=strip] .ico .patch { right: auto; left: 0; bottom: -10px; }

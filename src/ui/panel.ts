@@ -6,8 +6,9 @@ import {
 } from '../sim/data';
 import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
 import { burst, chips, cut, cutAll, disc, shard, sign, slam, sweep, tally, thing } from './kit';
-import { look, onLook, place } from './look';
-import { DOT, Sheet } from './look/dots';
+import { LOOKS, dotOf, look, onLook, place } from './look';
+import { setMug } from './look/mono';
+import { Sheet } from './look/dots';
 import { type Layout, layoutFor, roomy } from './layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -153,7 +154,7 @@ export class Panel {
   /** Him as he stands now, with whatever he is holding. Each picture is drawn the first time it is wanted. */
   private paste(c: HTMLCanvasElement, pose: Pose) {
     const hand = handOf(this.get()), key = hand + pose; let src = this.cuts.get(key); if (!src) this.cuts.set(key, src = this.cut(hand, pose));
-    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); c.dataset.pose = pose;
+    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); look.tint?.(c); c.dataset.pose = pose;
   }
 
   away(a: Away) {
@@ -173,13 +174,16 @@ export class Panel {
 
   /** The wall behind a panel and the light behind him, which depend on the room there is. */
   private back(host: HTMLElement) {
-    const flush = roomy(this.layout) || this.layout === 'rail' && innerHeight < 500, over = flush ? 0 : 26, w = Math.ceil(host.clientWidth / DOT), h = Math.ceil(host.clientHeight / DOT) + over; if (!w) return;
+    const flush = roomy(this.layout) || this.layout === 'rail' && innerHeight < 500, DOT = dotOf(), over = flush ? 0 : 52 / DOT, w = Math.ceil(host.clientWidth / DOT), h = Math.ceil(host.clientHeight / DOT) + over; if (!w) return;
     const src = this.cuts.get(handOf(this.get()) + 'swing') ?? this.cut(handOf(this.get()), 'swing'); this.cuts.set(handOf(this.get()) + 'swing', src);
-    const him = new Sheet(src.width, src.height), d = src.getContext('2d')?.getImageData(0, 0, src.width, src.height); if (d) him.d.set(new Uint32Array(d.data.buffer));
+    const him = new Sheet(src.width, src.height), d = src.getContext('2d')?.getImageData(0, 0, src.width, src.height); if (d) him.d.set(new Uint32Array(d.data.buffer)); this.pay();
     const id = `${look.css}|${w}|${h}|${over}`; let s = this.walls.get(id); if (!s) { if (this.walls.size > 5) this.walls.clear(); this.walls.set(id, s = look.ground(w, h, over, him)); }
     let c = host.querySelector<HTMLCanvasElement>(':scope > canvas.wall'); if (!c) { c = document.createElement('canvas'); c.className = 'wall'; host.prepend(c); } place(c, s, 0); c.style.top = `${-over * DOT}px`;
     const m = host.querySelector<HTMLCanvasElement>('canvas.shard'); if (m?.clientWidth) look.shard(Math.round(m.clientWidth / DOT), Math.round(m.clientHeight / DOT)).to(m);
   }
+  /** His face for the finisher's call, ready before it is wanted. */
+  pay() { const src = this.cut(handOf(this.get()), 'swing'), c = document.createElement('canvas'); if (this.paid) return; this.paid = true; c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); LOOKS[3].tint!(c); const m = new Sheet(c.width, c.height); m.d.set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)); setMug(m); }
+  private paid = false;
   private walls = new Map<string, Sheet>();
   /** Rows shoot in, once, when a panel opens. */
   private enter(e: HTMLElement) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); setTimeout(() => e.classList.remove('enter'), 700); }

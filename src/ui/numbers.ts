@@ -116,7 +116,7 @@ class Label {
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'); this.s = new Sheet(grand ? Math.ceil(room / d) + 2 : lettering(text).w + 28, grand ? 50 : 38); this.said = [text, grand];
+      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand) / (look.dot ? 2 : 1)), m = look.dot ? 2 : 1, c = this.c = document.createElement('canvas'); this.s = new Sheet(grand ? Math.ceil(room / d) + 2 : lettering(text, m).w + 28 * m, (grand ? 50 : 38) * m); this.said = [text, grand];
       el.className = 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
