@@ -9,16 +9,19 @@ export const SURFACE = /* glsl */ `
   vec2 cells(vec3 q){vec3 i=floor(q),f=fract(q);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h1(i+g),h1(i+g+7.3),h1(i+g+3.1))*.8+.1;vec3 e=g+o-f;float d=dot(e,e);if(d<a){b=a;a=d;id=h1(i+g+1.7);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
   // The Merchant's own skin (18) and his sack (19), in shapes about two game pixels wide with hard edges, so that he is as clearly
   // made of pixels as the floor he stands on.
+  // the way his surface faces, set by whoever calls: his panels are cut from it
+  vec3 facing=vec3(0.,1.,0.);
   vec3 worn(vec3 p,float kind,vec3 b){
-    vec3 w=floor(p*22.);float at=h1(w),g=h1(floor(p*36.)+7.);
-    // grain in single pixels over everything: he had it as a sprite and looked bare without it
-    b*=g<.3?vec3(.62,.64,.68):g>.76?vec3(1.36,1.3,1.16):vec3(1.);
-    if(kind<18.5){vec2 a=cells((w+.5)/22.*6.5+2.);return b*(a.y<.3?vec3(.6,.74,.66):a.y>.8?vec3(1.14,1.18,1.):vec3(1.))*(at<.13?vec3(.62,.72,.6):at>.94?vec3(1.35,1.25,1.):vec3(1.));}
-    // sacking: a coarse weave, folds hanging from the neck, a seam somebody else sewed, and stains
-    vec3 q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*4.5+sin(y*7.)*.9+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*4.+7.);
-    b*=mod(w.x+w.y+w.z,2.)<.5?vec3(.8,.78,.8):vec3(1.12,1.1,1.02);
-    b*=fold<.2?vec3(.4,.36,.42):fold<.42?vec3(.78,.75,.78):vec3(1.);
-    if(c.y<.24)b*=vec3(.66,.62,.62);
+    // big flat panels with a pixel edge, like planes cut in wood: they follow brow, cheek and shoulder because they come
+    // from the way the surface faces. No single-pixel grain: that read as mottled, and none at all read as smooth
+    vec3 n=floor(normalize(facing)*1.7+.5);float t=dot(n/max(length(n),.5),vec3(.2,.8,.56))+(h1(n+4.)-.5)*.7; // neighbours differ a little, so each panel shows
+    if(kind<18.5)return b*(t>.72?vec3(1.42,1.34,1.04):t>.28?vec3(1.06):t>-.12?vec3(.72,.8,.8):vec3(.5,.62,.7));
+    // sacking: the same panels, big folds hanging from the neck, a seam somebody else sewed, a stain or two, and a faint weave
+    vec3 w=floor(p*22.),q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*3.+sin(y*5.)*.7+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*2.6+7.);
+    b*=t>.6?vec3(1.3,1.24,1.04):t>.05?vec3(1.):vec3(.7,.67,.74);
+    b*=mod(w.x+w.y+w.z,2.)<.5?vec3(.94,.93,.95):vec3(1.03,1.03,1.);
+    b*=fold<.16?vec3(.5,.45,.5):fold<.44?vec3(.8,.77,.8):vec3(1.04);
+    if(c.y<.2)b*=vec3(.74,.7,.7);
     if(seam<.05)b*=.42;else if(seam<.17&&mod(w.y,3.)<.5)b=vec3(.42,.36,.24);
     return b;
   }
@@ -62,7 +65,7 @@ export const SURFACE = /* glsl */ `
 export const hide = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
-    attribute vec3 color;attribute vec2 kind;varying vec3 c,p,n,wn;varying vec2 k;
+    attribute vec3 color;attribute vec2 kind;varying vec3 c,p,n,wn,on;varying vec2 k;
     #include <common>
     #include <skinning_pars_vertex>
     void main(){
@@ -71,12 +74,12 @@ export const hide = new THREE.ShaderMaterial({
       #include <skinnormal_vertex>
       #include <begin_vertex>
       #include <skinning_vertex>
-      c=color;k=kind;p=position;n=normalMatrix*objectNormal;wn=mat3(modelMatrix)*objectNormal;gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,
-  fragmentShader: `varying vec3 c,p,n,wn;varying vec2 k;${SURFACE}
+      c=color;k=kind;p=position;on=normal;n=normalMatrix*objectNormal;wn=mat3(modelMatrix)*objectNormal;gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,
+  fragmentShader: `varying vec3 c,p,n,wn,on;varying vec2 k;${SURFACE}
     void main(){
       vec3 N=normalize(n);if(!gl_FrontFacing&&(k.x<9.5||k.x>10.5))N=-N;
       if(k.x>4.5&&k.x<5.5){gl_FragColor=vec4(c*(1.+.5*smoothstep(.4,1.,N.z)),.75);return;}
-      vec3 base=c,bump;float gloss,up=normalize(wn).y;surface(p,up,k.x,k.y,1.5,base,bump,gloss);if(k.x>16.5&&k.x<17.5&&!gl_FrontFacing)base*=.3;N=normalize(N+bump);
+      facing=on;vec3 base=c,bump;float gloss,up=normalize(wn).y;surface(p,up,k.x,k.y,1.5,base,bump,gloss);if(k.x>16.5&&k.x<17.5&&!gl_FrontFacing)base*=.3;N=normalize(N+bump);
       float d=dot(N,normalize(vec3(-.5,.72,.52)))*.5+.5+up*.05;d+=gloss*.4*step(.9,dot(N,normalize(vec3(-.38,.62,.68))));
       float t=floor(clamp(d,0.,.999)*5.)/4.;
       vec3 dark=base*vec3(.2,.17,.34)+vec3(.003,.002,.01),mid=base*vec3(.72,.68,.8),hot=base*vec3(1.5,1.4,1.1)+vec3(.03,.026,.008);

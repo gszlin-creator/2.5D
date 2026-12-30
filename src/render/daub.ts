@@ -149,18 +149,18 @@ function hideOf(rim: string, k: number, from: V, u: Tints) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, fog: true, blending: THREE.NoBlending });
   m.onBeforeCompile = (q) => {
     Object.assign(q.uniforms, { uFlash: u.flash, uTint: u.tint, uGone: u.gone, uGlow: u.glow, uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 color;attribute vec2 kind;varying vec3 c,p;varying vec2 k;').replace('#include <begin_vertex>', '#include <begin_vertex>\nc=color;k=kind;p=position;');
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 color;attribute vec2 kind;varying vec3 c,p,on;varying vec2 k;').replace('#include <begin_vertex>', '#include <begin_vertex>\nc=color;k=kind;p=position;on=normal;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 c,p;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}float dots(vec2 q){vec2 a=mod(floor(q),2.),b=mod(floor(q*.5),2.);return (4.*mod(2.*a.x+3.*a.y,4.)+mod(2.*b.x+3.*b.y,4.)+.5)/16.;}${SURFACE}`)
+      varying vec3 c,p,on;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}${SURFACE}`)
       .replace('#include <color_fragment>', `if(uGone>0.&&hh(floor(p*16.))<uGone)discard;vec3 b=c;float q=hh(floor(p*9.+3.));if(k.x>2.5&&k.x<3.5)b*=.88+.2*q;else if(k.x<.5)b=mix(b,b*vec3(.86,.92,.78),step(.78,q));else b*=.96+.06*q;
-        if(k.x>17.5)b=worn(p,k.x,b);
+        if(k.x>17.5){facing=on;b=worn(p,k.x,b);}
         {float l=dot(b,vec3(.3,.6,.1));b=min(max(mix(vec3(l),b,1.12),0.)*1.75,vec3(.95));}
         // amber lamps push green towards lime, so his skin starts out deeper and cooler than it should end up
         if(k.x>17.5&&k.x<18.5&&c.g>c.r)b*=vec3(.56,.76,.74);diffuseColor.rgb=b;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=k.x>3.5&&k.x<4.5?.35:.72;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=k.x>3.5&&k.x<4.5?.4:0.;')
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else{
-          // light falls on him in a few flat steps, dithered into one another pixel by pixel, cool where it is dark and warm where it is bright, and a thin cold edge from behind
-          vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5+(dots(gl_FragCoord.xy)-.5)*(k.x>17.5&&k.x<18.5?.45:.75)),Q=exp2(s*.85);
+          // light falls on him in a few flat steps, each with a clean pixel edge, cool where it is dark and warm where it is bright, and a thin cold edge from behind
+          vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5),Q=exp2(s*.85);
           Q=max(Q,.75); // his dark side never sinks into the dark behind him
           outgoingLight+=diffuseColor.rgb*li*(Q/L*mix(vec3(.84,.92,1.2),vec3(1.06,1.,.9),clamp((s+2.)*.33,0.,1.))-1.);
           if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-max(0.,normal.z),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
