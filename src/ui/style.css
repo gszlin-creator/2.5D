@@ -162,6 +162,7 @@ dialog [data-boards] { position: fixed; }
    book: iPhone Duo open, or desktop. stack: iPhone Duo open and turned upright. */
 [data-layout=tall].open #view { bottom: auto; height: calc(clamp(196px, 34dvh, 300px) + 4px); }
 :is([data-layout=tall], [data-layout=rail]).open :is(#foe, #castbar, #foot) { display: none; }
+[data-layout=tall].open :is(#mile, #pips, #stock) { visibility: hidden; } /* his ears stop short of the gold */ [data-layout=tall] .pose { height: 194px; bottom: 90px; clip-path: inset(-9px -9px 38px -9px); }
 [data-layout=tall].open #skills { display: none; }
 @media (max-width: 379px), (max-height: 700px) {
   [data-layout=tall] .title h2 { font-size: 50px; } [data-layout=tall] .title.long h2 { font-size: 46px; } [data-layout=tall] .pose { height: 164px; } [data-layout=tall] .shard { height: 160px; top: -158px; width: 200px; }
@@ -220,7 +221,7 @@ dialog [data-boards] { position: fixed; }
 /* A panel with a page to itself: Duo open, desktop, and a phone on its side. Up to 1100 px the seam sits on the fold. */
 [data-layout=book] { --page: 50%; } @media (min-width: 1100px) { [data-layout=book] { --page: 470px; } }
 [data-layout=book] #view { right: var(--page); } #game[data-layout=book] .panel, dialog[data-layout=book] { --top: 0px; left: calc(100% - var(--page)); grid-template-rows: 170px minmax(0, 1fr); overflow: hidden; }
-[data-layout=book] .edge { top: 94px; } [data-layout=book] .shard { top: -10px; height: 150px; width: 230px; } [data-layout=book] .title { top: 26px; left: 22px; } [data-layout=book] .say { top: 138px; left: 30px; } [data-layout=book] .pose { bottom: auto; top: -20px; height: 176px; right: 26px; clip-path: inset(-9px -9px 64px -9px); }
+[data-layout=book] .edge { top: 94px; } [data-layout=book] .shard { top: -10px; height: 150px; width: 230px; } [data-layout=book] .title { top: 26px; left: 22px; } [data-layout=book] .say { top: 138px; left: 30px; } [data-layout=book] .pose { bottom: auto; top: 4px; height: 148px; right: 30px; clip-path: inset(-9px -9px 60px -9px); }
 [data-layout=book] .body { padding-inline: 26px; } [data-layout=book] .shard { clip-path: polygon(0 0, calc(100% - var(--sar) * .4) 0, 100% 100%, 0 100%); } [data-layout=book] #tabs { left: calc(100% - var(--page) + 24px); right: calc(22px + var(--sar)); }
 [data-layout=book] #skills { right: var(--page); bottom: calc(28px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #foot { bottom: calc(112px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #castbar { bottom: calc(136px + var(--sab) + var(--lift, 0px)); }
 #game:not([data-layout=rail]) #sheet::after { content: ''; position: absolute; inset: auto 0 0; height: 104px; background: linear-gradient(#16130f00, var(--soot) 30%); pointer-events: none; }
