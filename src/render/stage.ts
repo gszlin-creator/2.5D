@@ -8,7 +8,8 @@ import { merchant } from './merchant';
 import { Post } from './post';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
 import { type Light, LOOKS } from './regions';
-import { FOOT, type Pose, Puppet, still } from './rig';
+import type { Clay } from './clay';
+import { FOOT, type Model, type Pose, Puppet, still } from './rig';
 import { Loose } from './loose';
 import { type Site, SITES } from './sites';
 import { type Giant, GIANTS } from './giants';
@@ -148,6 +149,15 @@ export class Stage {
   private sparks = new Sparks();
   private art = new Fx();
   private puppets = new Map<FoeId, Puppet>();
+  /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
+  private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
+  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
+  private prepare() {
+    const id = this.soon[0]; if (!id) return; if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
+    const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
+    if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
+  }
   private hero = new Actor(new Puppet(merchant()));
   private solids = new Map<FoeId, Solid>();
   private foe: ((Actor | Solid) & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
@@ -252,7 +262,7 @@ export class Stage {
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
-    this.walking = s.mode === 'walk'; this.world.enter(regionAt(s.mile).id, this.x, true);
+    this.walking = s.mode === 'walk'; this.world.enter(regionAt(s.mile).id, this.x, true); this.expect(s.mile);
     this.ringX = s.bossRun ? this.x + (s.enemy ? 1.9 : 7.9) : null; this.world.showRing(this.ringX);
     if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; }
     if (s.enemy) this.spawn(s.enemy.id);
@@ -293,9 +303,9 @@ export class Stage {
   private spawn(id: FoeId) {
     const boss = !!FOES[id].boss, giant = GIANTS[id]; let body: Actor | Solid;
     if (giant) {
-      let s = this.solids.get(id); if (!s) this.solids.set(id, s = new Solid(giant.make(), giant.size));
+      let s = this.solids.get(id); if (!s) this.solids.set(id, s = new Solid(this.model(id), giant.size));
       this.corpses = this.corpses.filter((c) => c.a !== s); s.dispose(); body = s;
-    } else { if (!this.puppets.has(id)) this.puppets.set(id, new Puppet(BEASTS[id]!())); body = new Actor(this.puppets.get(id)!); }
+    } else { if (!this.puppets.has(id)) this.puppets.set(id, new Puppet(this.model(id))); body = new Actor(this.puppets.get(id)!); }
     this.foe = Object.assign(body, { id, boss, giant, born: this.t }); this.ready = 0; this.blowAt = this.slamAt = -9;
     if (boss && this.ringX !== null) { this.x = this.ringX - this.gap / 2; this.dir.set(this.ringX - this.x, roadZ(this.ringX) - roadZ(this.x)).normalize(); }
     else { this.cut('fight'); const [x, z] = roadDir(this.x), b = calm ? 0.1 : Math.max(-0.65, Math.min(0.65, this.shot[2] - this.shot[0] + (Math.random() - 0.5) * 0.2)); this.dir.set(x * Math.cos(b) - z * Math.sin(b), x * Math.sin(b) + z * Math.cos(b)); }
@@ -348,7 +358,7 @@ export class Stage {
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
       case 'level': this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
-      case 'mile': this.world.enter(regionAt(e.mile).id, this.x); break;
+      case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.play('down', 2.4); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
   }
@@ -560,6 +570,7 @@ export class Stage {
 
   frame(dt: number) {
     if (this.stale) this.fit();
+    this.prepare();
     const raw = dt; dt = Math.min(dt, 0.05);
     this.ink = this.inkHold > 0 ? 1 : Math.max(0, this.ink - dt * 9); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;

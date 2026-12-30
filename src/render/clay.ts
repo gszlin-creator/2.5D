@@ -137,18 +137,18 @@ export class Clay {
     const o = box.min, nx = Math.ceil((box.max.x - o.x) / C) + 1, ny = Math.ceil((box.max.y - o.y) / C) + 1, nz = Math.ceil((box.max.z - o.z) / C) + 1, D = new Float32Array(nx * ny * nz).fill(1e3), id = (x: number, y: number, z: number) => x + nx * (y + ny * z), p = new THREE.Vector3();
     // a rough look first, four cells at a time, so that only what is near the surface is worked out in full
     const B = 4, reach = C * B * 1.75;
-    for (let z0 = 0; z0 < nz; z0 += B) { yield; for (let y0 = 0; y0 < ny; y0 += B) for (let x0 = 0; x0 < nx; x0 += B) {
+    for (let z0 = 0; z0 < nz; z0 += B) { for (let y0 = 0; y0 < ny; y0 += B) { yield; for (let x0 = 0; x0 < nx; x0 += B) {
       p.set(o.x + (x0 + 1.5) * C, o.y + (y0 + 1.5) * C, o.z + (z0 + 1.5) * C); const some: Volume[] = []; for (const v of all) if (p.x > v.lo.x - reach && p.y > v.lo.y - reach && p.z > v.lo.z - reach && p.x < v.hi.x + reach && p.y < v.hi.y + reach && p.z < v.hi.z + reach) some.push(v); if (!some.length) continue;
       let m = 1e3; const keep: Volume[] = []; for (const v of some) { const e = v.d(p); m = v.add ? smin(m, e, v.k) : -smin(-m, e, v.k); if (e < reach + v.k + C * 6) keep.push(v); }
       const far = Math.abs(m) > reach * 1.7, x1 = Math.min(nx, x0 + B), y1 = Math.min(ny, y0 + B), z1 = Math.min(nz, z0 + B);
       for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { let d = m; if (!far) { d = 1e3; p.set(o.x + x * C, o.y + y * C, o.z + z * C); for (const v of keep) { const e = v.d(p); d = v.add ? smin(d, e, v.k) : -smin(-d, e, v.k); } } D[id(x, y, z)] = d; }
-    } }
+    } } }
     yield;
     /** The distance anywhere, from the grid. */
     const at = (q: THREE.Vector3) => { const X = Math.min(nx - 1.001, Math.max(0, (q.x - o.x) / C)), Y = Math.min(ny - 1.001, Math.max(0, (q.y - o.y) / C)), Z = Math.min(nz - 1.001, Math.max(0, (q.z - o.z) / C)), i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), f = X - i, g = Y - j, h = Z - k, n = id(i, j, k), xy = nx * ny, l = (a: number, b: number, t: number) => a + (b - a) * t; return l(l(l(D[n], D[n + 1], f), l(D[n + nx], D[n + nx + 1], f), g), l(l(D[n + xy], D[n + xy + 1], f), l(D[n + xy + nx], D[n + xy + nx + 1], f), g), h); };
     // one point in every cell the surface passes through, joined up across every edge it crosses
     const own = new Int32Array(nx * ny * nz).fill(-1), pos: number[] = [], tri: number[] = [];
-    for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
+    for (let z = 0; z < nz - 1; z++, yield) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
       let sx = 0, sy = 0, sz = 0, n = 0; const g = (a: number, b: number, c: number) => D[id(x + a, y + b, z + c)];
       const edge = (a: number, b: number, c: number, d: number, e: number, f: number) => { const u = g(a, b, c), v = g(d, e, f); if (u < 0 === v < 0) return; const t = u / (u - v); sx += a + (d - a) * t; sy += b + (e - b) * t; sz += c + (f - c) * t; n++; };
       const any = g(0, 0, 0) < 0; let same = true; for (let k = 1; k < 8 && same; k++) same = g(k & 1, (k >> 1) & 1, k >> 2) < 0 === any; if (same) continue;
@@ -156,12 +156,12 @@ export class Clay {
       own[id(x, y, z)] = pos.length / 3; pos.push(o.x + (x + sx / n) * C, o.y + (y + sy / n) * C, o.z + (z + sz / n) * C);
     }
     const quad = (a: number, b: number, c: number, d: number, flip: boolean) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; tri.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); };
-    for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+    for (let z = 1; z < nz - 1; z++, yield) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
       const i = id(x, y, z), a = D[i] < 0; if (a !== D[i + 1] < 0) quad(own[id(x, y - 1, z - 1)], own[id(x, y, z - 1)], own[id(x, y - 1, z)], own[i], !a); if (a !== D[i + nx] < 0) quad(own[id(x - 1, y, z - 1)], own[id(x - 1, y, z)], own[id(x, y, z - 1)], own[i], !a); if (a !== D[i + nx * ny] < 0) quad(own[id(x - 1, y - 1, z)], own[id(x, y - 1, z)], own[id(x - 1, y, z)], own[i], !a);
     }
     const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5 };
     for (let i = 0; i < N; i++) {
-      if (i % 200 === 0) yield; p.fromArray(pos, i * 3);
+      if (i % 50 === 0) yield; p.fromArray(pos, i * 3);
       n.set(at(q.copy(p).setX(p.x + H)) - at(q.copy(p).setX(p.x - H)), at(q.copy(p).setY(p.y + H)) - at(q.copy(p).setY(p.y - H)), at(q.copy(p).setZ(p.z + H)) - at(q.copy(p).setZ(p.z - H))); if (n.lengthSq() < 1e-9) n.set(0, 1, 0); n.normalize();
       // whose surface is this, and which bones carry it
       let first: Volume | null = null, best = 1e9; const near: [Volume, number][] = []; for (const v of all) { if (!v.add || p.x < v.lo.x || p.y < v.lo.y || p.z < v.lo.z || p.x > v.hi.x || p.y > v.hi.y || p.z > v.hi.z) continue; const e = v.d(p); near.push([v, e]); if (e < best) { best = e; first = v; } }
