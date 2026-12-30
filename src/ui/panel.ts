@@ -49,14 +49,14 @@ export class Panel {
       $('skills').append(root);
     }
     this.open(null); $('game').classList.toggle('working', jobOf(get()) !== 'fight');
-    this.arrange(layoutFor(innerWidth, innerHeight));
+    this.arrange();
     cutAll($('game'));
   }
   private get wide() { return roomy(this.layout); }
 
   /** Called on every resize. Folding the phone moves the furniture and touches nothing in the fight. */
-  arrange(l: Layout) {
-    const before = this.wide; this.layout = l; $('game').dataset.layout = l;
+  arrange() {
+    const l = layoutFor(innerWidth, innerHeight, parseFloat(getComputedStyle($('safe')).right) || 0), before = this.wide; this.layout = l; $('game').dataset.layout = l;
     if (this.wide && !this.tab) { this.lent = true; this.open('rotation'); }
     else if (before && !this.wide && this.lent) this.open(null);
     this.onArrange();

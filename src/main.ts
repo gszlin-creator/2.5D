@@ -4,7 +4,6 @@ import { type State, catchUp, newGame, paceOf, settle, step } from './sim/engine
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { type Saved, further, pack, unpack } from './carry';
-import { layoutFor } from './ui/layout';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 const KEY = 'lanternroad.v2';
@@ -44,7 +43,9 @@ const frameFight = () => {
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), over && !beside ? (view.bottom - skills.top) * 0.85 : 0);
 };
 const panel = new Panel(stage.face(), stage.poses(), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
-addEventListener('resize', () => panel.arrange(layoutFor(innerWidth, innerHeight)));
+addEventListener('resize', () => panel.arrange());
+// The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
+new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
 new ResizeObserver(() => { stage.resize(); frameFight(); }).observe(document.getElementById('view')!);
 stage.resize();
 
