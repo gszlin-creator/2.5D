@@ -225,8 +225,8 @@ function canary(): Model {
 
 /** Night Shift: his shift ended nine years ago. No one brought the paper round. */
 function miner(): Model {
-  const tallow = mat('b8a070', 7), drip = mat('d8c490', 7), char = mat('3c2c2c', 8), strap = mat('6c4830', 3), helm = mat('6c5c4c', 4), glow = mat('ff7830', 5), boot = mat('40302c', 7);
-  const shirt = stuff('7c7468', 'cloth', { under: '4a4038' }), denim = stuff('4c4e56', 'cloth', { under: '3c3230' }), root = new Joint(), T = Math.PI * 2;
+  const tallow = mat('ccb480', 7), drip = mat('d8c490', 7), char = mat('3c2c2c', 8), strap = mat('6c4830', 3), helm = mat('6c5c4c', 4), glow = mat('ff7830', 5), boot = mat('40302c', 7);
+  const shirt = stuff('a09480', 'cloth', { under: '4a4038' }), denim = stuff('62656e', 'cloth', { under: '3c3230' }), root = new Joint(), T = Math.PI * 2;
   // all of him hangs off one hip: the pelvis tips, the back rounds over it, and the head has given up holding itself up
   const hips = root.joint([0, 1.24, -0.02], [-0.08, 0, 0]), belly = hips.joint([0, 0.16, 0.0], [0.12, 0, 0]), chest = belly.joint([0, 0.2, 0], [0.3, 0, 0]), neck = chest.joint([0, 0.4, -0.02], [0.52, 0, 0]), head = neck.joint([0, 0.14, 0.03], [-0.5, 0, 0]), clay = Clay.on(root)!, wax = clay.as(tallow), dark = clay.as(char);
   clay.body(hips, wax, [[0, -0.1, 0, 0.17, 0.12], [0, 0.02, 0, 0.19, 0.13], [0, 0.14, 0, 0.14, 0.1]], { k: 0.06 }).body(belly, wax, [[0, -0.04, 0, 0.135, 0.095], [0, 0.12, 0, 0.14, 0.1], [0, 0.22, 0, 0.16, 0.115]], { k: 0.06 }).body(chest, wax, [[0, -0.02, 0, 0.17, 0.125], [0, 0.15, 0.0, 0.215, 0.15], [0, 0.31, -0.03, 0.2, 0.125], [0, 0.39, -0.03, 0.1, 0.08]], { k: 0.06 }).run(neck, wax, [[0, -0.03, 0, 0.06], [0, 0.15, 0.03, 0.052]], { k: 0.04 });
