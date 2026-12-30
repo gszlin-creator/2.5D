@@ -1,0 +1,146 @@
+import { Joint, mat, type Model, type Pose } from './rig';
+
+/* The Merchant. Faces +z. Three heads tall and nearly as wide: a low, heavy little trader who is hard to knock over. */
+export function merchant(): Model {
+  const skin = mat('747650'), dark = mat('4c4e34'), pale = mat('949270'), raw = mat('8c5444'), bone = mat('c8b890', 2), leather = mat('54402e', 1), hide = mat('3c3028', 1), cloth = mat('4e3a34', 3), rag = mat('847a60', 3),
+    iron = mat('5c6068', 4), rust = mat('8c8a86', 4), wood = mat('4c3626', 3), hair = mat('26201e', 1), black = mat('0a080a'), gold = mat('b8863c', 4), eye = mat('ffc848', 5), glow = mat('ffc04a', 5);
+  const root = new Joint(), hips = root.joint([0, 0.46, 0]);
+
+  // short bowed legs, wrapped shins, broad flat feet
+  const leg = (s: number) => {
+    const j = root.joint([0.17 * s, 0.46, -0.02]);
+    j.limb([[0, 0.02, 0], [0.1 * s, -0.2, 0.08]], [0.155, 0.11], hide).ball([0.1 * s, -0.2, 0.1], 0.1, dark).limb([[0.1 * s, -0.2, 0.08], [0.05 * s, -0.4, 0]], [0.095, 0.08], skin);
+    j.bar([0.09 * s, -0.24, 0.065], [0.055 * s, -0.37, 0.01], 0.108, 0.098, rag).ball([0.07 * s, -0.41, 0.07], [0.1, 0.055, 0.17], dark);
+    for (const t of [-1, 0, 1]) j.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.042, 0.01, dark);
+    return j;
+  };
+  const legL = leg(1), legR = leg(-1);
+
+  hips.scale.set(1.1, 0.97, 1.04);
+  const body = hips.joint([0, 0, 0], [0.24, 0, 0]);
+  // a pot belly over the belt, a barrel of a chest, shoulders that slope straight into the neck
+  body.ball([0, 0.05, 0], [0.29, 0.17, 0.24], hide).ball([0, 0.15, 0.13], [0.34, 0.26, 0.3], skin).ball([0, 0.4, -0.03], [0.34, 0.25, 0.25], skin);
+  for (const s of [1, -1]) body.limb([[0.09 * s, 0.6, -0.04], [0.33 * s, 0.45, -0.02]], [0.13, 0.12], skin);
+  body.ball([0, 0.13, 0.43], [0.025, 0.03, 0.02], dark).limb([[0.13, 0.26, 0.37], [0.2, 0.2, 0.35], [0.24, 0.1, 0.33]], [0.008, 0.014, 0.008], raw);
+  // a jerkin that gave up at the third button
+  body.ball([0, 0.4, -0.05], [0.365, 0.27, 0.255], leather);
+  for (const s of [1, -1]) body.ball([0.215 * s, 0.24, 0.06], [0.165, 0.26, 0.265], leather, [0, 0, -0.12 * s]);
+  body.bar([0.11, 0.37, 0.215], [-0.11, 0.35, 0.215], 0.014, 0.014, bone).bar([0.11, 0.31, 0.33], [-0.11, 0.32, 0.33], 0.014, 0.014, bone).ball([0, 0.46, 0.17], [0.13, 0.09, 0.08], skin);
+  body.bar([0, -0.02, 0.02], [0, 0.06, 0.02], 0.34, 0.355, wood).box([0, 0.02, 0.37], [0.13, 0.11, 0.04], gold).box([0, 0.02, 0.392], [0.07, 0.05, 0.02], black);
+  // belt stock: a coin purse, a fat pouch, a ring of keys to doors it has not found yet
+  body.ball([0.25, -0.05, 0.22], [0.09, 0.11, 0.08], leather).bar([0.25, 0.03, 0.22], [0.25, 0.07, 0.22], 0.045, 0.07, hide).ball([-0.29, -0.03, 0.14], [0.085, 0.1, 0.09], hide).ball([-0.3, 0.02, 0.15], [0.08, 0.04, 0.085], leather);
+  for (const t of [-1, 0, 1]) body.bar([-0.15, -0.03, 0.32], [-0.15 + t * 0.045, -0.17, 0.33], 0.014, 0.02, t ? rust : gold);
+  // one pauldron, dented, from a larger and unluckier owner
+  body.ball([-0.36, 0.5, -0.01], [0.17, 0.11, 0.18], iron, [0, 0, 0.5]).ball([-0.42, 0.42, 0], [0.15, 0.065, 0.165], rust, [0, 0, 0.7]).bar([-0.38, 0.56, 0], [-0.49, 0.7, 0.01], 0.038, 0.004, iron);
+  const skirt = hips.joint([0, 0, 0]);
+  for (let i = 0; i < 12; i++) { const q = (i / 12) * 6.283, x = Math.sin(q), z = Math.cos(q), len = 0.14 + 0.05 * ((i * 7) % 4); skirt.bar([x * 0.28, 0.02, z * 0.26], [x * 0.34, -len, z * 0.31], 0.1, 0.045, i % 3 ? cloth : rag, 0.4); }
+
+  // everything it owns, and several things it does not
+  const sack = body.joint([0, 0.44, -0.22], [-0.12, 0, 0]), jute = mat('74604a', 2), seam = mat('443628', 2), light = mat('947a54', 2), grey = mat('505a56', 3), red = mat('642e26', 3);
+  // lumpy, because the things inside have corners
+  sack.ball([0, 0.1, -0.34], [0.58, 0.5, 0.5], jute).ball([0.14, -0.06, -0.44], [0.46, 0.4, 0.42], jute).ball([-0.2, 0.36, -0.3], [0.38, 0.36, 0.34], jute).ball([0.24, 0.34, -0.3], [0.3, 0.34, 0.32], jute).ball([-0.36, 0.02, -0.36], [0.3, 0.32, 0.36], jute);
+  sack.bar([0, 0.4, -0.24], [0, 0.8, -0.1], 0.4, 0.15, jute, 1, 10);
+  for (let i = 0; i < 9; i++) { const q = (i - 4) * 0.5, x = Math.sin(q), z = -Math.cos(q); sack.limb([[x * 0.13, 0.82, -0.1 + z * 0.1], [x * 0.38, 0.56, -0.24 + z * 0.24], [x * 0.58, 0.22, -0.33 + z * 0.5]], [0.03, 0.05, 0.01], i % 2 ? light : seam); }
+  sack.bar([0, 0.74, -0.11], [0, 0.84, -0.06], 0.18, 0.14, rag).bar([0, 0.84, -0.06], [0.04, 1.0, 0], 0.12, 0.22, jute);
+  const patch = (at: [number, number, number], turn: [number, number, number], m: typeof grey, w = 0.3) => { sack.box(at, [w, w * 0.85, 0.05], m, turn); for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) sack.ball([at[0] + x * w * 0.4 * Math.cos(turn[1]), at[1] + y * w * 0.36, at[2] - x * w * 0.4 * Math.sin(turn[1])], 0.03, bone); };
+  patch([0.57, 0.12, -0.42], [0, 1.75, 0.2], grey); patch([-0.63, 0.06, -0.4], [0, -1.8, -0.15], red, 0.34); patch([0.12, 0.1, -0.86], [0.1, 3.0, 0.2], grey, 0.32); patch([-0.24, 0.56, -0.68], [0.6, 3.5, 0], red, 0.24);
+  // the stock: a scroll, a candlestick, a sword hilt that is not for sale, a bell
+  sack.bar([-0.12, 0.8, -0.05], [-0.34, 1.16, -0.12], 0.06, 0.06, bone).bar([0.06, 0.85, -0.1], [0.1, 1.24, -0.26], 0.028, 0.028, gold).ball([0.1, 1.24, -0.26], [0.075, 0.03, 0.075], gold).bar([0.1, 1.25, -0.26], [0.105, 1.38, -0.28], 0.035, 0.035, bone);
+  sack.bar([-0.02, 0.8, -0.16], [-0.14, 1.22, -0.42], 0.035, 0.03, wood).bar([-0.2, 1.0, -0.3], [0.02, 1.06, -0.3], 0.035, 0.035, iron);
+  sack.bar([0.6, 0.02, -0.12], [0.63, -0.14, -0.08], 0.05, 0.11, gold).ball([0.63, -0.16, -0.08], 0.035, iron);
+  sack.scale.setScalar(0.8);
+  for (const x of [1, -1]) body.limb([[0.17 * x, 0.66, -0.14], [0.21 * x, 0.6, 0.08], [0.2 * x, 0.36, 0.245], [0.24 * x, 0.12, 0.3]], [0.042, 0.045, 0.04, 0.036], rag);
+  const lantern = (on: Joint, at: [number, number, number]) => {
+    const l = on.joint(at);
+    l.bar([0, 0.02, 0], [0, -0.06, 0], 0.012, 0.012, iron).bar([0, -0.14, 0], [0, -0.05, 0], 0.14, 0.03, iron, 1, 6).bar([0, -0.4, 0], [0, -0.14, 0], 0.105, 0.105, glow, 1, 6).bar([0, -0.44, 0], [0, -0.39, 0], 0.14, 0.14, iron, 1, 6);
+    for (let i = 0; i < 3; i++) { const q = i * 2.09; l.bar([Math.sin(q) * 0.115, -0.4, Math.cos(q) * 0.115], [Math.sin(q) * 0.115, -0.14, Math.cos(q) * 0.115], 0.018, 0.018, iron); }
+    return l;
+  };
+  sack.limb([[0.3, 0.5, -0.1], [0.46, 1.0, 0.12], [0.5, 1.12, 0.4]], [0.035, 0.03, 0.025], wood);
+  const hung = lantern(sack, [0.5, 1.1, 0.4]);
+
+  // hardly any neck: the head is set low and forward, straight into the shoulders
+  const neck = body.joint([0, 0.56, 0.07], [0.2, 0, 0]);
+  neck.limb([[0, -0.08, -0.06], [0, 0.12, 0.05]], [0.19, 0.145], skin).limb([[0.08, -0.05, 0.1], [0.05, 0.08, 0.17]], [0.03, 0.025], dark).limb([[-0.08, -0.05, 0.1], [-0.05, 0.08, 0.17]], [0.03, 0.025], dark);
+  const head = neck.joint([0, 0.2, 0.1], [-0.42, 0, 0]); head.scale.set(1.58, 1.38, 1.4);
+  head.ball([0, 0.055, -0.035], [0.125, 0.125, 0.15], skin).ball([0, -0.02, 0.05], [0.118, 0.095, 0.1], skin).ball([0.072, -0.07, 0.035], [0.045, 0.045, 0.055], skin).ball([-0.072, -0.07, 0.035], [0.045, 0.045, 0.055], skin).bar([0, -0.05, 0.03], [0, -0.13, 0.12], 0.08, 0.036, skin);
+  // brow like a shelf, eyes well back underneath it
+  head.bar([0.1, 0.045, 0.085], [-0.1, 0.045, 0.085], 0.034, 0.034, dark).ball([0.055, 0.055, 0.105], [0.052, 0.022, 0.03], dark, [0, 0, 0.3]).ball([-0.055, 0.055, 0.105], [0.052, 0.022, 0.03], dark, [0, 0, -0.3]);
+  for (const s of [1, -1]) {
+    head.ball([0.053 * s, 0.012, 0.115], [0.036, 0.026, 0.02], black).ball([0.05 * s, 0.013, 0.135], [0.017, 0.013, 0.012], eye);
+    head.ball([0.08 * s, -0.025, 0.09], [0.032, 0.026, 0.035], pale).limb([[0.095 * s, -0.03, 0.05], [0.055 * s, -0.115, 0.1]], [0.018, 0.016], dark);
+  }
+  // a nose that has been broken, set badly, and broken again
+  head.limb([[0, 0.03, 0.12], [0.012, 0.012, 0.19], [-0.006, -0.035, 0.235], [-0.012, -0.085, 0.235]], [0.026, 0.036, 0.034, 0.012], skin).ball([0.016, 0.022, 0.185], [0.024, 0.02, 0.024], raw).ball([0.02, -0.035, 0.205], [0.022, 0.018, 0.024], dark).ball([-0.026, -0.035, 0.205], [0.022, 0.018, 0.024], dark);
+  head.bar([0.075, -0.068, 0.095], [-0.075, -0.064, 0.095], 0.02, 0.02, black);
+  for (const [x, up, l] of [[-0.06, 0, 0.055], [-0.03, 1, 0.03], [0.005, 0, 0.028], [0.034, 1, 0.045], [0.064, 0, 0.034]]) { const z = 0.135 - Math.abs(x) * 0.45; head.bar([x, up ? -0.055 : -0.085, z], [x, up ? -0.055 - l : -0.085 + l, z + 0.008], 0.011, 0.003, bone); }
+  const jaw = head.joint([0, -0.07, 0.03]); jaw.ball([0, -0.03, 0.055], [0.1, 0.042, 0.075], skin).ball([0, -0.052, 0.12], [0.035, 0.03, 0.03], pale).bar([0.01, -0.07, 0.12], [0.014, -0.14, 0.12], 0.016, 0.003, hair);
+  const ear = (s: number) => {
+    const e = head.joint([0.105 * s, 0.045, -0.03], [0.1, 0.55 * s, 0.62 * s]);
+    const o = (a: [number, number][]) => a.map(([x, y]) => [x * s, y] as [number, number]);
+    e.plate(o([[0, -0.06], [0.1, -0.095], [0.19, -0.07], [0.21, -0.095], [0.29, -0.045], [0.5, 0.03], [0.34, 0.035], [0.31, 0.01], [0.26, 0.055], [0.12, 0.065], [0, 0.055]]), 0.03, skin);
+    e.plate(o([[0.02, -0.035], [0.11, -0.06], [0.26, -0.03], [0.4, 0.02], [0.2, 0.035], [0.03, 0.03]]), 0.016, raw, [0, 0, 0.018]);
+    if (s > 0) e.ball([0.15, -0.1, 0.01], [0.024, 0.03, 0.02], gold).ball([0.19, -0.085, 0.01], [0.02, 0.025, 0.02], gold);
+    return e;
+  };
+  const earL = ear(1), earR = ear(-1);
+  for (let i = 0; i < 9; i++) { const q = (i - 4) * 0.33, x = Math.sin(q); head.limb([[x * 0.07, 0.165, -0.06], [x * 0.135, 0.1, -0.15], [x * 0.15, -0.06 - (i % 3) * 0.035, -0.19]], [0.024, 0.022, 0.004], hair); }
+
+  // thick arms and hands made for lifting other people's property
+  const arm = (s: number) => {
+    const up = body.joint([0.37 * s, 0.45, 0.0]);
+    up.limb([[0, 0, 0], [0.07 * s, -0.25, -0.01]], [0.115, 0.088], skin);
+    const fore = up.joint([0.07 * s, -0.25, -0.01]);
+    fore.ball([0, 0, -0.01], 0.085, dark).limb([[0, 0, 0], [0, -0.1, 0.015], [0, -0.24, 0.03]], [0.088, 0.1, 0.07], skin).bar([0, -0.11, 0.015], [0, -0.23, 0.03], 0.108, 0.088, s > 0 ? rag : leather);
+    const hand = fore.joint([0, -0.3, 0.04]);
+    hand.ball([0, 0, 0], [0.085, 0.085, 0.085], dark);
+    for (const t of [-1, 0, 1]) hand.ball([t * 0.05, -0.04, 0.05], 0.034, skin).limb([[t * 0.05, -0.04, 0.04], [t * 0.06, -0.11, 0.075], [t * 0.058, -0.16, 0.045]], [0.032, 0.028, 0.01], dark);
+    hand.limb([[-0.07 * s, 0, 0.03], [-0.11 * s, -0.06, 0.08]], [0.034, 0.014], dark);
+    return { up, fore, hand };
+  };
+  const L = arm(1), R = arm(-1);
+
+  // a butcher's cleaver with bites out of it
+  const blade = R.hand.joint([0, -0.02, 0.04]); blade.scale.setScalar(0.8);
+  blade.bar([0, 0, -0.12], [0, 0, 0.16], 0.034, 0.034, wood).ball([0, 0, -0.13], 0.045, iron);
+  blade.plate([[0.14, -0.07], [0.78, -0.12], [0.88, 0.04], [0.8, 0.2], [0.68, 0.17], [0.62, 0.23], [0.5, 0.17], [0.44, 0.22], [0.3, 0.19], [0.14, 0.1]], 0.05, rust, [0, 0, 0], [0, -Math.PI / 2, 0]);
+  blade.plate([[0.2, 0.12], [0.3, 0.15], [0.44, 0.17], [0.5, 0.12], [0.62, 0.18], [0.68, 0.12], [0.8, 0.15], [0.8, 0.09], [0.2, 0.06]], 0.058, mat('98a0a4', 4), [0, 0, 0], [0, -Math.PI / 2, 0]);
+
+  const lamp = lantern(L.hand, [0, -0.1, 0.04]);
+  const lid = L.hand.joint([0.02, 0.02, 0.08]);
+  lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
+
+  return {
+    root, w: 3.2, h: 2.95,
+    pose({ t, anim, k, walk }: Pose) {
+      // He trudges: short flat steps, the weight rolling from side to side, the load swinging a beat late.
+      const s = Math.sin(walk), c = Math.cos(walk), on = anim === 'walk' ? 1 : 0, br = Math.sin(t * 1.9), look = Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6;
+      lid.visible = anim === 'guard'; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
+      root.position.set(0, on ? Math.abs(s) * 0.025 - 0.02 : 0, 0); root.rotation.set(0, 0, 0);
+      legL.bend(on ? s * 0.62 - 0.05 : -0.12); legR.bend(on ? -s * 0.44 + 0.06 : 0.14);
+      hips.shift(0, on ? 0 : br * 0.008); hips.bend(0, 0, on * s * 0.05);
+      body.bend(br * 0.02 * (1 - on) + on * 0.1, c * 0.12 * on, -s * 0.09 * on);
+      neck.bend(on * 0.08 - br * 0.015, 0, 0); head.bend(-on * 0.12, look * 0.28 * (1 - on * 0.6) - c * 0.07 * on, on ? s * 0.04 : Math.sin(t * 0.5) * 0.06);
+      jaw.bend(0.04 + Math.max(0, br) * 0.05);
+      const flop = on ? Math.abs(c) * 0.12 : br * 0.03 - (Math.sin(t * 1.3) > 0.94 ? 0.25 : 0);
+      earL.bend(0, 0, flop); earR.bend(0, 0, -flop);
+      L.up.bend(0.25 + s * 0.1 * on, 0, 0.32); L.fore.bend(-1.75, 0, -0.75); L.hand.bend(0.2);
+      hung.bend(0.42 - Math.sin(walk - 0.7) * 0.22 * on, 0, br * 0.1 + Math.cos(walk - 0.7) * 0.16 * on); sack.bend(on * Math.abs(c) * 0.06 + br * 0.012, 0, Math.sin(walk - 0.7) * 0.07 * on);
+      R.up.bend(-0.35 - s * 0.32 * on, 0, -0.2); R.fore.bend(-0.45, 0, 0); R.hand.bend(0.2); blade.bend();
+      skirt.bend(on * 0.08 * s, 0, 0);
+      // k runs 0..1 through each action; strikes land early and settle late
+      const e = Math.min(1, k * 2.6), hold = 1 - Math.max(0, k - 0.6) * 1.2;
+      const lunge = (d: number) => { root.position.z = d * e * hold; root.position.y = -0.03 * e * hold; legL.bend(-0.7 * e * hold); legR.bend(0.6 * e * hold); };
+      switch (anim) {
+        case 'ready': body.bend(-0.3 * e, -0.6 * e, 0); R.up.bend(-2.9 * e, 0, -0.3); R.fore.bend(-0.7); R.hand.bend(-0.6); head.bend(0.1, 0.5 * e, 0); legL.bend(-0.45); legR.bend(0.4); jaw.bend(0.2 * e); break;
+        case 'cut': lunge(0.26); body.bend(0.3 * hold, 0.65 * e * hold, 0); R.up.bend(-2.6 + 1.6 * e, 0, 0.25 * e); R.fore.bend(-0.2); R.hand.bend(-1.1 + 0.8 * e); head.bend(-0.3 * hold, -0.45 * hold, 0); jaw.bend(0.4 * hold); earL.bend(0, 0, 0.3); earR.bend(0, 0, -0.3); break;
+        case 'cutUp': lunge(0.2); body.bend(0.05, 0.7 - 1.35 * e, 0); R.up.bend(-0.6 - 1.5 * e, 0, 0.5 - 1.1 * e); R.fore.bend(-0.2); R.hand.bend(-0.9); head.bend(-0.1, -0.2 + 0.5 * e, 0); jaw.bend(0.3); break;
+        case 'guard': body.bend(0.18, -0.3, 0); L.up.bend(-1.5, -0.2, -0.1); L.fore.bend(-0.4); L.hand.bend(1.35); R.up.bend(0.5, 0, -0.5); R.hand.bend(-0.2); head.bend(0.1, 0.2, 0); earL.bend(0, 0, -0.4); earR.bend(0, 0, 0.4); legL.bend(-0.5); legR.bend(0.45); root.position.y = -0.06; break;
+        case 'cast': body.bend(-0.32 * e, 0.35, 0); L.up.bend(-2.4 * e, 0, -0.1); L.fore.bend(-0.2); L.hand.bend(2.1 * e); R.up.bend(0.4, 0, -0.6); R.hand.bend(-0.2); head.bend(-0.15, -0.2, 0); jaw.bend(0.35 * e); break;
+        case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); body.bend(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;
+        case 'hurt': body.bend(-0.5 * hold, 0.3, 0.15); head.bend(-0.3, 0, 0.3); L.up.bend(-1.3, 0, 0.9); R.up.bend(-1.1, 0, -1); root.position.z = -0.14 * hold; jaw.bend(0.5); earL.bend(0, 0, -0.5); earR.bend(0, 0, 0.5); break;
+        case 'down': { const f = Math.min(1, k * 5); root.rotation.x = 1.3 * f; root.position.set(0, 0.2 * f, -0.75 * f); L.up.bend(-2.2, 0, 0.7); L.fore.bend(-0.3); R.up.bend(-2.0, 0, -0.9); R.fore.bend(-0.2); neck.bend(-0.4 * f); break; }
+      }
+    },
+  };
+}

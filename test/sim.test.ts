@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, SKILLS } from '../src/sim/data';
 import { type Event, type State, buyGear, catchUp, challenge, equip, newGame, setRule, step, tap, togglePassive } from '../src/sim/engine';
+import { layoutFor } from '../src/ui/layout';
 import { duel, reach, sample, slots } from './duel';
 
 const run = (s: State, ticks: number) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) ev.push(...step(s)); return ev; };
@@ -79,4 +80,13 @@ it('every counter cast has a skill that answers it', () => {
   expect([...kinds].sort()).toEqual(['channel', 'heavy']);
   expect(SKILLS.guard.tag).toBe('Counter');
   expect(SKILLS.sand.tag).toBe('Counter');
+});
+
+describe('layout', () => {
+  it.each([
+    ['iPhone Duo closed', 466, 678, 'rail'], ['Duo closed, turned', 678, 466, 'rail'], ['Duo closed, less a control strip and bars', 382, 598, 'rail'],
+    ['Duo open', 951, 669, 'book'], ['Duo open, less browser bars', 867, 589, 'book'], ['Duo open, upright', 669, 951, 'stack'], ['half of an open Duo', 475, 669, 'rail'],
+    ['small bar phone', 360, 640, 'tall'], ['bar phone', 402, 874, 'tall'], ['large bar phone in a browser', 440, 760, 'tall'], ['bar phone, turned', 874, 402, 'rail'],
+    ['laptop', 1280, 760, 'book'], ['desktop', 1920, 1080, 'book'],
+  ])('%s', (_, w, h, want) => { expect(layoutFor(w, h)).toBe(want); });
 });

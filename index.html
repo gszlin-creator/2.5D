@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lantern Road</title>
-<meta name="claude:search" content="Lantern Road is a playable prototype of a semi-idle RPG in an HD-2.5D pixel style. A goblin with a lantern walks an endless road and fights on its own. The player sets the order and rules of its skill rotation, taps ready skills to bring them forward, buys gear and challenges bosses. Portrait phone game, also plays on desktop.">
+<meta name="claude:search" content="Lantern Road is a playable prototype of a semi-idle RPG in an HD-2.5D pixel style. The Merchant, a small squat goblin with a sack bigger than himself, walks an endless graveyard toll road and fights on his own. The player sets the order and rules of his skill rotation, taps ready skills to bring them forward, buys gear and challenges bosses. Portrait phone game, also plays on desktop.">
 <meta name="theme-color" content="#17131c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <main id="game">
   <section id="view" aria-label="The road">
-    <canvas id="stage" role="img" aria-label="A goblin with a lantern walking and fighting along a country road"></canvas>
+    <canvas id="stage" role="img" aria-label="The Merchant, a squat goblin with a sack and a lantern, walking and fighting along a graveyard toll road"></canvas>
     <div id="pops" aria-hidden="true"></div>
     <header id="hud">
       <div class="me"><span id="face"></span><b id="level">1</b>
@@ -19,7 +19,7 @@
       <div class="road"><b id="mile"></b><span id="pips"></span></div>
       <div class="purse"><i></i><b id="gold">0</b></div>
     </header>
-    <div id="foe" hidden><b id="foeName"></b><div class="bar foehp"><i id="foeHp"></i><span id="foeText"></span></div><div id="castbar" hidden><i id="castFill"></i><span id="castName"></span></div></div>
+    <div id="foe" hidden><b id="foeName"></b><div class="bar foehp"><i id="foeHp"></i><span id="foeText"></span></div><small id="foeNote" class="quip"></small><div id="castbar" hidden><i id="castFill"></i><span id="castName"></span></div></div>
     <p id="hint" role="status"></p>
     <button id="boss" hidden></button>
   </section>

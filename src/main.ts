@@ -3,6 +3,7 @@ import { TICK } from './sim/data';
 import { type State, catchUp, newGame, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
+import { layoutFor } from './ui/layout';
 
 const KEY = 'lanternroad.v2';
 
@@ -30,6 +31,7 @@ const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (
   pops.append(n);
 });
 const panel = new Panel(stage.face(), () => state, () => stage.approachBoss(), save);
+addEventListener('resize', () => panel.arrange(layoutFor(innerWidth, innerHeight)));
 new ResizeObserver(() => stage.resize()).observe(document.getElementById('view')!);
 stage.resize();
 
@@ -40,7 +42,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else panel.hint('Your goblin walks and fights alone. You decide how: open Rotation.', 9);
+if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Rotation.', 9);
 stage.restore(state);
 
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;

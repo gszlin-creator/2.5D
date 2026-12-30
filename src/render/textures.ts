@@ -88,7 +88,7 @@ export function wall(lit: boolean) {
 /** Round flagstone floor, laid in rings. */
 export function flagstones() {
   const n = 192, s = new Paint(n, n), r = rng(21);
-  const c = ramp('6c6a72', '85827e', '9c968a', 'b0a996'), gap = ramp('4a4038', '5c6a34');
+  const c = ramp('33333c', '40424a', '4c4e54', '5a5a5c'), gap = ramp('1c1a1e', '2e3420');
   const rings = [0, 12, 28, 46, 64, 82, 96].map((x) => x);
   const cut = rings.map((_, i) => ({ k: i < 1 ? 1 : 5 + i * 3, o: r() * 6.28 }));
   const tone = new Map<string, number>();
@@ -100,7 +100,8 @@ export function flagstones() {
     const id = `${i}:${Math.floor(a) % k}`;
     if (!tone.has(id)) tone.set(id, Math.floor(r() * 3));
     const edge = d - rings[i] < 1.3 || (k > 1 && side < 0.8);
-    s.set(x, y, edge ? gap[+(r() > 0.7)] : c[Math.min(3, tone.get(id)! + +(r() > 0.84))]);
+    const inlay = Math.abs(d - 55) < 0.7 || Math.abs(d - 60) < 0.7 || (Math.abs(d - 57) < 9 && Math.min(Math.abs(dx), Math.abs(dy)) < 0.8);
+    s.set(x, y, inlay && r() > 0.15 ? [150, 104, 52] : edge ? gap[+(r() > 0.7)] : c[Math.min(3, tone.get(id)! + +(r() > 0.84))]);
   }
   return tex(s.canvas());
 }
@@ -126,4 +127,23 @@ export function softGlow() {
   q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.32)'); q.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = q; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
+}
+
+/** Torn red cloth with the scales on it, the one emblem everything here answers to. */
+export function banner() {
+  const s = new Paint(28, 56), r = rng(8), gold: RGB = [190, 134, 62];
+  for (let x = 0; x < 28; x++) { const end = 40 + Math.floor(r() * 14) - (x % 7 === 3 ? 9 : 0); for (let y = 0; y < end; y++) { const k = (x % 6 < 2 ? 0.72 : 1) * (0.85 + r() * 0.25), edge = x < 2 || x > 25 || y < 2; s.set(x, y, edge ? [112 * k, 74 * k, 40 * k] : [98 * k, 34 * k, 28 * k]); } }
+  const dot = (x: number, y: number) => s.set(x, y, gold);
+  for (let y = 9; y < 28; y++) dot(14, y);
+  for (let x = 6; x < 23; x++) dot(x, 12);
+  for (const c of [6, 22]) { for (let i = 0; i < 7; i++) { dot(c - Math.floor(i / 2), 13 + i); dot(c + Math.floor(i / 2), 13 + i); } for (let x = -4; x < 5; x++) { dot(c + x, 20); if (Math.abs(x) < 3) dot(c + x, 21); } }
+  for (let x = 10; x < 19; x++) dot(x, 28);
+  return tex(s.canvas());
+}
+
+export function tollSign() {
+  const s = new Paint(36, 20), r = rng(3), glyph: Record<string, string> = { T: '111010010010010', O: '111101101101111', L: '100100100100111' };
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 36; x++) { const k = (y % 7 === 6 ? 0.5 : 1) * (0.8 + r() * 0.3); s.set(x, y, [92 * k, 66 * k, 46 * k]); }
+  [...'TOLL'].forEach((c, n) => { for (let i = 0; i < 15; i++) if (glyph[c][i] === '1') for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) s.set(3 + n * 8 + (i % 3) * 2 + a, 4 + Math.floor(i / 3) * 2 + b, [214, 190, 140]); });
+  return tex(s.canvas());
 }

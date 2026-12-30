@@ -40,12 +40,17 @@ export class Post {
         }`,
     });
     this.grade = new THREE.ShaderMaterial({
-      uniforms: { tC: { value: null }, night: { value: 0 }, hurt: { value: 0 }, exposure: { value: 1 } },
+      uniforms: { tC: { value: null }, night: { value: 0 }, hurt: { value: 0 }, exposure: { value: 1 }, zoom: { value: 0 }, dim: { value: 0 }, eye: { value: new THREE.Vector2(0.5, 0.5) } },
       vertexShader: VERT, depthTest: false, depthWrite: false,
       fragmentShader: /* glsl */ `
-        varying vec2 v;uniform sampler2D tC;uniform float night,hurt,exposure;
+        varying vec2 v;uniform sampler2D tC;uniform float night,hurt,exposure,zoom,dim;uniform vec2 eye;
         void main(){
-          vec3 c=texture2D(tC,v).rgb*exposure;
+          vec3 c=texture2D(tC,v).rgb;
+          // rush lines: smear outwards from the blow, sharp at its centre
+          if(zoom>.01){vec2 d=v-eye;float m=zoom*smoothstep(.06,.5,length(d));vec3 z=c;for(int i=1;i<9;i++)z+=texture2D(tC,eye+d*(1.-m*float(i)*.024)).rgb;c=z/9.;}
+          // the world steps back while a big skill plays, and only light survives
+          float lum=max(c.r,max(c.g,c.b));c*=mix(1.,.34+.66*smoothstep(.55,1.3,lum),dim);
+          c*=exposure;
           c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
           float l=dot(c,vec3(.2,.7,.1));
           c=mix(vec3(l),c,1.12);
@@ -66,7 +71,7 @@ export class Post {
     this.dof.uniforms.maxR.value = Math.max(3.5, h / 105);
   }
 
-  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, focus: number, night: number, hurt: number) {
+  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, focus: number, night: number, hurt: number, zoom = 0, dim = 0, eye?: THREE.Vector3) {
     const { gl } = this;
     gl.setRenderTarget(this.scene); gl.clear(); gl.render(scene, cam);
     const u = this.dof.uniforms;
@@ -75,7 +80,7 @@ export class Post {
     this.bloom.strength = 0.2 + night * 0.2;
     this.bloom.render(gl, this.scene, this.soft, 0, false);
     const g = this.grade.uniforms;
-    g.tC.value = this.soft.texture; g.night.value = night; g.hurt.value = hurt; g.exposure.value = 1.0 + night * 0.25;
+    g.tC.value = this.soft.texture; g.night.value = night; g.hurt.value = hurt; g.zoom.value = zoom; g.dim.value = dim; if (eye) g.eye.value.set(eye.x * 0.5 + 0.5, eye.y * 0.5 + 0.5); g.exposure.value = 1.0 + night * 0.25;
     this.quad.material = this.grade; gl.setRenderTarget(null); this.quad.render(gl);
   }
 }

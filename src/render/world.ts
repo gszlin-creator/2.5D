@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flagstones, leafCard, noiseTile, plantAtlas, rng, roofTile, softGlow, wall } from './textures';
+import { banner, flagstones, leafCard, noiseTile, plantAtlas, rng, roofTile, softGlow, tollSign, wall } from './textures';
 
 /* The land is one endless road along +x, built from recycled chunks. The same height and road
    formulas exist twice, in TypeScript for placement and in GLSL for the pixel ground. */
@@ -45,11 +45,13 @@ function groundMaterial() {
       .replace('#include <color_fragment>', /* glsl */ `
         vec2 q=floor(vW.xz*13.)/13.;
         float n=noise(q*.55)*.6+noise(q*1.7+9.)*.4, h=hash(q*13.), h2=hash(floor(q*vec2(4.,9.)));
-        vec3 g=mix(vec3(.055,.16,.035),vec3(.15,.32,.05),n);
-        g=mix(g,vec3(.30,.36,.07),smoothstep(.62,.85,n)*.7);
+        vec3 g=mix(vec3(.030,.055,.028),vec3(.085,.115,.045),n);
+        g=mix(g,vec3(.12,.115,.075),smoothstep(.55,.8,n)*.8);
         g*=.72+.5*floor(h*4.)/3.;
-        vec3 d=mix(vec3(.30,.17,.085),vec3(.47,.30,.15),noise(q*vec2(1.2,3.)))*(.8+.35*floor(h2*4.)/3.);
-        d=mix(d,vec3(.42,.36,.29),step(.965,h));
+        vec3 d=mix(vec3(.105,.085,.075),vec3(.215,.175,.145),noise(q*vec2(1.2,3.)))*(.8+.35*floor(h2*4.)/3.);
+        d=mix(d,vec3(.30,.28,.26),step(.965,h));
+        vec2 cb=vec2(vW.x+step(.5,fract(vW.z*1.1))*.42,vW.z*2.2);vec2 cf=fract(cb*vec2(1.2,1.));float slab=hash(floor(cb*vec2(1.2,1.)));
+        d=mix(d,vec3(.155,.155,.165)*(.75+.6*slab)*(.85+.3*h)*(1.-.55*max(step(cf.x,.09),step(cf.y,.13))),step(.42,slab));
         float edge=abs(q.y-roadZ(q.x))+(noise(q*1.9)-.5)*1.1+(h-.5)*.5;
         float road=1.-step(1.28,edge);
         float bank=1.-smoothstep(-.75,-.05,vW.y+(h-.5)*.3);
@@ -124,13 +126,30 @@ const TREES = [
     leaves: () => foliage([[-0.75, 2.6, 0.1, 0.95], [0.85, 2.7, -0.1, 1], [0.05, 3.3, 0, 1.05], [0.1, 2.5, 0.65, 0.8]], 105, 0.62, 1) },
   { trunk: () => mergeGeometries([limb([0, -0.3, 0], [-0.12, 1.9, 0], 0.2, 0.13), limb([-0.12, 1.8, 0], [0.4, 2.9, 0.1], 0.12, 0.05)]),
     leaves: () => foliage([[-0.2, 2.7, 0, 0.9], [0.35, 3.4, 0.05, 0.82], [-0.2, 4.0, 0, 0.6], [0.4, 2.5, 0.4, 0.62]], 95, 0.56, 2) },
+  // dead, and holding on to a few leaves out of spite
+  { trunk: () => mergeGeometries([limb([0, -0.3, 0], [0.18, 1.2, 0], 0.3, 0.2), limb([0.18, 1.1, 0], [-0.1, 2.2, 0.1], 0.2, 0.13), limb([-0.1, 2.1, 0.1], [0.5, 3.4, 0], 0.13, 0.04), limb([-0.1, 2.1, 0.1], [-0.9, 3, 0.2], 0.11, 0.03), limb([0.18, 1.15, 0], [1.1, 2.1, -0.2], 0.13, 0.05), limb([1.05, 2.05, -0.2], [1.3, 3, -0.1], 0.06, 0.02), limb([1.05, 2.05, -0.2], [1.8, 2.3, 0.1], 0.05, 0.02), limb([-0.6, 2.65, 0.15], [-0.7, 3.5, 0], 0.05, 0.02)]),
+    leaves: () => foliage([[0.5, 3.3, 0, 0.4], [-0.85, 3, 0.2, 0.35], [1.4, 2.5, 0, 0.45]], 7, 0.34, 3) },
 ];
 
 const TINTS = {
-  green: [[0.2, 0.44, 0.1], [0.3, 0.52, 0.1], [0.14, 0.36, 0.13]],
-  autumn: [[0.86, 0.27, 0.06], [0.92, 0.44, 0.08], [0.68, 0.14, 0.07]],
-  blossom: [[0.95, 0.5, 0.66], [0.88, 0.62, 0.82]],
+  green: [[0.11, 0.17, 0.07], [0.16, 0.2, 0.07], [0.08, 0.14, 0.09]],
+  autumn: [[0.4, 0.16, 0.05], [0.44, 0.24, 0.07], [0.28, 0.09, 0.05]],
+  ashen: [[0.3, 0.3, 0.27], [0.22, 0.25, 0.22]],
 };
+
+const slab = (w: number, h: number, d: number, x: number, y: number, z: number, turn = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(turn).translate(x, y, z);
+/** A pointed gothic arch. Stones past `keep` (0..1, left foot to right foot) have fallen. */
+function arch(w: number, h: number, t: number, keep = 1) {
+  const g: THREE.BufferGeometry[] = [], half = w / 2, n = 7;
+  for (const s of [-1, 1]) {
+    if (s > 0 && keep < 0.8) { g.push(slab(t, h * keep * 0.6, t, half, h * keep * 0.3, 0), slab(t * 0.9, t * 0.8, t, half + t * 1.4, t * 0.3, 0.3, 0.6)); continue; }
+    g.push(slab(t, h, t, s * half, h / 2, 0), slab(t * 1.5, t * 0.6, t * 1.5, s * half, 0.1, 0), slab(t * 1.4, t * 0.4, t * 1.35, s * half, h, 0));
+    // each side is an arc struck from the opposite foot, which is what makes it pointed
+    for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 1.047; if (s > 0 && i > n * (keep - 0.3)) continue; g.push(slab(t * 0.95, (w * 1.047) / n + 0.04, t * 0.9, s * (Math.cos(a) * w - half), h + Math.sin(a) * w, 0, s * a)); }
+  }
+  if (keep === 1) g.push(slab(t * 1.1, t * 1.3, t * 1.1, 0, h + w * 0.9, 0));
+  return mergeGeometries(g);
+}
 
 interface Chunk { i: number; group: THREE.Group; fill(i: number): void }
 
@@ -138,6 +157,8 @@ export class World {
   readonly group = new THREE.Group();
   readonly lamps: THREE.Vector3[] = [];
   private posts: THREE.Mesh[] = [];
+  private props: THREE.Object3D[] = [];
+  private flame!: THREE.MeshBasicMaterial; private spore!: THREE.MeshLambertMaterial;
   private chunks: Chunk[] = [];
   private windows: THREE.MeshLambertMaterial;
   private lampMat = new THREE.MeshBasicMaterial({ color: 0xffc060 });
@@ -147,16 +168,19 @@ export class World {
   constructor() {
     const ground = groundMaterial(), plant = plantMaterial(), leaf = leafMaterial(leafCard());
     const bark = new THREE.MeshLambertMaterial({ map: noiseTile(['3c2420', '54342a', '6c4634', '4a2c26'], 16, 32) });
-    const rockMat = new THREE.MeshLambertMaterial({ map: noiseTile(['6c6e78', '7e807e', '92928a', '5c5e6c', '7e8a5c'], 32, 32, 2), flatShading: true });
+    const rockMat = new THREE.MeshLambertMaterial({ map: noiseTile(['4a4c54', '5a5c5e', '6a6a66', '3e4048', '56603c'], 32, 32, 2), flatShading: true });
+    const iron = new THREE.MeshLambertMaterial({ color: 0x2a2c34 }), wax = new THREE.MeshLambertMaterial({ color: 0xb8a478, emissive: 0x5a3010 });
+    this.flame = new THREE.MeshBasicMaterial({ color: 0xffb050 }); this.spore = new THREE.MeshLambertMaterial({ color: 0x3c8074, emissive: 0x3cb89c });
     const wood = new THREE.MeshLambertMaterial({ map: noiseTile(['4a2c26', '60392c', '744a36'], 32, 16, 3) });
-    const rail = wood.clone();
-    rail.onBeforeCompile = (s) => {
+    const railStone = rockMat.clone(), railIron = iron.clone();
+    // Nothing stands inside a boss ring.
+    for (const m of [railStone, railIron]) m.onBeforeCompile = (s) => {
       s.uniforms.uRing = ring;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uRing;')
         .replace('#include <begin_vertex>', 'vec3 transformed=position*step(uRing.z+.9,distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,uRing.xy));');
     };
-    const roof = new THREE.MeshLambertMaterial({ map: roofTile(['5a2028', '8c3630', 'ac4c38', 'c86a48']), side: THREE.DoubleSide });
-    const slate = new THREE.MeshLambertMaterial({ map: roofTile(['24303c', '34505c', '446a74', '5c8a8c']), side: THREE.DoubleSide });
+    const roof = new THREE.MeshLambertMaterial({ map: roofTile(['2c1c20', '43282a', '583832', '6c4a3c']), side: THREE.DoubleSide });
+    const slate = new THREE.MeshLambertMaterial({ map: roofTile(['1c2430', '28343e', '34444c', '465a5c']), side: THREE.DoubleSide });
     this.windows = new THREE.MeshLambertMaterial({ map: wall(false), emissiveMap: wall(true), emissive: 0xffffff, emissiveIntensity: 0.2 });
     this.halo = new THREE.SpriteMaterial({ map: softGlow(), color: 0xffa84c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
 
@@ -167,7 +191,16 @@ export class World {
     const rock = new THREE.IcosahedronGeometry(0.5, 1);
     { const p = rock.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.3 * Math.abs(Math.sin(p.getX(i) * 9.1 + p.getY(i) * 5.3 + p.getZ(i) * 7.7)); p.setXYZ(i, p.getX(i) * k * 1.2, p.getY(i) * k * 0.8, p.getZ(i) * k); } rock.computeVertexNormals(); }
     const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-    const fence = mergeGeometries([box(0.13, 0.95, 0.13, -0.8, 0.35, 0), box(1.75, 0.1, 0.06, 0, 0.62, 0), box(1.75, 0.1, 0.06, 0, 0.32, 0)]);
+    const pillar = mergeGeometries([box(0.3, 1, 0.3, 0, 0.35, 0), box(0.42, 0.13, 0.42, 0, 0.86, 0), box(0.24, 0.12, 0.24, 0, 0.98, 0), box(0.4, 0.16, 0.4, 0, -0.02, 0)]);
+    const chain = mergeGeometries([0.72, 0.42].flatMap((y) => Array.from({ length: 12 }, (_, i) => { const k = (i + 0.5) / 12, u = k * 2 - 1; return new THREE.BoxGeometry(0.13, i % 2 ? 0.03 : 0.085, i % 2 ? 0.085 : 0.03).rotateZ(u * 0.55).translate(k * 1.72, y - (1 - u * u) * 0.24, 0); })));
+    const round = (w: number, h: number, d: number) => mergeGeometries([box(w, h, d, 0, h / 2 - 0.2, 0), new THREE.CylinderGeometry(w / 2, w / 2, d, 10).rotateX(Math.PI / 2).translate(0, h - 0.2, 0), box(w * 1.35, 0.14, d * 2.2, 0, 0.02, 0)]);
+    const stones = [round(0.55, 0.75, 0.15), mergeGeometries([box(0.16, 1.25, 0.14, 0, 0.45, 0), box(0.62, 0.16, 0.14, 0, 0.72, 0), box(0.44, 0.2, 0.36, 0, 0.02, 0)])];
+    const candle = mergeGeometries([[0, 0, 0.3], [0.13, 0.06, 0.2], [-0.1, 0.09, 0.14], [0.03, -0.12, 0.1]].map(([x, z, h]) => new THREE.CylinderGeometry(0.042, 0.055, h, 6).translate(x, h / 2, z)));
+    const wick = mergeGeometries([[0, 0, 0.3], [0.13, 0.06, 0.2], [-0.1, 0.09, 0.14], [0.03, -0.12, 0.1]].map(([x, z, h]) => new THREE.ConeGeometry(0.03, 0.11, 5).translate(x, h + 0.06, z)));
+    const shroom = mergeGeometries([[0, 0, 0.3, 0.14], [0.17, 0.06, 0.19, 0.1], [-0.13, 0.1, 0.14, 0.08]].flatMap(([x, z, h, c]) => [new THREE.CylinderGeometry(0.018, 0.028, h, 5).translate(x, h / 2, z), new THREE.SphereGeometry(c, 7, 4, 0, 6.3, 0, 1.5).scale(1, 0.75, 1).translate(x, h - 0.02, z)]));
+    const near = [arch(2.3, 1.9, 0.42), arch(2.3, 1.9, 0.42, 0.55)], arcade = mergeGeometries([-1, 0, 1].map((i) => arch(3.4, 4.2 + i * 0.3, 0.6, i === 1 ? 0.6 : 1).translate(i * 3.4, 0, 0)));
+    const cloth = new THREE.MeshLambertMaterial({ map: banner(), alphaTest: 0.5, side: THREE.DoubleSide }), board = new THREE.MeshLambertMaterial({ map: tollSign() });
+    const pole = mergeGeometries([box(0.1, 3, 0.1, 0, 1.3, 0), box(0.95, 0.07, 0.07, 0, 2.62, 0)]);
     const post = mergeGeometries([box(0.12, 2, 0.12, 0, 0.9, 0), box(0.55, 0.09, 0.09, 0.2, 1.85, 0)]);
 
     // Set by hand: the plants move when a chunk is reused, and a stale sphere would hide them.
@@ -195,8 +228,19 @@ export class World {
       const crowns = trees.map((t) => { const m = inst(t.leaves, leaf, 12, true, group); m.setColorAt(0, C); return m; });
       const bushes = inst(bush, leaf, 16, true, group); bushes.setColorAt(0, C);
       const rocks = inst(rock, rockMat, 16, true, group);
-      const fences = inst(fence, rail, 8, true, group);
-      const lampPost = new THREE.Mesh(post, wood); lampPost.castShadow = true;
+      const pillars = inst(pillar, railStone, 20, true, group), chains = inst(chain, railIron, 20, true, group);
+      const graves = stones.map((g) => inst(g, rockMat, 14, true, group));
+      const candles = inst(candle, wax, 16, false, group), wicks = inst(wick, this.flame, 16, false, group), shrooms = inst(shroom, this.spore, 14, false, group);
+      const flag = new THREE.Group(), sign = new THREE.Group(), ruin = new THREE.Group();
+      const drape = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.7).translate(0, -0.85, 0.06), cloth); drape.position.y = 2.6; flag.add(new THREE.Mesh(pole, wood), drape);
+      sign.add(new THREE.Mesh(box(0.1, 1.5, 0.1, 0, 0.5, 0), wood), new THREE.Mesh(box(0.95, 0.5, 0.08, 0, 1.15, 0.06), board)); sign.rotation.z = -0.06;
+      const whole = new THREE.Mesh(near[0], rockMat), broken = new THREE.Mesh(near[1], rockMat), hung = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.9).translate(0, -0.95, 0.3), cloth); hung.position.y = 3.3;
+      broken.position.x = 2.9; ruin.add(whole, broken, hung);
+      const beyond = new THREE.Mesh(arcade, rockMat);
+      for (const g of [flag, sign, ruin]) for (const m of g.children) m.castShadow = m.receiveShadow = true;
+      group.add(flag, sign, ruin, beyond);
+      this.props.push(flag, sign);
+      const lampPost = new THREE.Mesh(post, iron); lampPost.castShadow = true;
       const lamp = new THREE.Mesh(box(0.2, 0.28, 0.2, 0.42, 1.6, 0), this.lampMat);
       const halo = new THREE.Sprite(this.halo); halo.position.set(0.42, 1.6, 0.1); halo.scale.setScalar(2.4);
       lampPost.add(lamp, halo); group.add(lampPost);
@@ -221,14 +265,14 @@ export class World {
           group.position.x = x0;
           for (let k = 0; k < p.count; k++) p.setY(k, height(p.getX(k) + x0, p.getZ(k)));
           p.needsUpdate = true; land.computeVertexNormals(); land.boundingSphere = bounds;
-          const mood = ((i % 7) + 7) % 7, palette = mood === 2 || mood === 5 ? TINTS.autumn : mood === 3 ? TINTS.blossom : TINTS.green;
+          const mood = ((i % 7) + 7) % 7, palette = mood === 2 || mood === 5 ? TINTS.autumn : mood === 3 ? TINTS.ashen : TINTS.green;
 
           const hasHouse = ((i % 3) + 3) % 3 === 1, hx = 4 + r() * 4;
           house.visible = hasHouse;
           house.position.set(hx, height(x0 + hx, -6.2) - 0.1, -6.2); house.rotation.y = (r() - 0.5) * 0.5;
           top.material = r() > 0.5 ? roof : slate;
 
-          for (const m of [plants, ...trunks, ...crowns, bushes, rocks, fences]) m.count = 0;
+          for (const m of [plants, ...trunks, ...crowns, bushes, rocks, pillars, chains, ...graves, candles, wicks, shrooms]) m.count = 0;
           for (let k = 0; plants.count < PLANTS && k < PLANTS * 2; k++) {
             const x = r() * CHUNK, wx = x + x0, far = r() < 0.14, z = far ? -15 - r() * 9 : -8.6 + r() * 17.6, d = Math.abs(z - roadZ(wx));
             if (d < 1.3 + r() * 0.5 && r() > 0.012) continue;
@@ -238,12 +282,12 @@ export class World {
             const bloom = Math.sin(wx * 0.83 + z * 1.2) + Math.sin(wx * 0.41 - z * 0.7 + 3);
             if (patch < -1.3 && r() > 0.45) continue;
             let t = r() > 0.4 ? 0 : 1, lift = 0.75 + r() * 0.5;
-            if (bloom > 1.35 && r() < 0.62) { t = 3 + ((Math.floor(wx / 3.1) + Math.floor(z / 2.3)) % 5 + 5) % 5; lift = 0.95; }
+            if (bloom > 1.72 && r() < 0.3) { t = 7; lift = 0.95; }
             else if (patch > 1.25 && r() < 0.6) t = 2;
             if (t < 2) {
               const k2 = Math.min(1, Math.max(0, patch * 0.22 + 0.42 + (r() - 0.5) * 0.34));
-              C.setRGB(0.2 + k2 * 0.4, 0.42 + k2 * 0.3, 0.07 + k2 * 0.05);
-            } else C.setRGB(1, 1, 1);
+              C.setRGB(0.1 + k2 * 0.24, 0.17 + k2 * 0.15, 0.055 + k2 * 0.05);
+            } else if (t === 2) C.setRGB(0.3, 0.31, 0.27); else C.setRGB(0.6, 0.72, 0.66);
             tile.setX(plants.count, t); plants.setColorAt(plants.count, C);
             put(plants, x, y - 0.03, z, far ? 1.5 : 1, r() * 0.8, lift * (d < 2 ? 0.7 : 1));
           }
@@ -251,7 +295,7 @@ export class World {
 
           const tint = (set: number[][]) => { const c = set[Math.floor(r() * set.length)], v = 0.85 + r() * 0.3; return C.setRGB(c[0] * v, c[1] * v, c[2] * v); };
           const tree = (x: number, z: number, s: number, set: number[][]) => {
-            const v = r() > 0.45 ? 0 : 1, y = height(x + x0, z), turn = r() * 6.28;
+            const q = r(), v = q > 0.62 ? 0 : q > 0.36 ? 1 : 2, y = height(x + x0, z), turn = r() * 6.28;
             crowns[v].setColorAt(crowns[v].count, tint(set));
             put(crowns[v], x, y, z, s, turn); put(trunks[v], x, y, z, s, turn);
           };
@@ -270,10 +314,26 @@ export class World {
             const x = r() * CHUNK, side = k < 5 ? riverZ(x + x0) + (r() > 0.5 ? 2.1 : -2.2) + r() * 0.6 : roadZ(x + x0) - 2.3 - r() * 1.6;
             put(rocks, x, height(x + x0, side), side, 0.35 + r() * 0.75, r() * 6.28);
           }
-          if (r() < 0.6) { const from = r() * 4; for (let k = 0; k < 5; k++) { const x = from + k * 1.62, z = roadZ(x + x0) - 2.15; M.makeRotationY(-Math.atan2(roadDir(x + x0)[1], roadDir(x + x0)[0])); M.setPosition(x, height(x + x0, z), z); fences.setMatrixAt(fences.count++, M); } }
+          for (const side of [-2.15, 2.5]) if (r() < (side < 0 ? 0.75 : 0.45)) {
+            const from = r() * 4, many = side < 0 ? 5 : 3;
+            for (let k = 0; k < many; k++) { const x = from + k * 1.72, z = roadZ(x + x0) + side; M.makeRotationY(-Math.atan2(roadDir(x + x0)[1], roadDir(x + x0)[0])); M.setPosition(x, height(x + x0, z), z); pillars.setMatrixAt(pillars.count++, M); if (k < many - 1) chains.setMatrixAt(chains.count++, M); }
+          }
+          const clear = (x: number, z: number) => !(hasHouse && Math.abs(x - hx) < 2.4 && z < -4);
+          const lit = (x: number, z: number) => { if (candles.count > 15) return; const y = height(x + x0, z), a = r() * 6.28, s = 0.9 + r() * 0.5; put(candles, x, y, z, s, a); put(wicks, x, y, z, s, a); };
+          for (let k = 0; k < 13; k++) {
+            const x = r() * CHUNK, z = k < 10 ? -2.9 - r() * 3.6 : 3.6 + r() * 3, v = r() > 0.35 ? 0 : 1; if (!clear(x, z)) continue;
+            graves[v].setMatrixAt(graves[v].count++, M.compose(new THREE.Vector3(x, height(x + x0, z), z), Q.setFromEuler(new THREE.Euler((r() - 0.6) * 0.35, (r() - 0.5) * 0.9, (r() - 0.5) * 0.4)), new THREE.Vector3(1, 0.85 + r() * 0.4, 1).multiplyScalar(0.85 + r() * 0.4)));
+            if (r() < 0.45) lit(x + 0.1, z + 0.35);
+          }
+          for (let k = 0; k < 10; k++) { const x = r() * CHUNK, z = k < 7 ? -3 - r() * 5 : 2.8 + r() * 3; if (clear(x, z)) put(shrooms, x, height(x + x0, z), z, 0.6 + r() * 0.6, r() * 6.28); }
+          const set = (o: THREE.Object3D, x: number, z: number, turn: number) => { o.position.set(x, height(x + x0, z) - 0.05, z); o.rotation.y = turn; };
+          const bx = 1.2 + r() * 2.5; set(flag, bx, roadZ(bx + x0) - 2.7, 0.15);
+          const tx = 6.5 + r() * 2.5; set(sign, tx, roadZ(tx + x0) - 1.8, 0.1);
+          ruin.visible = !hasHouse; set(ruin, hx, -4.7, (r() - 0.5) * 0.4); if (!hasHouse) { lit(hx - 0.8, -4.1); lit(hx + 0.9, -4.0); lit(hx + 2.2, -4.2); }
+          beyond.visible = r() < 0.8; set(beyond, 4 + r() * 6, -17 - r() * 3, (r() - 0.5) * 0.3); beyond.position.y -= 0.6;
           const lx = 10.6 + r() * 2, lz = roadZ(lx + x0) - 1.75;
           lampPost.position.set(lx, height(lx + x0, lz), lz); at.set(lx + x0 + 0.42, lampPost.position.y + 1.6, lz + 0.35);
-          for (const m of [plants, ...trunks, ...crowns, bushes, rocks, fences]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+          for (const m of [plants, ...trunks, ...crowns, bushes, rocks, pillars, chains, ...graves, candles, wicks, shrooms]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
         },
       });
     }
@@ -295,11 +355,11 @@ export class World {
           vec2 q=floor(vW.xz*vec2(9.,12.))/vec2(9.,12.);
           float f=abs(q.y-riverZ(q.x)), t=floor(uT*7.)/7.;
           float a=noise(q*vec2(1.1,3.2)+vec2(-t*.9,t*.2)), b=noise(q*vec2(2.3,5.)+vec2(-t*1.5,-t*.35));
-          vec3 c=mix(vec3(.10,.42,.56),vec3(.03,.19,.36),smoothstep(2.2,.4,f));
-          c=mix(c,vec3(.25,.66,.72),step(.62,a)*.6);
+          vec3 c=mix(vec3(.045,.19,.20),vec3(.012,.07,.10),smoothstep(2.2,.4,f));
+          c=mix(c,vec3(.12,.34,.34),step(.62,a)*.6);
           float foam=step(2.05+a*.35,f)*step(.35,b);
           gl=step(.72,a*.5+b*.55);
-          diffuseColor.rgb=mix(c,vec3(.8,.93,.92),foam*.75);`)
+          diffuseColor.rgb=mix(c,vec3(.42,.56,.54),foam*.6);`)
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uGlint*gl;');
     };
     this.river = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK * COUNT, 10).rotateX(-Math.PI / 2), m);
@@ -310,6 +370,7 @@ export class World {
   showRing(x: number | null) {
     this.ringMesh.visible = x !== null;
     this.posts.forEach((p, i) => { p.visible = x === null || Math.abs(this.lamps[i].x - x) > 5.2; });
+    for (const p of this.props) p.visible = x === null || Math.abs(p.position.x + p.parent!.position.x - x) > 5.4;
     if (x === null) { ring.value.set(0, 0, 0); return; }
     const z = roadZ(x);
     this.ringMesh.position.set(x, 0.13, z);
@@ -330,6 +391,8 @@ export class World {
     glint.value.copy(sun).multiplyScalar(1.5 * (1 - night) + 0.12);
     this.windows.emissiveIntensity = 0.12 + night * 1.9;
     this.lampMat.color.setRGB(1, 0.66, 0.3).multiplyScalar(0.8 + night * 2.6);
+    this.flame.color.setRGB(1, 0.6, 0.2).multiplyScalar(1.7 + night * 1.1 + Math.sin(t * 13) * 0.12);
+    this.spore.emissive.setRGB(0.05, 0.3, 0.23).multiplyScalar(0.5 + night * 1.1 + Math.sin(t * 1.4) * 0.12);
     this.halo.opacity = 0.08 + night * 0.62;
   }
 }

@@ -1,10 +1,11 @@
 import {
-  CORE, FOES, GEAR, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
+  CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type PassiveId, type Rule, type SkillId,
 } from '../sim/data';
 import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, maxHp, passiveOpen, setRule, slotOpen, tap, togglePassive, unlocked } from '../sim/engine';
 import { PASSIVE_ART, SKILL_ART } from '../render/sprites';
 import type { Paint } from '../render/paint';
+import { type Layout, layoutFor, roomy } from './layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const cache = new Map<Paint, HTMLCanvasElement>();
@@ -29,13 +30,16 @@ export class Panel {
   private hintUntil = 0;
   private seen = new Set<Tab>();
   private lastGold = -1;
+  private layout: Layout = 'tall';
+  /** The panel is open only because there was room, not because the player asked. */
+  private lent = false;
 
   constructor(face: HTMLElement, private get: () => State, onBoss: () => void, private save: () => void) {
     $('face').append(face);
     for (const t of Object.keys(TABS) as Tab[]) {
       const b = el('button', '', TABS[t]) as HTMLButtonElement;
       b.dataset.tab = t; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'sheet');
-      b.onclick = () => this.open(this.tab === t && !this.wide ? null : t);
+      b.onclick = () => { this.lent = false; this.open(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
     }
     $('boss').className = 'go';
@@ -51,9 +55,17 @@ export class Panel {
       };
       $('skills').append(root);
     }
-    this.open(this.wide ? 'rotation' : null);
+    this.open(null);
+    this.arrange(layoutFor(innerWidth, innerHeight));
   }
-  private get wide() { return innerWidth >= 860; }
+  private get wide() { return roomy(this.layout); }
+
+  /** Called on every resize. Folding the phone moves the furniture and touches nothing in the fight. */
+  arrange(l: Layout) {
+    const before = this.wide; this.layout = l; $('game').dataset.layout = l;
+    if (this.wide && !this.tab) { this.lent = true; this.open('rotation'); }
+    else if (before && !this.wide && this.lent) this.open(null);
+  }
 
   hint(text: string, seconds = 6) { $('hint').textContent = text; $('hint').style.opacity = text ? '1' : '0'; this.hintUntil = performance.now() + seconds * 1000; }
 
@@ -77,7 +89,7 @@ export class Panel {
         } else if (SLOT_LEVELS.includes(e.level) || PASSIVE_LEVELS.includes(e.level)) this.hint(`Level ${e.level}. A new slot is open.`, 6);
         this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the road. Challenge it when you are ready.`, 8); break;
-      case 'down': this.hint(e.boss ? this.advice() : 'Knocked flat. Back on your feet in a moment.', e.boss ? 12 : 4); break;
+      case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
       case 'mile': if ((e.mile - 1) % 5 === 0) this.hint('The road is open again.', 5); break;
     }
   }
@@ -85,9 +97,9 @@ export class Panel {
   /** After a lost boss fight, name the thing that was missing. */
   private advice() {
     const s = this.get(), foe = FOES[bossFor(s.mile)], mine = s.party[0].slots.filter((x, i) => x && slotOpen(s, i)).map((x) => x!.skill);
-    if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. Pocket sand breaks it.`;
-    if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Put Pot lid in your rotation to block it.`;
-    if (!mine.includes('snack')) return 'So close. More gear would help, or a Toadstool snack.';
+    if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
+    if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Put ${SKILLS.guard.name} in your rotation to block it.`;
+    if (!mine.includes('snack')) return `So close. More gear would help, or a ${SKILLS.snack.name}.`;
     return 'So close. Tap a counter yourself for a longer stagger, or buy gear.';
   }
 
@@ -96,7 +108,7 @@ export class Panel {
     const dl = el('dl');
     for (const [k, v] of [['Foes beaten', short(a.kills)], ['Gold', short(a.gold)], ['Levels', `+${a.levels}`], ['Miles', `+${a.miles}`]]) dl.append(el('dt', '', k), el('dd', '', v));
     const b = el('button', 'go', 'Back to the road') as HTMLButtonElement; b.onclick = () => d.close();
-    d.replaceChildren(el('h2', '', 'While you were away'), el('p', '', `Your goblin kept walking for ${h ? `${h} h ` : ''}${m} min.`), dl, b);
+    d.replaceChildren(el('h2', '', 'While you were away'), el('p', '', `The Merchant kept walking for ${h ? `${h} h ` : ''}${m} min.`), dl, el('p', 'quip', 'You were gone. I invoiced the road.'), b);
     if (!d.open) d.showModal();
     this.draw();
   }
@@ -148,16 +160,16 @@ export class Panel {
         grid.append(b);
       }
       sheet.append(el('h2', '', `Put in slot ${this.slot + 1}`), grid,
-        el('p', 'info', el('b', '', k.name), ' ', el('span', 'tag', k.tag), ` · ${k.cd} s cooldown`, document.createElement('br'), k.text));
+        el('p', 'info', el('b', '', k.name), ' ', el('span', 'tag', k.tag), ` · ${k.cd} s cooldown`, document.createElement('br'), k.text), el('p', 'quip', k.quip));
     } else if (this.tab === 'tricks') {
       const open = PASSIVE_LEVELS.filter((_, i) => passiveOpen(s, i)).length;
-      sheet.append(el('h2', '', 'Goblin tricks'), el('p', '', open ? `Always on. You can use ${open === 1 ? 'one' : 'two'} at a time${open === 1 ? `, and two from level ${PASSIVE_LEVELS[1]}` : ''}.` : `Always on. The first opens at level ${PASSIVE_LEVELS[0]}.`));
+      sheet.append(el('h2', '', 'Tricks of the trade'), el('p', '', open ? `Always on. You can use ${open === 1 ? 'one' : 'two'} at a time${open === 1 ? `, and two from level ${PASSIVE_LEVELS[1]}` : ''}.` : `Always on. The first opens at level ${PASSIVE_LEVELS[0]}.`));
       for (const id of PASSIVE_IDS) {
         const p = PASSIVES[id], can = s.level >= p.unlock, on = f.passives.includes(id), ic = el('div', 'icon'); ic.append(art(PASSIVE_ART[id as PassiveId]));
         const b = el('button', 'go', on ? 'Using' : can ? 'Use' : `Level ${p.unlock}`) as HTMLButtonElement;
         b.disabled = !can || !open; b.setAttribute('aria-pressed', String(on));
         b.onclick = () => this.act(togglePassive(s, id));
-        const row = el('div', `row${on ? ' on' : ''}`, ic, el('div', '', el('b', '', p.name), el('small', '', p.text)), b);
+        const row = el('div', `row${on ? ' on' : ''}`, ic, el('div', '', el('b', '', p.name), el('small', '', p.text), el('small', 'quip', p.quip)), b);
         row.style.gridTemplateColumns = '44px minmax(0,1fr) auto';
         sheet.append(row);
       }
@@ -168,7 +180,7 @@ export class Panel {
         const cost = gearCost(s.gear[id]), b = el('button', 'go', `${short(cost)} gold`) as HTMLButtonElement;
         b.disabled = s.gold < cost; b.setAttribute('aria-label', `Improve ${GEAR[id].name} for ${cost} gold`);
         b.onclick = () => this.act(buyGear(s, id));
-        sheet.append(el('div', 'row gear', el('div', '', el('b', '', `${GEAR[id].name} +${s.gear[id]}`), el('small', '', GEAR[id].text), el('small', '', now[id])), b));
+        sheet.append(el('div', 'row gear', el('div', '', el('b', '', `${GEAR[id].name} +${s.gear[id]}`), el('small', '', GEAR[id].text), el('small', '', now[id]), el('small', 'quip', GEAR[id].quip)), b));
       }
     }
     sheet.scrollTop = top;
@@ -192,7 +204,7 @@ export class Panel {
     if (e) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
       txt('foeName', spec.name); w('foeHp', e.hp / e.maxHp); txt('foeText', short(Math.max(0, e.hp)));
-      $('castbar').hidden = !c;
+      $('castbar').hidden = !c; $('foeNote').hidden = !!c; txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
       if (c) { txt('castName', c.name); w('castFill', c.kind === 'heavy' ? 1 - e.cast!.left / c.time : e.cast!.left / c.time); $('castbar').className = `${c.kind}${c.kind === 'channel' || e.cast!.left <= 0.75 ? ' now' : ''}`; }
     }
 

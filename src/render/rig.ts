@@ -118,7 +118,7 @@ const flat = new THREE.Scene().add(quad), flatCam = new THREE.Camera();
 export interface Pose { t: number; anim: string; k: number; walk: number; windup: number; stun: number; attack: number }
 export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void }
 
-export const PX = 0.032;
+export const PX = 0.027;
 const TILT = 0.34;
 /** Room under the feet, since a tilted view drops near things below the ground line. */
 export const FOOT = 0.36;

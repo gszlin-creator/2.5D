@@ -4,7 +4,7 @@ import { type Slot, type State, buyGear, challenge, maxHp, step, tap, unlocked }
 export const slots = (...x: (SkillId | [SkillId, Rule])[]): (Slot | null)[] =>
   [0, 1, 2, 3].map((i) => { const k = x[i]; return !k ? null : Array.isArray(k) ? { skill: k[0], rule: k[1] } : { skill: k, rule: SKILLS[k].rules[0] }; });
 
-/** Health share left after the waiting boss, or minus the boss's share if the goblin fell. */
+/** Health share left after the waiting boss, or minus the boss's share if the Merchant fell. */
 export function duel(from: State, rot: (Slot | null)[], manual = false): number {
   const s = structuredClone(from), f = s.party[0];
   f.slots = rot; s.bossRun = false; s.bossReady = true; challenge(s);

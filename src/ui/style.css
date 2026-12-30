@@ -102,15 +102,54 @@ dialog::backdrop { background: #0c0812b8; }
 dialog h2 { margin: 0 0 6px; font-size: 28px; } dialog p { margin: 0 0 14px; color: var(--dim); }
 dialog dl { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 0 0 18px; text-align: left; } dialog dd { margin: 0; color: var(--bronze2); }
 
-@media (min-width: 860px) {
-  #game { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 420px; }
-  #view { grid-row: 1 / 3; } #dock { grid-area: 2 / 2; border-left: 2px solid var(--bronze); }
-  #sheet { grid-area: 1 / 2; height: auto; border-left: 2px solid var(--bronze); }
-  #sheet[hidden] { display: block !important; }
+/* Layouts, chosen in layout.ts from the space there is, never from the device.
+   tall: a bar phone. rail: iPhone Duo closed, or any short screen, with controls down the right side.
+   book: iPhone Duo open, or desktop. stack: iPhone Duo open and turned upright. */
+#dock { padding-inline: calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right)); }
+#sheet { padding-inline: calc(14px + env(safe-area-inset-left)) calc(14px + env(safe-area-inset-right)); }
+#hud { padding-inline: calc(12px + env(safe-area-inset-left)) calc(12px + env(safe-area-inset-right)); }
+
+/* The panel is always open, and up to 1100 px the seam sits on the fold, so nobody fights across it. */
+[data-layout=book] #hud, [data-layout=rail] #hud { padding-right: 12px; }
+[data-layout=book] #sheet, [data-layout=book] #dock { padding-left: 14px; border-left: 2px solid var(--bronze); }
+#game[data-layout=book] { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 50%; }
+[data-layout=book] #view { grid-area: 1 / 1 / 3 / 2; }
+[data-layout=book] #sheet { grid-area: 1 / 2; height: auto; border-top: 0; padding-top: calc(14px + env(safe-area-inset-top)); }
+[data-layout=book] #dock { grid-area: 2 / 2; }
+@media (min-width: 1100px) { #game[data-layout=book] { grid-template-columns: minmax(0, 1fr) 420px; } }
+
+#game[data-layout=stack] { grid-template-rows: 50% minmax(0, 1fr) auto; }
+[data-layout=stack] #sheet { height: auto; }
+
+#game[data-layout=rail] { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
+[data-layout=rail] #view { grid-area: 1 / 1; }
+[data-layout=rail] #sheet { grid-area: 2 / 1; height: 54dvh; padding-right: 14px; }
+[data-layout=rail] #dock { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) calc(7px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) 7px; border-top: 0; border-left: 2px solid var(--bronze); }
+[data-layout=rail] #skills { grid-template-columns: 72px; gap: 7px; margin: 0; }
+[data-layout=rail] #tabs { grid-template-columns: 72px; gap: 6px; margin: 0; }
+[data-layout=rail] #tabs button { padding: 0; }
+[data-layout=rail] .disc { width: 50px; height: 50px; }
+[data-layout=rail] .skill small { min-height: 0; font-size: 15px; line-height: 1; }
+[data-layout=rail] .skill { gap: 3px; }
+@media (max-height: 659px) { [data-layout=rail] .skill small { display: none; } }
+/* Lying on its side: two columns of controls, and the panel opens beside the road instead of under it. */
+@media (max-height: 499px) {
+  #game[data-layout=rail] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto auto; }
+  [data-layout=rail] #sheet { grid-area: 1 / 2; width: min(400px, 48vw); height: auto; border-top: 0; border-left: 2px solid var(--bronze); padding-left: 14px; }
+  [data-layout=rail] #dock { grid-area: 1 / 3; }
+  [data-layout=rail] #skills { grid-template-columns: repeat(2, 54px); }
+  [data-layout=rail] #skills > :first-child { grid-column: 1 / 3; }
+  [data-layout=rail] #tabs { grid-template-columns: 115px; }
+  [data-layout=rail] #foe { top: calc(56px + env(safe-area-inset-top)); }
 }
-@media (max-height: 640px) { .disc { width: 46px; height: 46px; } .skill small { display: none; } }
+@media (max-height: 640px) { [data-layout=tall] .disc { width: 46px; height: 46px; } [data-layout=tall] .skill small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skill.answer .disc { animation: none; } #pops span { animation-name: still; } @keyframes still { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
 
 b, h2, em { font-weight: 400; }
 #game:has(#sheet:not([hidden])) #hint, #game:has(#sheet:not([hidden])) #foe { transition: none; }
-@media (max-width: 859px) { #game:has(#sheet:not([hidden])) #hint { display: none; } }
+#game:is([data-layout=tall], [data-layout=rail]):has(#sheet:not([hidden])) #hint { display: none; }
+
+.quip { color: #c9b58a; font-style: italic; }
+#foeNote { display: block; margin-top: 3px; }
+#foeNote[hidden] { display: none; }
+.skill small { min-height: 2.2em; }

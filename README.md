@@ -1,6 +1,6 @@
 # Lantern Road (working title)
 
-A semi-idle RPG in an HD-2.5D pixel style. A goblin with a borrowed lantern walks an endless road and fights on its own. You never steer it: you decide the order and the rules of its skill rotation, and in a fight you can tap a ready skill to bring it forward.
+A semi-idle RPG in an HD-2.5D pixel style. The Merchant, a small squat goblin from Underdeep with a sack bigger than himself, walks an endless toll road and fights on his own. You never steer him: you decide the order and the rules of his skill rotation, and in a fight you can tap a ready skill to bring it forward.
 
 ```bash
 npm install
@@ -9,13 +9,13 @@ npm test        # rules, balance and replay tests
 npm run build   # one self-contained dist/index.html
 ```
 
-`tools/sprites.html` (with `npm run dev` running) shows a model from five sides and in its poses: `?m=goblin,toad,crow&z=3`.
+`tools/sprites.html` (with `npm run dev` running) shows a model from five sides and in its poses: `?m=merchant,toad,crow&z=3`.
 
 ## How a fight works
 
-- The goblin swings on its own. Swings and blocks fill the lantern; when full, **Lampburst** fires.
+- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Lampburst** fires.
 - Up to four skills sit in the rotation, read from the top. Each has a cooldown and a rule: as soon as ready, when the foe casts, while it burns, while it staggers, or below half health.
-- Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot lid. **Violet** is a drain: break it with Pocket sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
+- Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the rotation that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
 - Time away is played out by the same rules, up to eight hours, and never starts a boss fight.
 
@@ -24,7 +24,7 @@ npm run build   # one self-contained dist/index.html
 | Path | Holds |
 | --- | --- |
 | `src/sim` | The whole game: plain JSON state, `step(state)`, and the player's commands. No browser code. |
-| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `goblin`, `beasts`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
+| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `merchant`, `beasts`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
 | `src/ui` | Phone-first interface in plain DOM. |
 
 `State.party` is a list with one fighter in it, so companions can join later as more of the same. Foe targeting still assumes the first member.
@@ -36,3 +36,16 @@ npm run build   # one self-contained dist/index.html
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
 Font: Jersey 15, SIL Open Font License.
+
+## Screens
+
+`src/ui/layout.ts` picks a layout from the space available, never from the device, so it also covers split view. Resizing touches no game state: folding mid-fight carries on.
+
+| Layout | Used by |
+|---|---|
+| `tall` | bar phones held upright |
+| `rail` | iPhone Duo closed (466 x 678 points), bar phones on their side: controls down the right, as iOS places them |
+| `book` | iPhone Duo open (951 x 669), desktop: road on the left page, panel on the right, seam on the fold up to 1100 px |
+| `stack` | iPhone Duo open and turned upright (669 x 951) |
+
+Panel pixels come from Apple's specification; the point sizes are third-party reports. Not yet run on a Duo or its simulator.

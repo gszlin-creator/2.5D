@@ -55,6 +55,8 @@ export interface State {
   bossReady: boolean;
   bossRun: boolean;
   bossesBeaten: number;
+  /** Kills by foe. Missing in older saves. */
+  beaten?: Partial<Record<FoeId, number>>;
 }
 
 export type Event =
@@ -281,6 +283,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));
   const xp = Math.max(1, Math.round(8 * 1.12 ** (s.mile - 1) * r * learn));
   s.gold += gold; s.xp += xp;
+  s.beaten = { ...s.beaten, [e.id]: (s.beaten?.[e.id] ?? 0) + 1 };
   ev.push({ t: 'kill', id: e.id, gold, xp });
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);

@@ -1,11 +1,11 @@
 <body style="background:#6b8a50;margin:0;font:12px monospace"><script type="module">
 import * as THREE from 'three';
-import {still} from '/src/render/rig.ts';import {goblin} from '/src/render/goblin.ts';import {BEASTS} from '/src/render/beasts.ts';
-// ?m=goblin,toad&z=3 shows each model from five sides, then its poses
+import {still} from '/src/render/rig.ts';import {merchant} from '/src/render/merchant.ts';import {BEASTS} from '/src/render/beasts.ts';
+// ?m=merchant,toad&z=3 shows each model from five sides, then its poses
 const gl=new THREE.WebGLRenderer(),q=new URLSearchParams(location.search),Z=+(q.get('z')||3);
-for(const m of (q.get('m')||'goblin').split(',')){const make=m==='goblin'?goblin:BEASTS[m];
+for(const m of (q.get('m')||'merchant').split(',')){const make=m==='merchant'?merchant:BEASTS[m];
 const show=(y,p)=>{const c=still(gl,make(),y,p);c.style.cssText=`image-rendering:pixelated;width:${c.width*Z}px`;document.body.append(c)};
 for(const y of [.5,1.2,2.2,3.14,-1.2])show(y,{});
-if(m==='goblin')for(const a of ['walk','ready','cut','cutUp','guard','cast','mend','hurt','down'])show(1,{anim:a,walk:1.2});
+if(m==='merchant')for(const a of ['walk','ready','cut','cutUp','guard','cast','mend','hurt','down'])show(1,{anim:a,walk:1.2});
 else for(const p of [{windup:1},{attack:.5}])show(-.6,p)}
 </script>

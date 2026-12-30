@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Event, State } from '../sim/engine';
 import { CORE, type FoeId, FOES, SKILLS, type SkillId } from '../sim/data';
 import { BEASTS } from './beasts';
-import { goblin } from './goblin';
+import { Fx } from './fx';
+import { merchant } from './merchant';
 import { Post } from './post';
 import { FOOT, Puppet, still } from './rig';
 import { crescent, ringTex, softGlow } from './textures';
@@ -36,7 +37,7 @@ class Actor {
           #include <alphatest_fragment>
           vec2 gp=floor(vMapUv*uSize.xy);float gh=fract(sin(dot(gp,vec2(12.99,78.23)))*43758.5);
           if(gh*.75+vMapUv.y*.25<uGone) discard;`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=mix(diffuseColor.rgb*(.1+uGlow*(.07+lit*.93)),uTint,uFlash);if(uGone>0.&&gh*.75+vMapUv.y*.25<uGone+.09)totalEmissiveRadiance+=vec3(2.4,1.3,.4);');
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=mix(diffuseColor.rgb*(.17+uGlow*(.07+lit*.93)),uTint,uFlash);if(uGone>0.&&gh*.75+vMapUv.y*.25<uGone+.09)totalEmissiveRadiance+=vec3(2.4,1.3,.4);');
     };
     this.mesh = new THREE.Mesh(geo, m);
     this.shade = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
@@ -48,10 +49,10 @@ class Actor {
 }
 
 /** Camera bearings as [yaw, pitch, facing]. Yaw 0 is side on to the road, below 0 follows from behind, above 0 looks back.
-    Facing is how the fighters stand to the camera: -1 shows the goblin's back and the foe's face, 1 the other way round. */
+    Facing is how the fighters stand to the camera: -1 shows the Merchant's back and the foe's face, 1 the other way round. */
 const SHOTS = {
   walk: [[-1.0, 0.36, 0], [0.75, 0.25, 0], [-0.5, 0.5, 0], [-1.1, 0.22, 0], [0.95, 0.36, 0], [0.15, 0.34, 0]],
-  fight: [[-0.6, 0.42, -1.1], [0.55, 0.3, 0.95], [-0.95, 0.46, -0.5], [0.8, 0.4, 1.1], [0.1, 0.32, -0.1], [-0.7, 0.3, -1.15], [0.4, 0.48, 0.6]],
+  fight: [[-0.6, 0.44, -0.8], [0.55, 0.3, 0.95], [-0.95, 0.46, -0.5], [0.8, 0.4, 1.1], [0.1, 0.32, -0.1], [-0.7, 0.34, -0.9], [0.4, 0.48, 0.6]],
   boss: [[-0.75, 0.42, -0.9], [0.45, 0.3, 0.6], [-0.45, 0.3, -0.6]],
 } as const;
 
@@ -90,19 +91,20 @@ class Sparks {
   }
 }
 
-/** Colours over a day. at: 0 sunrise, .5 dusk, then night. */
+/** Colours over a day. at: 0 grey dawn, .12 to .3 a thin day, .36 to .54 a long amber dusk, then night. */
 const SKY = [
-  { at: 0.0, sun: 'ffb070', si: 2.6, top: '5a86b8', low: 'ffd2a0', amb: 'b8b0c8', gnd: '6a6048', ai: 1.0, el: 0.42, night: 0.12 },
-  { at: 0.14, sun: 'ffe2b0', si: 3.5, top: '3f8ed0', low: 'cfe6dc', amb: 'bcd4e8', gnd: '6c7444', ai: 1.15, el: 0.75, night: 0 },
-  { at: 0.36, sun: 'ffeac4', si: 3.6, top: '3a88cc', low: 'd8e8d8', amb: 'bcd4e8', gnd: '6c7444', ai: 1.15, el: 0.95, night: 0 },
-  { at: 0.52, sun: 'ff9a50', si: 3.2, top: '54609c', low: 'ffb880', amb: 'c0a4b8', gnd: '6a5040', ai: 0.95, el: 0.36, night: 0.15 },
-  { at: 0.62, sun: '8898e0', si: 0.8, top: '1a2458', low: '56508c', amb: '6470b8', gnd: '2a2c50', ai: 0.8, el: 0.5, night: 0.8 },
-  { at: 0.7, sun: '88a4f0', si: 0.95, top: '080e2c', low: '1c2c60', amb: '4c60b0', gnd: '1c2448', ai: 0.75, el: 0.8, night: 1 },
-  { at: 0.9, sun: '88a4f0', si: 0.95, top: '0a1232', low: '22346c', amb: '4c60b0', gnd: '1c2448', ai: 0.75, el: 0.6, night: 1 },
-  { at: 1.0, sun: 'ffb070', si: 2.6, top: '5a86b8', low: 'ffd2a0', amb: 'b8b0c8', gnd: '6a6048', ai: 1.0, el: 0.42, night: 0.12 },
+  { at: 0.0, sun: 'd8bca0', si: 1.7, top: '3c4a5a', low: '7c9290', amb: '8898a8', gnd: '3a3a38', ai: 0.95, el: 0.42, night: 0.3 },
+  { at: 0.12, sun: 'e8dcc0', si: 2.0, top: '486070', low: '84a098', amb: '98a8b0', gnd: '444438', ai: 1.0, el: 0.7, night: 0.12 },
+  { at: 0.24, sun: 'ffd8a0', si: 2.5, top: '3c5868', low: '7c9c90', amb: '98a4a8', gnd: '484434', ai: 0.95, el: 0.8, night: 0.1 },
+  { at: 0.36, sun: 'ffb478', si: 2.8, top: '2c3c54', low: '6c8c84', amb: '8c90a0', gnd: '463a30', ai: 0.85, el: 0.42, night: 0.3 },
+  { at: 0.54, sun: 'f49a64', si: 2.5, top: '222c48', low: '4c7470', amb: '7c80a0', gnd: '3c3030', ai: 0.8, el: 0.34, night: 0.5 },
+  { at: 0.64, sun: '88a0d8', si: 0.85, top: '101a38', low: '2c5460', amb: '5468a0', gnd: '20283c', ai: 0.8, el: 0.5, night: 0.85 },
+  { at: 0.72, sun: '88a4e8', si: 0.95, top: '080e24', low: '18404c', amb: '4860a0', gnd: '1a2438', ai: 0.8, el: 0.8, night: 1 },
+  { at: 0.9, sun: '88a4e8', si: 0.95, top: '0a1228', low: '1c4854', amb: '4860a0', gnd: '1a2438', ai: 0.8, el: 0.6, night: 1 },
+  { at: 1.0, sun: 'd8bca0', si: 1.7, top: '3c4a5a', low: '7c9290', amb: '8898a8', gnd: '3a3a38', ai: 0.95, el: 0.42, night: 0.3 },
 ].map((k) => ({ ...k, sun: new THREE.Color('#' + k.sun), top: new THREE.Color('#' + k.top), low: new THREE.Color('#' + k.low), amb: new THREE.Color('#' + k.amb), gnd: new THREE.Color('#' + k.gnd) }));
 
-const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3), LEAF = new THREE.Color(0.35, 0.6, 0.15), ICE = new THREE.Color(0.5, 0.85, 1), MINT = new THREE.Color(0.5, 1, 0.7), VIOLET = new THREE.Color(0.7, 0.3, 1), SAND = new THREE.Color(0.95, 0.75, 0.4), DUST = new THREE.Color(0.55, 0.42, 0.28), WHITE = new THREE.Color(1, 1, 1);
+const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3), ICE = new THREE.Color(0.5, 0.85, 1), MINT = new THREE.Color(0.5, 1, 0.7), VIOLET = new THREE.Color(0.7, 0.3, 1), SAND = new THREE.Color(0.95, 0.75, 0.4), WAX = new THREE.Color(1, 0.16, 0.08), TEAL = new THREE.Color(0.25, 1, 0.75), DUST = new THREE.Color(0.55, 0.42, 0.28), WHITE = new THREE.Color(1, 1, 1);
 
 type Say = (text: string, kind: string, x: number, y: number) => void;
 
@@ -119,8 +121,9 @@ export class Stage {
   private burst = new THREE.PointLight(0xffffff, 0, 14, 1.2);
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private sparks = new Sparks();
+  private art = new Fx();
   private puppets = new Map<FoeId, Puppet>();
-  private hero = new Actor(new Puppet(goblin()));
+  private hero = new Actor(new Puppet(merchant()));
   private foe: (Actor & { id: FoeId; boss: boolean; born: number }) | null = null;
   private corpses: { a: Actor; t: number }[] = [];
   private slash: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -133,10 +136,10 @@ export class Stage {
   private x = 0; private look = new THREE.Vector3(); private zoom = 1; private t = 0; private shake = 0; private hurtFx = 0;
   private fx = { slash: 9, ring: 9, spikes: 9 };
   private lunge = 0; private foeLunge = 0; private windup = 0; private walking = true; private ringX: number | null = null;
-  /** Where the camera sits, where it is going, and which way the goblin and its foe face. */
+  /** Where the camera sits, where it is going, and which way the Merchant and his foe face. */
   private yaw = -0.6; private pitch = 0.36; private shot: readonly [number, number, number] = SHOTS.walk[0]; private shotAt = -9; private shotN = 0;
   private dir = new THREE.Vector2(1, 0); private turn = Math.PI / 2; private drawn = -1; private wound = 0; private dazed = 0;
-  private burning = false; private slowed = false; private channel = false; private stunned = false; private phase = 0.045;
+  private burning = false; private slowed = false; private channel = false; private stunned = false; private phase = 0.37;
   night = 0;
   /** Averaged frame time, for picking a resolution the device can hold. */
   private ms = 16; private scaleK = 1; private slow = 0; private size = { w: 0, h: 0 };
@@ -156,7 +159,7 @@ export class Stage {
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
         void main(){vec3 e=normalize(d);vec2 p=floor(vec2(atan(e.x,-e.z)*70.,e.y*95.));vec3 c=mix(low,top,smoothstep(-.02,.3,e.y));
           float k=n(p*vec2(.09,.24)+vec2(t*.05,0.))*.65+n(p*.31+vec2(t*.05,0.))*.35;
-          c=mix(c,mix(vec3(1.,.97,.92),low,.35),step(.63,k)*smoothstep(.0,.05,e.y)*(1.-night)*.85);
+          c=mix(c,low*1.35,step(.63,k)*smoothstep(.0,.05,e.y)*(1.-night)*.85);
           c+=vec3(.9,.95,1.)*step(.9935,h(p))*night*1.4;gl_FragColor=vec4(c,1.);}`,
     }));
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
@@ -173,10 +176,14 @@ export class Stage {
       m.position.set(-7 + i * 4.6, 4, -4.5 - (i % 2) * 2); m.rotation.z = -0.62; this.shafts.add(m);
     }
     this.scene.fog = new THREE.Fog(0xffffff, 17, 52);
-    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.slash, this.ringFx, this.spikes, this.motes, this.shafts);
+    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.slash, this.ringFx, this.spikes, this.motes, this.shafts);
   }
 
-  resize() {
+  /** Takes effect with the next frame, so the picture never blinks while a phone is being folded. */
+  resize() { this.stale = true; }
+  private stale = true;
+  private fit() {
+    this.stale = false;
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
     this.size = { w, h };
@@ -212,11 +219,11 @@ export class Stage {
     if (calm || (!now && this.t - this.shotAt < 7)) return;
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
-  /** The goblin's portrait for the menus. */
-  face() { return still(this.gl, goblin(), 0.75, {}, [34, 25, 34, 34]); }
+  /** The Merchant's portrait for the menus. */
+  face() { return still(this.gl, merchant(), 0.75, {}, [55, 43, 32, 32]); }
   private number(text: string, kind: string, at: THREE.Vector3, up: number) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.5; p.project(this.cam);
-    this.say(text, kind, (p.x * 0.5 + 0.5) * this.size.w, (-p.y * 0.5 + 0.5) * this.size.h);
+    this.say(text, kind, Math.min(this.size.w - 44, Math.max(44, (p.x * 0.5 + 0.5) * this.size.w)), (-p.y * 0.5 + 0.5) * this.size.h);
   }
 
   private spawn(id: FoeId) {
@@ -230,7 +237,7 @@ export class Stage {
     this.scene.add(this.foe.mesh);
     this.burning = this.stunned = false; this.windup = 0;
     if (FOES[id].boss) this.later(0.42, () => { this.shake = 0.5; const p = this.foeAt; this.spray(40, p.x, p.y + 0.1, p.z + 0.4, DUST, 1, 4.5, 0.12, 0.8); });
-    else { const p = this.foeAt; this.spray(16, p.x, p.y + 0.2, p.z, LEAF, 1, 3, 0.1, 0.7); }
+    else { const p = this.foeAt; this.spray(16, p.x, p.y + 0.2, p.z, DUST, 0.7, 3, 0.1, 0.7); }
   }
 
   events(evs: Event[]) {
@@ -241,20 +248,21 @@ export class Stage {
       case 'cast': {
         const name = e.id === 'core' ? CORE.name : SKILLS[e.id].name;
         this.play(e.id === 'bonk' ? 'ready' : e.id === 'snack' ? 'mend' : e.id === 'guard' ? 'guard' : e.id === 'gale' ? 'ready' : 'cast', Math.max(e.time, e.id === 'guard' ? 0.9 : 0.15));
+        this.wind(e.id, e.time);
         const p = this.heroAt; p.x -= 0.2; this.number(name, e.id === 'core' ? 'call core' : 'call', p, 2.55);
         break;
       }
       case 'land': this.hit(e.id, e.amount, e.flare); break;
       case 'burn': if (this.foe) this.number(`${e.amount}`, 'burn', this.foeAt, 0.8); break;
-      case 'heal': { this.number(`+${e.amount}`, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
+      case 'heal': { this.art.coil(this.heroAt, MINT, 0.75, 2.1, 0.9); this.art.seal('ward', this.heroAt, 2.2, MINT, 1.2, 0.9); this.number(`+${e.amount}`, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
       case 'foeSwing': this.struck(e.amount, false, e.blocked); break;
       case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
-      case 'foeCast': { const p = this.foeAt; this.number(e.name, `call ${e.kind}`, p, Math.min(3.1, (this.foe?.tall ?? 1.5) + 0.35)); break; }
-      case 'foeDrain': { const h = this.heroAt, p = this.foeAt; this.hero.flash(0xc070ff, 0.45); this.number(`-${e.amount}`, 'ouch', h, 2); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
-      case 'broken': { const p = this.foeAt; this.number('Broken!', 'block', p, 2.2); this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
+      case 'foeCast': { const p = this.foeAt; this.omen(e.kind); this.number(e.name, `call ${e.kind}`, p, Math.min(3.1, (this.foe?.tall ?? 1.5) + 0.35)); break; }
+      case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.streak(a, b, VIOLET, { c, time: 0.55, len: 0.5, w: 0.06, wait: i * 0.06 }); } this.hero.flash(0xc070ff, 0.45); this.number(`-${e.amount}`, 'ouch', h, 2); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
+      case 'broken': { const p = this.foeAt; this.number('Broken!', 'block', p, 2.2); { const m = p.clone(); m.y += 1; this.art.burst(m, VIOLET, 16, 2.6, 0.07); this.art.punch(0.5); } this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
       case 'stagger': if (this.foe) { this.number(e.perfect ? 'Perfect stagger!' : 'Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall)); this.shake = Math.max(this.shake, 0.3); } break;
       case 'kill': this.later(0.08, () => this.fell(e.gold)); break;
-      case 'level': this.later(0.5, () => { const p = this.heroAt; this.ripple(p, GOLD, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
+      case 'level': this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'down': this.play('down', 2.4); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
   }
@@ -266,11 +274,28 @@ export class Stage {
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
   }
 
+  /** The first two beats of a skill: gather light, mark the ground. */
+  private wind(id: SkillId | 'core', time: number) {
+    const lamp = this.heroAt; lamp.y += 2.1; const p = this.foeAt, hand = this.heroAt; hand.y += 1;
+    if (id === 'core') { this.art.gather(lamp, GOLD, 0.55, 18, 3); this.art.seal('toll', p, 4.6, GOLD, 2.2, 1.7); this.art.punch(0, 0.75, 0.6); }
+    else if (id === 'kindle') this.art.gather(lamp, EMBER, Math.max(0.4, time), 10, 1.9);
+    else if (id === 'frost') this.art.gather(lamp, ICE, Math.max(0.4, time), 12, 2);
+    else if (id === 'bonk') this.art.gather(hand, WAX, Math.max(0.5, time), 10, 1.8);
+    else if (id === 'gale') this.art.gather(hand, TEAL, Math.max(0.4, time), 10, 2);
+    else if (id === 'snack') this.art.gather(hand, MINT, Math.max(0.4, time), 7, 1.4);
+    else if (id === 'guard') { hand.x += this.dir.x * 0.5; hand.z += this.dir.y * 0.5; this.art.gather(hand, ICE, 0.25, 8, 1.2); this.art.seal('ward', this.heroAt, 2.1, ICE, 0.9, 1.1); }
+  }
+  /** A foe's big move is marked where it will land: red under the Merchant, violet under the foe. */
+  private omen(kind: 'heavy' | 'channel') {
+    const boss = this.foe?.boss, from = this.foeAt; from.y += (this.foe?.tall ?? 1.5) * 0.6;
+    if (kind === 'heavy') { this.art.seal('ward', this.heroAt, boss ? 4.2 : 2.6, WAX, boss ? 2 : 1.6, 1); this.art.gather(from, WAX, 1, 12, 2.4); }
+    else { this.art.seal('ward', this.foeAt, boss ? 5.5 : 3.2, VIOLET, boss ? 4 : 2.6, 1.3); this.art.gather(from, VIOLET, 1.6, 22, 3); }
+  }
   private ripple(p: THREE.Vector3, c: THREE.Color, k: number) { this.ringFx.position.copy(p).add(new THREE.Vector3(0, 0.12, 0)); this.ringFx.material.color.copy(c).multiplyScalar(2.2); this.ringFx.userData.k = k; this.fx.ring = 0; }
   private hit(id: SkillId | 'core' | 'swing', amount: number, flare: boolean) {
     const foe = this.foe, p = this.foeAt, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
     if (id === 'guard' || id === 'snack') return;
-    if (id === 'frenzy') { this.ripple(h, EMBER, 0.7); this.spray(26, h.x, h.y + 0.6, h.z, EMBER, 3, 4, 0.1, 0.7, 2); this.hero.flash(0xff6030, 0.6); return; }
+    if (id === 'frenzy') { this.art.seal('ward', h, 2.8, WAX, 1.5, 1.8); this.art.coil(h, EMBER, 0.7, 2.4, 0.6, 6); this.art.punch(0.45); this.spray(26, h.x, h.y + 0.6, h.z, EMBER, 3, 4, 0.1, 0.7, 2); this.hero.flash(0xff6030, 0.6); return; }
     if (id === 'swing' || id === 'bonk' || id === 'gale') {
       const heavy = id === 'bonk';
       if (id !== 'swing') this.play(id === 'gale' ? 'cutUp' : 'cut', 0.3);
@@ -278,21 +303,34 @@ export class Stage {
       this.slash.position.set(h.x * 0.3 + p.x * 0.7 + Math.sin(this.yaw) * 0.9, h.y + 1, h.z * 0.3 + p.z * 0.7 + Math.cos(this.yaw) * 0.9);
       this.slash.scale.setScalar(heavy ? 1.5 : id === 'swing' ? 0.8 : 1.1); this.slash.rotation.z = heavy ? -0.9 : id === 'gale' ? 0.8 : (Math.random() - 0.5) * 0.9;
       this.slash.material.color.set(id === 'gale' ? 0x7cf0b0 : heavy ? 0xffd890 : 0xcfeeff).multiplyScalar(id === 'swing' ? 0.9 : 1.7);
-      if (heavy) { this.shake = Math.max(this.shake, 0.25); this.spray(14, p.x, p.y + 0.1, p.z + 0.4, DUST, 1, 3.4, 0.1, 0.5); }
+      if (id === 'gale') { this.art.coil(p, TEAL, 1.1, 2.4, 0.55, 5); this.art.punch(0.35); }
+      if (heavy) {
+        // the seal comes down like a rubber stamp on somebody's house
+        const top = p.clone(); top.y += 5; this.art.streak(top, p, WAX, { time: 0.22, len: 0.9, w: 0.5 }); this.art.seal('toll', p, 3.4, WAX, 1.7, 2.2, 0); this.art.seal('crack', p, 4.2, EMBER, 1.2, 1.4);
+        const m = p.clone(); m.y += 0.3; this.art.burst(m, EMBER, 14, 2.6, 0.08); this.art.punch(0.8); this.pulse(p, 0xff5030, 30); this.shake = Math.max(this.shake, 0.38); this.spray(14, p.x, p.y + 0.1, p.z + 0.4, DUST, 1, 3.4, 0.1, 0.5); }
     }
-    if (id === 'kindle') { for (let i = 0; i < 26; i++) { const k = i / 26; const q = 0.3 + k * 0.7; this.sparks.add(h.x + (p.x - h.x) * q, h.y + 1.1 + Math.sin(k * 3.1) * 0.5, h.z + (p.z - h.z) * q + 0.3, 1 + Math.random(), Math.random() * 1.5, 0, EMBER, 3.2, 0.13, 0.4 + k * 0.2, -1); } this.pulse(p, 0xff7020, 18); }
+    if (id === 'kindle') {
+      const a = h.clone(), m = p.clone(); a.y += 1.7; m.y += mid;
+      for (let i = 0; i < 7; i++) { const c = a.clone().lerp(m, 0.5); c.y += 0.6 + Math.random() * 1.2; c.z += Math.random() * 1.6 - 0.8; this.art.streak(a, m, EMBER, { c, time: 0.3, len: 0.45, w: 0.05 + Math.random() * 0.09, wait: i * 0.025 }); }
+      this.art.after(0.2, () => { this.art.seal('ward', p, 2.6, EMBER, 2.2, 1.5); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, r = Math.random() * 0.8, b = new THREE.Vector3(p.x + Math.cos(q) * r, p.y, p.z + Math.sin(q) * r), e = b.clone(); e.y += 1.6 + Math.random() * 2; e.x += Math.random() * 0.8 - 0.4; this.art.streak(b, e, EMBER, { time: 0.45 + Math.random() * 0.3, len: 0.6, w: 0.12, wait: Math.random() * 0.3 }); } });
+      this.pulse(p, 0xff7020, 30); this.art.punch(0.3);
+    }
     if (id === 'sand') { this.play('cutUp', 0.3); for (let i = 0; i < 34; i++) { const v = 4 + Math.random() * 5; this.sparks.add(h.x + this.dir.x * 0.6, h.y + 0.9, h.z + this.dir.y * 0.6 + 0.2, this.dir.x * v, 0.5 + Math.random() * 2.4, this.dir.y * v + (Math.random() - 0.5) * 1.5, SAND, 1.5, 0.09, 0.5, 5); } }
-    if (flare) { this.spray(46, p.x, p.y + mid, p.z + 0.3, EMBER, 3.4, 6, 0.14, 0.7, 2); this.ripple(p, EMBER, 1); this.pulse(p, 0xff7020, 45); this.shake = Math.max(this.shake, 0.2); }
-    if (id === 'frost') { this.fx.spikes = 0; this.pulse(p, 0x70d0ff, 22); this.spray(18, p.x, p.y + 0.4, p.z + 0.5, ICE, 2, 3.4, 0.09, 0.8); }
-    if (id === 'core') { this.spray(70, p.x, p.y + mid, p.z + 0.4, GOLD, 3.4, 6.5, 0.13, 0.9, 1.5); this.ripple(p, GOLD, 1.5); this.pulse(p, 0xffc860, 80); this.shake = Math.max(this.shake, 0.32); }
+    if (flare) { { const m = p.clone(); m.y += mid; this.art.burst(m, EMBER, 20, 3.4, 0.08, 0.5); this.art.seal('crack', p, 5, EMBER, 1.6, 2.2); this.art.punch(0.6, 0.5, 0.25); } this.spray(46, p.x, p.y + mid, p.z + 0.3, EMBER, 3.4, 6, 0.14, 0.7, 2); this.ripple(p, EMBER, 1); this.pulse(p, 0xff7020, 28); this.shake = Math.max(this.shake, 0.2); }
+    if (id === 'frost') { this.fx.spikes = 0; this.art.seal('ward', p, 3, ICE, 1.6, 1.4); this.art.seal('crack', p, 4, ICE, 1.4, 1); { const a = h.clone(), b = p.clone(); a.y += 0.15; b.y += 0.15; b.lerp(a, -0.35); this.art.streak(a, b, ICE, { time: 0.3, len: 0.9, w: 0.22 }); const m = p.clone(); m.y += 0.5; this.art.burst(m, ICE, 14, 2.2, 0.06); } this.art.punch(0.3); this.pulse(p, 0x70d0ff, 22); this.spray(18, p.x, p.y + 0.4, p.z + 0.5, ICE, 2, 3.4, 0.09, 0.8); }
+    if (id === 'core') {
+      // Lampburst: the lantern pays the whole bill at once, in coin, from a height
+      this.art.hail(p, GOLD, 18, 0.5); this.art.punch(0.4, 0.85, 0.75); this.pulse(p, 0xffb040, 16);
+      this.art.after(0.62, () => { const m = p.clone(); m.y += 0.4; this.art.burst(m, GOLD, 26, 4.4, 0.07, 0.55); this.art.seal('crack', p, 5.5, GOLD, 1.8, 1.4); this.art.punch(0.45); this.spray(60, p.x, p.y + mid, p.z + 0.4, GOLD, 3.4, 6.5, 0.1, 1.1, 6); this.pulse(p, 0xffa030, 30); this.shake = Math.max(this.shake, 0.55); this.foe?.flash(0xffe0a0, 0.6); });
+    }
     if (foe) { foe.flash(id === 'frost' ? 0x80c8e8 : 0xd8d0c0, id === 'swing' ? 0.3 : 0.5); this.spray(6, p.x - 0.3, p.y + mid, p.z + 0.3, WHITE, 1.8, 3, 0.07, 0.35); this.number(`${amount}`, id === 'bonk' || id === 'core' || flare ? 'big' : 'hit', p, mid + 0.7); }
   }
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
   private struck(amount: number, heavy: boolean, blocked: boolean) {
     const h = this.heroAt;
     this.foeLunge = 1;
-    if (blocked) { this.hero.flash(0x9fe8ff, 0.5); this.spray(heavy ? 30 : 12, h.x + this.dir.x * 0.7, h.y + 1.1, h.z + this.dir.y * 0.7 + 0.2, ICE, 2.6, heavy ? 5 : 3, 0.08, 0.45, 5); this.number(heavy ? 'Parried' : 'Blocked', 'block', h, 2.2); if (heavy) { this.shake = 0.3; this.ripple(h, ICE, 0.8); } return; }
-    this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); this.play('hurt', 0.22); this.number(`-${amount}`, heavy ? 'ouch big' : 'ouch', h, 2.1); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.8 : 0.08); if (heavy) this.shake = 0.45; });
+    if (blocked) { this.hero.flash(0x9fe8ff, 0.5); this.spray(heavy ? 30 : 12, h.x + this.dir.x * 0.7, h.y + 1.1, h.z + this.dir.y * 0.7 + 0.2, ICE, 2.6, heavy ? 5 : 3, 0.08, 0.45, 5); this.number(heavy ? 'Parried' : 'Blocked', 'block', h, 2.2); if (heavy) { this.shake = 0.3; const m = h.clone(); m.y += 1; m.x += this.dir.x * 0.6; m.z += this.dir.y * 0.6; this.art.burst(m, ICE, 22, 3, 0.09); this.art.seal('ward', h, 3, ICE, 1, 2); this.art.punch(0.45); } return; }
+    this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); this.play('hurt', 0.22); this.number(`-${amount}`, heavy ? 'ouch big' : 'ouch', h, 2.1); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.8 : 0.08); if (heavy) { this.shake = 0.45; const m = h.clone(); m.y += 0.8; this.art.burst(m, WAX, 20, 3, 0.1); this.art.seal('crack', h, 3.6, WAX, 1.3, 1.4); this.art.punch(0.45); } });
   }
   private fell(gold: number) {
     if (!this.foe) return;
@@ -304,6 +342,7 @@ export class Stage {
   }
 
   frame(dt: number) {
+    if (this.stale) this.fit();
     const raw = dt; dt = Math.min(dt, 0.05); this.t += dt;
     const { t, hero, foe } = this;
     for (const k of this.timers.filter((k) => k.t <= t)) k.f();
@@ -334,7 +373,7 @@ export class Stage {
       foe.face(this.yaw, sun);
       if (draw) foe.puppet.draw(this.gl, this.foeYaw(foe.id), { t, anim: away > 0 ? 'walk' : 'idle', k: 0, walk: t * 13, windup: this.wound, stun: this.dazed, attack: this.foeLunge > 0 ? 1 - this.foeLunge : 0 });
       foe.u.flash.value = Math.max(0, foe.u.flash.value - dt * 5.5);
-      if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.1 + 0.08 * Math.sin(t * 16)); }
+      if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.05 + 0.04 * Math.sin(t * 16)); }
       if (this.channel && w && Math.random() < dt * 40) { const q = Math.random() * 6.28; this.sparks.add(p.x + Math.cos(q) * 2, p.y + 1.5 + Math.sin(q) * 2, p.z + 0.3, -Math.cos(q) * 3, -Math.sin(q) * 3, 0, VIOLET, 3, 0.1, 0.6, 0); }
       if (this.burning && Math.random() < dt * 46) this.sparks.add(p.x + (Math.random() - 0.5) * tall * 0.8, p.y + Math.random() * tall * 0.7, p.z + 0.35, (Math.random() - 0.5) * 0.5, 1.4 + Math.random() * 1.6, 0, EMBER, 3, 0.13, 0.6, -1.5);
       if (!w && this.slowed && foe.u.flash.value < 0.2) { foe.u.tint.value.setRGB(0.25, 0.6, 1); foe.u.flash.value = 0.2; }
@@ -354,10 +393,10 @@ export class Stage {
       for (let i = 0; i < 9; i++) { const k = i / 8, up = Math.min(1, Math.max(0, fx.spikes * 5 - k * 1.4)) * Math.min(1, (1 - fx.spikes) * 5), q = 0.36 + k * 0.84; M.makeRotationZ(-0.25 + 0.5 * ((i * 7) % 5) / 5); M.scale(new THREE.Vector3(0.7 + k, Math.max(0.01, up * (0.5 + k * 0.9)), 0.7 + k)); M.setPosition(at.x + (f.x - at.x) * q, at.y - 0.1, at.z + (f.z - at.z) * q + 0.45 + ((i * 3) % 4) * 0.1); this.spikes.setMatrixAt(i, M); }
       this.spikes.instanceMatrix.needsUpdate = true;
     }
-    this.sparks.update(dt);
+    this.sparks.update(dt); this.art.update(dt);
 
     // camera
-    const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)), snap = t < 0.1 || this.look.x === 0;
+    const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
     const ahead = foe ? this.gap * (foe.boss ? 0.62 : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
@@ -368,11 +407,11 @@ export class Stage {
     this.yaw += ((calm ? -0.4 : this.shot[0]) * wide + Math.sin(t * 0.21) * 0.1 * sway - this.yaw) * slow;
     this.pitch += ((calm ? 0.36 : this.shot[1]) + Math.sin(t * 0.17 + 1) * 0.025 * sway - this.pitch) * slow;
     this.shake = Math.max(0, this.shake - dt * 1.4); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.6);
-    const sh = calm ? 0 : this.shake * 0.22, dist = 10.6 * this.zoom, flatD = Math.cos(this.pitch) * dist, right = Math.sin(t * 61) * sh, lift = Math.sin(t * 47) * sh;
+    const sh = calm ? 0 : this.shake * 0.22, dist = 9.7 * this.zoom, flatD = Math.cos(this.pitch) * dist, right = Math.sin(t * 61) * sh, lift = Math.sin(t * 47) * sh;
     this.cam.position.set(look.x + Math.sin(this.yaw) * flatD + Math.cos(this.yaw) * right, look.y + Math.sin(this.pitch) * dist + lift, look.z + Math.cos(this.yaw) * flatD - Math.sin(this.yaw) * right);
     this.cam.rotation.set(-this.pitch, this.yaw, 0, 'YXZ');
 
-    const fog = this.scene.fog as THREE.Fog; fog.near = dist + 7; fog.far = dist + 38;
+    const fog = this.scene.fog as THREE.Fog; fog.near = dist + 3; fog.far = dist + 30;
 
     // time of day
     this.phase = (this.phase + dt / DAY_S) % 1;
@@ -383,7 +422,7 @@ export class Stage {
     const el = mix(a.el, b.el), sx = Math.round(look.x * 4) / 4;
     this.sun.target.position.set(sx + 1, 0, -3); this.sun.position.set(sx + 1 - Math.cos(el) * 24, Math.sin(el) * 32, -3 + Math.cos(el) * 15);
     const su = this.sky.material.uniforms; su.top.value.lerpColors(a.top, b.top, k); su.low.value.lerpColors(a.low, b.low, k); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
-    (this.scene.fog as THREE.Fog).color.copy(su.low.value).lerp(su.top.value, 0.25);
+    (this.scene.fog as THREE.Fog).color.copy(su.low.value).lerp(su.top.value, 0.2);
     this.world.update(look.x, t, this.night, this.sun.color);
     this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (0.2 + this.night * 3.2) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;
@@ -400,7 +439,7 @@ export class Stage {
     this.shafts.children.forEach((m, n) => { const u = ((m as THREE.Mesh).material as THREE.ShaderMaterial).uniforms; u.k.value = (1 - this.night) * (0.055 + 0.03 * Math.sin(t * 0.4 + n * 2)); u.c.value = this.sun.color; });
 
     this.gl.info.reset();
-    this.post.render(this.scene, this.cam, dist, this.night, this.hurtFx);
+    this.post.render(this.scene, this.cam, dist, this.night, this.hurtFx, calm ? 0 : this.art.zoom, this.art.dim, new THREE.Vector3(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam));
 
     // Hold the frame rate by giving up resolution first; pixel art forgives it.
     if (raw < 0.2) this.ms += (raw * 1000 - this.ms) * 0.04;
