@@ -228,7 +228,7 @@ dialog [data-boards] { position: fixed; }
 @media (min-width: 1100px) { [data-layout=book] #foe { width: 380px; top: 128px; } [data-layout=book] #foe b { font-size: 54px; } [data-layout=book] #castbar { left: calc(50% - 215px); right: auto; width: 430px; } [data-layout=book] .skill .disc { width: 66px; height: 66px; } }
 
 [data-layout=book] #view #boss { bottom: calc(26px + var(--sab)); }
-#game[data-layout=stack].ready { --lift: 0px; } [data-layout=stack] #view #boss { left: calc(256px + var(--sal)); right: calc(134px + var(--sar)); top: calc(20px + var(--sat)); bottom: auto; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 0 12px 2px 10px; } [data-layout=stack] #boss b { font-size: 23px; } [data-layout=stack] #boss svg:not(.cut) { width: 38px; height: 38px; }
+#game[data-layout=stack].ready { --lift: 0px; } [data-layout=stack] #mile { font-size: 15px; } [data-layout=stack] #view #boss { left: calc(240px + var(--sal)); right: calc(182px + var(--sar)); top: calc(20px + var(--sat)); bottom: auto; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 0 12px 2px 10px; } [data-layout=stack] #boss b { font-size: 21px; } [data-layout=stack] #boss svg:not(.cut) { width: 38px; height: 38px; }
 
 [data-layout=stack] #view { bottom: auto; height: calc(50% + 4px); } #game[data-layout=stack] .panel, dialog[data-layout=stack] { --top: 50%; } [data-layout=stack] #view::after { height: 0; }
 [data-layout=stack] .panel > * { padding-inline: 40px; } [data-layout=stack] .title { left: 36px; } [data-layout=stack] .say { left: 46px; } [data-layout=stack] .pose { right: 40px; }
