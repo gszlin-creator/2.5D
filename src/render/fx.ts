@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { tex } from './textures';
+import { Glints } from './glints';
 
 /* Effects are drawn the way he is: in hard-edged pixels the size of his own, a few tones to a colour, at the pace of
    hand-made animation. Dust and smoke take the light of the place. Only the heart of a fire is ever white.
    Motes: anything small that flies, billows or burns. Streaks: thin light along a curve. Seals: marks on the ground. */
 
 type P = THREE.Vector3;
-const HOT = new THREE.Color(1, 0.5, 0.14), SMOKE = new THREE.Color(0.16, 0.14, 0.15);
+const HOT = new THREE.Color(1, 0.5, 0.14), SMOKE = new THREE.Color(0.075, 0.06, 0.07);
 const MAX = 420, SEG = 10;
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -84,6 +85,7 @@ void main(){
   sz=t.z*(kind==1?1.+o.w*(1.-exp(-run*5.)):1.);
   vec4 m=viewMatrix*vec4(p,1.);vec2 e=position.xy;float a=o.z;
   if(kind==5||kind==0){vec3 d=mat3(viewMatrix)*(vel-vec3(0.,o.y*run,0.));a=atan(d.y,d.x);e.x*=kind==5?1.:clamp(length(d.xy)*.45,1.,3.);}
+  if(kind==2)e.y*=1.35;
   q=position.xy;float s=sin(a),k=cos(a);m.xy+=vec2(e.x*k-e.y*s,e.x*s+e.y*k)*sz;
   m.xyz*=1.-min(.5,sz*.5)/-m.z;gl_Position=projectionMatrix*m;
 }`;
@@ -100,13 +102,16 @@ void main(){
     vec2 w=p*1.7+seed*37.;float lump=n(w+vec2(0.,-age*.9))*.62+n(w*2.3+age)*.38,body=1.-r+(lump-.5)*1.05,thin=.12+age*.55+age*age*.25;if(body<thin+(h(floor(q/px)+seed)-.5)*.3*age)discard;
     float up=dot(p,vec2(-.45,.75))+(lump-.45)*1.5;up-=.7*step(body,thin+.13)*step(p.y,.25);float t=floor(clamp(up*.6+.42,0.,.99)*5.)/4.;gl_FragColor=vec4(c*lit*mix(vec3(.16,.15,.22),vec3(1.15,1.08,.95),t),1.);return;}
   if(kind==2){
-    float y=p.y*.5+.5,wide=mix(.78,.12,pow(y,.75))*(1.-age*.45),sway=(n(vec2(y*3.-beat*5.,seed*50.))-.5)*.75*y;float x=abs(p.x-sway)/wide+(n(vec2(p.x*4.+seed*9.,y*4.-beat*7.))-.5)*.9;float f=1.-x-smoothstep(.55,1.,y)*.6-smoothstep(.12,0.,y)*.5-age*age*.8;if(f<0.)discard;
-    vec3 k=f>.8?vec3(1.5,1.2,.6):f>.52?vec3(1.3,.6,.1):f>.24?vec3(.85,.2,.03):vec3(.26,.035,.025);gl_FragColor=vec4(mix(k,k.r*c*1.1,step(.5,seed-1.)),1.);return;}
+    // a tongue of fire: broad and bright at the root, drawn up thin, its tip torn off into bits
+    float y=p.y*.5+.5,t2=beat*2.6+seed*31.;float sway=(n(vec2(y*2.2-t2,seed*50.))-.5)*.95*y;float wide=.62*pow(1.-y,.62)*smoothstep(-.12,.2,y)*(1.-age*age*.7)*clamp(.3/sz,.42,1.)+.02;
+    float x=abs(p.x-sway)/wide,tear=n(vec2(p.x*5.5+seed*9.,y*4.5-t2*1.9));float f=1.-x*.8-y*.42+(tear-.5)*(.5+y*1.1)-age*age*.75;if(f<.06||y<.02)discard;
+    vec3 k=f>.7?vec3(2.3,1.45,.42):f>.5?vec3(1.9,.72,.09):f>.3?vec3(1.35,.3,.035):f>.15?vec3(.72,.09,.02):vec3(.28,.025,.03);k*=mix(1.,.5,y*y);
+    gl_FragColor=vec4(mix(k,(k.r*c+k.b)*.9,step(.5,seed-1.)),1.);return;}
   if(kind==3){
     // the blade has gone through already; this is what it left in the air
     float a=atan(p.y,p.x),u=(a+2.2)/4.4;if(u<0.||u>1.)discard;float head=min(1.,age*3.4),tail=max(0.,age*1.7-.7);float along=(u-tail)/max(.01,head-tail);if(along<0.||along>1.)discard;
     float thick=.34*sin(along*3.1416*.5+.0)*sin(u*3.1416)*(1.-age*.55),in_=.93-r;if(in_<0.||in_>thick)discard;if(n(p*vec2(9.,9.)+seed*9.)<age*1.1-.45)discard;
-    float k=in_/max(.01,thick);gl_FragColor=vec4(k<.28?vec3(1.9,2.,2.1):k<.6?c*1.35:c*.45,1.);return;}
+    float k=in_/max(.01,thick);gl_FragColor=vec4(k<.22?vec3(2.5,2.7,3.)*(1.-age*.6):k<.5?c*1.5:c*.45,1.);return;}
   if(kind==4){
     float a=atan(p.y,p.x)+seed*6.,s=pow(abs(cos(a*2.5+sin(a*2.)*.6)),9.),l=mix(.2,.95,s*(.55+.45*h(vec2(floor(a*1.6),seed*9.))));float e=min(1.,age*5.+.45),hole=max(0.,age*1.5-.4);if(r>l*e||r<l*hole)discard;
     gl_FragColor=vec4(r<l*e*.55&&age<.5?vec3(2.1,2.,1.7):c*mix(1.7,.6,age),1.);return;}
@@ -126,6 +131,7 @@ export class Fx {
   /** The light dust hangs in, set by the stage as the lamps change. */
   readonly lit = { value: new THREE.Color(1, 1, 1) };
   private queue: { t: number; f: () => void }[] = [];
+  readonly glints = new Glints(this.now);
 
   constructor() {
     const p: number[] = [], idx: number[] = [];
@@ -144,7 +150,7 @@ export class Fx {
     const mm = (k: number) => new THREE.InstancedBufferAttribute(new Float32Array(MOTES * k), k).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     this.motes = { geo: sq, n: 0, at: { at: mm(3), vel: mm(3), tint: mm(3), t: mm(4), o: mm(4) }, dirty: false }; for (let i = 0; i < MOTES; i++) this.motes.at.t.setXYZW(i, -99, 1, 0, 0); for (const [k, x] of Object.entries(this.motes.at)) sq.setAttribute(k, x);
     // solid pixels, written to depth, so the shallow focus treats them as things and not as haze
-    const many = new THREE.Mesh(sq, new THREE.ShaderMaterial({ uniforms: { now: this.now, lit: this.lit }, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG })); many.frustumCulled = false; this.group.add(many);
+    const many = new THREE.Mesh(sq, new THREE.ShaderMaterial({ uniforms: { now: this.now, lit: this.lit }, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG })); many.frustumCulled = false; this.group.add(many, this.glints.points);
     for (let i = 0; i < 10; i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { map: { value: null }, col: { value: new THREE.Color() }, k: { value: 0 }, hot: { value: 1 }, scar: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SEAL_FRAG }));
       m.visible = false; m.renderOrder = 1; this.group.add(m); this.seals.push({ m, from: 0, life: 1, spin: 0 });
@@ -186,18 +192,38 @@ export class Fx {
   flame(p: P, size: number, life: number, wait = 0, rise = 0.6, c?: THREE.Color) { this.mote(2, p, (Math.random() - 0.5) * 0.3, rise, 0, size, life, c ?? HOT, 1, { seed: c ? 1.5 + Math.random() * 0.5 : Math.random() * 0.99, g: 0.4, wait }); }
   /** A flame being blown somewhere. */
   lick(p: P, x: number, y: number, z: number, size: number, life: number, wait = 0) { this.mote(2, p, x, y, z, size, life, HOT, 1, { seed: Math.random() * 0.99, g: 0.2, wait }); }
-  /** Fire that has got hold of something: flames over a patch, their smoke, and what they throw off. */
+  /** Fire that has got hold of something: tall in the middle and low at the edges, with embers going up out of it in a slow turn. */
   blaze(p: P, r: number, n: number, time: number, size = 0.42) {
-    for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, w = Math.random() * time, a = v(p.x + Math.cos(q) * d, p.y + size * 0.55, p.z + Math.sin(q) * d), s = size * (1.7 - (d / r) * 1.1) * (0.7 + Math.random() * 0.6); this.flame(a, s, 0.35 + Math.random() * 0.3, w); if (i % 4 === 0) { a.y += s; this.puff(a, 0, 0.9, 0, s * 0.6, 0.9 + Math.random() * 0.5, SMOKE, w + 0.15, 0.6); } if (i % 2) this.mote(0, a, (Math.random() - 0.5) * 1.2, 1 + Math.random() * 2, (Math.random() - 0.5) * 1.2, 0.02, 0.5 + Math.random() * 0.6, HOT, 1.6, { g: -0.6, wait: w }); }
+    for (let i = 0; i < n; i++) {
+      const q = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, w = Math.random() * time, s = size * (1.75 - (d / r) * 1.25) * (0.7 + Math.random() * 0.55), a = v(p.x + Math.cos(q) * d, p.y + s * 0.95, p.z + Math.sin(q) * d);
+      this.flame(a, s, 0.38 + Math.random() * 0.3, w, 0.35); if (i % 14 === 0) { a.y += s * 1.6; this.puff(a, 0, 1.1, 0, Math.min(0.13, s * 0.3), 0.9 + Math.random() * 0.5, SMOKE, w + 0.25, 0.7); }
+    }
+    this.embers(p, r, Math.round(n * 1.5), time + 0.35);
+  }
+  /** Embers let go from a patch of ground: they climb, wander, cool and go out one at a time. */
+  embers(p: P, r: number, n: number, time: number, c = HOT, rise = 1.5) {
+    for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, a = v(p.x + Math.cos(q) * d, p.y + 0.1 + Math.random() * 0.5, p.z + Math.sin(q) * d); this.glints.add(a, Math.cos(q) * 0.35, rise * (0.5 + Math.random()), Math.sin(q) * 0.35, c, { life: 0.9 + Math.random() * 1.5, swirl: 0.1 + Math.random() * 0.16, drag: 0.5, boost: 4 + Math.random() * 4, wait: Math.random() * time }); }
+  }
+  /** What is left on the stones afterwards, winking out. */
+  smoulder(p: P, r: number, n: number, life: number, c = HOT) {
+    for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, d = Math.pow(Math.random(), 0.7) * r; this.glints.add(v(p.x + Math.cos(q) * d, p.y + 0.13, p.z + Math.sin(q) * d), 0, 0, 0, c, { life: life * (0.35 + Math.random() * 0.65), boost: 3.5, wait: Math.random() * 0.15 }); }
+  }
+  /** Sparks thrown out flat, a hand above the ground, in a ring. */
+  ring(p: P, c: THREE.Color, n: number, speed: number, life = 0.5) {
+    for (let i = 0; i < n; i++) { const q = (i / n) * 6.283 + Math.random() * 0.1, k = speed * (0.9 + Math.random() * 0.2); this.glints.add(v(p.x, p.y + 0.16, p.z), Math.cos(q) * k, 0.1, Math.sin(q) * k, c, { life: life * (0.75 + Math.random() * 0.5), drag: 3.2, boost: 6, tail: 2 }); }
   }
   /** The path of an edge through the air. */
   slash(p: P, size: number, turn: number, c: THREE.Color, life = 0.2) { this.mote(3, p, 0, 0, 0, size, life, c, 1, { turn }); }
-  star(p: P, size: number, c: THREE.Color, life = 0.16) { this.mote(4, p, 0, 0, 0, size, life, c); }
+  /** The instant of an impact: a glint, and two lesser ones beside it a moment later. */
+  star(p: P, size: number, c: THREE.Color, life = 0.16) {
+    const arms = Math.max(3, Math.min(18, Math.round(size * 13))); this.glints.glint(p, arms, c, life * 1.7, 6);
+    if (size > 0.45) for (let i = 0; i < 2; i++) this.glints.glint(v(p.x + (Math.random() - 0.5) * size, p.y + (Math.random() - 0.4) * size, p.z + (Math.random() - 0.5) * size), Math.ceil(arms * 0.4), c, life * 1.4, 5, 0.05 + i * 0.05);
+  }
   /** Bits of whatever it was. lit: whether they shine by themselves. */
   shards(p: P, n: number, speed: number, size: number, c: THREE.Color, o: { up?: number; g?: number; glow?: boolean; boost?: number; life?: number; dir?: THREE.Vector2 } = {}) {
-    for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, k = speed * (0.4 + Math.random() * 0.8); this.mote(5, p, Math.cos(q) * k + (o.dir?.x ?? 0), (o.up ?? 0.7) * k * (0.3 + Math.random()), Math.sin(q) * k + (o.dir?.y ?? 0), size * (0.6 + Math.random() * 0.8), (o.life ?? 0.7) * (0.6 + Math.random() * 0.7), c, o.boost ?? 1, { g: o.g ?? 10, seed: o.glow ? 0.2 : 0.8 }); }
+    for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, k = speed * (0.4 + Math.random() * 0.8); if (o.glow) { this.glints.add(p, Math.cos(q) * k + (o.dir?.x ?? 0), (o.up ?? 0.7) * k * (0.3 + Math.random()), Math.sin(q) * k + (o.dir?.y ?? 0), c, { life: (o.life ?? 0.7) * (0.6 + Math.random() * 0.7), g: o.g ?? 10, boost: 3.6 * (o.boost ?? 1), tail: 1 }); continue; } this.mote(5, p, Math.cos(q) * k + (o.dir?.x ?? 0), (o.up ?? 0.7) * k * (0.3 + Math.random()), Math.sin(q) * k + (o.dir?.y ?? 0), size * (0.6 + Math.random() * 0.8), (o.life ?? 0.7) * (0.6 + Math.random() * 0.7), c, o.boost ?? 1, { g: o.g ?? 10, seed: o.glow ? 0.2 : 0.8 }); }
   }
-  ember(p: P, x: number, y: number, z: number, c: THREE.Color, boost: number, life: number, g = -0.5, size = 0.022) { this.mote(0, p, x, y, z, size, life, c, boost, { g }); }
+  ember(p: P, x: number, y: number, z: number, c: THREE.Color, boost: number, life: number, g = -0.5, size = 0.022) { this.glints.add(p, x, y, z, c, { life, g, boost: boost * 3, swirl: g < 1 ? 0.12 : 0.02, tail: g > 3 ? 2 : 0, size: size > 0.024 ? 2 : undefined }); }
   /** A blow landing: one hard flash, and sparks that fall. */
   burst(p: P, col: THREE.Color, n: number, r: number, _w = 0.06, time = 0.35) {
     this.star(p, Math.min(1.5, 0.22 + r * 0.34), col, 0.12 + time * 0.14);
@@ -221,6 +247,6 @@ export class Fx {
     for (const s of this.seals) { const k = (t - s.from) / s.life; s.m.visible = k >= 0 && k < 1 && s.from > 0; if (!s.m.visible) continue; s.m.material.uniforms.k.value = k; s.m.rotation.y += s.spin * dt; }
     this.zoom = Math.max(0, this.zoom - dt * 3.2);
     if ((this.hold -= dt) < 0) this.want = 0;
-    this.dim += (this.want - this.dim) * (1 - Math.exp(-dt * (this.want ? 9 : 4)));
+    this.glints.update(); this.dim += (this.want - this.dim) * (1 - Math.exp(-dt * (this.want ? 9 : 4)));
   }
 }
