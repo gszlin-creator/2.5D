@@ -2,7 +2,6 @@
 
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
   | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage';
-export type PassiveId = 'cinder' | 'fingers' | 'hide' | 'scrounger' | 'showoff';
 
 /** When the Merchant may use a skill on his own. Rules plus order are the rotation. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
@@ -39,7 +38,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   kindle: { id: 'kindle', name: 'Lit Bottle', unlock: 1, cd: 9, cast: 0.4, power: 'lantern', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Throws burning lamp oil. The foe burns for 6 seconds.', quip: 'Waste of a good bottle.' },
   guard: { id: 'guard', name: 'Pot Lid', unlock: 2, cd: 8, cast: 0, power: 'none', kind: 'Brawling', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.', quip: 'Dented by experts.' },
   gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
-  snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a quarter of your health.', quip: 'Most of me is original.' },
+  snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a fifth of your health.', quip: 'Most of me is original.' },
   sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
   frost: { id: 'frost', name: 'Jaw Trap', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
   frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 9, cd: 22, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
@@ -57,18 +56,34 @@ export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 /** The core skill has no cooldown. It fires whenever its energy is full. */
 export const CORE = { name: 'Paid in Full', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. Swings and blocks fill it faster.', quip: 'It was getting heavy.' };
 
-export const PASSIVES: Record<PassiveId, { name: string; unlock: number; text: string; quip: string }> = {
-  cinder: { name: 'Cinder Teeth', unlock: 3, text: 'Burning foes take 15% more damage.', quip: 'They were like that when I found them.' },
-  hide: { name: 'Thick Hide', unlock: 3, text: 'Take 12% less damage.', quip: 'Mostly scar. Some biscuit.' },
-  scrounger: { name: 'Scrounger', unlock: 4, text: 'Find 30% more gold.', quip: 'The dead are poor savers.' },
-  fingers: { name: 'Quick Fingers', unlock: 6, text: '12% haste, always.', quip: 'Never proven.' },
-  showoff: { name: 'Show-off', unlock: 8, text: 'Paid in Full adds 25% damage for 5 seconds.', quip: 'Someone ought to be watching.' },
-};
-export const PASSIVE_IDS = Object.keys(PASSIVES) as PassiveId[];
+/** Use it and it gets better. Uses needed for each tally mark: the first takes minutes, the last takes weeks. */
+export const MARKS = [20, 45, 100, 220, 480, 1000, 2200, 4800, 10500, 23000];
+export const markOf = (uses: number) => MARKS.filter((m) => uses >= m).length;
+/** Every mark takes this share off a skill's rest. */
+export const MARK_REST = 0.02;
+/** The mark at which a skill offers its two twists. Only one works at a time, and changing it is free. */
+export const TWIST_AT = 3;
 
-/** Levels at which each rotation slot and passive slot opens. */
+/** Each twist changes what a skill does for the others. Plain bigger numbers do not belong here. */
+export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: string; text: string }]> = {
+  bonk: [{ name: 'Second Opinion', text: 'After hitting a staggered foe, it is ready again in 2 seconds.' }, { name: 'Ringing Ears', text: 'The foe’s next hit does 60% less.' }],
+  kindle: [{ name: 'Good Oil', text: 'Burns for 10 seconds, not 6.' }, { name: 'Cooped Up', text: 'Burns twice as hot on a trapped foe.' }],
+  guard: [{ name: 'Spiked Lid', text: 'Whatever it blocks gets hurt.' }, { name: 'Quick Wrists', text: 'A block takes 3 seconds off your other skills’ rest.' }],
+  gale: [{ name: 'Slow Pump', text: 'The flare is a third smaller, but the fire keeps burning.' }, { name: 'Backdraught', text: 'A flare fills a quarter of the lantern.' }],
+  snack: [{ name: 'Double Thread', text: 'Heals half as much again below half health.' }, { name: 'Padding', text: 'The foe’s next hit does 60% less.' }],
+  sand: [{ name: 'Coarse Grit', text: 'Softens three hits, not one.' }, { name: 'Glitter', text: 'Breaking a cast fills half the lantern.' }],
+  frost: [{ name: 'Strong Spring', text: 'Holds for 8 seconds, not 5.' }, { name: 'Ball and Chain', text: 'Holds back the next big move by 2 seconds.' }],
+  frenzy: [{ name: 'Long Grudge', text: 'Lasts 9 seconds, not 6.' }, { name: 'Flailing', text: 'Swings hit 60% harder while it lasts.' }],
+  coals: [{ name: 'Firelighter', text: 'Starts a burn if there is none to double.' }, { name: 'Hot Handles', text: 'Takes 5 seconds off the rest of Patched Bellows and Bite.' }],
+  skulls: [{ name: 'Loose Jaws', text: 'Also hits twice as hard on a staggered foe.' }, { name: 'Good Grip', text: 'Keeps a trapped foe trapped for 3 more seconds.' }],
+  sharpen: [{ name: 'Both Edges', text: 'Covers two damaging skills, each hitting 70% harder.' }, { name: 'And the Cleaver', text: 'Your next four swings hit twice as hard too.' }],
+  bite: [{ name: 'Tenderised', text: 'A staggered foe counts as cooked.' }, { name: 'Lamp Oil Finish', text: 'Used above 90% health, it fills a third of the lantern.' }],
+  anchor: [{ name: 'Snagged', text: 'Also traps the foe for 4 seconds.' }, { name: 'Long Chain', text: 'Holds back the next big move by 7 seconds, not 4.' }],
+  rummage: [{ name: 'Found It', text: 'The skill with the longest left to rest is ready at once.' }, { name: 'Spare Whetstone', text: 'The next skill that does damage hits twice as hard.' }],
+};
+
+/** Levels at which each rotation slot opens. */
 export const SLOT_LEVELS = [1, 1, 2, 5];
-export const PASSIVE_LEVELS = [3, 8];
 
 export const TICK = 0.1;
 export const RAGE_AFTER = 50;

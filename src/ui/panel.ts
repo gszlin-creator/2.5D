@@ -1,10 +1,10 @@
 import {
-  CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
+  CORE, DOWN_NOTES, FOES, GEAR, MARKS, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE, TWISTS, TWIST_AT,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type Rule, type SkillId,
   placeName, regionAt,
 } from '../sim/data';
-import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, maxHp, passiveOpen, setRule, slotOpen, tap, togglePassive, unlocked } from '../sim/engine';
-import { arrow, burst, cut, cutAll, disc, edge, glyph, shard, sign, slam } from './kit';
+import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
+import { arrow, burst, cut, cutAll, disc, edge, glyph, shard, sign, slam, tally } from './kit';
 import { type Layout, layoutFor, roomy } from './layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,9 +12,9 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 function make<T extends HTMLElement = HTMLElement>(html: string) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; }
 const short = (n: number) => (n < 10000 ? `${Math.floor(n)}` : n < 1e6 ? `${(n / 1000).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}m`);
 
-export type Pose = 'idle' | 'hone' | 'swing' | 'tantrum' | 'lamp';
-type Tab = 'rotation' | 'tricks' | 'gear';
-const TABS: Record<Tab, string> = { rotation: 'Rotation', tricks: 'Tricks', gear: 'Gear' };
+export type Pose = 'idle' | 'hone' | 'swing' | 'lamp';
+type Tab = 'rotation' | 'gear';
+const TABS: Record<Tab, string> = { rotation: 'Rotation', gear: 'Gear' };
 
 export class Panel {
   private tab: Tab | null = null;
@@ -89,12 +89,12 @@ export class Panel {
         if (e.unlocked.length) {
           this.hint(`Level ${e.level}. New: ${e.unlocked.join(' and ')}.`, 6);
           if (SKILL_IDS.some((k) => SKILLS[k].unlock === e.level)) this.seen.add('rotation');
-          if (PASSIVE_IDS.some((k) => PASSIVES[k].unlock === e.level)) this.seen.add('tricks');
-        } else if (SLOT_LEVELS.includes(e.level) || PASSIVE_LEVELS.includes(e.level)) this.hint(`Level ${e.level}. A new slot is open.`, 6);
+        } else if (SLOT_LEVELS.includes(e.level)) this.hint(`Level ${e.level}. A new slot is open.`, 6);
         this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Challenge it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); break; }
+      case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
     }
   }
@@ -142,8 +142,8 @@ export class Panel {
     if (!this.tab) { sheet.replaceChildren(); return; }
     const body = make('<div class="body"></div>');
     sheet.replaceChildren(this.tab === 'rotation' ? this.head('Rotation', 'Read from the top. First one ready, fires.', 'hone')
-      : this.tab === 'tricks' ? this.head('Tricks', this.trickLine(), 'tantrum') : this.head('Gear', 'No refunds. No questions, either.', 'swing'), body);
-    if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'tricks') this.drawTricks(body, s); else this.drawGear(body, s);
+      : this.head('Gear', 'No refunds. No questions, either.', 'swing'), body);
+    if (this.tab === 'rotation') this.drawRotation(body, s); else this.drawGear(body, s);
     cutAll(sheet); body.scrollTop = top; this.bought = null;
     if (fresh) this.enter(sheet);
   }
@@ -154,7 +154,7 @@ export class Panel {
       if (!slotOpen(s, i)) return;
       const on = i === this.slot, k = x && SKILLS[x.skill];
       const row = make(`<div class="slab row${on ? ' sel' : ''}" style="--n:${i}" ${on ? 'data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="20"' : 'data-fill="transparent" role="button" tabindex="0"'}>
-        <b class="n">${i + 1}</b>${disc(x ? x.skill : null)}<div class="what"><b>${k ? k.name : 'Empty'}</b>${x && !on ? `<small>${RULES[x.rule]}</small>` : k ? '' : '<small>Pick a skill below</small>'}</div></div>`);
+        <b class="n">${i + 1}</b>${disc(x ? x.skill : null)}<div class="what"><b>${k ? k.name : 'Empty'}</b>${x && !on ? `<small>${RULES[x.rule]}${marks(s, x.skill) >= TWIST_AT ? `<i>${twist(s, x.skill) === undefined ? 'Pick a twist' : TWISTS[x.skill][twist(s, x.skill)!].name}</i>` : ''}</small>` : k ? '' : '<small>Pick a skill below</small>'}</div></div>`);
       if (x && k && on) {
         const sel = document.createElement('select');
         sel.id = `rule${i}`; sel.setAttribute('aria-label', `When to use ${k.name}`);
@@ -176,8 +176,8 @@ export class Panel {
         row.onclick = () => { this.slot = i; this.draw(); };
       }
       body.append(row);
+      if (on && here) { const k = SKILLS[here.skill]; body.append(make(`<p class="info">${k.text} <span>${+restOf(s, k.id).toFixed(1)} s rest.</span> <q>${k.quip}</q></p>`)); this.drawPractice(body, s, k.id); }
     });
-    if (here) { const k = SKILLS[here.skill]; body.append(make(`<p class="info">${k.text} <span>${k.cd} s rest.</span> <q>${k.quip}</q></p>`)); }
     // what he knows and is not using, then what he could learn next. The rest stays a surprise.
     const near = (id: SkillId) => { const { from, unlock } = SKILLS[id], r = regionAt(s.mile); return from ? r.foes.includes(from) || r.boss === from : unlock <= s.level + 2; };
     const spare = SKILL_IDS.filter((id) => unlocked(s, id) && !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))), next = SKILL_IDS.filter((id) => !unlocked(s, id) && near(id));
@@ -188,15 +188,19 @@ export class Panel {
     body.append(bag);
   }
 
-  private trickLine() { const s = this.get(), open = PASSIVE_LEVELS.filter((_, i) => passiveOpen(s, i)).length; return open === 0 ? `Always on. The first at level ${PASSIVE_LEVELS[0]}.` : open === 1 ? `Always on. One now, two from level ${PASSIVE_LEVELS[1]}.` : 'Always on. Two at a time.'; }
-  private drawTricks(body: HTMLElement, s: State) {
-    PASSIVE_IDS.forEach((id, i) => {
-      const p = PASSIVES[id], can = s.level >= p.unlock && passiveOpen(s, 0), on = s.party[0].passives.includes(id);
-      const e = make(`<div class="slab item" style="--n:${i}" data-cut="${'abc'[i % 3]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${glyph(id)}</span><div><b>${p.name}</b><span class="stat">${p.text}</span><q>${p.quip}</q></div>
-        <button class="price word${on ? ' on' : can ? '' : ' no'}" aria-pressed="${on}" aria-label="${can ? `Use ${p.name}` : `${p.name}, from level ${p.unlock}`}" ${can ? '' : 'disabled'}>${on ? 'Using' : can ? 'Use' : `Level ${p.unlock}`}</button></div>`);
-      e.querySelector('button')!.onclick = () => this.act(togglePassive(s, id));
-      body.append(e);
+  private practice(id: SkillId) { const n = this.get().used?.[id] ?? 0, next = MARKS.find((m) => n < m); return next ? `Used ${short(n)} of ${short(next)} times` : `Used ${short(n)} times`; }
+  /** How practised a skill is, and once it is, which of its two twists it has. */
+  private drawPractice(body: HTMLElement, s: State, id: SkillId) {
+    const n = marks(s, id), on = twist(s, id);
+    body.append(make(`<div class="practice">${tally(n)}<span><b id="uses">${this.practice(id)}</b>${n < TWIST_AT ? `<small>The ${['first', 'second', 'third'][TWIST_AT - 1]} mark brings a twist.</small>` : on === undefined ? '<small>Pick a twist. Changing it is free.</small>' : ''}</span></div>`));
+    if (n < TWIST_AT) return;
+    const two = make('<div class="twists" role="group" aria-label="Twist"></div>');
+    TWISTS[id].forEach((t, i) => {
+      const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on === i}" data-cut="${'ac'[i]}" ${on === i ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${t.name}</b><span>${t.text}</span></button>`);
+      b.onclick = () => this.act(setTwist(s, id, i as 0 | 1));
+      two.append(b);
     });
+    body.append(two);
   }
 
   private bought: GearId | null = null;
@@ -262,11 +266,13 @@ export class Panel {
     });
 
     const afford = (Object.keys(GEAR) as GearId[]).some((g) => s.gold >= gearCost(s.gear[g]));
-    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford : this.seen.has(b.dataset.tab as Tab)));
+    const choice = f.slots.some((x, i) => x && slotOpen(s, i) && marks(s, x.skill) >= TWIST_AT && twist(s, x.skill) === undefined);
+    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford : this.seen.has('rotation') || choice));
     // only when something becomes affordable, or stops being
     const purse = (Object.keys(GEAR) as GearId[]).map((g) => +(s.gold >= gearCost(s.gear[g]))).join('');
     if (this.tab === 'gear' && this.lastPurse !== purse) this.draw();
     this.lastPurse = purse;
+    const mine = f.slots[this.slot]; if (this.tab === 'rotation' && mine && document.getElementById('uses')) txt('uses', this.practice(mine.skill));
     if (this.hintUntil && performance.now() > this.hintUntil) { const n = this.waiting.shift(); if (n) this.hint(...n); else { $('hint').style.opacity = '0'; this.hintUntil = 0; } }
   }
 }

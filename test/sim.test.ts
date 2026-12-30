@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, REGIONS, SKILLS, SKILL_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, buyGear, catchUp, challenge, equip, makeEnemy, newGame, setRule, settle, step, tap, togglePassive } from '../src/sim/engine';
+import { type Event, type State, buyGear, catchUp, challenge, equip, makeEnemy, maxHp, newGame, restOf, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, reach, sample, slots } from './duel';
 
@@ -39,7 +39,7 @@ describe('commands', () => {
     expect(equip(s, 3, 'bonk')).toBe(false);
     expect(setRule(s, 0, 'hurt')).toBe(false);
     expect(buyGear(s, 'blade')).toBe(false);
-    expect(togglePassive(s, 'cinder')).toBe(false);
+    expect(setTwist(s, 'bonk', 0)).toBe(false);
     expect(challenge(s)).toBe(false);
     expect(tap(s, 'bonk')).toBe(false);
   });
@@ -117,7 +117,7 @@ describe('skills learnt from foes', () => {
     const { s, ev } = fight(['sharpen', 'snack', 'bonk'], 60);
     expect(ev.some((e) => e.t === 'heal')).toBe(true);
     expect(first(ev, 'bonk') / first(fight(['bonk'], 60).ev, 'bonk')).toBeCloseTo(2, 0);
-    expect(s.party[0].sharp).toBe(false);
+    expect(s.party[0].sharp).toBe(0);
   });
   it('make order matter: trap then skulls, bottle then coals then bellows, burn then bite', () => {
     expect(first(fight(['frost', 'skulls']).ev, 'skulls') / first(fight([['skulls', 'ready'], 'frost']).ev, 'skulls')).toBeCloseTo(2, 0);
@@ -138,6 +138,31 @@ describe('skills learnt from foes', () => {
     expect(() => run(s, 500)).not.toThrow();
     const older = newGame(); older.mile = 8; settle(older);
     expect([...older.learnt!].sort()).toEqual(['bite', 'coals', 'sharpen', 'skulls']);
+  });
+});
+
+describe('practice', () => {
+  const ready = (rot: Parameters<typeof slots>, tw: State['twists'], foe: 'cutpurse' | 'watchman' = 'cutpurse') => {
+    const s = newGame(); while (s.mode !== 'fight') step(s);
+    s.enemy = makeEnemy(foe, 1); s.enemy.hp = s.enemy.maxHp = 1e6; s.enemy.dmg = 1; Object.assign(s, { level: 9, learnt: SKILL_IDS.filter((k) => SKILLS[k].from), used: Object.fromEntries(SKILL_IDS.map((k) => [k, 100])), twists: tw });
+    s.party[0].slots = slots(...rot); s.party[0].hp = maxHp(s); return s;
+  };
+  it('counts uses, shortens the rest and offers a twist at the third mark', () => {
+    const s = newGame(); while (s.mode !== 'fight') step(s); s.used = { bonk: 99 }; s.enemy!.hp = s.enemy!.maxHp = 1e6;
+    expect(setTwist(s, 'bonk', 1)).toBe(false);
+    expect(run(s, 60).filter((e) => e.t === 'mark')).toEqual([{ t: 'mark', id: 'bonk', mark: 3 }]);
+    expect(setTwist(s, 'bonk', 1)).toBe(true); expect(restOf(s, 'bonk')).toBeCloseTo(SKILLS.bonk.cd * 0.94);
+  });
+  it('every twist changes a fight', () => {
+    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], skulls: ['frost', 'skulls', 'guard'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'skulls'], rummage: ['rummage', 'bonk', 'anchor'], snack: ['snack', 'bonk'] };
+    for (const id of SKILL_IDS) for (const which of [0, 1] as const) {
+      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
+      expect(out({ [id]: which }), `${id} ${which}`).not.toBe(out({}));
+    }
+  });
+  it('gives saves that had tricks a head start instead', () => {
+    const s = newGame(); Object.assign(s.party[0], { passives: ['cinder', null], showoff: 2 }); settle(s);
+    expect(s.party[0]).not.toHaveProperty('passives'); expect(setTwist(s, 'kindle', 0)).toBe(true); expect(setTwist(s, 'sand', 0)).toBe(false);
   });
 });
 

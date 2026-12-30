@@ -1,4 +1,4 @@
-import type { PassiveId, SkillId, GearId } from '../sim/data';
+import type { SkillId, GearId } from '../sim/data';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
    angles, crisp outlines, and a few big fixings that each mean something. Everything is drawn here, so it stays
@@ -59,9 +59,9 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | PassiveId | GearId | 'core';
+export type Glyph = SkillId | GearId | 'core';
 const G: Record<Glyph, string> = {
-  core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT, hide: COAT,
+  core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT,
   bonk: `<path d="M2 13l13 4c5-6 13-6 18 0l13-4-9 14c0 10-7 16-13 16S11 37 11 27z"/><path d="M15 25l7 3-6 2zM33 25l-7 3 6 2zM16 35h16l-3 3-2-2-3 3-3-3-2 2z" ${HOLE}/><path d="M24 1l2 6h-4zM12 3l5 5-4 1zM36 3l-5 5 4 1z"/>`,
   kindle: `<path d="M17 21h14v5c5 2 6 5 6 8v11H11V34c0-3 1-6 6-8z"/><path d="M24 1c1 5 8 7 6 14-1 3-3 4-6 4s-6-2-6-6c0-3 3-4 3-7 2 1 3 2 3 4 1-3 1-6 0-9z"/><path d="M15 34h18v4H15z" ${HOLE}/>`,
   guard: `<path fill-rule="evenodd" d="M24 3a21 21 0 1 1 0 42 21 21 0 0 1 0-42zm0 5a16 16 0 1 0 0 32 16 16 0 0 0 0-32z"/><circle cx="24" cy="24" r="13"/><path d="M19 19h10v3l-3 2v5h-4v-5l-3-2zM33 9l4 7-6-2z" ${HOLE}/>`,
@@ -76,10 +76,6 @@ const G: Record<Glyph, string> = {
   bite: '<path d="M2 5h44v11l-5 9-5-9-5 11-5-11h-4l-5 11-5-11-5 9-5-9zM2 43h44V34l-5-7-6 7-5-8-5 8h-2l-5-8-5 8-6-7-5 7z"/>',
   anchor: '<path fill-rule="evenodd" d="M24 2a7 7 0 0 1 3 13v3h10v6H27v14c6-1 10-4 11-8l-5 1 9-11 4 13-4-2c-2 9-9 15-18 15S8 40 6 31l-4 2 4-13 9 11-5-1c1 4 5 7 11 8V24H11v-6h10v-3a7 7 0 0 1 3-13zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
   rummage: `${SACK}<path d="M15 27h18l-3 11H18z" ${HOLE}/><path d="M21 38V27l-3-4 3-1 3 5 3-5 3 1-3 4v11z"/>`,
-  cinder: '<path d="M8 8c5-5 11 0 16 0s11-5 16 0c6 7-1 17-3 25-1 6-3 12-6 12-4 0-3-13-7-13s-3 13-7 13c-3 0-5-6-6-12C9 25 2 15 8 8z"/>',
-  scrounger: `${SACK}<circle cx="24" cy="32" r="7" ${HOLE}/>`,
-  fingers: '<path d="M12 46l-3-13L2 21l5-3 7 9-3-22 6-1 4 19 1-21h6l1 21 5-17 5 2-4 22 5-5 5 4-9 14-5 7v2z"/>',
-  showoff: `<path d="M3 12l11 9L24 4l10 17 11-9-5 24H8zM8 39h32v5H8z"/><circle cx="24" cy="28" r="3.4" ${HOLE}/>`,
 };
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 
@@ -87,6 +83,12 @@ export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor"
 const SCRAPS = ['50% 0,83% 9%,100% 42%,94% 80%,62% 100%,22% 95%,0 62%,8% 20%', '36% 2%,78% 5%,100% 34%,97% 72%,70% 98%,28% 97%,2% 74%,3% 32%', '58% 0,92% 20%,100% 60%,80% 92%,42% 100%,10% 82%,0 44%,20% 10%'];
 const KEYS = Object.keys(G);
 export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}"><i style="clip-path:polygon(${SCRAPS[Math.max(0, KEYS.indexOf(k ?? ''))  % 3]})">${k ? glyph(k) : ''}</i></span>`;
+
+/** Ten strokes on a board, crossed off in fives. The tenth is gold. */
+export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => {
+  const five = i > 4 ? 78 : 0, k = i % 5, d = k === 4 ? `M${five + 1} 24L${five + 60} 7l2 5L${five + 3} 29z` : `M${five + 7 + k * 13} ${3 + (k % 2) * 2}l6-1 ${k % 2 ? 1 : -1} 28-5 1z`;
+  return `<path d="${d}" fill="${i >= n ? '#4a4436' : i === 9 ? '#eab042' : '#b4cc3c'}"/>`;
+}).join('')}</svg>`;
 
 const noise = (s: number) => { const x = Math.sin(s * 127.1) * 43758.5453; return x - Math.floor(x); };
 /** The answer to a cast bursts out of the row. */

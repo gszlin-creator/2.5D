@@ -1,6 +1,6 @@
 import {
-  type Cast, type FoeId, type GearId, type PassiveId, type Rule, type SkillId,
-  CORE, FOES, KILLS_PER_MILE, OFFLINE_CAP_S, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK,
+  type Cast, type FoeId, type GearId, type Rule, type SkillId,
+  CORE, FOES, KILLS_PER_MILE, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
   BOSS_EVERY, bossFor, regionAt, roomOf, gearCost, isBossMile, xpFor,
 } from './data';
 
@@ -9,7 +9,6 @@ export interface Slot { skill: SkillId; rule: Rule }
 /** One fighter. `party` holds only the player today; companions can join as more of these. */
 export interface Fighter {
   slots: (Slot | null)[];
-  passives: (PassiveId | null)[];
   hp: number;
   energy: number;
   cds: Partial<Record<SkillId, number>>;
@@ -20,9 +19,10 @@ export interface Fighter {
   guard: number;
   guardManual: boolean;
   frenzy: number;
-  showoff: number;
-  /** The next skill that does damage counts twice. */
-  sharp?: boolean;
+  /** How many more damaging skills hit harder, and by how much. keen: how many more swings do. */
+  sharp?: number;
+  edge?: number;
+  keen?: number;
 }
 
 export interface Enemy {
@@ -38,9 +38,9 @@ export interface Enemy {
   stagger: number;
   slow: number;
   age: number;
-  /** Hits landed in a row, for foes that get keener. blind: sand in its eyes, so its next hit is softened. */
+  /** Hits landed in a row, for foes that get keener. blind: how many more of its hits are softened. */
   bites?: number;
-  blind?: boolean;
+  blind?: number;
 }
 
 /** Plain JSON. The whole game is `state` plus `step(state)`. */
@@ -64,6 +64,9 @@ export interface State {
   beaten?: Partial<Record<FoeId, number>>;
   /** Skills learnt from foes so far. Missing in older saves. */
   learnt?: SkillId[];
+  /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
+  used?: Partial<Record<SkillId, number>>;
+  twists?: Partial<Record<SkillId, 0 | 1>>;
 }
 
 export type Event =
@@ -76,16 +79,16 @@ export type Event =
   | { t: 'foeCast'; name: string; kind: Cast['kind'] }
   | { t: 'foeHeavy'; amount: number; blocked: boolean }
   | { t: 'foeDrain'; amount: number }
-  | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
+  | { t: 'spike'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
-  | { t: 'learn'; id: SkillId }
+  | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
   | { t: 'level'; level: number; unlocked: string[] }
   | { t: 'mile'; mile: number } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
 
 export function newGame(seed = 7): State {
   const me: Fighter = {
     slots: [{ skill: 'kindle', rule: 'ready' }, { skill: 'bonk', rule: 'ready' }, null, null],
-    passives: [null, null], hp: 0, energy: 0, cds: {}, swing: 0.5, casting: null, queued: null, guard: 0, guardManual: false, frenzy: 0, showoff: 0,
+    hp: 0, energy: 0, cds: {}, swing: 0.5, casting: null, queued: null, guard: 0, guardManual: false, frenzy: 0,
   };
   const s: State = {
     v: 2, seed, level: 1, xp: 0, gold: 0, gear: { blade: 0, coat: 0, lantern: 0 }, party: [me],
@@ -101,9 +104,11 @@ export const bladePower = (s: State) => base(s) * (1 + 0.14 * s.gear.blade);
 export const lanternPower = (s: State) => base(s) * (1 + 0.14 * s.gear.lantern);
 export const unlocked = (s: State, id: SkillId) => (SKILLS[id].from ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= SLOT_LEVELS[i];
-export const passiveOpen = (s: State, i: number) => s.level >= PASSIVE_LEVELS[i];
-const has = (f: Fighter, p: PassiveId) => f.passives.includes(p);
-export const haste = (f: Fighter) => (1 + (has(f, 'fingers') ? 0.12 : 0)) * (f.frenzy > 0 ? 1.4 : 1);
+export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
+/** The twist in force, if he has earned one and picked it. */
+export const twist = (s: State, id: SkillId) => (marks(s, id) >= TWIST_AT ? s.twists?.[id] : undefined);
+export const restOf = (s: State, id: SkillId) => SKILLS[id].cd * (1 - MARK_REST * marks(s, id));
+export const haste = (f: Fighter) => (f.frenzy > 0 ? 1.4 : 1);
 /** Long fights turn against you, so out-healing a boss is not a plan. */
 export const rage = (e: Enemy) => 1 + 0.05 * Math.max(0, e.age - RAGE_AFTER);
 
@@ -131,14 +136,14 @@ function spawn(s: State, ev: Event[]) {
   s.mode = 'fight';
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5 });
-    if (s.bossRun) Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, frenzy: 0, showoff: 0, sharp: false });
+    if (s.bossRun) Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, frenzy: 0, sharp: 0, keen: 0 });
   }
   ev.push({ t: 'spawn', id });
 }
 
-function hurt(f: Fighter, e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
+function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
   const shell = by === 'crush' ? 1 : FOES[e.id].shell?.[by === 'blade' ? 0 : 1] ?? 1;
-  const k = shell * (e.stagger > 0 ? 1.35 : 1) * (e.burn > 0 && has(f, 'cinder') ? 1.15 : 1) * (f.showoff > 0 ? 1.25 : 1);
+  const k = shell * (e.stagger > 0 ? 1.35 : 1);
   const dealt = Math.max(1, Math.round(amount * k));
   e.hp -= dealt;
   return dealt;
@@ -152,9 +157,10 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
   if (skill === 'rummage' && !f.slots.some((x) => x && x.skill !== skill && (f.cds[x.skill] ?? 0) >= 5)) return false;
   switch (rule) {
     case 'ready': return true;
-    case 'burning': return e.burn > 0;
+    // a twist that widens what counts for a skill widens its rule too
+    case 'burning': return e.burn > 0 || (skill === 'coals' && twist(s, skill) === 0) || (skill === 'bite' && twist(s, skill) === 0 && e.stagger > 0);
     case 'stagger': return e.stagger > 0;
-    case 'trapped': return e.slow > 0;
+    case 'trapped': return e.slow > 0 || (skill === 'skulls' && twist(s, skill) === 0 && e.stagger > 0);
     case 'hurt': return f.hp < maxHp(s) / 2;
     case 'counter': {
       const c = foeCast(e);
@@ -173,9 +179,9 @@ function stagger(e: Enemy, manual: boolean, ev: Event[]) {
   ev.push({ t: 'stagger', perfect: manual });
 }
 
-function start(f: Fighter, id: SkillId | 'core', manual: boolean, ev: Event[]) {
+function start(s: State, f: Fighter, id: SkillId | 'core', manual: boolean, ev: Event[]) {
   const time = (id === 'core' ? CORE.cast : SKILLS[id].cast) / haste(f);
-  if (id === 'core') f.energy = 0; else f.cds[id] = SKILLS[id].cd;
+  if (id === 'core') f.energy = 0; else f.cds[id] = restOf(s, id);
   f.casting = { id, left: time, total: time, manual };
   ev.push({ t: 'cast', id, time });
 }
@@ -185,43 +191,65 @@ function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
   f.hp += heal; if (heal > 0) ev.push({ t: 'heal', amount: heal });
 }
 
+/** Take time off the rest of his other skills. */
+const hurry = (f: Fighter, but: SkillId, seconds: number, only = SKILL_IDS) => { for (const k of only) if (k !== but && f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - seconds); };
+const fill = (f: Fighter, amount: number) => { f.energy = Math.min(CORE.energy, f.energy + amount); };
+
 function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: boolean, ev: Event[]) {
   // an edge waits for something to use it on
-  const boost = f.sharp ? 2 : 1, blade = bladePower(s) * boost, lamp = lanternPower(s) * boost;
+  const boost = f.sharp ? f.edge ?? 2 : 1, blade = bladePower(s) * boost, lamp = lanternPower(s) * boost, tw = id === 'core' ? undefined : twist(s, id);
+  const full = maxHp(s), dazed = e.stagger > 0, lit = e.burn > 0, held = e.slow > 0;
   let amount = 0, flare = false;
   switch (id) {
-    case 'core': amount = hurt(f, e, lamp * 3.6, 'lantern'); if (has(f, 'showoff')) f.showoff = 5; break;
-    case 'bonk': amount = hurt(f, e, blade * (e.stagger > 0 ? 6 : 3), 'blade'); break;
-    case 'kindle': amount = hurt(f, e, lamp * 0.8, 'lantern'); e.burn = 6; e.burnPower = lamp * 0.55; break;
-    case 'gale': flare = e.burn > 0; amount = hurt(f, e, lamp * 1.2 + e.burn * e.burnPower * 1.7, 'lantern'); e.burn = 0; break;
-    case 'frost': amount = hurt(f, e, lamp * 2, 'lantern'); e.slow = 5; break;
+    case 'core': amount = hurt(e, lamp * 3.6, 'lantern'); break;
+    case 'bonk': amount = hurt(e, blade * (dazed ? 6 : 3), 'blade'); if (tw === 0 && dazed) f.cds.bonk = Math.min(f.cds.bonk ?? 0, 2); if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
+    case 'kindle': amount = hurt(e, lamp * 0.8, 'lantern'); e.burn = tw === 0 ? 10 : 6; e.burnPower = lamp * 0.55 * (tw === 1 && held ? 2 : 1); break;
+    case 'gale': {
+      flare = lit; amount = hurt(e, lamp * 1.7 + e.burn * e.burnPower * 1.7 * (tw === 0 ? 0.67 : 1), 'lantern');
+      if (tw !== 0) e.burn = 0;
+      if (tw === 1 && flare) fill(f, 25);
+      break;
+    }
+    case 'frost': amount = hurt(e, lamp * 2, 'lantern'); e.slow = tw === 0 ? 8 : 5; if (tw === 1) e.next = e.next.map((n) => n + 2); break;
     case 'guard': f.guard = 0.9; f.guardManual = manual; break;
     case 'sand':
-      amount = hurt(f, e, blade * 0.8, 'blade'); e.blind = true;
-      if (foeCast(e)?.kind === 'channel') { ev.push({ t: 'broken' }); stagger(e, manual, ev); }
+      amount = hurt(e, blade * 0.8, 'blade'); e.blind = tw === 0 ? 3 : Math.max(1, e.blind ?? 0);
+      if (foeCast(e)?.kind === 'channel') { ev.push({ t: 'broken' }); stagger(e, manual, ev); if (tw === 1) fill(f, 50); }
       break;
-    case 'frenzy': f.frenzy = 6; break;
-    case 'coals': flare = e.burn > 0; amount = hurt(f, e, lamp * 0.8, 'lantern'); if (flare) { e.burn = 6; e.burnPower *= 2; } break;
-    case 'skulls': flare = e.slow > 0; amount = hurt(f, e, blade * (flare ? 6 : 3), 'blade'); break;
-    case 'bite': flare = e.burn > 0; amount = hurt(f, e, blade * 2.6, 'blade'); mend(s, f, Math.min(amount * 0.5, maxHp(s) * 0.055) * (flare ? 2 : 1), ev); break;
-    case 'anchor': amount = hurt(f, e, blade * 5, 'crush'); e.next = e.next.map((n) => n + 4); break;
-    case 'rummage': for (const k of SKILL_IDS) if (k !== id && f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - 6); break;
-    case 'sharpen': break;
-    case 'snack': {
-      const heal = Math.round(Math.min(maxHp(s) - f.hp, maxHp(s) * 0.25));
-      f.hp += heal; ev.push({ t: 'heal', amount: heal }); break;
+    case 'frenzy': f.frenzy = tw === 0 ? 9 : 6; break;
+    case 'coals':
+      flare = lit; amount = hurt(e, lamp * 1.5, 'lantern');
+      if (lit) { e.burn = Math.max(6, e.burn); e.burnPower *= 2; } else if (tw === 0) { e.burn = 6; e.burnPower = lamp * 0.55; }
+      if (tw === 1) hurry(f, id, 8, ['gale', 'bite']);
+      break;
+    case 'skulls': flare = held || (tw === 0 && dazed); amount = hurt(e, blade * (flare ? 7.5 : 3.8), 'blade'); if (tw === 1 && held) e.slow += 3; break;
+    case 'bite': {
+      const whole = f.hp >= full * 0.9;
+      flare = lit || (tw === 0 && dazed); amount = hurt(e, blade * 2.6, 'blade');
+      mend(s, f, Math.min(amount * 0.5, full * 0.06) * (flare ? 2 : 1), ev);
+      if (tw === 1 && whole) fill(f, 33);
+      break;
     }
+    case 'anchor': amount = hurt(e, blade * 5, 'crush'); e.next = e.next.map((n) => n + (tw === 1 ? 7 : 4)); if (tw === 0) e.slow = Math.max(4, e.slow); break;
+    case 'rummage':
+      hurry(f, id, 6);
+      if (tw === 0) { const k = SKILL_IDS.filter((x) => x !== id).reduce((a, x) => ((f.cds[x] ?? 0) > (f.cds[a] ?? 0) ? x : a), 'bonk'); f.cds[k] = 0; }
+      break;
+    case 'sharpen': break;
+    case 'snack': mend(s, f, full * 0.2 * (tw === 0 && f.hp < full / 2 ? 1.5 : 1), ev); if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
   }
-  if (amount) f.sharp = false;
-  if (id === 'sharpen') f.sharp = true;
+  if (amount && f.sharp) f.sharp--;
+  if (id === 'sharpen') { f.sharp = tw === 0 ? 2 : 1; f.edge = tw === 0 ? 1.85 : 2; if (tw === 1) f.keen = 4; }
+  if (id === 'rummage' && tw === 1) { f.sharp = 1; f.edge = 2; }
   ev.push({ t: 'land', id, amount, flare });
+  if (id !== 'core') { const n = (s.used?.[id] ?? 0) + 1; s.used = { ...s.used, [id]: n }; if (MARKS.includes(n)) ev.push({ t: 'mark', id, mark: markOf(n) }); }
 }
 
 function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   const h = haste(f), dt = TICK;
   for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - dt * h);
   f.energy = Math.min(CORE.energy, f.energy + 5 * dt * h);
-  f.guard = Math.max(0, f.guard - dt); f.frenzy = Math.max(0, f.frenzy - dt); f.showoff = Math.max(0, f.showoff - dt);
+  f.guard = Math.max(0, f.guard - dt); f.frenzy = Math.max(0, f.frenzy - dt);
   f.swing -= dt * h;
 
   if (f.casting) {
@@ -240,14 +268,16 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   if (!next && f.energy >= CORE.energy) next = 'core';
   next ??= slots.find((x) => allows(s, f, e, x))?.skill ?? null;
   if (next) {
-    start(f, next, manual, ev);
+    start(s, f, next, manual, ev);
     if (f.casting!.left <= 0) { f.casting = null; land(s, f, e, next, manual, ev); }
     return;
   }
   if (f.swing <= 0) {
     f.swing = 1;
     f.energy = Math.min(CORE.energy, f.energy + 5);
-    ev.push({ t: 'swing', amount: hurt(f, e, bladePower(s), 'blade') });
+    const k = (f.keen ? 2 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1);
+    if (f.keen) f.keen--;
+    ev.push({ t: 'swing', amount: hurt(e, bladePower(s) * k, 'blade') });
   }
 }
 
@@ -257,16 +287,18 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   if (e.burn > 0) {
     const before = Math.ceil(e.burn - 1e-6);
     e.burn = Math.max(0, e.burn - TICK);
-    if (Math.ceil(e.burn - 1e-6) < before) ev.push({ t: 'burn', amount: hurt(f, e, e.burnPower, 'lantern') });
+    if (Math.ceil(e.burn - 1e-6) < before) ev.push({ t: 'burn', amount: hurt(e, e.burnPower, 'lantern') });
   }
   const dt = TICK * (e.slow > 0 ? 0.6 : 1);
   e.slow = Math.max(0, e.slow - TICK);
   if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; }
   const take = (raw: number, cut: number) => {
-    const amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1) * (has(f, 'hide') ? 0.88 : 1)));
-    f.hp -= amount; e.blind = false;
+    const amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1)));
+    f.hp -= amount; if (e.blind) e.blind--;
     return amount;
   };
+  /** What a block is worth, beyond not being hit. */
+  const blockPays = () => { const tw = twist(s, 'guard'); if (tw === 0) ev.push({ t: 'spike', amount: hurt(e, bladePower(s) * 2.5, 'blade') }); if (tw === 1) hurry(f, 'guard', 3); };
   for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
   if (e.cast) {
     const c = spec.casts[e.cast.i], was = e.cast.left;
@@ -281,7 +313,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
       if (c.kind === 'heavy') {
         const blocked = f.guard > 0;
         ev.push({ t: 'foeHeavy', amount: take(e.dmg * c.mult, blocked ? 0.15 : 1), blocked });
-        if (blocked) { f.energy = Math.min(CORE.energy, f.energy + 30); stagger(e, f.guardManual, ev); }
+        if (blocked) { fill(f, 30); stagger(e, f.guardManual, ev); blockPays(); }
       }
       e.swing = Math.max(e.swing, 1);
     }
@@ -303,12 +335,13 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     e.bites = blocked ? 0 : (e.bites ?? 0) + 1;
     if (spec.drink) e.hp = Math.min(e.maxHp, e.hp + Math.round(amount * spec.drink));
     ev.push({ t: 'foeSwing', amount, blocked });
+    if (blocked) blockPays();
   }
 }
 
 function win(s: State, e: Enemy, ev: Event[]) {
   const r = FOES[e.id].reward;
-  const gold = Math.round(5 * 1.13 ** (s.mile - 1) * r * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * (has(s.party[0], 'scrounger') ? 1.3 : 1));
+  const gold = Math.round(5 * 1.13 ** (s.mile - 1) * r * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))));
   // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
   const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));
   const xp = Math.max(1, Math.round(8 * 1.12 ** (s.mile - 1) * r * learn));
@@ -324,7 +357,6 @@ function win(s: State, e: Enemy, ev: Event[]) {
     for (const f of s.party) f.hp = maxHp(s);
     ev.push({ t: 'level', level: s.level, unlocked: [
       ...SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level).map((k) => SKILLS[k].name),
-      ...PASSIVE_IDS.filter((k) => PASSIVES[k].unlock === s.level).map((k) => PASSIVES[k].name),
     ] });
   }
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
@@ -394,13 +426,9 @@ export function setRule(s: State, slot: number, rule: Rule): boolean {
   return true;
 }
 
-export function togglePassive(s: State, id: PassiveId): boolean {
-  const f = s.party[0], at = f.passives.indexOf(id);
-  if (at >= 0) { f.passives[at] = null; return true; }
-  if (s.level < PASSIVES[id].unlock) return false;
-  const open = f.passives.map((_, i) => i).filter((i) => passiveOpen(s, i));
-  if (!open.length) return false;
-  f.passives[open.find((i) => !f.passives[i]) ?? open[open.length - 1]] = id;
+export function setTwist(s: State, id: SkillId, which: 0 | 1): boolean {
+  if (marks(s, id) < TWIST_AT || (which !== 0 && which !== 1)) return false;
+  s.twists = { ...s.twists, [id]: which };
   return true;
 }
 
@@ -426,6 +454,8 @@ const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 
 
 /** Bring an older save up to date: nothing earned is lost, and nothing it names has to still exist. */
 export function settle(s: State & { relics?: string[] }) {
+  // tricks were always-on bonuses. Whoever had them starts with a twist to pick on each skill in use instead.
+  for (const f of s.party as (Fighter & { passives?: unknown; showoff?: number })[]) if (f.passives) { delete f.passives; delete f.showoff; s.used = Object.fromEntries(f.slots.flatMap((x) => (x ? [[RENAMED[x.skill] ?? x.skill, MARKS[TWIST_AT - 1]]] : []))); }
   const now = (k: string) => RENAMED[k] ?? k as SkillId;
   if (s.relics) { s.learnt = [...new Set([...(s.learnt ?? []), ...s.relics.map(now)])]; delete s.relics; }
   // from before foes taught anything: whatever the rooms already cleared would have given

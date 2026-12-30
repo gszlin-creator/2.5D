@@ -94,7 +94,7 @@ dialog:focus { outline: none !important; }
 .skill.answer { z-index: 2; } .skill.answer .disc { scale: 1.24; } .skill.answer .disc > i { background: #fff; } .skill.answer .burst { display: block; color: var(--red); animation: jab .3s infinite alternate; } .skill.answer.channel .burst { color: var(--violet); }
 @keyframes jab { to { scale: 1.1; rotate: 5deg; } }
 
-#tabs { position: absolute; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(18px + var(--sab)); display: grid; grid-template-columns: 1.12fr .94fr .94fr; gap: 3px; z-index: 7; align-items: end; }
+#tabs { position: absolute; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(18px + var(--sab)); display: grid; grid-template-columns: 1.2fr .8fr; gap: 3px; z-index: 7; align-items: end; }
 #tabs button { height: 52px; font: 800 27px Grenze, serif; color: var(--soot); } #tabs button:nth-child(2) { height: 47px; } #tabs button[aria-expanded=true] { height: 58px; font-size: 30px; z-index: 1; margin-inline: 3px; }
 #tabs .dot::after { content: ''; position: absolute; right: 4px; top: -7px; width: 20px; height: 17px; rotate: -7deg; background: var(--green); box-shadow: 0 0 0 3px var(--soot); }
 
@@ -116,7 +116,11 @@ dialog:focus { outline: none !important; }
 .row select { width: 100%; min-height: 34px; font-weight: 700; font-size: 16.5px; letter-spacing: -.01em; appearance: none; color-scheme: light; text-decoration: underline 2px; text-underline-offset: 3px; }
 .row select option { background: var(--bone); color: var(--soot); }
 .nudge { display: flex; gap: 3px; } .nudge button { width: 44px; height: 46px; background: var(--soot); color: var(--bone); display: grid; place-items: center; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); } .nudge button:disabled { color: #6d6350; } .nudge svg { width: 19px; }
-.info { padding: 6px 6px 0; } .info span { color: var(--faint); } .info q { color: var(--bone2); display: block; margin-top: 3px; font-size: 18px; }
+.info { padding: 2px 6px 0; } .info span { color: var(--faint); } .info q { color: var(--bone2); display: block; margin-top: 3px; font-size: 18px; }
+.practice { display: flex; align-items: center; gap: 12px; padding: 10px 6px 2px; } .marks { width: 132px; height: 30px; flex: none; } .practice b { font: 800 16px/1.15 'Alegreya Sans', sans-serif; display: block; } .practice small { font-size: 15px; line-height: 1.15; color: var(--bone2); display: block; }
+.twists { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 2px; } .twist { text-align: left; padding: 10px 11px 13px 13px; color: var(--bone); min-height: 92px; display: block; } .twist b { font-size: 21px; line-height: 1; display: block; margin-bottom: 4px; } .twist span { font-size: 16px; line-height: 1.14; display: block; } .twist[aria-pressed=true] { color: var(--soot); } .twist[aria-pressed=true] span { font-weight: 700; }
+.twists + .row, .practice + .row { margin-top: 12px; }
+.row small i { font-style: normal; font-weight: 700; color: var(--green); margin-left: 8px; }
 .bag { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; font-weight: 700; font-size: 16px; line-height: 1.05; text-align: center; }
 .bag > * { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; min-height: 44px; } .bag .disc { width: 48px; height: 48px; } .bag button .disc > i { background: var(--bone2); } .bag .later { color: var(--faint); }
 
