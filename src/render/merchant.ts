@@ -209,7 +209,7 @@ export function merchant(): Model {
       legL.bend(on ? s * 0.66 - 0.12 : -0.34 - sway * 0.05, 0, on ? 0 : -sway * 0.05); legR.bend(on ? -s * 0.5 - 0.02 : 0.1 - sway * 0.05, 0, on ? 0 : -sway * 0.05); let kneeL = NaN, kneeR = NaN;
       if (on) { kneeL = 0.2 + 0.95 * Math.max(0, -c); kneeR = 0.2 + 0.85 * Math.max(0, c); }
       hips.shift(on ? c * 0.03 : sway * 0.035, on ? 0 : br * 0.01);
-      spine(0.05 + br * 0.045 * (1 - on) + on * 0.12 + on * Math.abs(c) * 0.06, c * 0.32 * on + (1 - on) * sway * 0.07, -s * 0.12 * on - (1 - on) * sway * 0.1);
+      spine(-0.14 + br * 0.045 * (1 - on) + on * 0.31 + on * Math.abs(c) * 0.06, c * 0.32 * on + (1 - on) * sway * 0.07, -s * 0.12 * on - (1 - on) * sway * 0.1);
       if (on) hips.bend(0, -c * 0.14, s * 0.1);
       neck.bend(on * 0.08 - br * 0.015, 0, 0); head.bend(-on * 0.12, look * 0.28 * (1 - on * 0.6) - c * 0.2 * on, on ? s * 0.07 : sway * 0.07);
       jaw.bend(0.04 + Math.max(0, br) * 0.05);
