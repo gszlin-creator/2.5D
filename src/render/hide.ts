@@ -9,7 +9,7 @@ const SURFACE = /* glsl */ `
   vec2 cells(vec3 q){vec3 i=floor(q),f=fract(q);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h1(i+g),h1(i+g+7.3),h1(i+g+3.1))*.8+.1;vec3 e=g+o-f;float d=dot(e,e);if(d<a){b=a;a=d;id=h1(i+g+1.7);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
   void surface(vec3 p,float up,float kind,float moss,float fine,inout vec3 base,out vec3 bump,out float gloss){
     // modelled in clay: moss carries how worn or how hidden the place is, and the paint follows that in broad square-edged patches
-    if(kind>10.5){gloss=kind>14.5?.7:0.;float g=h1(floor(p*24.*fine)),b=h1(floor(p*9.*fine+3.)),v=clamp(moss+(g-.5)*.1+(b-.5)*.12,0.,.999),t=floor(v*6.)/5.;
+    if(kind>10.5){gloss=kind>14.5&&kind<16.5?.7:0.;float g=h1(floor(p*24.*fine)),b=h1(floor(p*9.*fine+3.)),v=clamp(moss+(g-.5)*.1+(b-.5)*.12,0.,.999),t=floor(v*6.)/5.;
       vec3 low=base*vec3(.2,.17,.27),high=base*vec3(1.75,1.55,1.15)+vec3(.012,.01,.004);base=t<.5?mix(low,base,t*2.):mix(base,high,t*2.-1.);bump=vec3(0.);return;}
     vec3 cut=vec3(7.,9.,7.);float facet=.34,deep=.2;gloss=0.;
     if(kind>.5&&kind<1.5){cut=vec3(12.,5.,8.);}
@@ -50,7 +50,7 @@ export const hide = new THREE.ShaderMaterial({
     void main(){
       vec3 N=normalize(n);if(!gl_FrontFacing&&(k.x<9.5||k.x>10.5))N=-N;
       if(k.x>4.5&&k.x<5.5){gl_FragColor=vec4(c*(1.+.5*smoothstep(.4,1.,N.z)),.75);return;}
-      vec3 base=c,bump;float gloss,up=normalize(wn).y;surface(p,up,k.x,k.y,1.5,base,bump,gloss);N=normalize(N+bump);
+      vec3 base=c,bump;float gloss,up=normalize(wn).y;surface(p,up,k.x,k.y,1.5,base,bump,gloss);if(k.x>16.5&&!gl_FrontFacing)base*=.3;N=normalize(N+bump);
       float d=dot(N,normalize(vec3(-.5,.72,.52)))*.5+.5+up*.05;d+=gloss*.4*step(.9,dot(N,normalize(vec3(-.38,.62,.68))));
       float t=floor(clamp(d,0.,.999)*5.)/4.;
       vec3 dark=base*vec3(.2,.17,.34)+vec3(.003,.002,.01),mid=base*vec3(.72,.68,.8),hot=base*vec3(1.5,1.4,1.1)+vec3(.03,.026,.008);
@@ -70,7 +70,7 @@ export function solidHide(u: Tints) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         hLit=step(4.5,vK.x)*step(vK.x,5.5);hBump=vec3(0.);hGloss=0.;
         if(uGone>0.&&h1(floor(vP*16.))*.7+.3*clamp(vW.y/5.,0.,1.)<uGone)discard;
-        if(hLit<.5)surface(vP,normalize(vU).y,vK.x,vK.y,1.,diffuseColor.rgb,hBump,hGloss);`)
+        if(hLit<.5)surface(vP,normalize(vU).y,vK.x,vK.y,1.,diffuseColor.rgb,hBump,hGloss);if(vK.x>16.5&&!gl_FrontFacing)diffuseColor.rgb*=.3;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(vK.x>9.5&&vK.x<10.5&&!gl_FrontFacing)normal=-normal;normal=normalize(normal+hBump);`)
       .replace('#include <emissivemap_fragment>', `

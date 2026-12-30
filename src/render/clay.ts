@@ -6,7 +6,7 @@ import type { Joint, Mat } from './rig';
    The surface is then worked by hand, following the form, in the way each material wears. */
 
 type V = [number, number, number];
-export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit';
+export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit' | 'cloth';
 /** c is the middle tone. under: what it turns to on the belly side. amp: how deeply it is worked, 1 by default. */
 export interface Stuff { c: THREE.Color; under?: THREE.Color; over?: THREE.Color; moss?: number; work: Work; amp: number }
 export const stuff = (hex: string, work: Work, o: { under?: string; moss?: number; amp?: number } = {}): Stuff => ({ c: new THREE.Color('#' + hex), under: o.under ? new THREE.Color('#' + o.under) : undefined, moss: o.moss, work, amp: o.amp ?? 1 });
@@ -25,6 +25,17 @@ interface How { /** How softly it runs into what is there. */ k?: number; /** Do
 
 /** Skins already worked out, by name, for anyone who is drawn up more than once. */
 const KEPT = new Map<string, THREE.BufferGeometry>();
+/** Cloth hung from something. u runs across it and v down it, both 0..1, in the space of the joint it hangs from. */
+export interface Hang {
+  at(u: number, v: number): V;
+  /** Which joints carry it there, and by how much. */
+  bones(u: number, v: number): [Joint, number][];
+  /** How many folds across, and how deep they are by the time they reach the hem. They are nothing where it is held. */
+  folds: number; deep: number; seed?: number; closed?: boolean;
+  /** How far up the tears reach, as a share of the length. */ torn?: number; /** Where it is pulled in: a belt, a cuff. */ held?: number;
+  nu: number; nv: number;
+}
+
 export class Clay {
   private all: Volume[] = []; private joints: Joint[] = [];
   private a = new THREE.Vector3(); private b = new THREE.Vector3();
@@ -125,6 +136,33 @@ export class Clay {
     }
   }
 
+  private sheets: { j: Joint; m: Stuff; h: Hang }[] = [];
+  /** A thin sheet that hangs, instead of a thickness laid on. Folds start one by one below where it is held, drift, and deepen on the way down. */
+  cloth(j: Joint, m: Stuff, h: Hang) { this.sheets.push({ j, m, h }); return this; }
+  private *hang({ j, m, h }: { j: Joint; m: Stuff; h: Hang }) {
+    const M = this.place(j).clone(), { nu, nv } = h, S = (h.seed ?? 1) * 13.7, row = nu + 1, pos: number[] = [], col: number[] = [], kind: number[] = [], si: number[] = [], sw: number[] = [], tri: number[] = [], base: THREE.Vector3[] = [], hem: number[] = [];
+    const round = (u: number, k: number) => { if (!h.closed) return noise(u * k, S, 0.5); const q = u * 6.28318, w = k / 6.28318; return noise(Math.cos(q) * w + 20, Math.sin(q) * w + 20, S); };
+    for (let i = 0; i <= nu; i++) { const u = i / nu; hem.push(1 - (h.torn ?? 0) * Math.max(0, round(u, h.folds * 1.7) * 1.5 - 0.35 + (hash(i % nu, S, 1) - 0.5) * 0.3)); }
+    for (let k = 0; k <= nv; k++) { for (let i = 0; i <= nu; i++) base.push(new THREE.Vector3(...h.at(i / nu, (k / nv) * hem[i])).applyMatrix4(M)); yield; }
+    const mid = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3(); let out = 0; const N: THREE.Vector3[] = [];
+    for (let k = 0; k <= nv; k++) {
+      mid.set(0, 0, 0); for (let i = 0; i < nu; i++) mid.addScaledVector(base[k * row + i], 1 / nu);
+      for (let i = 0; i <= nu; i++) { const L = h.closed && i === 0 ? nu - 1 : Math.max(0, i - 1), R = h.closed && i === nu ? 1 : Math.min(nu, i + 1); a.subVectors(base[k * row + R], base[k * row + L]); b.subVectors(base[Math.min(nv, k + 1) * row + i], base[Math.max(0, k - 1) * row + i]); n.crossVectors(b, a); if (n.lengthSq() < 1e-12) n.set(0, 1, 0); n.normalize(); N.push(n.clone()); out += n.dot(p.subVectors(base[k * row + i], mid)); }
+    }
+    const flip = out < 0;
+    for (let k = 0; k <= nv; k++) { if (k % 2 === 0) yield; for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = (k / nv) * hem[i], at = k * row + i; n.copy(N[at]); if (flip) n.negate();
+      // rounded ridges with tight valleys between, each beginning at its own height and running into its neighbours
+      const drift = (round(u, h.folds * 0.6) - 0.5) * 1.6 + (noise(u * 3 * (h.closed ? 0 : 1), v * 2.2, S + 4) - 0.5) * 0.9, f = u * h.folds + drift * (0.3 + v * 0.7) * (h.closed ? Math.min(1, u * 8, (1 - u) * 8) : 1), id = ((Math.floor(f) % h.folds) + h.folds) % h.folds, from = hash(id, S, 2) * 0.38, grow = step(from * 0.7, from + 0.5, v), ridge = Math.abs(Math.sin(f * Math.PI)), fine = Math.abs(Math.sin(f * Math.PI * 2.0 + v * 2 + id)), pull = h.held === undefined ? 1 : step(0, 0.16, Math.abs(v - h.held)) * 0.75 + 0.25, deep = h.deep * grow * (0.65 + hash(id, S, 3) * 0.7) * pull;
+      p.copy(base[at]).addScaledVector(n, ridge * deep - deep * 0.5 + fine * h.deep * 0.13 * v); this.bent(p); pos.push(p.x, p.y, p.z);
+      const wear = noise(base[at].x * 3, base[at].y * 3, base[at].z * 3), edge = step(0.94, 1, k / nv), tone = 0.42 + (ridge - 0.55) * 0.62 * (0.25 + grow * 0.75) + (fine - 0.6) * 0.09 + (wear - 0.5) * 0.26 + n.y * 0.1 - step(0.75, 1, v) * 0.16 + edge * 0.16;
+      const under = m.under ? step(0.55, 1, v + (wear - 0.5) * 0.5) : 0; for (const c of ['r', 'g', 'b'] as const) col.push(m.c[c] + ((m.under?.[c] ?? 0) - m.c[c]) * under); kind.push(17, Math.max(0, Math.min(1, tone)));
+      const w = h.bones(u, v).filter((x) => x[1] > 0.01).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = w.reduce((x, y) => x + y[1], 0); for (let q = 0; q < 4; q++) { const e = w[q]; if (e) { let on = this.joints.indexOf(e[0]); if (on < 0) on = this.joints.push(e[0]) - 1; si.push(on); sw.push(e[1] / sum); } else { si.push(0); sw.push(0); } }
+      if (k < nv && i < nu) { const c = at + row; tri.push(...(flip ? [at, at + 1, c, at + 1, c + 1, c] : [at, c, at + 1, at + 1, c, c + 1])); }
+    } }
+    return { pos, col, kind, si, sw, tri, row, rows: nv + 1, closed: !!h.closed };
+  }
+
   private made: THREE.BufferGeometry | null = null; private job: Generator<void, THREE.BufferGeometry> | null = null;
   /** Do a little of the work, for `ms` at most, so a foe two rooms off can be made ready without anyone noticing. True once done. */
   ahead(ms: number) { if (this.made) return true; this.job ??= this.shape(); const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) { this.made = r.value; return true; } } while (performance.now() < end); return false; }
@@ -162,7 +200,7 @@ export class Clay {
     for (let z = 1; z < nz - 1; z++, yield) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
       const i = id(x, y, z), a = D[i] < 0; if (a !== D[i + 1] < 0) quad(own[id(x, y - 1, z - 1)], own[id(x, y, z - 1)], own[id(x, y - 1, z)], own[i], !a); if (a !== D[i + nx] < 0) quad(own[id(x - 1, y, z - 1)], own[id(x - 1, y, z)], own[id(x, y, z - 1)], own[i], !a); if (a !== D[i + nx * ny] < 0) quad(own[id(x - 1, y - 1, z)], own[id(x, y - 1, z)], own[id(x - 1, y, z)], own[i], !a);
     }
-    const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5 };
+    const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5, cloth: 17 };
     for (let i = 0; i < N; i++) {
       if (i % 50 === 0) yield; p.fromArray(pos, i * 3);
       n.set(at(q.copy(p).setX(p.x + H)) - at(q.copy(p).setX(p.x - H)), at(q.copy(p).setY(p.y + H)) - at(q.copy(p).setY(p.y - H)), at(q.copy(p).setZ(p.z + H)) - at(q.copy(p).setZ(p.z - H))); if (n.lengthSq() < 1e-9) n.set(0, 1, 0); n.normalize();
@@ -179,7 +217,11 @@ export class Clay {
       if (m.moss && n.y + (noise(p.x * 3.4, p.y * 3.4, p.z * 3.4) - 0.5) * 1.3 > 1.1 - m.moss) { r = 0.075; g = 0.105; b = 0.026; w = 12; p.addScaledVector(n, 0.02); }
       p.addScaledVector(n, h); this.bent(p); p.toArray(pos, i * 3); col.set([r, g, b], i * 3); kind.set([w, m.work === 'lit' ? 0 : Math.max(0, Math.min(1, 0.04 + open * 0.52 + tone * 0.42 + Math.max(-0.2, Math.min(0.26, bulge * 0.5))))], i * 2);
     }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setAttribute('kind', new THREE.BufferAttribute(kind, 2)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); G.setIndex(tri); G.computeVertexNormals(); return G;
+    const hung: { pos: number[]; col: number[]; kind: number[]; si: number[]; sw: number[]; tri: number[]; row: number; rows: number; closed: boolean }[] = []; for (const s of this.sheets) hung.push(yield* this.hang(s));
+    const all4 = <T extends Float32Array | Uint16Array>(own: T, key: 'col' | 'kind' | 'si' | 'sw') => { const o = new (own.constructor as new (n: number) => T)(own.length + hung.reduce((a, h) => a + h[key].length, 0)); o.set(own); let i = own.length; for (const h of hung) { o.set(h[key], i); i += h[key].length; } return o; };
+    const seams: [number, number][] = []; for (const h of hung) { const z = pos.length / 3; for (const x of h.pos) pos.push(x); for (const x of h.tri) tri.push(x + z); if (h.closed) for (let k = 0; k < h.rows; k++) seams.push([z + k * h.row, z + (k + 1) * h.row - 1]); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(all4(col, 'col'), 3)); G.setAttribute('kind', new THREE.BufferAttribute(all4(kind, 'kind'), 2)); G.setAttribute('skinIndex', new THREE.BufferAttribute(all4(si, 'si'), 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(all4(sw, 'sw'), 4)); G.setIndex(tri); G.computeVertexNormals();
+    const nn = G.attributes.normal; for (const [a, b] of seams) { n.set(nn.getX(a) + nn.getX(b), nn.getY(a) + nn.getY(b), nn.getZ(a) + nn.getZ(b)).normalize(); nn.setXYZ(a, n.x, n.y, n.z); nn.setXYZ(b, n.x, n.y, n.z); } return G;
   }
   /** Matted locks hanging off a body, given the line it was run along. They break the outline, which bare volumes never do. */
   mane(j: Joint, m: Stuff[], line: [number, number, number, number][], o: { n: number; len: number; r: number; u?: [number, number]; q?: [number, number]; droop?: number; lift?: number; flow?: number; seed?: number; k?: number }) {
