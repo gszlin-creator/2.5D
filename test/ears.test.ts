@@ -6,7 +6,7 @@ import { FOOT, Joint, PX } from '../src/render/rig';
 /* His ears are long enough to cut through his own sack, shoulders and arms. Every solid he is made of is
    a simple convex lump, so "is this bit of ear inside that lump" is a check against its faces. */
 type Lump = { joint: Joint; name: string; faces: number[][]; box: THREE.Box3 };
-const ACTS = ['idle', 'walk', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobTrap', 'fling', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
+const ACTS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobTrap', 'fling', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
 
 export function clipping() {
   const m = merchant(), ears: Joint[] = [], lumps: Lump[] = [];
@@ -30,7 +30,7 @@ export function clipping() {
   const p = new THREE.Vector3(), inv = new THREE.Matrix4();
   for (const anim of ACTS) for (let i = 0; i < 24; i++) {
     const k = i / 23;
-    m.pose({ t: i * 0.61, anim, k, walk: anim === 'walk' ? i * 0.27 : 0, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
+    m.pose({ t: i * 0.61, anim, k, walk: i * 0.27, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
     const live = lumps.filter((l) => { let o: THREE.Object3D | null = l.joint; while (o) { if (!o.visible) return false; o = o.parent; } return true; });
     ears.forEach((e, side) => {
       const world = pts[side].map((q) => q.clone().applyMatrix4(e.matrixWorld));

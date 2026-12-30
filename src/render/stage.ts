@@ -16,10 +16,18 @@ import { paintSurfaces } from './surface';
 import { crescent, ringTex, softGlow } from './textures';
 import { World, height, roadDir, roadZ } from './world';
 
-type HeroAnim = 'idle' | 'walk' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobTrap' | 'fling' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer';
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobTrap' | 'fling' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer';
 /** How he passes the time between skills. */
 const BRAWL: HeroAnim[] = ['cut', 'jab', 'cutUp', 'kick', 'cut', 'fling', 'jab'];
 const SPEED = 2.5;
+/** The way between two foes, a piece at a time: how he goes, for how long, at how many times his usual speed. Each comes to about two seconds. */
+const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
+  [['scuttle', 0.45, 1.1], ['walk', 1.05, 1.35], ['idle', 0.3, 0], ['scuttle', 0.4, 1.1]],
+  [['walk', 1.3, 1.3], ['idle', 0.35, 0], ['scuttle', 0.5, 1.1]],
+  [['idle', 0.25, 0], ['scuttle', 0.7, 1.2], ['walk', 1.2, 1.3]],
+];
+/** How far his legs turn over for each step of road. */
+const STEPS = { scuttle: 7.6, walk: 2.7, idle: 0 };
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -271,11 +279,11 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.4, {}, [43, 33, 46, 46]); }
+  face() { return still(this.gl, merchant(), 0.3, { anim: 'stand' }, [44, 34, 42, 42]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
     const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
-    return { idle: at(-0.35, {}), hone: at(0.8, { anim: 'cutUp', k: 0.55 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
+    return { idle: at(-0.35, { anim: 'stand' }), hone: at(0.8, { anim: 'cutUp', k: 0.55 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
   }
   private number(text: string, kind: string, at: THREE.Vector3, up: number) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.5; p.project(this.cam);
@@ -300,8 +308,8 @@ export class Stage {
 
   events(evs: Event[]) {
     for (const e of evs) switch (e.t) {
-      case 'walk': this.later(0.35, () => { this.walking = true; this.ringX = null; this.cut('walk'); }); break;
-      case 'spawn': this.walking = false; this.spawn(e.id); break;
+      case 'walk': this.later(0.35, () => { this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break;
+      case 'spawn': this.walking = false; this.spawn(e.id); this.play('startle', 0.42); break;
       case 'swing': {
         // cleaver, fist, boot, and now and then whatever comes out of the sack first
         const move = BRAWL[this.blow++ % BRAWL.length];
@@ -520,6 +528,7 @@ export class Stage {
   }
   /** Sparks where the pick or the hammer comes down. */
   private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 0.75 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * 1.2, p.y + y, p.z + this.dir.y * 1.2 + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private stepped = -1; private way = 0; private wayAt = 0; private legs = 0;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
@@ -550,10 +559,16 @@ export class Stage {
     const { t, hero, foe } = this;
     for (const k of this.timers.filter((k) => k.t <= t)) k.f();
     this.timers = this.timers.filter((k) => k.t > t);
-    if (this.walking) this.x += SPEED * Math.min(raw, 0.25);
+    let gait: 'scuttle' | 'walk' | 'idle' = 'idle';
+    if (this.walking) {
+      // to a boss he goes steadily, so that he arrives when the fight does
+      let pace = 1; gait = 'walk';
+      if (this.ringX === null) { const way = WAYS[this.way % WAYS.length]; let u = this.wayAt; for (const [g, long, fast] of way) { gait = g; pace = fast; if ((u -= long) < 0) break; } if (u >= 0) { this.way++; this.wayAt = 0; } this.wayAt += dt; }
+      const far = SPEED * pace * Math.min(raw, 0.25); this.x += far; this.legs += far * STEPS[gait];
+    }
 
     // hero
-    const site = this.site, at = this.heroAt, acting = t < this.anim.until, an = acting ? this.anim.name : this.job ? ({ forage: 'fish', dig: 'dig', tinker: 'hammer' } as const)[this.job] : this.walking ? 'walk' : 'idle';
+    const site = this.site, at = this.heroAt, acting = t < this.anim.until, an = acting ? this.anim.name : this.job ? ({ forage: 'fish', dig: 'dig', tinker: 'hammer' } as const)[this.job] : gait;
     // three swings of the pick to a load, one blow of the hammer to a blow
     const swings = this.job === 'dig' ? 3 : 1, stroke = (this.toil * swings) % 1, nth = Math.floor(this.toil * swings);
     if (site) { site.update(t, this.toil); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job !== 'forage') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }
@@ -565,8 +580,9 @@ export class Stage {
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
     hero.face(this.yaw, sun);
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
-    const beat = Math.floor(t * 13), draw = beat !== this.drawn; this.drawn = beat;
-    if (draw) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.x * 3.6, windup: 0, stun: 0, attack: 0 });
+    const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
+    // he is on screen the whole time and moves the most, so he gets twice the drawings
+    if (step !== this.stepped) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0 });
 
     // foe
     this.foeLunge = Math.max(0, this.foeLunge - dt * 3.2);

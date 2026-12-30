@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Underdeep</title>
-<meta name="claude:search" content="Underdeep is a playable prototype of a semi-idle RPG in an HD-2.5D pixel style. The Merchant, a small squat goblin with a sack bigger than himself, works his way down through the Tithe Chapel and the Drowned Undercroft and fights on his own; the player sets the order and rules of his skills, and learns new ones by beating foes.">
+<meta name="claude:search" content="Underdeep is a playable prototype of a semi-idle RPG in an HD-2.5D pixel style. The Merchant, a short, strong goblin with a sack bigger than himself, works his way down through the Tithe Chapel and the Drowned Undercroft and fights on his own; the player picks his skills and when each is used, and learns new ones by beating foes.">
 <meta name="theme-color" content="#16130f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
@@ -16,11 +16,11 @@
     <header id="hud">
       <div class="me"><span id="face"></span><b id="level">1</b><span id="xpBar"><i id="xp"></i></span>
         <div class="slab hp" id="hp" data-frac="1"><p><b id="hpNow"></b> <small id="hpMax"></small></p></div></div>
-      <div class="purse"><b><i class="coin"></i><span id="gold">0</span></b><span id="mile"></span><span id="pips"></span><span id="stock"></span></div>
+      <div class="purse"><b><i class="coin"></i><span id="gold">0</span></b><span id="mile"></span><span id="pips"></span><button id="boss" class="slab go" hidden data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="9">Challenge</button><span id="stock"></span></div>
     </header>
     <div id="foe" hidden><b id="foeName"></b><span class="foehp"><i id="foeHp"></i></span><span id="foeNote"></span></div>
     <div id="castbar" class="slab" hidden data-cut="b" data-fill="var(--red)" data-key="#fff" data-point="26"><b id="castName"></b><span id="castTip"></span><span class="t"><i id="castFill"></i></span></div>
-    <div id="foot"><p id="hint" role="status"></p><button id="boss" class="slab go" hidden data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="14"><span id="bossName"></span></button></div>
+    <div id="foot"><p id="hint" role="status"></p></div>
   </section>
   <section id="sheet" class="panel" hidden></section>
   <div id="skills" role="group" aria-label="Your skills. Tap a ready skill to use it next."></div>
