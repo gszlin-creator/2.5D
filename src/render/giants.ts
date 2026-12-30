@@ -124,36 +124,38 @@ function hoard(): Model {
 /** The Undertow: whatever fell off Tallow Quay, it swallowed; and then the end of the quay. */
 function undertow(): Model {
   const skin = mat('3c6458', 7), back = mat('20403c', 7), belly = mat('ccc894', 7), gum = mat('a82c44', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('3c5430', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('70ffd8', 5);
-  const root = new Joint(), body = root.joint([0, 1.25, -0.4]);
+  const root = new Joint(), b = beast(root, {
+    at: [0, 1.25, -0.4], hips: [0, -0.3, -1.7], chest: [0, 0.12, 0.5], neck: [], head: [0, 0.2, 0.8], jaw: [0, -0.22, 0.8],
+    fore: { top: [1.12, -0.12, 0.66], mid: [1.7, -0.46, 0.7], end: [1.68, -1.1, 1.08], tip: [1.68, -1.25, 1.46] },
+    tail: [[0, -0.6, -2.7], [0, -0.64, -3.3], [0, -0.62, -3.85]], ways: { heft: 7, rear: [0.35, 0.85], gape: 0.85, sprawl: 0.8, tail: 1.3, lie: 1.05 },
+  }), body = b.trunk, head = b.head, jaw = b.jaw;
   const B = flesh(body, skin, [[0, -0.62, -2.9, 0.42, 0.34], [0, -0.42, -2.1, 0.78, 0.66], [0, -0.05, -1.1, 1.18, 1.05], [0, 0.18, -0.2, 1.42, 1.2], [0, 0.12, 0.6, 1.36, 1.05], [0, 0.05, 1.1, 1.1, 0.8]], { back, belly, lump: 0.035, pitch: 2.4 });
-  const head = body.joint([0, 0.2, 0.8]), jaw = head.joint([0, -0.42, 0]);
   const H = flesh(head, skin, [[0, 0.05, -0.4, 1.24, 0.78], [0, 0.12, 0.3, 1.36, 0.6], [0, 0.02, 0.95, 1.22, 0.4], [0, -0.1, 1.4, 0.92, 0.22], [0, -0.14, 1.56, 0.6, 0.08]], { back, belly: gum, lump: 0.035, pitch: 3 });
   flesh(jaw, skin, [[0, 0, -0.5, 1.16, 0.5], [0, -0.1, 0.3, 1.32, 0.34], [0, -0.08, 0.95, 1.22, 0.25], [0, 0.0, 1.46, 0.84, 0.15], [0, 0.04, 1.62, 0.5, 0.06]], { back: gum, belly, lump: 0.02 });
   for (let i = 0; i < 17; i++) { const q = (i / 16 - 0.5) * 2.7, x = Math.sin(q) * 1.16, z = 0.35 + Math.cos(q) * 1.12, l = 0.2 + rnd(i) * 0.24; tusk(head, [x, -0.12, z], [x * 1.03, -0.24, z + 0.03], [x * 0.97, -0.18 - l, z - 0.05], 0.055, tooth); if (i % 2) tusk(jaw, [x * 0.95, 0.1, z - 0.03], [x, 0.26, z + 0.02], [x * 0.96, 0.2 + l * 0.9, z - 0.04], 0.055, tooth); }
-  jaw.ball([0, 0.13, 0.5], [0.62, 0.1, 0.8], gum);
+  // the mouth is a hole that goes a long way back, not a red wall
+  const clay = Clay.on(root)!, maw = stuff('1c060c', 'wet'), deep = stuff('4c101c', 'wet'); clay.lump(head, deep, [0, -0.17, 0.92], [1.2, 0.17, 1.0], { cut: true, k: 0.06 }).lump(head, maw, [0, -0.16, 0.3], [0.95, 0.22, 0.8], { cut: true, k: 0.05 });
+  jaw.ball([0, 0.1, 0.5], [0.5, 0.1, 0.75], gum);
   for (const s of [1, -1]) { head.ball([0.92 * s, 0.5, 0.62], [0.24, 0.2, 0.26], back).ball([1.03 * s, 0.52, 0.74], [0.1, 0.09, 0.1], black); head.ball([0.24 * s, 0.14, 1.42], [0.07, 0.05, 0.07], black); }
   const barbs = [[0.86, 0, 1.2, 1.5], [-0.86, 0, 1.2, 1.5], [0.42, -0.02, 1.5, 0.95], [-0.42, -0.02, 1.5, 0.95]].map(([x, y, z, l]) => { const a = head.joint([x, y, z]), b = a.joint([Math.sign(x) * l * 0.32, -l * 0.18, l * 0.22]); a.limb([[0, 0, 0], [Math.sign(x) * l * 0.2, 0.05, l * 0.14], [Math.sign(x) * l * 0.32, -l * 0.18, l * 0.22]], [0.075, 0.06, 0.05], back); b.limb([[0, 0, 0], [Math.sign(x) * l * 0.1, -l * 0.35, l * 0.04], [Math.sign(x) * l * 0.02, -l * 0.62, -l * 0.02]], [0.05, 0.035, 0.008], back); return [a, b]; });
   coat(body, B, { n: 150, len: 0.6, w: 0.13, m: weed, u: [0.22, 0.95], q: [-1.7, 1.7], lift: 0.2, droop: 0.75, seed: 4 }); coat(head, H, { n: 46, len: 0.42, w: 0.1, m: weed, u: [0.05, 0.55], q: [-1.3, 1.3], lift: 0.2, droop: 0.7, seed: 6 });
   // the end of the quay
-  const quay = body.joint([0.05, 0.92, -0.5], [-0.2, 0.22, 0.17]);
+  const quay = b.fix([0.05, 0.92, -0.5], [-0.2, 0.22, 0.17]);
   for (const [x, z, h] of [[0.86, 0.62, 1.1], [-0.86, 0.62, 0.45], [0.86, -0.9, 0.6], [-0.86, -0.9, 1.7]]) quay.bar([x, -0.7, z], [x * 1.02, h, z], 0.15, 0.125, oak, 1, 8).bar([x * 1.02, h, z], [x * 1.02, h + 0.07, z], 0.15, 0.13, copper, 1, 8).bar([x, h * 0.62, z], [x, h * 0.62 + 0.17, z], 0.17, 0.17, rope, 1, 9);
   for (let i = 0; i < 8; i++) if (i !== 5 && i !== 2) quay.box([rnd(i + 3) * 0.7 - 0.35, 0.34 + rnd(i) * 0.05, -0.98 + i * 0.25], [2.1 + rnd(i * 3) * 0.5, 0.09, 0.21], plank, [rnd(i) * 0.1 - 0.05, rnd(i + 9) * 0.5 - 0.25, rnd(i * 2) * 0.24 - 0.12]); for (const x of [0.72, -0.72]) quay.box([x, 0.24, -0.1], [0.14, 0.16, 2.1], oak);
   quay.bar([-0.88, 1.6, -0.9], [-0.3, 1.86, -0.5], 0.05, 0.045, copper, 1, 6); const lamp = quay.joint([-0.3, 1.84, -0.5]); lamp.bar([0, 0, 0], [0, -0.2, 0], 0.015, 0.015, iron, 1, 4).bar([0, -0.2, 0], [0, -0.3, 0], 0.06, 0.17, copper, 1, 6).bar([0, -0.3, 0], [0, -0.58, 0], 0.115, 0.115, glim, 1, 6).bar([0, -0.58, 0], [0, -0.66, 0], 0.17, 0.12, copper, 1, 6); for (let i = 0; i < 4; i++) { const q = i * 1.571 + 0.78; lamp.bar([Math.cos(q) * 0.13, -0.3, Math.sin(q) * 0.13], [Math.cos(q) * 0.13, -0.6, Math.sin(q) * 0.13], 0.018, 0.018, copper, 1, 4); }
   chain(quay, [0.88, 0.9, 0.62], [0.88, 0.62, -0.9], 0.3, 12, rope, 0.04); chain(body, [1.1, 0.75, 0.6], [1.38, -0.7, -0.5], 0.2, 13, iron, 0.05);
-  const arms = [1, -1].map((s) => {
-    const a = body.joint([1.12 * s, -0.12, 0.66]), f = a.joint([0.56 * s, -0.36, 0.1]), h = f.joint([-0.02 * s, -0.66, 0.4]);
+  [1, -1].forEach((s, i) => {
+    const { up: a, mid: f, end: h } = b.fore[i];
     flesh(a, skin, [[-0.2 * s, 0.1, -0.12, 0.46, 0.5], [0.2 * s, 0.02, 0, 0.42, 0.46], [0.56 * s, -0.36, 0.1, 0.3, 0.32]], { back, belly }); const F = flesh(f, skin, [[0, 0.12, -0.06, 0.3, 0.32], [0.06 * s, -0.26, 0.12, 0.36, 0.36], [-0.02 * s, -0.68, 0.38, 0.24, 0.24]], { back, belly }); coat(f, F, { n: 26, len: 0.4, w: 0.1, m: weed, u: [0.1, 0.7], lift: 0.2, droop: 0.8, seed: 8 + s });
-    h.ball([0, 0, 0.1], [0.32, 0.15, 0.36], skin); for (const x of [-1.5, -0.5, 0.5, 1.5]) { const q = x * 0.36, e: V = [Math.sin(q) * 0.92, -0.07, 0.12 + Math.cos(q) * 0.82]; h.limb([[Math.sin(q) * 0.2, 0, 0.2], [Math.sin(q) * 0.55, 0.1, 0.12 + Math.cos(q) * 0.5], e], [0.11, 0.095, 0.07], skin); tusk(h, e, [e[0] * 1.15, 0.06, e[2] + 0.16], [e[0] * 1.2, -0.16, e[2] + 0.3], 0.065, tooth); if (x < 1.5) { const r = q + 0.36; h.plate([[Math.sin(q) * 0.15, Math.cos(q) * 0.2], [Math.sin(q) * 0.82, 0.12 + Math.cos(q) * 0.72], [Math.sin(q + 0.18) * 0.62, 0.1 + Math.cos(q + 0.18) * 0.56], [Math.sin(r) * 0.82, 0.12 + Math.cos(r) * 0.72], [Math.sin(r) * 0.15, Math.cos(r) * 0.2]], 0.03, back, [0, 0.02, 0], [Math.PI / 2, 0, 0]); } } return { a, f, h };
+    h.ball([0, 0, 0.1], [0.32, 0.15, 0.36], skin); for (const x of [-1.5, -0.5, 0.5, 1.5]) { const q = x * 0.36, e: V = [Math.sin(q) * 0.92, -0.07, 0.12 + Math.cos(q) * 0.82]; h.limb([[Math.sin(q) * 0.2, 0, 0.2], [Math.sin(q) * 0.55, 0.1, 0.12 + Math.cos(q) * 0.5], e], [0.11, 0.095, 0.07], skin); tusk(h, e, [e[0] * 1.15, 0.06, e[2] + 0.16], [e[0] * 1.2, -0.16, e[2] + 0.3], 0.065, tooth); if (x < 1.5) { const r = q + 0.36; h.plate([[Math.sin(q) * 0.15, Math.cos(q) * 0.2], [Math.sin(q) * 0.82, 0.12 + Math.cos(q) * 0.72], [Math.sin(q + 0.18) * 0.62, 0.1 + Math.cos(q + 0.18) * 0.56], [Math.sin(r) * 0.82, 0.12 + Math.cos(r) * 0.72], [Math.sin(r) * 0.15, Math.cos(r) * 0.2]], 0.03, back, [0, 0.02, 0], [Math.PI / 2, 0, 0]); } }
   });
-  const tail = body.joint([0, -0.62, -2.8]), fin = tail.joint([0, 0.02, -0.75]); flesh(tail, skin, [[0, 0, 0.2, 0.42, 0.34], [0, 0, -0.4, 0.26, 0.28], [0, 0.02, -0.85, 0.12, 0.2]], { back, belly }); fin.plate([[0, 0.14], [-0.5, 0.62], [-1.0, 0.7], [-0.78, 0.3], [-1.05, 0.02], [-0.72, -0.12], [-0.8, -0.42], [-0.3, -0.36], [0, -0.14]], 0.05, back, [0, 0, 0], [0, -Math.PI / 2, 0]);
-  const loose = limber([[head, 11, 0.35], [jaw, 13, 0.6], [lamp, 5, 0.9], [tail, 6, 0.4], [fin, 5, 0.6], ...barbs.flatMap(([a, b]) => [[a, 7, 0.7], [b, 5, 0.85]] as [Joint, number, number][]), ...arms.map((a) => [a.h, 13, 0.4] as [Joint, number, number])]);
-  return { root, w: 5, h: 3.4, foe: true, solid: true, pose(p) {
-    const { chan, lift, hit, e, br, st } = doing(p), k = lift * (1 - hit), low = 1 - e, gulp = chan * (0.85 + 0.15 * Math.sin(p.t * 9));
-    body.shift(0, -low * 1.75 + k * 0.62 - hit * 0.3 + br * 0.03 - chan * 0.2, -k * 0.4 + hit * 0.7 - low * 0.4).bend(-low * 0.18 - k * 0.42 + hit * 0.12, Math.sin(p.t * 0.6) * 0.05 * e, st * Math.sin(p.t * 5) * 0.07 + br * 0.01);
-    head.bend(-k * 0.3 + hit * 0.26 - gulp * 0.42 + br * 0.02 + st * 0.18, Math.sin(p.t * 0.8 + 1) * 0.12 * e * (1 - k), 0); jaw.bend(0.1 + br * 0.03 + k * 0.62 + gulp * 0.92 - hit * 0.06 + st * 0.25, 0, 0); quay.bend(0, 0, Math.sin(p.t * 1.1) * 0.012); lamp.bend(k * 0.4 - hit * 0.5, 0, Math.sin(p.t * 1.6) * 0.16);
-    arms.forEach(({ a, f, h }, i) => { const s = i ? -1 : 1, o = i ? 1 : 0.72; a.bend(-k * 1.15 * o - low * 0.9 - hit * 0.2, 0, s * (k * 0.75 * o + low * 0.7 - chan * 0.08)); f.bend(-k * 0.5 + hit * 0.25 + low * 0.5, 0, s * k * -0.15); h.bend(k * 1.3 + low * -0.4 + chan * Math.sin(p.t * 20) * 0.03 - 0.05, 0, 0); });
-    tail.bend(-0.1 + k * 0.5, Math.sin(p.t * 1.2) * 0.34, 0); fin.bend(0, Math.sin(p.t * 1.2 - 1.1) * 0.5, 0); barbs.forEach(([a, b], i) => { a.bend(Math.sin(p.t * 1.5 + i) * 0.12 - gulp * 0.7, 0, Math.sin(p.t * 1.1 + i * 2) * 0.12); b.bend(Math.sin(p.t * 1.5 + i - 0.9) * 0.2 - gulp * 0.5, 0, 0); }); loose(p.t);
-  } };
+  const [t1, t2, fin] = b.tail; flesh(t1, skin, [[0, 0, 0.2, 0.44, 0.36], [0, -0.02, -0.3, 0.32, 0.31], [0, -0.04, -0.62, 0.24, 0.26]], { back, belly }); flesh(t2, skin, [[0, 0, 0.06, 0.25, 0.27], [0, 0.01, -0.3, 0.17, 0.22], [0, 0.02, -0.6, 0.1, 0.18]], { back, belly }); fin.plate([[0, 0.14], [-0.5, 0.62], [-1.0, 0.7], [-0.78, 0.3], [-1.05, 0.02], [-0.72, -0.12], [-0.8, -0.42], [-0.3, -0.36], [0, -0.14]], 0.05, back, [0, 0, 0], [0, -Math.PI / 2, 0]);
+  const loose = limber([[lamp, 5, 0.9], ...barbs.flatMap(([a, b]) => [[a, 7, 0.7], [b, 5, 0.85]] as [Joint, number, number][])]);
+  return b.model({ w: 5, h: 3.4, solid: true }, ({ t, coil: k, hit, chan, hurt }) => {
+    const gulp = chan * (0.85 + 0.15 * Math.sin(t * 9)); jaw.rotation.x += gulp * 0.25; lamp.bend(k * 0.5 - hit * 0.7, 0, Math.sin(t * 1.6) * 0.16 - b.hips.rotation.z);
+    barbs.forEach(([a, b], i) => { a.bend(Math.sin(t * 1.5 + i) * 0.12 - gulp * 0.7 - k * 0.3 + hit * 0.4 - hurt * 0.4, 0, Math.sin(t * 1.1 + i * 2) * 0.12); b.bend(Math.sin(t * 1.5 + i - 0.9) * 0.2 - gulp * 0.5 - k * 0.3 + hit * 0.4, 0, 0); }); loose(t);
+  });
 }
 
 /** The Rootstag: a beetle the vault grew over, or a stump that learnt to walk. It keeps the light for itself. */
