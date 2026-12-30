@@ -3,7 +3,9 @@ import { candle, chain, clayed, doing, ease, settle, skullAt } from './giants';
 import * as THREE from 'three';
 import { Clay, stuff, type Stuff } from './clay';
 import { limber } from './limber';
-import { Joint, mat, type Model } from './rig';
+import { Joint, type Mat, mat, type Model } from './rig';
+import { beast } from './frames/beast';
+import { type Reach, twitch } from './frames/motion';
 import { carve, coat, flesh, rnd, tusk, vane } from './sculpt';
 
 /* The smaller foes, drawn as sprites. One strange idea each, kept to a few flat tones, and an outline that still reads
@@ -16,29 +18,34 @@ const iron = mat('5c606c', 4), rust = mat('7c4428', 4), bone = mat('c8b890', 8),
 /** Made apart from the body and only held by it, so the two never run together. */
 const raw = <T>(f: () => T): T => { const h = Clay.hand; Clay.hand = null; try { return f(); } finally { Clay.hand = h; } };
 
+/** Flesh on the three bones of a limb: how thick at the top, the elbow or knee, the wrist or hock, and where it meets the ground. */
+const shank = (l: Reach, m: Mat, [a, b, c, d]: [number, number, number, number]) => { const K = l.mid.position.toArray() as V, A = l.end.position.toArray() as V, F = l.foot.toArray() as V; l.up.limb([[0, 0, 0], [K[0] * 0.45, K[1] * 0.45, K[2] * 0.45], K], [a, a * 0.72 + b * 0.28, b], m); l.mid.limb([[0, 0, 0], [A[0] * 0.35, A[1] * 0.35, A[2] * 0.35], A], [b, b * 0.9 + c * 0.1, c], m); l.end.limb([[0, 0, 0], [F[0], F[1] + d, F[2]]], [c, d], m); return F; };
+/** One skin down a line of joints, thinner as it goes. */
+const string = (js: Joint[], r: number[], m: Mat, tip: V) => js.forEach((j, i) => { const n = js[i + 1], e = n ? (n.position.toArray() as V) : tip; j.limb([[0, 0, 0], [e[0] * 0.5, e[1] * 0.5, e[2] * 0.5], e], [r[i], (r[i] + r[i + 1]) / 2, r[i + 1]], m); });
+
 /** Candle End: lives under the altar, and has been dripped on for years. */
 function rat(): Model {
   const skin = mat('744450', 7), fur = [mat('74484c', 10), mat('985c4c', 10), mat('4c3448', 10)], bald = mat('cc8070', 7);
-  const root = new Joint(), body = root.joint([0, 0.56, -0.12]);
+  const root = new Joint(), b = beast(root, {
+    at: [0, 0.56, -0.12], hips: [0, 0, -0.36], chest: [0, 0, 0.24], neck: [[0, 0, 0.36]], head: [0, 0, 0.46], jaw: [0, -0.1, 0.6],
+    fore: { top: [0.16, -0.08, 0.26], mid: [0.23, -0.28, 0.13], end: [0.21, -0.48, 0.24], tip: [0.21, -0.56, 0.35] }, hind: { top: [0.19, -0.06, -0.36], mid: [0.29, -0.26, -0.18], end: [0.25, -0.42, -0.46], tip: [0.27, -0.56, -0.28] },
+    tail: [[0, -0.14, -0.54], [0, -0.22, -0.78], [0, -0.3, -1.02], [0, -0.34, -1.26], [0, -0.3, -1.48]], ways: { heft: 0.4, rear: [0.35, 0.9], gape: 0.7, neck: 1.2, tail: 1.3, pant: 0.05 },
+  }), body = b.trunk, head = b.head, jaw = b.jaw;
   const B = flesh(body, skin, [[0, -0.12, -0.56, 0.16, 0.18], [0, 0.02, -0.34, 0.31, 0.34], [0, 0.1, -0.02, 0.32, 0.35], [0, 0.0, 0.3, 0.25, 0.27], [0, -0.05, 0.48, 0.16, 0.18]]);
   coat(body, B, { n: 190, len: 0.17, w: 0.07, m: fur, lift: 0.4, seed: 1 });
   // the wax has set in a crust down its spine, and most of the wicks still work
   flesh(body, wax, [[0, 0.3, -0.42, 0.1, 0.06], [0, 0.42, -0.2, 0.2, 0.08], [0, 0.44, 0.04, 0.2, 0.08], [0, 0.3, 0.26, 0.1, 0.05]], { lump: 0.02, pitch: 12 });
   for (const [x, y, z, h, r] of [[0, 0.46, -0.1, 0.36, 0.062], [0.12, 0.42, 0.08, 0.2, 0.05], [-0.12, 0.42, 0.04, 0.27, 0.055], [0.1, 0.4, -0.28, 0.17, 0.05], [-0.09, 0.38, -0.32, 0.24, 0.048], [0.02, 0.36, 0.22, 0.12, 0.042]] as const) candle(body, x, y, z, h, r);
   for (const [x, z] of [[0.24, 0.02], [-0.25, -0.06], [0.26, -0.24], [-0.22, 0.2]]) body.limb([[x, 0.36, z], [x * 1.28, 0.16, z], [x * 1.26, 0.02, z]], [0.045, 0.035, 0.045], wax);
-  const head = body.joint([0, 0.0, 0.46]), H = flesh(head, skin, [[0, 0.02, -0.1, 0.17, 0.18], [0, 0.03, 0.08, 0.17, 0.165], [0, -0.03, 0.28, 0.1, 0.1], [0, -0.07, 0.42, 0.055, 0.05]]); coat(head, H, { n: 50, len: 0.11, w: 0.05, m: fur, u: [0.02, 0.6], lift: 0.4, seed: 3 });
-  const jaw = head.joint([0, -0.1, 0.14]); flesh(jaw, bald, [[0, 0, -0.06, 0.1, 0.05], [0, -0.01, 0.14, 0.06, 0.035], [0, 0, 0.24, 0.03, 0.02]]); head.ball([0, -0.06, 0.44], [0.035, 0.03, 0.03], bald);
+  const H = flesh(head, skin, [[0, 0.02, -0.1, 0.17, 0.18], [0, 0.03, 0.08, 0.17, 0.165], [0, -0.03, 0.28, 0.1, 0.1], [0, -0.07, 0.42, 0.055, 0.05]]); coat(head, H, { n: 50, len: 0.11, w: 0.05, m: fur, u: [0.02, 0.6], lift: 0.4, seed: 3 });
+  flesh(jaw, bald, [[0, 0, -0.06, 0.1, 0.05], [0, -0.01, 0.14, 0.06, 0.035], [0, 0, 0.24, 0.03, 0.02]]); head.ball([0, -0.06, 0.44], [0.035, 0.03, 0.03], bald);
   const ears = [1, -1].map((s) => { const e = head.joint([0.12 * s, 0.13, -0.03], [-0.25, 0.5 * s, -0.55 * s]); carve(e, bald, [[0, 0.06, 0.03, -0.03], [0.1, 0.115, 0.03, -0.03], [0.2, 0.09, 0.02, -0.02], [0.25, 0.03, 0.012, -0.012]], [0, 0, 0], [0, 0, 0], 8, 0.2); head.ball([0.1 * s, 0.07, 0.17], [0.035, 0.03, 0.035], black); tusk(head, [0.02 * s, -0.1, 0.4], [0.025 * s, -0.16, 0.44], [0.02 * s, -0.24, 0.42], 0.02, bone); for (let i = 0; i < 3; i++) head.bar([0.05 * s, -0.06, 0.38], [0.24 * s, -0.12 + i * 0.07, 0.36], 0.006, 0.002, bone, 1, 3); return e; });
-  const t1 = body.joint([0, -0.14, -0.54]), t2 = t1.joint([0, -0.12, -0.4]), t3 = t2.joint([0, 0.06, -0.42]); t1.limb([[0, 0, 0.06], [0, -0.1, -0.2], [0, -0.12, -0.4]], [0.075, 0.055, 0.045], bald); t2.limb([[0, 0, 0], [0, -0.02, -0.22], [0, 0.06, -0.42]], [0.045, 0.038, 0.03], bald); t3.limb([[0, 0, 0], [0, 0.12, -0.16], [0, 0.28, -0.18]], [0.03, 0.02, 0.005], bald);
-  const legs = ([[0.2, 0.3], [-0.2, 0.3], [0.24, -0.34], [-0.24, -0.34]] as const).map(([x, z], i) => { const l = body.joint([x, -0.1, z]), s = Math.sign(x), h = i > 1; l.limb([[0, 0.06, 0], [0.04 * s, -0.2, h ? 0.1 : -0.06], [0.05 * s, -0.42, h ? -0.02 : 0.05]], [h ? 0.14 : 0.09, 0.06, 0.04], skin).ball([0.05 * s, -0.43, h ? 0.06 : 0.1], [0.05, 0.028, 0.09], bald); for (const c of [-1, 0, 1]) l.bar([(0.05 + c * 0.03 * s) * 1 * s, -0.43, h ? 0.12 : 0.16], [0.05 * s + c * 0.045, -0.455, h ? 0.2 : 0.24], 0.014, 0.003, bone, 1, 4); return l; });
-  const loose = limber([[head, 18, 0.5], [t1, 9, 0.6], [t2, 7, 0.7], [t3, 6, 0.8], ...ears.map((e) => [e, 16, 0.6] as Loose)]);
-  return { root, w: 2.9, h: 2.1, foe: true, pose(p) {
-    const { lift, hit, e, st } = doing(p), on = p.anim === 'walk' ? 1 : 0, br = Math.sin(p.t * 6), k = lift * (1 - hit);
-    body.shift(0, -k * 0.12 + br * 0.008 + hit * 0.24 + on * Math.abs(Math.sin(p.walk)) * 0.09 - (1 - e) * 0.3, hit * 0.25 - k * 0.14).bend(k * 0.16 - hit * 0.42 + on * Math.sin(p.walk * 2) * 0.12, 0, st * Math.sin(p.t * 8) * 0.12);
-    head.bend(Math.sin(p.t * 9) * 0.05 - k * 0.3 + hit * 0.5 + st * 0.4, Math.sin(p.t * 1.7) * 0.34 * (1 - k), 0); jaw.bend(0.05 + hit * 0.7 + k * 0.4, 0, 0); ears.forEach((j, i) => j.bend(k * 0.6, 0, Math.sin(p.t * 7 + i * 2) * 0.05));
-    t1.bend(k * 0.3, Math.sin(p.t * 2.2) * 0.4, 0); t2.bend(0, Math.sin(p.t * 2.2 - 0.9) * 0.6, 0); t3.bend(0, Math.sin(p.t * 2.2 - 1.8) * 0.8, 0);
-    legs.forEach((l, i) => l.bend(Math.sin(p.walk + (i > 1 ? 2.6 : 0) + (i % 2) * 0.7) * 0.8 * on + (i < 2 ? -hit * 1.1 + k * 0.2 : hit * 0.7), 0, 0)); loose(p.t);
-  } };
+  string(b.tail, [0.078, 0.06, 0.048, 0.036, 0.024, 0.006], bald, [0, 0.12, -0.16]);
+  [...b.fore, ...b.hind].forEach((l, i) => { const h = i > 1, F = shank(l, skin, h ? [0.15, 0.085, 0.042, 0.03] : [0.1, 0.055, 0.038, 0.03]); l.end.ball([F[0], F[1] + 0.03, F[2] + 0.02], [0.05, 0.03, 0.08], bald); for (const c of [-1, 0, 1]) l.end.bar([F[0] + c * 0.03, F[1] + 0.03, F[2] + 0.07], [F[0] + c * 0.048, F[1] + 0.005, F[2] + 0.15], 0.014, 0.003, bone, 1, 4); });
+  const loose = limber(ears.map((e) => [e, 16, 0.6] as Loose));
+  return b.model({ w: 2.9, h: 2.1 }, (c) => {
+    ears.forEach((e, i) => e.bend(c.coil * 0.7 + c.hurt * 0.6 + twitch(c.t, i * 3 + 1, 1.3) * 0.35, 0, twitch(c.t, i * 5 + 2, 2.1) * 0.3 * (i ? -1 : 1))); head.rotation.x += Math.sin(c.t * 17) * 0.03 * (Math.sin(c.t * 1.3) > 0 ? 1 : 0); loose(c.t);
+  });
 }
 
 /** Last Bell: the tower came down. Something moved into the quiet part. */
@@ -108,20 +115,22 @@ function snail(): Model {
 /** Old Bones: a boar that sleeps in the ossuary and gets up wearing it. */
 function boar(): Model {
   const hide = mat('78402f', 7), fur = [mat('6c3c30', 10), mat('985c38', 10), mat('402830', 10)], ivory = mat('e0d0a4', 8), snout = mat('b86c60', 7);
-  const root = new Joint(), body = root.joint([0, 1.02, -0.2]), B = flesh(body, hide, [[0, 0.0, -1.0, 0.28, 0.32], [0, 0.06, -0.7, 0.5, 0.52], [0, 0.12, -0.15, 0.56, 0.6], [0, 0.26, 0.4, 0.66, 0.74], [0, 0.1, 0.82, 0.46, 0.52]], { lump: 0.02 }); coat(body, B, { n: 200, len: 0.24, w: 0.09, m: fur, lift: 0.35, droop: 0.3, seed: 1 }); coat(body, B, { n: 60, len: 0.5, w: 0.09, m: fur, q: [-0.35, 0.35], u: [0.1, 0.95], lift: 0.9, seed: 7 });
+  const root = new Joint(), b = beast(root, {
+    at: [0, 1.02, -0.2], hips: [0, 0.04, -0.72], chest: [0, 0.14, 0.44], neck: [[0, 0.08, 0.66]], head: [0, 0, 0.84], jaw: [0, -0.24, 1.14],
+    fore: { top: [0.33, -0.08, 0.44], mid: [0.38, -0.5, 0.28], end: [0.36, -0.86, 0.42], tip: [0.36, -1.02, 0.48] }, hind: { top: [0.3, -0.06, -0.66], mid: [0.37, -0.46, -0.42], end: [0.34, -0.74, -0.82], tip: [0.34, -1.02, -0.7] },
+    tail: [[0, 0.1, -0.98], [0.02, -0.04, -1.08], [0, -0.2, -1.1]], ways: { heft: 2.4, rear: [0, 0.45], gape: 0.45, neck: 1.5, tail: 1.2 },
+  }), body = b.trunk, head = b.head, jaw = b.jaw, B = flesh(body, hide, [[0, 0.0, -1.0, 0.28, 0.32], [0, 0.06, -0.7, 0.5, 0.52], [0, 0.12, -0.15, 0.56, 0.6], [0, 0.26, 0.4, 0.66, 0.74], [0, 0.1, 0.82, 0.46, 0.52]], { lump: 0.02 }); coat(body, B, { n: 200, len: 0.24, w: 0.09, m: fur, lift: 0.35, droop: 0.3, seed: 1 }); coat(body, B, { n: 60, len: 0.5, w: 0.09, m: fur, q: [-0.35, 0.35], u: [0.1, 0.95], lift: 0.9, seed: 7 });
   // other people's ribs, buckled on
   for (let i = 0; i < 6; i++) { const u = 0.26 + i * 0.09; for (const s of [1, -1]) { const pts: V[] = []; for (let n = 0; n < 6; n++) { const a = B(u + n * 0.012, s * (0.12 + n * 0.4)); pts.push(a.p.addScaledVector(a.n, 0.07).toArray() as V); } body.limb(pts, [0.055, 0.052, 0.048, 0.042, 0.034, 0.012], ivory); } } for (let i = 0; i < 7; i++) { const a = B(0.2 + i * 0.1, 0), p = a.p.addScaledVector(a.n, 0.09); tusk(body, p.toArray() as V, [p.x, p.y + 0.16, p.z - 0.05], [p.x, p.y + 0.3, p.z - 0.18], 0.07, ivory); }
-  for (const [u, q, r, t] of [[0.74, 0.62, 0.19, 0.4], [0.76, -0.66, 0.18, -0.5], [0.6, 0.98, 0.15, 0.9], [0.58, -0.98, 0.15, -0.9], [0.68, 1.35, 0.14, 1.1], [0.67, -1.35, 0.14, -1.1]]) { const a = B(u, q), p = a.p.addScaledVector(a.n, 0.05); skullAt(body, p.toArray() as V, r, [-0.15, t, 0]); }
-  const head = body.joint([0, 0.0, 0.84]); flesh(head, hide, [[0, 0.1, -0.14, 0.42, 0.44], [0, 0.03, 0.18, 0.34, 0.34], [0, -0.12, 0.52, 0.2, 0.2], [0, -0.18, 0.74, 0.17, 0.16]]); flesh(head, snout, [[0, -0.18, 0.7, 0.17, 0.15], [0, -0.17, 0.8, 0.19, 0.17], [0, -0.17, 0.84, 0.12, 0.1]]); for (const s of [1, -1]) head.ball([0.07 * s, -0.17, 0.845], [0.035, 0.05, 0.02], black);
+  for (const [u, q, r, t] of [[0.74, 0.62, 0.19, 0.4], [0.76, -0.66, 0.18, -0.5], [0.6, 0.98, 0.15, 0.9], [0.58, -0.98, 0.15, -0.9], [0.68, 1.35, 0.14, 1.1], [0.67, -1.35, 0.14, -1.1]]) { const a = B(u, q), p = a.p.addScaledVector(a.n, 0.05); skullAt(b.fix(p.toArray() as V), [0, 0, 0], r, [-0.15, t, 0]); }
+  flesh(head, hide, [[0, 0.1, -0.14, 0.42, 0.44], [0, 0.03, 0.18, 0.34, 0.34], [0, -0.12, 0.52, 0.2, 0.2], [0, -0.18, 0.74, 0.17, 0.16]]); flesh(head, snout, [[0, -0.18, 0.7, 0.17, 0.15], [0, -0.17, 0.8, 0.19, 0.17], [0, -0.17, 0.84, 0.12, 0.1]]); for (const s of [1, -1]) head.ball([0.07 * s, -0.17, 0.845], [0.035, 0.05, 0.02], black);
   // a skull over its own, too small, and doing its best
   Clay.on(head)?.run(head, stuff('b8a888', 'horn'), [[0.02, 0.44, -0.06, 0.2], [0.03, 0.36, 0.2, 0.2], [0.02, 0.16, 0.46, 0.12], [0.0, 0.06, 0.62, 0.05]], { k: 0.04, firm: true, flat: [[0, 1, 0.5], 0.6] }); for (const s of [1, -1]) { head.ball([0.2 * s, 0.14, 0.42], [0.075, 0.07, 0.06], black); tusk(head, [0.15 * s, -0.24, 0.6], [0.42 * s, -0.2, 0.78], [0.4 * s, 0.16, 0.86], 0.065, ivory); tusk(head, [0.17 * s, -0.16, 0.5], [0.34 * s, -0.1, 0.62], [0.33 * s, 0.1, 0.62], 0.045, ivory); carve(head, hide, [[0, 0.09, 0.03, -0.03], [0.14, 0.1, 0.03, -0.03], [0.32, 0.02, 0.01, -0.01]], [0.32 * s, 0.3, -0.02], [-0.4, 0, -0.9 * s], 6, 0.2); }
-  const jaw = head.joint([0, -0.24, 0.3]); flesh(jaw, hide, [[0, 0, -0.14, 0.22, 0.12], [0, -0.04, 0.18, 0.15, 0.08], [0, -0.03, 0.4, 0.09, 0.05]]);
-  const legs = ([[0.36, 0.42, 1], [-0.36, 0.42, 1], [0.32, -0.66, 0], [-0.32, -0.66, 0]] as const).map(([x, z, f]) => { const l = body.joint([x, -0.14, z]), s = l.joint([0, -0.42, f ? 0.02 : 0.1]); l.limb([[0, 0.1, 0], [0, -0.42, f ? 0.02 : 0.1]], [f ? 0.24 : 0.25, 0.13], hide); s.limb([[0, 0, 0], [0, -0.34, f ? 0 : -0.1]], [0.12, 0.085], hide).box([0, -0.41, f ? 0.03 : -0.07], [0.17, 0.12, 0.22], mat('2c2020', 8)); return { l, s }; }); const tail = body.joint([0, 0.1, -0.98]); tail.limb([[0, 0, 0], [0.03, -0.18, -0.12], [0, -0.4, -0.1]], [0.04, 0.03, 0.02], hide); tail.bar([0, -0.4, -0.1], [0, -0.58, -0.1], 0.05, 0.01, fur[2], 1, 5);
-  const loose = limber([[head, 13, 0.5], [jaw, 15, 0.6], [tail, 8, 0.8]]);
-  return { root, w: 3.9, h: 2.9, foe: true, pose(p) {
-    const { lift, hit, e, br, st } = doing(p), k = lift * (1 - hit), on = p.anim === 'walk' ? 1 : 0, low = 1 - e, paw = p.windup * Math.max(0, Math.sin(p.t * 9)); body.shift(0, br * 0.015 - k * 0.12 - low * 0.62 + on * Math.abs(Math.sin(p.walk)) * 0.07 + hit * 0.1, hit * 0.5 - k * 0.35).bend(k * 0.2 - hit * 0.22 + on * Math.sin(p.walk) * 0.09, 0, st * Math.sin(p.t * 7) * 0.09);
-    head.bend(k * 0.4 - hit * 0.95 + low * 0.4 + br * 0.03 + st * 0.35, Math.sin(p.t * 0.9) * 0.2 * (1 - k), hit * 0.12); jaw.bend(0.08 + hit * 0.4 + br * 0.03, 0, 0); tail.bend(k * 0.5, 0, Math.sin(p.t * 3) * 0.3); legs.forEach(({ l, s }, i) => { const f = i < 2, w = Math.sin(p.walk + (f ? 0 : 2.4) + (i % 2) * 0.8) * on; l.bend(w * 0.75 - low * (f ? 1.1 : -0.9) + (i === 0 ? -paw * 0.5 : 0) + (f ? -hit * 0.5 : hit * 0.5 - k * 0.2), 0, 0); s.bend(Math.max(0, -w) * 0.7 + low * (f ? 1.5 : -1.3) + (i === 0 ? paw * 0.9 : 0) + k * (f ? 0.1 : 0.2), 0, 0); }); loose(p.t);
-  } };
+  flesh(jaw, hide, [[0, 0, -0.14, 0.22, 0.12], [0, -0.04, 0.18, 0.15, 0.08], [0, -0.03, 0.4, 0.09, 0.05]]);
+  const hoof = mat('2c2020', 8); [...b.fore, ...b.hind].forEach((l, i) => { const F = shank(l, hide, i < 2 ? [0.25, 0.13, 0.085, 0.08] : [0.28, 0.15, 0.08, 0.08]); for (const c of [-1, 1]) l.end.box([F[0] + c * 0.045, F[1] + 0.06, F[2] + 0.02], [0.078, 0.12, 0.2], hoof, [0, c * 0.1, 0]); });
+  string(b.tail, [0.042, 0.032, 0.024, 0.02], hide, [0, -0.14, 0]); b.tail[2].bar([0, -0.12, 0], [0, -0.32, -0.02], 0.05, 0.01, fur[2], 1, 5);
+  // it digs at the floor before it comes, and throws its head up at the end of it
+  return b.model({ w: 3.9, h: 2.9 }, (c) => { head.rotation.x -= c.hit * 0.45; if (c.heavy > 0.5 && c.coil > 0.4) { const f = b.feet.all[2]; f.want.z -= Math.max(0, Math.sin(c.t * 9)) * 0.5; } });
 }
 
 /** Blocked Drain: the undercroft had one complaint, and this is it. */
@@ -159,19 +168,19 @@ function lamprey(): Model {
 /** Wet Dog: went down with the barge. Came back up with a good deal of it. */
 function hound(): Model {
   const skin = mat('8caca8', 7), dark = mat('3c6470', 7), weed = [mat('4c7834', 10), mat('84a038', 10), mat('2c5444', 10)], plank = mat('8c7450', 9), gum = mat('8c343c', 7);
-  const root = new Joint(), body = root.joint([0, 1.0, -0.1]), B = flesh(body, skin, [[0, 0.0, -0.78, 0.15, 0.18], [0, 0.0, -0.55, 0.22, 0.26], [0, 0.06, -0.15, 0.2, 0.22], [0, -0.02, 0.28, 0.29, 0.4], [0, 0.08, 0.62, 0.2, 0.26]], { back: dark });
+  const root = new Joint(), b = beast(root, {
+    at: [0, 1.0, -0.1], hips: [0, 0.02, -0.58], chest: [0, 0.02, 0.4], neck: [[0, 0.12, 0.58], [0, 0.2, 0.78]], head: [0, 0.28, 0.94], jaw: [0, 0.19, 1.04],
+    fore: { top: [0.17, 0, 0.42], mid: [0.2, -0.42, 0.26], end: [0.19, -0.82, 0.4], tip: [0.19, -1, 0.5] }, hind: { top: [0.15, 0, -0.62], mid: [0.2, -0.4, -0.38], end: [0.18, -0.68, -0.8], tip: [0.19, -1, -0.68] },
+    tail: [[0, 0.04, -0.76], [0, -0.06, -0.98], [0, -0.16, -1.2], [0, -0.22, -1.42]], ways: { heft: 1.1, rear: [0.15, 0.7], gape: 0.75, neck: 1.1, pant: 0.12 },
+  }), body = b.trunk, neck = b.neck[0], head = b.head, jaw = b.jaw, B = flesh(body, skin, [[0, 0.0, -0.78, 0.15, 0.18], [0, 0.0, -0.55, 0.22, 0.26], [0, 0.06, -0.15, 0.2, 0.22], [0, -0.02, 0.28, 0.29, 0.4], [0, 0.08, 0.62, 0.2, 0.26]], { back: dark });
   for (let i = 0; i < 6; i++) for (const s of [1, -1]) { const pts: V[] = []; for (let n = 0; n < 5; n++) { const a = B(0.36 + i * 0.075, s * (0.25 + n * 0.5)); pts.push(a.p.addScaledVector(a.n, 0.045).toArray() as V); } for (let n = 0; n < 4; n++) body.bar(pts[n], pts[n + 1], 0.045 - n * 0.006, 0.04 - n * 0.008, plank, 0.6, 5); } body.limb([[0, 0.24, -0.6], [0, 0.32, -0.1], [0, 0.42, 0.34], [0, 0.4, 0.66]], [0.045, 0.06, 0.065, 0.05], plank); for (const z of [-0.3, 0.12, 0.46]) body.bar([0, 0.36, z], [0.02, 0.56 + z * 0.1, z - 0.1], 0.035, 0.012, iron, 1, 5);
   coat(body, B, { n: 100, len: 0.42, w: 0.08, m: weed, u: [0.5, 0.98], q: [-1.3, 1.3], lift: 0.3, droop: 0.9, seed: 1 }); coat(body, B, { n: 44, len: 0.24, w: 0.07, m: weed, u: [0.03, 0.4], q: [-1.1, 1.1], lift: 0.2, droop: 0.9, seed: 2 });
-  const neck = body.joint([0, 0.12, 0.58]), N = flesh(neck, dark, [[0, -0.06, -0.16, 0.2, 0.25], [0, 0.12, 0.1, 0.15, 0.18], [0, 0.24, 0.28, 0.13, 0.14]]); coat(neck, N, { n: 70, len: 0.4, w: 0.08, m: weed, lift: 0.25, droop: 1, seed: 3 });
-  const head = neck.joint([0, 0.27, 0.28]); flesh(head, skin, [[0, 0.02, -0.12, 0.13, 0.13], [0, 0.03, 0.08, 0.16, 0.14], [0, -0.03, 0.28, 0.09, 0.09], [0, -0.05, 0.56, 0.07, 0.065], [0, -0.06, 0.64, 0.04, 0.04]], { back: dark }); head.ball([0, -0.03, 0.64], [0.045, 0.035, 0.035], black); const jaw = head.joint([0, -0.09, 0.1]); flesh(jaw, skin, [[0, 0, -0.06, 0.1, 0.05], [0, -0.02, 0.2, 0.07, 0.035], [0, -0.01, 0.44, 0.05, 0.025]], { back: gum });
+  const N = flesh(neck, dark, [[0, -0.06, -0.16, 0.2, 0.25], [0, 0.03, 0.08, 0.16, 0.19], [0, 0.08, 0.2, 0.14, 0.155]]); flesh(b.neck[1], dark, [[0, -0.02, -0.06, 0.145, 0.16], [0, 0.04, 0.08, 0.135, 0.145], [0, 0.08, 0.18, 0.12, 0.125]]); coat(neck, N, { n: 70, len: 0.4, w: 0.08, m: weed, lift: 0.25, droop: 1, seed: 3 });
+  flesh(head, skin, [[0, 0.02, -0.12, 0.13, 0.13], [0, 0.03, 0.08, 0.16, 0.14], [0, -0.03, 0.28, 0.09, 0.09], [0, -0.05, 0.56, 0.07, 0.065], [0, -0.06, 0.64, 0.04, 0.04]], { back: dark }); head.ball([0, -0.03, 0.64], [0.045, 0.035, 0.035], black); flesh(jaw, skin, [[0, 0, -0.06, 0.1, 0.05], [0, -0.02, 0.2, 0.07, 0.035], [0, -0.01, 0.44, 0.05, 0.025]], { back: gum });
   for (const s of [1, -1]) { head.ball([0.12 * s, 0.08, 0.17], [0.035, 0.035, 0.04], black); const e = head.joint([0.11 * s, 0.12, -0.05], [-0.8, 0, -0.5 * s]); carve(e, dark, [[0, 0.06, 0.025, -0.025], [0.12, 0.05, 0.02, -0.02], [0.28, 0.01, 0.008, -0.008]], [0, 0, 0], [0, 0, 0], 6, 0.3); for (let i = 0; i < 5; i++) { tusk(head, [0.065 * s, -0.08, 0.26 + i * 0.08], [0.07 * s, -0.13, 0.27 + i * 0.08], [0.06 * s, -0.17 - (i === 4 ? 0.06 : 0), 0.26 + i * 0.08], 0.017, bone); tusk(jaw, [0.05 * s, 0.01, 0.14 + i * 0.07], [0.055 * s, 0.05, 0.15 + i * 0.07], [0.05 * s, 0.09, 0.14 + i * 0.07], 0.014, bone); } }
-  const legs = ([[0.17, 0.4, 1], [-0.17, 0.4, 1], [0.16, -0.62, 0], [-0.16, -0.62, 0]] as const).map(([x, z, f]) => { const s = Math.sign(x), l = body.joint([x, -0.06, z]), k = l.joint([0.03 * s, -0.42, f ? -0.08 : 0.16]), t = k.joint([0, -0.28, f ? 0.05 : -0.2]); l.limb([[0, 0.06, 0], [0.03 * s, -0.42, f ? -0.08 : 0.16]], [f ? 0.12 : 0.16, 0.06], skin); k.limb([[0, 0, 0], [0, -0.28, f ? 0.05 : -0.2]], [0.055, 0.04], skin); t.limb([[0, 0, 0], [0, -0.2, f ? 0.02 : 0.05]], [0.042, 0.035], skin).ball([0, -0.22, 0.09], [0.06, 0.035, 0.1], dark); for (const c of [-1, 0, 1]) t.bar([c * 0.035, -0.22, 0.16], [c * 0.045, -0.245, 0.25], 0.015, 0.003, bone, 1, 4); return { l, k, f }; }); const t1 = body.joint([0, 0.04, -0.76]), t2 = t1.joint([0, -0.14, -0.34]); t1.limb([[0, 0, 0], [0, -0.14, -0.34]], [0.06, 0.04], dark); t2.limb([[0, 0, 0], [0, -0.06, -0.3], [0, 0.06, -0.5]], [0.04, 0.025, 0.006], dark); for (let i = 0; i < 5; i++) t2.bar([0, -0.02, -i * 0.08], [0.05 * (i % 2 ? 1 : -1), -0.3, -i * 0.08 - 0.05], 0.04, 0.004, weed[i % 3], 0.4, 4); chain(neck, [0.16, 0.0, 0.12], [-0.16, 0.0, 0.12], 0.26, 8, rust, 0.026);
-  const loose = limber([[neck, 13, 0.5], [head, 16, 0.55], [jaw, 18, 0.5], [t1, 9, 0.7], [t2, 7, 0.8]]);
-  return { root, w: 3.5, h: 2.7, foe: true, pose(p) {
-    const { lift, hit, e, st } = doing(p), k = lift * (1 - hit), on = p.anim === 'walk' ? 1 : 0, low = 1 - e, br = Math.sin(p.t * 5); body.shift(0, br * 0.012 - k * 0.24 + hit * 0.2 - low * 0.6 + on * Math.abs(Math.sin(p.walk * 0.7)) * 0.16, hit * 0.45 - k * 0.24).bend(k * 0.26 - hit * 0.36 + on * Math.sin(p.walk * 0.7) * 0.2, 0, st * Math.sin(p.t * 8) * 0.1);
-    neck.bend(0.32 + k * 0.1 - hit * 0.15 + low * 0.5 + st * 0.4, Math.sin(p.t * 1.1) * 0.2 * (1 - k), 0); head.bend(-0.12 - k * 0.5 + hit * 0.3, Math.sin(p.t * 1.6) * 0.12, Math.sin(p.t * 0.7) * 0.06); jaw.bend(0.14 + br * 0.05 + k * 0.7 - hit * 0.1, 0, 0); t1.bend(0.2 - k * 0.5, Math.sin(p.t * 2.6) * 0.3, 0); t2.bend(0, Math.sin(p.t * 2.6 - 1) * 0.4, 0);
-    legs.forEach(({ l, k: n, f }, i) => { const w = Math.sin(p.walk * 0.7 + (f ? 0 : 2.8) + (i % 2) * 0.6) * on; l.bend(w * 0.95 - low * (f ? 0.9 : -0.8) + (f ? -hit * 1.0 - k * 0.45 : hit * 0.8 + k * -0.1), 0, 0); n.bend(Math.max(0, -w) * 0.8 + (f ? k * 0.75 + low * 1.4 : -low * 1.2), 0, 0); }); loose(p.t);
-  } };
+  [...b.fore, ...b.hind].forEach((l, i) => { const F = shank(l, skin, i < 2 ? [0.13, 0.066, 0.045, 0.036] : [0.18, 0.09, 0.042, 0.036]); l.end.ball([F[0], F[1] + 0.035, F[2] + 0.02], [0.062, 0.036, 0.1], dark); for (const c of [-1, 0, 1]) l.end.bar([F[0] + c * 0.035, F[1] + 0.035, F[2] + 0.09], [F[0] + c * 0.046, F[1] + 0.008, F[2] + 0.18], 0.015, 0.003, bone, 1, 4); });
+  string(b.tail, [0.062, 0.05, 0.036, 0.024, 0.006], dark, [0, 0.04, -0.2]); for (let i = 0; i < 7; i++) { const j = b.tail[1 + (i >> 1) % 3]; j.bar([0, -0.02, -(i % 2) * 0.1], [0.05 * (i % 2 ? 1 : -1), -0.28, -(i % 2) * 0.1 - 0.06], 0.04, 0.004, weed[i % 3], 0.4, 4); } chain(neck, [0.16, 0.0, 0.12], [-0.16, 0.0, 0.12], 0.26, 8, rust, 0.026);
+  return b.model({ w: 3.5, h: 2.7 });
 }
 
 /** Leading Light: boats steer by it. That is the arrangement. */
