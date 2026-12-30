@@ -179,7 +179,7 @@ export class Stage {
   private receipt = new Receipt((k) => { this.shake = Math.max(this.shake, k); this.stop = 0.06; });
   /** Something enormous on its way down. t runs from leaving the sack; land is when it arrives. */
   private drop: { a: Thing; t: number; land: number } | null = null; private heavies = new Map<Heavy | WeaponId, Thing>(); private used = 0; private flat = 0;
-  /** ink: the picture as a woodcut. stop: time held still on a blow. snuff: the lamps go out for a boss. close: seconds the camera stays in tight. */
+  /** ink: how far the picture has closed in on a great blow. stop: time held still on a blow. snuff: the lamps go out for a boss. close: seconds the camera stays in tight. */
   private ink = 0; private inkHold = 0; private dye = new THREE.Color(); private stop = 0; private snuff = 0; private close = 0;
   private phase = 0.37;
   night = 0;
@@ -256,7 +256,7 @@ export class Stage {
   }
   private film = [1, 0, 0, 1, 1]; private slide: [number, number] = [0, 0];
   /** How the road and its fights look through the Lens, and what a blow does to it. */
-  private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.14, blur: 0.5, air: 0.022, mist: new THREE.Color(), mistK: 0.5, exposure: 1.15, clear: 0.3 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
+  private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.14, blur: 0.5, air: 0.022, mist: new THREE.Color(), mistK: 0.5, exposure: 1.15, clear: 0.3, keep: [0.62, 0.35], steps: [26, 0.7] }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2(), spot: new THREE.Vector2() };
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
@@ -289,8 +289,9 @@ export class Stage {
     if (s.enemy) this.spawn(s.enemy.id);
   }
 
-  /** One beat of high contrast, in the given ink. Never repeated quickly, and never shown to anyone who asked for less motion. */
-  private woodcut(c: number, hold: number) { if (calm || this.ink > 0) return; this.dye.set(c); this.ink = 1; this.inkHold = hold; }
+  /** One beat in which only the blow matters: the rest of the picture sinks into shade. Never repeated quickly, and never shown to anyone who asked for less motion. */
+  private press(c: number, hold: number, at: THREE.Vector3) { if (calm || this.ink > 0) return; this.dye.set(c); this.ink = 0.01; this.inkHold = hold; this.inkAt.copy(at); this.inkAt.y += 1; }
+  private inkAt = new THREE.Vector3();
   private later(t: number, f: () => void) { this.timers.push({ t: this.t + t, f }); }
   /** hard: takes over even from a skill he is in the middle of. */
   private play(name: HeroAnim, t: number, hard = false) { this.anim = { name, from: this.t, until: this.t + t }; this.hard = hard; }
@@ -369,7 +370,7 @@ export class Stage {
     this.scene.add(this.foe.mesh);
     this.burning = this.stunned = false; this.windup = 0;
     // a boss puts the lamps out, arrives in the dark, and is presented
-    if (boss) { this.snuff = 1; this.close = 1.9; this.art.seal('toll', this.foeAt, 7.5, WAX, 3, 1.6); this.art.punch(0, 0.9, 0.4); this.later(0.44, () => { this.art.dim = 0; this.pulse(this.foeAt, 0xffa080, 60); this.woodcut(0x7c1814, 0.26); this.stop = 0.12; const p = this.foeAt, m = p.clone(); m.y += 0.4; this.papers.toss(m, p.y, 20, 5.5); this.ripple(p, WAX, 2); this.art.seal('crack', p, 7, WAX, 1.8, 1.2); }); this.later(0.75, () => this.number(FOES[id].name, 'word', this.foeAt, 3)); }
+    if (boss) { this.snuff = 1; this.close = 1.9; this.art.seal('toll', this.foeAt, 7.5, WAX, 3, 1.6); this.art.punch(0, 0.9, 0.4); this.later(0.44, () => { this.art.dim = 0; this.pulse(this.foeAt, 0xffa080, 30); this.press(0x7c1814, 0.26, this.foeAt); this.stop = 0.12; const p = this.foeAt, m = p.clone(); m.y += 0.4; this.papers.toss(m, p.y, 20, 5.5); this.ripple(p, WAX, 2); this.art.seal('crack', p, 7, WAX, 1.8, 1.2); }); this.later(0.75, () => this.number(FOES[id].name, 'word', this.foeAt, 3)); }
     if (FOES[id].boss) this.later(0.42, () => { this.shake = 0.7; const p = this.foeAt; this.spray(40, p.x, p.y + 0.1, p.z + 0.4, DUST, 0.45, 4.5, 0.12, 0.8); });
     else { const p = this.foeAt; this.spray(16, p.x, p.y + 0.2, p.z, DUST, 0.7, 3, 0.1, 0.7); }
   }
@@ -412,10 +413,10 @@ export class Stage {
       case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { this.omen(e.kind); break; }
       case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.trail(a, b, VIOLET, { c, time: 0.55, wait: i * 0.06, fat: true }); } this.hero.flash(0xc070ff, 0.45); this.number(e.amount, 'drain', h, 1.9); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
-      case 'broken': { const p = this.foeAt; this.number('Broken!', 'block', p, 2.2); { const m = p.clone(); m.y += 1; this.art.burst(m, VIOLET, 16, 2.6, 0.07); this.art.punch(0.5); } this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
+      case 'broken': { const p = this.foeAt; this.number('Broken!', 'broken', p, 2.2); { const m = p.clone(); m.y += 1; this.art.burst(m, VIOLET, 16, 2.6, 0.07); this.art.punch(0.5); } this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
       case 'stagger': if (this.foe) { this.number('Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall), e.perfect ? { over: 'Perfect!' } : {}); this.shake = Math.max(this.shake, e.perfect ? 0.5 : 0.35);
         // guard gone, and everything it was holding with it
-        const p = this.foeAt, m = p.clone(); m.y += Math.min(1.6, this.foe.tall * 0.6); this.papers.toss(m, p.y, this.foe.boss ? 26 : 16, 5); this.spray(24, m.x, m.y, m.z + 0.2, GOLD, 2, 5, 0.09, 1.1, 8); this.art.burst(m, WHITE, 14, 2.6, 0.08, 0.3); this.art.punch(0.12); this.pulse(p, 0xd0fff0, 26); this.stop = 0.1; this.woodcut(0x1c6860, e.perfect ? 0.2 : 0.12); this.close = Math.max(this.close, 0.8); } break;
+        const p = this.foeAt, m = p.clone(); m.y += Math.min(1.6, this.foe.tall * 0.6); this.papers.toss(m, p.y, this.foe.boss ? 26 : 16, 5); this.spray(24, m.x, m.y, m.z + 0.2, GOLD, 2, 5, 0.09, 1.1, 8); this.art.burst(m, WHITE, 14, 2.6, 0.08, 0.3); this.art.punch(0.12); this.pulse(p, 0xd0fff0, 11); this.stop = 0.1; this.press(0x1c6860, e.perfect ? 0.2 : 0.12, p); this.close = Math.max(this.close, 0.8); } break;
       case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.later(0.08, () => this.fell()); break;
       case 'spike': { const p = this.foeAt, m = p.clone(); m.y += 1; this.foe?.flash(0xffffff, 0.5); this.number(e.amount, 'spike', p, 1.8); this.art.burst(m, GOLD, 10, 1.6, 0.06); break; }
       case 'mark': this.later(0.5, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${SKILLS[e.id].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
@@ -654,7 +655,7 @@ export class Stage {
     if (id === 'core') {
       // it arrives with the blow, and brings its own thunder
       if (this.drop) { this.landed = p.clone(); this.drop.t = this.drop.land; }
-      const m = p.clone(); m.y += 0.3; this.flat = 1; this.stop = 0.13; this.woodcut(0xb06a1c, 0.2); this.shake = Math.max(this.shake, 0.8);
+      const m = p.clone(); m.y += 0.3; this.flat = 1; this.stop = 0.13; this.press(0xb06a1c, 0.2, p); this.shake = Math.max(this.shake, 0.8);
       this.art.star(m, 2.2, GOLD, 0.2); this.art.burst(m, GOLD, 26, 3.6, 0.07, 0.6); this.art.seal('crack', p, 6.5, GOLD, 4, 1.3); this.art.punch(0.25); this.ripple(p, GOLD, 1.8); this.loose.spill('rock', m, 26, 4.6, 0, 1.6); this.art.dust(p, 12, 1.4, 0.32, DIRT, 1.3); this.pulse(p, 0xffa030, 10);
       this.spray(70, p.x, p.y + 0.3, p.z + 0.4, GOLD, 2.6, 7.5, 0.11, 1.4, 9); this.spray(34, p.x, p.y + 0.1, p.z + 0.5, DUST, 0.45, 5, 0.15, 0.8, 5); m.y += 0.8; this.papers.toss(m, p.y, 10, 4.5);
       // and what this one in particular does
@@ -684,7 +685,7 @@ export class Stage {
         const m = p.clone().add(new THREE.Vector3(1.4, 1.2, 0)); this.loose.spill('rock', m, 34, 3.2, 0, 1.9, back); this.loose.spill('coin', m, 26, 2.6, 0.2, 1.3, back);
         this.spray(40, m.x, m.y, m.z, DUST, 0.35, 4, 0.13, 1.1, 4); this.art.burst(m, GOLD, 20, 2.8, 0.08, 0.4); this.pulse(p, 0xffc860, 16); this.shake = 0.5; this.number('Through', 'word', p, 2.9); this.later(1.55, () => { this.shake = Math.max(this.shake, 0.35); this.spray(30, m.x, p.y + 0.3, m.z, DUST, 0.35, 3, 0.13, 0.9, 4); });
       } }
-    if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'gold', p, 2.2));
+    if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'scrap', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
   private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 1.1 : 0.65, d = hard ? 1.22 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
@@ -707,7 +708,7 @@ export class Stage {
     this.spray(big ? 120 : 22, p.x, p.y + 0.7, p.z + 0.2, GOLD, 1.5, big ? 7 : 3.6, 0.09, big ? 1.6 : 0.9, 6);
     // the purse goes up, and most of it comes down where he can reach it
     { const m = p.clone(); m.y += big ? 1.3 : 0.7; this.loose.spill('coin', m, big ? 90 : Math.min(14, 4 + Math.round(Math.log2(1 + gold))), big ? 4.2 : 2.3, big ? 0.55 : 0, big ? 1.15 : 0.65); }
-    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.woodcut(0xb06a1c, 0.24); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.later(1.75, () => this.receipt.show(name, gold)); }
+    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.later(1.75, () => this.receipt.show(name, gold)); }
     else { const m = p.clone(); m.y += 0.6; this.papers.toss(m, p.y, 3, 3); }
     this.later(0.75, () => this.number(`+${gold} gold`, 'gold', p, 0.7));
   }
@@ -716,7 +717,7 @@ export class Stage {
     if (this.stale) this.fit();
     this.prepare();
     const raw = dt; dt = Math.min(dt, 0.1); this.art.grit = this.foe ? Math.max(0.55, Math.min(1, this.foe.tall / 3)) : 0.7;
-    this.ink = this.inkHold > 0 ? 1 : Math.max(0, this.ink - dt * 9); this.inkHold -= dt;
+    this.ink = this.inkHold > 0 ? Math.min(1, this.ink + dt * 14) : Math.max(0, this.ink - dt * 3.5); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;
     this.t += dt; this.close -= dt;
     // while a blow holds the picture still the rules run on, and what is about to happen is caught up with afterwards, not all at once
@@ -845,7 +846,7 @@ export class Stage {
     this.gl.info.reset();
 {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
-      b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
+      b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); if (b.ink) { p.copy(this.inkAt).project(this.cam); b.spot.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
       if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }

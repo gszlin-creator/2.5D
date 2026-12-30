@@ -92,7 +92,7 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 - **The rules can run on a server.** Seeded randomness, fixed 0.1 s steps and JSON state mean a backend can replay a player's commands and check the result. Saves are local for now, so the clock and the save can be tampered with.
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
-Fonts: Grenze for names and numbers, Pirata One for the scroll that names a skill in a fight, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
+Fonts: Grenze for names and numbers, our own Underdeep Gothic Pixel for what a fight says, Underdeep Blackletter for skill names, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
 
 ## The underground
 
@@ -118,11 +118,11 @@ How a region is drawn:
 
 ## The big moments
 
-The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
+The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a pause on the blow, paperwork, and a beat in which the rest of the picture sinks into shade. The whole screen never turns one colour. None of it touches the rules, and that beat and the camera moves are off when the device asks for reduced motion.
 
 ## What the fight says
 
-Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`; `?text=plain` in the address, or `GOTHIC` in that file, brings back Grenze. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll, inked in black, red and gold, and only one is ever out.
+Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`. Each effect has its own colours (`INK`), and the condition it leaves is named in the same ones: fire orange, traps blue, sea gear teal, brawling yellow, dirt brown, a bite pink. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll of weathered parchment (`src/ui/scroll.ts`), in fat blackletter (cut in `tools/blackletter.py`) with black, red and gold ink. The parchment is in the picture's own pixels; the script on it is the one smooth thing in a fight. Only one is ever out.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 

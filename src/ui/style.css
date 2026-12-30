@@ -1,5 +1,4 @@
 @import '@fontsource/jersey-15/latin-400.css';
-@import '@fontsource/pirata-one/latin-400.css';
 @import '@fontsource/grenze/latin-800.css';
 @import '@fontsource/grenze/latin-500-italic.css';
 @import '@fontsource/alegreya-sans/latin-500.css';
@@ -83,18 +82,20 @@ dialog:focus { outline: none !important; }
 #view .go { min-height: 54px; padding: 2px 34px 4px 28px; font: 800 27px/1 Grenze, serif; color: var(--soot); rotate: -2deg; animation: thud .2s cubic-bezier(.1, .7, .2, 1); }
 
 /* What the fight says: numbers.ts moves it, and draws the flashes and sparks on the canvas in the picture's own pixels. */
-#pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #pops canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+#pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #pops > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 @font-face { font-family: 'Underdeep Gothic Pixel'; src: url('./gothic-pixel.woff2') format('woff2'); }
-#pops span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 800 27px/1 Grenze, serif; font-variant-numeric: lining-nums; -webkit-text-stroke: 6px var(--soot); paint-order: stroke fill; will-change: transform; }
-#pops .gothic { font-family: 'Underdeep Gothic Pixel', Grenze, serif; font-weight: 400; -webkit-font-smoothing: none; }
-/* Pirata One's capital L reads as a C, so the scroll has one of its own: tools/scroll-capital.py */
-@font-face { font-family: 'Scroll Capital'; src: url('./scroll-capital.woff2') format('woff2'); unicode-range: U+4C; }
-/* A skill's name, inked in black, red and gold on a scroll. Never a red field: that is a foe's warning. */
-#pops .scroll { --open: 1; display: flex; align-items: center; height: 42px; font: 400 27px/1 'Scroll Capital', 'Pirata One', Grenze, serif; color: var(--soot); -webkit-text-stroke: 0; z-index: 2; }
-.scroll i { flex: none; width: 18px; height: 42px; margin: 0 -5px 0 0; z-index: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 48'%3E%3Cpath d='M4 3h11c3 0 3 5 3 5v32s0 5-3 5H4c-3 0-3-5-3-5V8s0-5 3-5z' fill='%23d9bf83' stroke='%2316130f' stroke-width='2'/%3E%3Cpath d='M13 4c3 6 3 34 0 40h2c2 0 2-4 2-4V8s0-4-2-4z' fill='%23a5834a'/%3E%3Cpath d='M5 7v34' stroke='%23f7ebc6' stroke-width='2'/%3E%3Cpath d='M9 1.5h1M9 46.5h1' stroke='%23c08a24' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M9.500 19l4 5-4 5-4-5z' fill='%23a3201a' stroke='%23c08a24'/%3E%3C/svg%3E") center/100% 100% no-repeat; transform: translateX(calc((1 - var(--open)) * var(--half, 0px))); } .scroll b + i { margin: 0 0 0 -5px; transform: scaleX(-1) translateX(calc((1 - var(--open)) * var(--half, 0px))); }
-.scroll b { height: 34px; padding: 0 14px 1px; display: flex; align-items: baseline; font: inherit; line-height: 32px; white-space: pre; -webkit-text-stroke: .5px var(--soot); clip-path: inset(0 calc((1 - var(--open)) * 50%)); border-block: 2px solid var(--soot); background: linear-gradient(#b8862b, #b8862b) 0 2px/100% 1.5px no-repeat, linear-gradient(#b8862b, #b8862b) 0 calc(100% - 2px)/100% 1.5px no-repeat, #eedfb4; }
-.scroll em { position: relative; top: 1px; font-style: normal; font-size: 1.28em; line-height: 24px; margin-right: 1px; color: #a3201a; -webkit-text-stroke: .5px #a3201a; text-shadow: 1.5px 1px 0 #d9a53a; }
-#pops .grand { height: 52px; font-size: 34px; z-index: 3; } .grand i { width: 22px; height: 52px; } .grand b { height: 43px; line-height: 40px; }
+#pops span { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+/* Three layers: the text itself only takes up the room, then its outline, then its face in three flat bands that end on a pixel. */
+#pops .gothic { font-family: 'Underdeep Gothic Pixel', Grenze, serif; font-weight: 400; line-height: 1; color: transparent; -webkit-font-smoothing: none; }
+.gothic::before, .gothic::after { content: attr(data-t); position: absolute; left: 0; top: 0; padding-bottom: .16em; }
+.gothic::before { color: var(--soot); -webkit-text-stroke: calc(2 * var(--dot)) var(--soot); }
+.gothic::after { background: linear-gradient(var(--ink0) .24em, var(--ink1) .24em .56em, var(--ink2) .56em); -webkit-background-clip: text; background-clip: text; } .gothic.struck::after { background: #fff; -webkit-background-clip: text; background-clip: text; }
+/* A skill's name on a scroll. Painted in scroll.ts; only the sliding open is here. */
+@font-face { font-family: 'Underdeep Blackletter'; src: url('./blackletter.woff2') format('woff2'); }
+#pops .scroll { --open: 1; display: flex; align-items: center; }
+.scroll canvas { position: relative; flex: none; display: block; } .scroll :nth-child(2) { margin: 0 calc(var(--end) * -.5); clip-path: inset(0 calc((1 - var(--open)) * 50%)); }
+.scroll :first-child, .scroll :last-child { z-index: 1; transform: translateX(calc((1 - var(--open)) * var(--half, 0px))); } .scroll :last-child { transform: scaleX(-1) translateX(calc((1 - var(--open)) * var(--half, 0px))); }
+#pops .grand { z-index: 3; }
 
 /* The rotation */
 #skills { position: absolute; left: var(--sal); right: var(--sar); bottom: calc(92px + var(--sab) + var(--lift, 0px)); display: flex; justify-content: center; gap: 11px; z-index: 5; pointer-events: none; }
