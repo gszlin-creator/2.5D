@@ -45,7 +45,8 @@ function groundMaterial(tone: Tone) {
     Object.assign(s.uniforms, env, tone);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vWN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `${HEAD}varying vec3 vWN;uniform vec3 uDirt,uMoss,uRock,uPaving;uniform float uPave,uWide;${LAND}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `${HEAD}varying vec3 vWN;uniform vec3 uDirt,uMoss,uRock,uPaving;uniform float uPave,uWide;uniform vec3 uStandA,uStandB;${LAND}
+float sh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`)
       .replace('#include <color_fragment>', /* glsl */ `
         vec4 big=texture2D(uCloud,vW.xz*.036),fine=texture2D(uCloud,vW.xz*.31);
         float rag=(fine.r-.5)*1.1+(fine.b-.5)*.5,off=abs(vW.z-roadZ(vW.x));
@@ -59,16 +60,27 @@ function groundMaterial(tone: Tone) {
         float lay=mix(green>.5?${layer('moss')}.:${layer('dirt')}.,${layer('rock')}.,steep);
         vec3 at=vec3(steep>.5?wall:flat2*1.13+.37,lay);
         vec4 un=texture(uSkin,at),sl=texture(uSlope,at),ps=texture(uSlope,vec3(flat2,${layer('flag')}.));
+        vec4 pv0=pv;
         ${CALM(`${layer('flag')}.`, `vec3(flat2,${layer('flag')}.)`, 'pv', 'ps')}${CALM('lay', 'at', 'un', 'sl')}
+        // in the clear look a stone is one flat shape: which stone this is, and where its middle lies, by the same sums that painted it
+        vec3 lW=vW;float stone=uClear*paved*(1.-steep),mid=big.b;
+        if(stone>.5){vec2 P=fract(flat2);float r=floor((P.y+.022*sin(P.y*18.85))*10.),n=7.+floor(sh(vec2(r,7.))*1.99),hx=sh(vec2(r,3.)),c=floor(P.x*n+hx),id=sh(vec2(mod(c,n)+r*17.,5.));
+          vec2 o=vec2((c+.5-hx)/n,(r+.5)/10.);o.y-=.022*sin(o.y*18.85);o=(o-P)*${TILE}.;lW=vec3(vW.x+o.x,vW.y,vW.z+o.y+roadZ(vW.x+o.x)-roadZ(vW.x));
+          mid=texture2D(uCloud,lW.xz*.036).b;float dev=dot(textureLod(uSkin,vec3(flat2,${layer('flag')}.),2.).rgb-textureLod(uSkin,vec3(flat2,${layer('flag')}.),5.).rgb,vec3(.333));
+          float top=smoothstep(.14,.36,pv0.a);pv.rgb=vec3(.48+.18*id)*mix(vec3(.94,1.,1.07),vec3(1.06,1.,.94),fract(id*7.3))*(1.+.10*(step(.06,dev)-step(dev,-.09)));pv.rgb*=mix(.52,1.,top);pv.a=pv0.a;ps.xy=mix(ps.xy,vec2(.5),.8);}
         paved*=1.-steep;vec4 slope=mix(sl,ps,paved);vec3 px=mix(un.rgb,pv.rgb,paved);
         vec3 hue=mix(mix(mix(uDirt,uMoss,green),uRock,steep),uPaving,paved);
         // moss creeps along the joints of the paving
         hue=mix(hue,uMoss*1.1,paved*step(pv.a,.24+.3*big.r)*.8);
-        vec3 alb=px*px*2.6*hue*(.72+.56*big.b);alb*=mix(1.,.55,bank);diffuseColor.rgb=alb;`)
+        vec3 alb=px*px*2.6*hue*(.72+.56*mid);alb*=mix(1.,.55,bank);
+        // stones close to the fight go a step darker, each as a whole
+        {float k=max(smoothstep(uStandA.z,uStandA.z*.4,length(lW.xz-uStandA.xy)),smoothstep(uStandB.z,uStandB.z*.4,length(lW.xz-uStandB.xy)));alb*=1.-.42*k*uClear*(uStandA.z>0.?1.:0.);}diffuseColor.rgb=alb;`)
       .replace('#include <normal_fragment_maps>', `vec2 bump=slope.xy*2.-1.;vec3 gn=normalize(vWN);
         vec3 wn=normalize(gn+mix(vec3(bump.x,0.,-bump.y),vec3(bump.x,bump.y,0.),steep));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)
-      .replace('#include <opaque_fragment>', `float shine=(paved>.5?.5:bank>.5?.9:.16)*(.2+uWet+smoothstep(.62,.8,big.a)*.5)*px.g;${TAIL}
-        #include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `float shine=(paved>.5?.5:bank>.5?.9:.16)*(.2+uWet+smoothstep(.62,.8,big.a)*.5)*px.g;${TAIL.replaceAll('vW', 'lW')}
+        #include <opaque_fragment>
+        gl_FragColor.a=mix(1.,.9,uClear);`)
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('vec3 geometryPosition = - vViewPosition;', 'vec3 geometryPosition = - vViewPosition + (viewMatrix*vec4(lW-vW,0.)).xyz;'));
   };
   return m;
 }

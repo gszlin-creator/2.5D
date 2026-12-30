@@ -21,7 +21,7 @@ import { type Site, SITES } from './sites';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
-import { paintSurfaces } from './surface';
+import { env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 
 type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer';
@@ -858,9 +858,9 @@ export class Stage {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); if (b.ink) { p.copy(this.inkAt).project(this.cam); b.spot.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
       if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
-      if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.42 : 0.5; }
+      if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.55 : 0.5; }
       this.art.low = this.stand; (this.motes.geometry as THREE.BufferGeometry).setDrawRange(0, this.stand && foe ? mp.count >> 1 : mp.count); this.world.hush(this.stand && !!foe);
-      if (!view) { const s = this.stood2, p1 = this.foeAt; if (this.stand) { s.a.set(at.x, at.z, 2.6); s.b.set(p1.x, p1.z, foe ? 1.8 + (foe.giant ? foe.tall * 0.55 : 1.2) : 0.01); } v.stand = this.stand ? s : undefined; }
+      if (!view) { const s = this.stood2, p1 = this.foeAt; if (this.stand) { s.a.set(at.x, at.z, 2.6); s.b.set(p1.x, p1.z, foe ? 1.8 + (foe.giant ? foe.tall * 0.55 : 1.2) : 0.01); } v.stand = this.stand ? s : undefined; env.uClear.value = this.layered ? 1 : 0; env.uStandA.value.copy(s.a); env.uStandB.value.copy(s.b); if (!this.stand) env.uStandA.value.z = 0; }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }
 

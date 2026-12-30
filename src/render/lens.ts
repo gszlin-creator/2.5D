@@ -78,20 +78,22 @@ export class Lens {
             c=mix(c,best,mid*mix(.6,1.,smoothstep(focus+lay.x,focus+lay.y,d))*(1.-smoothstep(1.,2.,max(c.r,c.g))));}}
         vec2 q=(v*2.-1.+eye.zw)/eye.xy;vec3 r=vec3(q,-1.);
         // the floor under a fight goes plain and a step darker, so that its joints never compete with an outline
-        float calm=0.;if(stand>0.&&raw.a>.75){vec3 g=(inv*vec4(r*d,1.)).xyz;calm=stand*smoothstep(.7,.3,g.y)*max(smoothstep(sA.z,sA.z*.4,length(g.xz-sA.xy)),smoothstep(sB.z,sB.z*.4,length(g.xz-sB.xy)));
+        float calm=0.,ground=step(.8,raw.a)*step(raw.a,.95);if(stand>0.&&lay.y==0.&&raw.a>.75){vec3 g=(inv*vec4(r*d,1.)).xyz;calm=stand*smoothstep(.7,.3,g.y)*max(smoothstep(sA.z,sA.z*.4,length(g.xz-sA.xy)),smoothstep(sB.z,sB.z*.4,length(g.xz-sB.xy)));
           if(calm>0.){vec4 m=vec4(c,1.);for(int i=0;i<16;i++){float a=float(i)*2.39996,k=sqrt((float(i)+.5)/16.)*4.5;vec4 e=texture2D(tC,v+vec2(cos(a),sin(a))*k*px);float w=step(.75,e.a);m+=vec4(min(e.rgb,vec3(2.))*w,w);}c=mix(c,m.rgb/m.a,calm*.72*(1.-smoothstep(1.,2.,max(c.r,c.g))));}}
         float close=smoothstep(focus+5.2,focus+4.2,d);
         if(close>0.){vec3 m=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;m+=log(texture2D(tC,v+vec2(cos(a),sin(a))*px*1.3).rgb+.01);}vec3 l=log(c+.01);c=max(vec3(0.),exp(l+clamp(l-m/8.,-.6,.6)*.28*close)-.01);}
         {float s=0.,ig=.5;vec2 R=.275/d*eye.xy;
          for(int i=0;i<16;i++){float a=(float(i)+ig)*2.39996,k=sqrt((float(i)+.5)/16.),e=d-dist(v+vec2(cos(a),sin(a))*k*R);s+=smoothstep(.03,.25,e)*(1.-smoothstep(.6,1.6,e));}
          c*=mix(vec3(1.),vec3(.22,.2,.26),clamp(s/16.*1.7,0.,1.)*.85);}
-        {float lum=max(dot(c,vec3(.3,.55,.15)),1e-4),e=log2(lum),s=(floor(e/.8)+.5)*.8,w=close*(1.-smoothstep(1.2,2.4,lum));if(texture2D(tC,v).a<.75)w*=.35;c*=mix(1.,exp2(s-e),w)*mix(vec3(1.),mix(vec3(.80,.93,1.22),vec3(1.06,1.,.93),smoothstep(-5.6,-1.6,s)),w);vec3 h=c/max(lum,1e-4);c=mix(c,floor(c/max(exp2(s),1e-4)*5.+.5)/5.*exp2(s),w*.35);}
+        {float lum=max(dot(c,vec3(.3,.55,.15)),1e-4),e=log2(lum),s=(floor(e/.8)+.5)*.8,w=close*(1.-smoothstep(1.2,2.4,lum));if(texture2D(tC,v).a<.75)w*=.35;w*=1.-ground;c*=mix(1.,exp2(s-e),w)*mix(vec3(1.),mix(vec3(.80,.93,1.22),vec3(1.06,1.,.93),smoothstep(-5.6,-1.6,s)),w);vec3 h=c/max(lum,1e-4);c=mix(c,floor(c/max(exp2(s),1e-4)*5.+.5)/5.*exp2(s),w*.35);}
         {float m=d;m=min(m,min(min(dist(v+vec2(0.,px.y)),dist(v-vec2(0.,px.y))),min(dist(v+vec2(px.x,0.)),dist(v-vec2(px.x,0.)))));c*=mix(1.,.62,smoothstep(.35,.9,d-m)*step(d,30.)*.85);}
         // lamps and windows keep their light; only what they shine on steps back. Whoever is fighting comes forward
         {float who=step(texture2D(tC,v).a,.75);c*=mix(vec3(1.),mix(vec3(1.),vec3(.58,.74,.86),smoothstep(focus+1.6,focus+8.,d)*(1.-smoothstep(.6,1.6,max(c.r,c.g)))),clear*(1.-who));c*=1.+.10*who*clear;
           // a lamp close by never bleaches him; his own flames may burn as they like
           float l=dot(c,vec3(.3,.6,.1));c*=mix(1.,(.34+(l-.34)*.4)/max(l,.001),who*clear*step(.34,l)*(1.-smoothstep(1.3,2.,l)));}
-        if(mid>0.){float l=max(c.r,max(c.g,c.b));c*=mix(vec3(1.),mix(vec3(.84,.92,.98),vec3(1.),smoothstep(.5,1.4,l)),mid*(1.-off));}
+        if(mid>0.){float l=max(c.r,max(c.g,c.b));c*=mix(vec3(1.),mix(vec3(.68,.88,1.06)*(1.+.7*smoothstep(.22,.02,l)),vec3(1.),smoothstep(.45,1.2,l)),mid*(1.-off));
+          // and a thin cool light runs along whatever stands against something much further off, so that its outline can be read
+          float back=max(dist(v+vec2(0.,px.y)),dist(v+vec2(-px.x,0.)))-d;c+=mist*.30*mid*(1.-off)*smoothstep(1.2,3.,back);}
         if(stand>0.){c*=mix(1.,.6,calm);
           if(raw.a>.75){ // the brightest yellow belongs to fire, blows and loot: lamps and candles behind or in front of the fight hold back
             float l=max(c.r,max(c.g,c.b)),off=max(smoothstep(focus+1.5,focus+3.,d),smoothstep(focus-2.,focus-3.5,d));c*=mix(1.,(.6+(l-.6)*.22)/max(l,.001),stand*off*step(.6,l));}
