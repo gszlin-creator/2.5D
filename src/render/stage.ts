@@ -235,7 +235,7 @@ export class Stage {
     }
     this.scene.fog = this.haze;
     this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.cam);
-    this.cam.add(this.receipt.mesh); this.cam.layers.enable(1);
+    this.cam.add(this.receipt.mesh);
   }
 
   /** Takes effect with the next frame, so the picture never blinks while a phone is being folded. */

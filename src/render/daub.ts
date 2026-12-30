@@ -117,7 +117,8 @@ export class Water {
           float a=texture2D(uCloud,p*vec2(.10,.42)+vec2(t*.008,t*.003)).r-.5,b=texture2D(uCloud,p*vec2(.23,.95)+vec2(.3-t*.013,.3+t*.006)).g-.5;
           // rings walk out from the float
           float d=distance(w.xz*vec2(1.,1.5),float0*vec2(1.,1.5)),ring=sin(d*13.-t*(4.5+stir*9.))*exp(-d*(1.5-stir*.7))*(.35+stir*1.2);
-          vec3 c=vec3(0.);float n=0.;for(int i=-6;i<=6;i++){float f=float(i),k=1.-abs(f)/8.;vec2 o=vec2((a*.9+b*.6)*.035+f*.0009+ring*.012,(b*.7+a)*.05+f*.0085+ring*.02)*1.15;c+=min(texture2D(tDiffuse,u+o).rgb,vec3(5.))*k;n+=k;}
+          // they bend the picture only a little: more, and lamps from elsewhere jump out beside the float as sparks
+          float pull=clamp(ring,-.35,.35);vec3 c=vec3(0.);float n=0.;for(int i=-6;i<=6;i++){float f=float(i),k=1.-abs(f)/8.;vec2 o=vec2((a*.9+b*.6)*.035+f*.0009+pull*.003,(b*.7+a)*.05+f*.0085+pull*.005)*1.15;c+=min(texture2D(tDiffuse,u+o).rgb,vec3(5.))*k;n+=k;}
           vec3 v=normalize(cameraPosition-w);float fr=.25+.75*pow(1.-max(0.,v.y),3.);
           gl_FragColor=vec4(tint+c/n*.95*fr+smoothstep(.17,.3,a+b*.6)*tint*.8+max(0.,ring)*vec3(.10,.085,.06),1.);}` } });
     m.rotation.x = -Math.PI / 2; m.position.set(0, y, -20); const s = m.material as THREE.ShaderMaterial; Object.assign(s.uniforms, { uCloud: env.uCloud, t: env.uT, float0: this.float, stir: this.stir });
@@ -132,13 +133,13 @@ export function shaft(c: string, k: number, a: V, b: V, r0: number, r1: number) 
     vertexShader: 'varying vec3 N,V,w;varying vec2 u;void main(){u=uv;N=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);V=normalize(-p.xyz);w=position;gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying vec3 N,V,w;varying vec2 u;uniform vec3 c;uniform float t;uniform sampler2D n;void main(){float e=pow(abs(dot(normalize(N),normalize(V))),4.),q=texture2D(n,vec2(u.x*2.+t*.004,u.y*.12)).r*.7+texture2D(n,w.xy*.06+vec2(t*.005,-t*.007)).g*.6;gl_FragColor=vec4(c*e*q*smoothstep(0.,.5,1.-u.y)*smoothstep(0.,.6,u.y),1.);}' }));
 }
-/** Dust that catches the light, one or two pixels each. It is on a layer the water does not reflect. b: the box it drifts in, as x, y, z ranges. */
+/** Dust that catches the light, one or two pixels each. Water does not show it, or it would lie there as stray sparks. b: the box it drifts in, as x, y, z ranges. */
 export function motes(n: number, b: [number, number, number, number, number, number], c: string, k: number, r: () => number) {
   const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), s = new Float32Array(n * 2); for (let i = 0; i < n; i++) { p.set([r(), r(), r()], i * 3); s.set([(0.45 + r() * 0.8) ** 2 * k, r()], i * 2); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 2));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { t: env.uT, c: { value: new THREE.Color(c) }, lo: { value: new THREE.Vector3(b[0], b[2], b[4]) }, hi: { value: new THREE.Vector3(b[1] - b[0], b[3] - b[2], b[5] - b[4]) } },
-    vertexShader: 'attribute vec2 s;uniform float t;uniform vec3 lo,hi;varying float k;void main(){vec3 q=fract(position+vec3(t*(.006+.01*s.y),t*(.004+.012*s.y),0.));k=s.x*(.55+.45*sin(t*(.6+s.y)+s.y*40.))*smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(0.,.12,q.y)*smoothstep(1.,.88,q.y);q=lo+q*hi;q.x+=sin(t*.5+s.y*30.)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);gl_PointSize=1.;if(k<.6)gl_Position=vec4(2.,2.,2.,1.);}',
-    fragmentShader: 'uniform vec3 c;varying float k;void main(){gl_FragColor=vec4(c*k,1.);}' })); m.frustumCulled = false; m.layers.set(1); return m;
+    vertexShader: 'attribute vec2 s;uniform float t;uniform vec3 lo,hi;varying float k;void main(){vec3 q=fract(position+vec3(t*(.006+.01*s.y),t*(.004+.012*s.y),0.));k=s.x*(.55+.45*sin(t*(.6+s.y)+s.y*40.))*smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(0.,.12,q.y)*smoothstep(1.,.88,q.y);q=lo+q*hi;q.x+=sin(t*.5+s.y*30.)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);gl_PointSize=1.;if(k<.6||cameraPosition.y<0.)gl_Position=vec4(2.,2.,2.,1.);}',
+    fragmentShader: 'uniform vec3 c;varying float k;void main(){gl_FragColor=vec4(c*k,1.);}' })); m.frustumCulled = false; return m;
 }
 
 /** What a figure is painted with. It writes a mark in the alpha channel, by which the lens knows to leave it nearly clean. */
