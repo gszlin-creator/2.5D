@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Clay, stuff } from './clay';
 import { bellows as pair, bottle, hammer as sledge, jar, lamp as light, lid as cover, pick as mattock, scrap as patch, skull, stone as whet, trap } from './props';
 import { hide } from './hide';
+import { face } from './goblin-face';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
 import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
@@ -34,10 +35,9 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); return g;
 }
 
-const EYE = 0.058;
 /** Big quiet shapes; the small ones are kept for the face, the hands and the feet. */
 function flesh(b: Bones) {
-  const skin = stuff('4a6c38', 'skin', { under: '688648', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 });
+  const skin = stuff('4a6c38', 'skin', { under: '688648', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 });
   const clay = new Clay(b.root, 0.024, 0.006), { hips, waist, chest, neck, head, jaw } = b;
   // drum-tight at the waist, opening into a wide flat back
   clay.body(hips, skin, [[0, -0.07, -0.01, 0.12, 0.1], [0, 0.0, -0.005, 0.145, 0.108], [0, 0.08, 0, 0.128, 0.094]], { k: 0.06 });
@@ -52,30 +52,11 @@ function flesh(b: Bones) {
   clay.run(neck, skin, [[0, -0.09, -0.03, 0.1], [0, 0.0, 0, 0.082], [0, 0.12, 0.03, 0.09]], { k: 0.06 });
   // a big sloping slab of forehead, widest at the temples, over a wedge of a face and a small chin
   clay.body(head, skin, [[0, 0.2, -0.17, 0.1, 0.1], [0, 0.205, -0.11, 0.158, 0.138], [0, 0.212, 0.0, 0.196, 0.15], [0, 0.212, 0.1, 0.188, 0.128], [0, 0.206, 0.17, 0.138, 0.085]], { k: 0.05 });
-  clay.body(head, skin, [[0, 0.09, -0.06, 0.125, 0.1], [0, 0.09, 0.06, 0.168, 0.1], [0, 0.085, 0.155, 0.126, 0.078]], { k: 0.07 });
-  for (const { s, look, top, low, brow } of b.eyes) {
-    // cheekbones pushed up by the grin
-    clay.lump(head, skin, [0.122 * s, 0.082, 0.142], [0.056, 0.04, 0.05], { k: 0.035 });
-    clay.lump(head, skin, [0.088 * s, 0.146, 0.222], [0.066, 0.05, 0.05], { cut: true, k: 0.02, turn: [0, 0.3 * s, 0.12 * s] });
-    look.ball([0, 0, 0], EYE, mat('ff1428', 5));
-    const lid = (up: number) => new THREE.SphereGeometry(EYE + 0.007, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, up, 1);
-    top.put(lid(1), mat('2c4424')); low.put(lid(-1).toNonIndexed(), mat('2c4424'));
-    brow.limb([[-0.062 * s, -0.02, 0.004], [-0.01 * s, 0.002, 0.009], [0.07 * s, 0.028, -0.044]], [0.015, 0.021, 0.008], mat('4e6a40'));
-  }
-  clay.body(jaw, skin, [[0, 0.03, 0.0, 0.128, 0.06], [0, 0.008, 0.09, 0.116, 0.056], [0, -0.012, 0.168, 0.07, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
+  clay.body(head, skin, [[0, 0.09, -0.06, 0.125, 0.1], [0, 0.09, 0.06, 0.134, 0.1], [0, 0.085, 0.155, 0.1, 0.078]], { k: 0.07 });
+  face(b);
+  clay.body(jaw, skin, [[0, 0.03, 0.0, 0.102, 0.06], [0, 0.008, 0.09, 0.116, 0.056], [0, -0.012, 0.168, 0.07, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
   // spots from the damp, and creases from thinking about money
   const spot = mat('4c5a34'); for (const [x, y, z, w] of [[-0.09, 0.335, 0.07, 0.02], [-0.045, 0.352, 0.03, 0.013], [-0.13, 0.3, 0.02, 0.016], [0.1, 0.338, 0.0, 0.017]]) head.ball([x, y, z], [w, 0.012, w], spot);
-  // the smirk: one closed dark line, hooked up into one cheek. No teeth, by request: at sixty pixels they never read
-  const grin = (u: number): [number, number] => [u * 0.18, 0.03 + 0.1 * u * u + 0.034 * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
-  const N = 40, M = 6, tall = (u: number) => 0.012 + 0.004 * (1 - u * u), spots = new Map<string, number[]>();
-  const spot3 = (u: number, k: number) => { const id = `${u.toFixed(3)} ${k.toFixed(3)}`, [x, y] = grin(u); let p = spots.get(id); if (!p) spots.set(id, (p = face(x, y + tall(u) * (1 - 2 * k)))); return p; };
-  const lips: number[] = [], lip = (i: number, m: number) => { const [x, y, z] = spot3((i / N) * 2 - 1, m / M), r = 1 + 0.036 / Math.hypot(x, z); return [x * r, y, z * r]; }, dark = new THREE.Color('#0c0406'), slit = new THREE.BufferGeometry();
-  for (let i = 0; i < N; i++) for (let m = 0; m < M; m++) { const p = lip(i, m), q = lip(i, m + 1), r = lip(i + 1, m), w = lip(i + 1, m + 1); lips.push(...p, ...q, ...r, ...r, ...q, ...w); }
-  // turned away from the light whatever way he holds his head, so it stays dark
-  slit.setAttribute('position', new THREE.Float32BufferAttribute(lips, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(lips.map((_, i) => [0, -0.6, -0.8][i % 3]), 3)).setAttribute('color', new THREE.Float32BufferAttribute(lips.map((_, i) => dark.toArray()[i % 3]), 3)); b.mouth.put(slit, mat('0c0406', 10));
-  // the nose goes on after the mouth, or the mouth would be drawn over it
-  clay.run(head, snout, [[0, 0.158, 0.205, 0.018], [0, 0.128, 0.242, 0.026], [0, 0.1, 0.28, 0.029], [0, 0.085, 0.3, 0.013]], { k: 0.02 });
-  for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.106, 0.258, 0.021], [0.046 * s, 0.092, 0.23, 0.019], [0.064 * s, 0.09, 0.205, 0.008]], { k: 0.014 });
   for (const s of [1, -1]) { const e = s > 0 ? b.earL : b.earR; const cut = (g: ReturnType<typeof leaf>) => g.scale(0.88, 0.88, 0.88); e.put(cut(leaf(s, -1, 1, 1, 0.05, 0)), mat('74804e')).put(cut(leaf(s, -0.72, 0.62, 0.86, 0.004, 0.011)), mat('a8452e')); if (s > 0) for (const [x, y] of [[0.09, -0.075], [0.135, -0.075]]) e.ball([x, y, 0.02], [0.018, 0.024, 0.016], mat('d8a848', 4)); clay.lump(head, skin, [0.17 * s, 0.17, -0.02], [0.05, 0.062, 0.05], { k: 0.04 }); }
   for (const a of [b.L, b.R]) {
     const s = a.s;
@@ -132,7 +113,7 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
-  b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]) } satisfies Ink;
+  b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, b.grin, b.plain, ...b.eyes.flatMap((e) => [e.look, e.brow])]) } satisfies Ink;
   const arms = wearing === 'bare' ? null : rack(blade); let first: WeaponId = 'cleaver';
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
   const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };

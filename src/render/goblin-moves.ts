@@ -72,8 +72,8 @@ const PUNCH = F({ lean: 0.72, turn: -0.6, hip: [0, 0.42, 0.1], footL: [0.18, 0, 
 const KNEE = F({ lean: 0.34, hip: [0.07, 0.47, -0.02], footL: [0.12, 0, 0.0], footR: [-0.1, 0.24, 0.24], heelR: 0, handL: [0.48, 0.74, 0.18], handR: [-0.46, 0.66, 0.02] });
 const BOOT = F({ lean: 0.08, hip: [0.07, 0.5, 0.0], footL: [0.12, 0, 0.0], footR: [-0.09, 0.42, 0.42], heelR: -1.1, handL: [0.5, 0.8, 0.02], handR: [-0.5, 0.7, -0.06], face: [0.1, 0, 0.1], jaw: 0.3, sack: [-0.45, 0, 0.1] });
 const LOW = F({ lean: 0.98, hip: [0, 0.4, -0.18], footL: [0.18, 0, 0.12], footR: [-0.18, 0, -0.24], heelR: 0.7, handL: [0.47, 0.44, -0.16], handR: [-0.47, 0.44, -0.16], gripL: 1.6, aim: [-0.5, 0.25, 0.85], face: [0.4, 0, 0], ears: -0.12, sack: [-0.55, 0, 0] });
-const FLYING = F({ lean: 1.1, hip: [0, 0.46, 0], footL: [0.12, 0.12, -0.3], footR: [-0.12, 0.05, -0.38], heelL: 1.3, heelR: 1.3, handL: [0.46, 0.46, -0.26], handR: [-0.46, 0.44, -0.26], gripL: 1.6, aim: [-0.5, 0.25, 0.85], face: [0.55, 0, 0], ears: -0.14, jaw: 0.1, sack: [-0.75, 0, 0], lift: 0.32, on: 0.3 });
-const LANDED = F({ lean: 1.0, hip: [0, 0.36, 0], footL: [0.18, 0, 0.12], footR: [-0.18, 0, -0.1], handL: [0.44, 0.4, 0.1], handR: [-0.44, 0.38, 0.05], face: [0.35, 0, 0], on: 0.3, sack: [0, 0, 0] });
+const FLYING = F({ lean: 1.1, hip: [0, 0.46, 0], footL: [0.12, 0.12, -0.3], footR: [-0.12, 0.05, -0.38], heelL: 1.3, heelR: 1.3, handL: [0.46, 0.46, -0.26], handR: [-0.46, 0.44, -0.26], gripL: 1.6, aim: [-0.5, 0.25, 0.85], face: [0.55, 0, 0], ears: -0.14, jaw: 0.4, sack: [-0.75, 0, 0], lift: 0.32, on: 0.3 });
+const LANDED = F({ lean: 1.0, hip: [0, 0.36, 0], footL: [0.18, 0, 0.12], footR: [-0.18, 0, -0.1], handL: [0.44, 0.4, 0.1], handR: [-0.44, 0.38, 0.05], face: [0.35, 0, 0], jaw: 0.3, on: 0.3, sack: [0, 0, 0] });
 const OVER = F({ lean: 0.26, turn: 0.75, hip: [0.02, 0.45, -0.1], handL: [0.5, 0.98, -0.04], gripL: 0.8, handR: [-0.34, 0.68, 0.4], aim: [0, 0.6, 1], face: [0, -0.45, 0], sack: [-0.2, 0, -0.1] });
 /** Whatever he is about to throw goes round his head, not through it. */
 const ROUND = F({ lean: 0.44, turn: 0.35, handL: [0.54, 0.72, 0.3], gripL: 0.8, handR: [-0.4, 0.58, 0.28], aim: [0, 0.5, 1], face: [0, -0.2, 0], sack: [-0.25, 0, -0.05] });
@@ -118,6 +118,8 @@ export const EDGE = 48, STONE = 0.04;
 /** Down on his hunkers, work held up to his nose. */
 const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], footR: [-0.2, 0, 0.06], heelL: 0.25, heelR: 0.25, splay: 0.6, face: [0.2, 0, 0.08], jaw: 0.06, sack: [-0.42, 0, 0] });
 
+/** What he cannot do with a straight face. */
+const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook']);
 const ONCE: Record<string, [number, Stance][]> = {
   ready: [[0, FIGHT], [0.38, WIND]],
   cut: [[0, WIND], [0.12, F({ lean: 0.6, handR: [-0.38, 0.96, 0.46], aim: [-0.25, 0.6, 1], jaw: 0.3 })], [0.24, CUT], [0.6, { ...CUT, handR: [0.14, 0.42, 0.6] }], [0.86, F({ handR: [-0.38, 0.62, 0.3] })], [1, FIGHT]],
@@ -226,7 +228,7 @@ export function poser(b: Bones, kit?: Kit) {
     const o: Stance = { ...REST, hip: [0.025 * sway, 0.47 + br * 0.006, -0.05], lean: 0.52 + br * 0.02, turn: eyes * 0.3, roll: sway * 0.04, footL: [0.18, 0, 0.07], handL: [0.37, 0.46 + br * 0.01, 0.2], gripL: 0.35 + 0.12 * Math.sin(t * 6), handR: [-0.38, 0.43 + br * 0.01, 0.12], face: [-0.06, eyes, eyes * 0.05], jaw: 0.03 + Math.max(0, br) * 0.03, ears: br * 0.01, sack: [-0.28 + br * 0.012, 0, -0.03 * sway] };
     return fright ? mix(o, FROZEN, fright * 0.8) : o;
   }
-  let pull = 0, doze = 0, rub = 0;
+  let pull = 0, doze = 0, rub = 0, glad = 0;
 
   return (p: Pose) => {
     const { t, anim, k, walk } = p, dt = t - last, fresh = !(dt >= 0 && dt < 0.2); last = t;
@@ -241,10 +243,13 @@ export function poser(b: Bones, kit?: Kit) {
     root.position.set(0, o.lift * SIZE, o.on * SIZE); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
     hips.rotation.set(lean * 0.4, turn * 0.25, roll * 0.3); waist.rotation.set(lean * 0.3, turn * 0.35, roll * 0.35); chest.rotation.set(lean * 0.3, turn * 0.4, roll * 0.35);
     // his face stays where it is put, however far the body has folded or turned under it
-    const [fx, fy, fz] = o.face; neck.rotation.set(0.35 - lean * 0.25, fy * 0.35, 0); head.rotation.set(fx - lean * 0.75 - 0.35, fy * 0.65, fz, 'YXZ'); jaw.rotation.set(o.jaw, 0, 0);
-    // eyes narrowed over a grin, one brow up. They get where he is going before his head does, and he blinks
+    const [fx, fy, fz] = o.face; neck.rotation.set(0.35 - lean * 0.25, fy * 0.35, 0); head.rotation.set(fx - lean * 0.75 - 0.35, fy * 0.65, fz, 'YXZ');
+    // his eyes get where he is going before his head does, and he blinks
     const wink = t % 3.7, shut = Math.max(anim === 'down' || anim === 'hurt' ? 0.8 : doze, wink < 0.14 ? Math.sin((wink / 0.14) * Math.PI) : 0), side = THREE.MathUtils.clamp(fy * 0.6 + Math.sin(t * 0.9) * 0.18, -0.45, 0.45), wide = anim === 'startle' ? 0.8 : 0;
-    for (const e of eyes) { const up = e.s > 0 ? 0.2 : 0; e.look.rotation.set(0.05, side - 0.2 * e.s * 0.6, 0); e.top.rotation.set(-0.32 - up - wide * 0.6 + shut * 0.55, 0, (0.5 - wide * 0.4) * e.s, 'ZXY'); e.low.rotation.set(0.5 + wide * 0.4 - shut * 0.3, 0, 0.3 * e.s, 'ZXY'); e.brow.position.y = 0.2 + up * 0.09 + wide * 0.03 - shut * 0.012; e.brow.rotation.z = -wide * 0.3 * e.s; }
+    for (const e of eyes) { e.look.rotation.set(0.05, side - 0.2 * e.s * 0.6, 0); e.look.scale.set(1, (1 - 0.88 * shut) * (1 + 0.25 * wide), 1); e.brow.position.y = 0.206 + wide * 0.02 - shut * 0.008; }
+    // his mouth stays shut until he is up to something, or has just got away with it
+    const glee = Math.max(LOUD.has(anim) ? THREE.MathUtils.smoothstep(o.jaw, 0.1, 0.32) : 0, anim === 'hurt' || anim === 'down' ? 0 : p.glee ?? 0); glad = fresh ? glee : glad + (glee - glad) * (1 - Math.exp(-dt * 24));
+    b.grin.visible = glad > 0.3; b.mouth.visible = !b.grin.visible; b.grin.scale.y = 0.4 + 0.6 * glad; jaw.rotation.set(o.jaw * 0.12 + glad * 0.14, 0, 0); b.grin.rotation.x = jaw.rotation.x;
     b.swing.rotation.set(...o.sack); const moving = anim === 'walk' || anim === 'scuttle'; b.lamp.rotation.set(0, 0, 0);
     settle(t);
     legs(o);
@@ -256,7 +261,7 @@ export function poser(b: Bones, kit?: Kit) {
     if (kit) { kit.pick.position.z = -o.slide; square(kit); if (o.hit > 0.01) meet(kit, anim, o); kit.blade.rotation.z = 0; if (kit.stone.visible) hone(kit); }
     if (o.two > 0.01 || o.chin > 0.01) {
       root.updateMatrixWorld(true); const onto = o.two >= o.chin, h = onto ? o.two : o.chin;
-      if (onto) slots.gripR.localToWorld(v3.set(0, 0, o.haft)); else jaw.localToWorld(v3.set(0.05, -0.085, 0.15));
+      if (onto) slots.gripR.localToWorld(v3.set(0, 0, o.haft)); else jaw.localToWorld(v3.set(0.05, -0.12, 0.16));
       root.worldToLocal(v3); const to: V = [o.handL[0], o.handL[1], o.handL[2]], up = THREE.MathUtils.smoothstep(to[1], 0.6, 0.9), elbow: V = onto ? [1 - 0.5 * up, -0.5 - 0.5 * up, -0.3 + 1.3 * up] : [0.7, -1, 0.5];
       palm(L, slots.gripL, to, o.gripL, elbow);
       arm(L, [o.handL[0] + (to[0] - o.handL[0]) * h, o.handL[1] + (to[1] - o.handL[1]) * h, o.handL[2] + (to[2] - o.handL[2]) * h], o.gripL, elbow);
