@@ -31,6 +31,7 @@ dialog:focus { outline: none !important; }
 .coin { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #0000 2.8px, var(--coin) 3.4px); display: inline-block; flex: none; }
 .patch, #level { position: absolute; background: var(--green); color: var(--soot); font: 800 20px/1 Grenze, serif; padding: 3px 9px 4px 7px; rotate: -7deg; clip-path: polygon(0 8%, 96% 0, 100% 90%, 7% 100%); z-index: 1; }
 
+#safe { position: fixed; top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); visibility: hidden; pointer-events: none; }
 #game { height: 100dvh; position: relative; overflow: hidden; }
 #view { position: absolute; inset: 0; overflow: hidden; background: var(--soot); }
 #stage { width: 100%; height: 100%; display: block; }
@@ -50,7 +51,7 @@ dialog:focus { outline: none !important; }
 .hp { position: absolute; left: 78px; top: 12px; width: 136px; height: 30px; rotate: -3deg; }
 .hp p { position: absolute; left: 2px; top: 27px; white-space: nowrap; line-height: 1; } .hp b { font-size: 36px; line-height: 1; } .hp small { font-size: 17px; font-weight: 800; }
 .purse { display: grid; justify-items: end; text-align: right; }
-.purse b { font-size: 33px; line-height: 1; display: flex; gap: 7px; align-items: center; } #mile { font-weight: 800; line-height: 1.1; text-wrap: balance; }
+.purse b { font-size: 33px; line-height: 1; display: flex; gap: 7px; align-items: center; } #mile { font-weight: 800; line-height: 1.1; white-space: nowrap; } .purse { margin-left: -50px; }
 #pips { display: inline-flex; gap: 3px; margin-top: 6px; }
 #pips i { width: 15px; height: 9px; background: var(--soot); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); position: relative; }
 #pips i::after { content: ''; position: absolute; inset: 2px 3px; background: #4a4234; } #pips i.on::after { background: var(--bone); }
@@ -62,16 +63,20 @@ dialog:focus { outline: none !important; }
 #foeHp { display: block; height: 100%; background: var(--bone); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 #foeNote { font: italic 500 18px/1.1 Grenze, serif; -webkit-text-stroke-width: 4px; display: block; margin-top: 5px; }
 
-#castbar { position: absolute; left: -14px; right: 44px; bottom: calc(202px + var(--sab)); height: 82px; max-width: 400px; rotate: -5deg; color: #fff; padding: 8px 28px 0 calc(36px + var(--sal)); animation: thud .16s cubic-bezier(.2, 0, .2, 1); pointer-events: none; }
+#castbar { position: absolute; left: -14px; right: 44px; bottom: calc(202px + var(--sab) + var(--lift, 0px)); height: 82px; max-width: 400px; rotate: -5deg; color: #fff; padding: 8px 28px 0 calc(36px + var(--sal)); animation: thud .16s cubic-bezier(.2, 0, .2, 1); pointer-events: none; }
 #castName { font-size: 36px; line-height: 1; display: block; white-space: nowrap; } #castTip { font-weight: 800; font-size: 17px; }
 #castbar .t { position: absolute; left: calc(36px + var(--sal)); right: 60px; bottom: 7px; height: 6px; background: #16130f66; } #castFill { display: block; height: 100%; background: #fff; }
 @keyframes thud { from { translate: -110% 0; } }
 
-#foot { position: absolute; left: 16px; right: 16px; bottom: calc(172px + var(--sab)); display: grid; gap: 14px; justify-items: center; pointer-events: none; }
+#foot { position: absolute; left: 16px; right: 16px; bottom: calc(172px + var(--sab) + var(--lift, 0px)); display: grid; gap: 14px; justify-items: center; pointer-events: none; }
 #hint { font-weight: 700; font-size: 18px; text-align: center; text-wrap: balance; max-width: 440px; -webkit-text-stroke: 5px var(--soot); paint-order: stroke fill; transition: opacity .3s; }
 #moved { pointer-events: auto; padding: 9px 16px; font-weight: 700; color: var(--bone); background: var(--soot); }
-/* it takes the place of the room counter it completes, so nothing in the fight has to move for it */
-#view #boss { pointer-events: auto; position: relative; min-height: 36px; margin: 4px 0 0; padding: 0 18px 3px 13px; font-size: 21px; } @media (max-height: 499px) { #boss:not([hidden]) + #stock { display: none; } } #boss::after { content: ''; position: absolute; inset: -5px -8px; } #hud [hidden] { display: none; } #game:has(#castbar:not([hidden])) #hint { visibility: hidden; }
+/* The boss button. It has a place of its own next to the other buttons, and what was there moves up by --lift while it shows. */
+#game.ready { --lift: 80px; }
+#view #boss { position: absolute; left: calc(18px + var(--sal)); right: calc(34px + var(--sar)); bottom: calc(86px + var(--sab)); height: 64px; max-width: 430px; margin-inline: auto; z-index: 6; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0 20px 2px 14px; text-align: left; color: var(--soot); rotate: -1.5deg; pointer-events: auto; animation: thud .2s cubic-bezier(.1, .7, .2, 1), nudge 3.6s 1s infinite; }
+#boss svg:not(.cut) { width: 46px; height: 46px; display: block; --cut: var(--green); } #boss small { display: block; font-weight: 800; font-size: 16px; line-height: 1; } #boss b { display: block; font: 800 30px/1 Grenze, serif; white-space: nowrap; }
+#view #boss:active { translate: 3px 4px; } @keyframes nudge { 0%, 88%, 100% { scale: 1; } 93% { scale: 1.045; } }
+#view #boss[hidden], #hud [hidden] { display: none; } #game:has(#castbar:not([hidden])) #hint { visibility: hidden; }
 #view .go { min-height: 54px; padding: 2px 34px 4px 28px; font: 800 27px/1 Grenze, serif; color: var(--soot); rotate: -2deg; animation: thud .2s cubic-bezier(.1, .7, .2, 1); }
 
 #pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -84,7 +89,7 @@ dialog:focus { outline: none !important; }
 @keyframes call { 0% { transform: translateX(-30px); opacity: 0; } 10%, 78% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 
 /* The rotation */
-#skills { position: absolute; left: 0; right: 0; bottom: calc(92px + var(--sab)); display: flex; justify-content: center; gap: 11px; z-index: 5; pointer-events: none; }
+#skills { position: absolute; left: var(--sal); right: var(--sar); bottom: calc(92px + var(--sab) + var(--lift, 0px)); display: flex; justify-content: center; gap: 11px; z-index: 5; pointer-events: none; }
 .skill { position: relative; pointer-events: auto; } .skill .disc { filter: drop-shadow(3px 4px 0 var(--soot)); transition: scale .12s; }
 .skill:nth-child(1), .skill:nth-child(5) { translate: 0 9px; } .skill:nth-child(3) { translate: 0 -4px; }
 .disc em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 30px Grenze, serif; color: var(--bone); }
@@ -98,7 +103,7 @@ dialog:focus { outline: none !important; }
 
 #tabs { position: absolute; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(18px + var(--sab)); display: grid; grid-template-columns: 1.14fr .93fr .93fr; gap: 3px; z-index: 7; align-items: end; }
 #tabs button { height: 52px; font: 800 27px Grenze, serif; color: var(--soot); } #tabs button:nth-child(2) { height: 47px; } #tabs button[aria-expanded=true] { height: 58px; font-size: 30px; z-index: 1; margin-inline: 3px; }
-#tabs .dot::after { content: ''; position: absolute; right: 4px; top: -7px; width: 20px; height: 17px; rotate: -7deg; background: var(--green); box-shadow: 0 0 0 3px var(--soot); }
+#tabs button.dot { z-index: 2; } #tabs .dot::after { content: ''; position: absolute; right: 4px; top: -7px; width: 20px; height: 17px; rotate: -7deg; background: var(--green); box-shadow: 0 0 0 3px var(--soot); }
 
 /* Panels: he leans over the top edge, the title is nailed on, and the rest is a list */
 .panel { position: absolute; left: 0; right: 0; bottom: 0; top: var(--top); background: var(--soot); color: var(--bone); z-index: 6; --top: clamp(196px, 34dvh, 300px); display: grid; grid-template-rows: 94px minmax(0, 1fr); padding: 0 var(--sar) 0 var(--sal); }
@@ -151,6 +156,7 @@ dialog [data-boards] { position: fixed; }
 
 /* Layouts, chosen in layout.ts from the space there is, never from the device.
    tall: a bar phone. rail: iPhone Duo closed, or any short screen, with controls down the right side.
+   strip: iPhone Duo closed, from the home screen: the controls go in the phone's own strip, under its clock.
    book: iPhone Duo open, or desktop. stack: iPhone Duo open and turned upright. */
 [data-layout=tall].open #view { bottom: auto; height: calc(clamp(196px, 34dvh, 300px) + 4px); }
 :is([data-layout=tall], [data-layout=rail]).open :is(#foe, #castbar, #foot) { display: none; }
@@ -160,12 +166,30 @@ dialog [data-boards] { position: fixed; }
   [data-layout=tall] #foe b { font-size: 36px; } [data-layout=tall] .row.sel b { font-size: 27px; } [data-layout=tall] .row { gap: 8px; } #skills { gap: 8px; } [data-layout=tall] .uses { display: none; }
 }
 
+/* No height to spare, as with the Duo closed in a browser: a panel starts right under his health, without him leaning on it. */
+#game[data-layout=strip] .panel { --top: 136px; right: var(--sar); padding-right: 0; grid-template-rows: 80px minmax(0, 1fr); } #game[data-layout=strip] .edge { width: calc(100% + var(--sal)); } #game[data-layout=strip] :is(.shard, .pose) { display: none; }
+[data-layout=strip].open :is(#foe, #castbar, #foot) { display: none; } [data-layout=strip] .title { top: -32px; } [data-layout=strip] .title h2 { font-size: 46px; } [data-layout=strip] .say { top: 53px; font-size: 18px; } [data-layout=strip] .body { padding-bottom: calc(20px + var(--sab)); }
+@media (max-height: 640px) {
+  #game[data-layout=tall] .panel { --top: 134px; grid-template-rows: 74px minmax(0, 1fr); } #game[data-layout=tall] :is(.shard, .pose) { display: none; } #game[data-layout=tall].open #view { bottom: 0; height: auto; }
+  [data-layout=tall] .title { top: -32px; } #game[data-layout=tall] .title h2 { font-size: 44px; } [data-layout=tall] .say { top: 49px; font-size: 18px; } [data-layout=tall] .body { padding-bottom: calc(78px + var(--sab)); }
+  [data-layout=tall] #tabs { bottom: calc(10px + var(--sab)); } [data-layout=tall] #tabs button { height: 44px; font-size: 24px; } [data-layout=tall] #tabs button[aria-expanded=true] { height: 50px; font-size: 26px; }
+  [data-layout=tall] #skills { bottom: calc(70px + var(--sab) + var(--lift, 0px)); } [data-layout=tall] .skill .disc { width: 52px; height: 52px; } [data-layout=tall] #castbar { bottom: calc(146px + var(--sab) + var(--lift, 0px)); height: 74px; } [data-layout=tall] #castName { font-size: 31px; } [data-layout=tall] #foot { bottom: calc(134px + var(--sab) + var(--lift, 0px)); }
+  #game[data-layout=tall].ready { --lift: 68px; } [data-layout=tall] #view #boss { height: 56px; bottom: calc(68px + var(--sab)); gap: 9px; } [data-layout=tall] #boss b { font-size: 27px; }
+  [data-layout=tall].working #castbar { bottom: calc(76px + var(--sab)); } [data-layout=tall] .item { min-height: 88px; margin-bottom: 10px; }
+}
+/* Duo closed, from the home screen. The clock and battery end at 150. */
+[data-layout=strip] #view::after { inset: 0 0 0 auto; width: calc(var(--sar) + 50px); height: auto; background: linear-gradient(90deg, #16130f00, #16130fd8 60%); }
+[data-layout=strip] #skills { left: auto; right: 0; width: var(--sar); top: calc(162px + var(--sat)); bottom: auto; flex-direction: column; align-items: center; gap: 8px; } [data-layout=strip] .skill { translate: 0 0; } [data-layout=strip] .skill .disc { width: 50px; height: 50px; }
+[data-layout=strip] #tabs { left: auto; right: 3px; width: calc(var(--sar) - 7px); bottom: calc(8px + var(--sab)); grid-template-columns: 1fr; gap: 5px; } #game[data-layout=strip] #tabs button { height: 44px; font-size: 20px; margin: 0; }
+[data-layout=strip] #castbar { right: calc(20px + var(--sar)); bottom: calc(46px + var(--sab) + var(--lift, 0px)); } [data-layout=strip] #foot { right: calc(16px + var(--sar)); bottom: calc(20px + var(--sab) + var(--lift, 0px)); } .working[data-layout=strip] #foot { bottom: calc(150px + var(--sab)); }
+
+[data-layout=strip] #view #boss { left: 14px; right: calc(30px + var(--sar)); bottom: calc(14px + var(--sab)); }
 /* Duo closed: controls down the right, still in reach with a panel open. His portrait is beside the title already. */
 [data-layout=rail] { --rail: calc(112px + var(--sar)); }
 [data-layout=rail] #view::after { inset: 0 0 0 auto; width: 190px; height: auto; background: linear-gradient(90deg, #16130f00, #16130fd8); }
 [data-layout=rail] #hud { right: calc(var(--rail) - 14px); padding-right: 0; } [data-layout=rail] #foe { right: calc(var(--rail) - 14px); top: calc(112px + var(--sat)); width: 250px; }
 [data-layout=rail] #foe b { font-size: 36px; } [data-layout=rail] #foe.long b { font-size: 30px; }
-[data-layout=rail] #castbar { right: calc(var(--rail) + 22px); bottom: 116px; } [data-layout=rail] #castName { font-size: 32px; } [data-layout=rail] #foot { right: var(--rail); bottom: calc(18px + var(--sab)); }
+[data-layout=rail] #castbar { right: calc(var(--rail) + 22px); bottom: 116px; } [data-layout=rail] #castName { font-size: 32px; } [data-layout=rail] #foot { right: var(--rail); bottom: calc(18px + var(--sab) + var(--lift, 0px)); }
 [data-layout=rail] #skills { left: auto; right: calc(24px + var(--sar)); top: calc(14px + var(--sat)); bottom: auto; flex-direction: column; gap: 10px; } [data-layout=rail] .skill { translate: 0 0; }
 [data-layout=rail] #tabs { left: auto; right: calc(9px + var(--sar)); bottom: calc(14px + var(--sab)); width: 98px; grid-template-columns: 1fr; gap: 6px; }
 [data-layout=rail] #tabs button { height: 46px; font-size: 21px; margin: 0; } [data-layout=rail] #tabs button[aria-expanded=true] { height: 52px; font-size: 22px; }
@@ -177,15 +201,19 @@ dialog [data-boards] { position: fixed; }
 [data-layout=rail] .item { grid-template-columns: 38px minmax(0, 1fr); gap: 9px; padding: 8px 100px 8px 12px; } [data-layout=rail] .ico { width: 38px; height: 38px; } [data-layout=rail] .item b { font-size: 22px; } [data-layout=rail] .item q { font-size: 16px; } [data-layout=rail] .price { width: 96px; font-size: 27px; }
 @media (max-height: 640px) { [data-layout=rail] .skill .disc { width: 50px; height: 50px; } [data-layout=rail] #skills { gap: 7px; } [data-layout=rail] #tabs button, [data-layout=rail] #tabs button[aria-expanded=true] { height: 44px; } }
 
+#game[data-layout=rail] #view #boss { left: calc(16px + var(--sal)); right: calc(var(--rail) + 24px); bottom: calc(18px + var(--sab)); }
 /* A panel with a page to itself: Duo open, desktop, and a phone on its side. Up to 1100 px the seam sits on the fold. */
 [data-layout=book] { --page: 50%; } @media (min-width: 1100px) { [data-layout=book] { --page: 470px; } }
 [data-layout=book] #view { right: var(--page); } #game[data-layout=book] .panel, dialog[data-layout=book] { --top: 0px; left: calc(100% - var(--page)); grid-template-rows: 170px minmax(0, 1fr); overflow: hidden; }
 [data-layout=book] .edge { top: 94px; } [data-layout=book] .shard { top: -10px; height: 150px; width: 230px; } [data-layout=book] .title { top: 26px; left: 22px; } [data-layout=book] .say { top: 138px; left: 30px; } [data-layout=book] .pose { bottom: auto; top: -20px; height: 176px; right: 26px; clip-path: inset(-9px -9px 64px -9px); }
-[data-layout=book] .body { padding-inline: 26px; } [data-layout=book] #tabs { left: calc(100% - var(--page) + 24px); right: calc(22px + var(--sar)); }
-[data-layout=book] #skills { right: var(--page); bottom: calc(28px + var(--sab)); } [data-layout=book] #foot { bottom: calc(112px + var(--sab)); } [data-layout=book] #castbar { bottom: calc(136px + var(--sab)); }
+[data-layout=book] .body { padding-inline: 26px; } [data-layout=book] .shard { clip-path: polygon(0 0, calc(100% - var(--sar) * .4) 0, 100% 100%, 0 100%); } [data-layout=book] #tabs { left: calc(100% - var(--page) + 24px); right: calc(22px + var(--sar)); }
+[data-layout=book] #skills { right: var(--page); bottom: calc(28px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #foot { bottom: calc(112px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #castbar { bottom: calc(136px + var(--sab) + var(--lift, 0px)); }
 #game:not([data-layout=rail]) #sheet::after { content: ''; position: absolute; inset: auto 0 0; height: 104px; background: linear-gradient(#16130f00, var(--soot) 30%); pointer-events: none; }
 [data-layout=book] #hud { padding-right: 18px; }
 @media (min-width: 1100px) { [data-layout=book] #foe { width: 380px; top: 128px; } [data-layout=book] #foe b { font-size: 54px; } [data-layout=book] #castbar { left: calc(50% - 215px); right: auto; width: 430px; } [data-layout=book] .skill .disc { width: 66px; height: 66px; } }
+
+[data-layout=book] #view #boss { bottom: calc(26px + var(--sab)); }
+#game[data-layout=stack].ready { --lift: 0px; } [data-layout=stack] #view #boss { left: calc(256px + var(--sal)); right: calc(134px + var(--sar)); top: calc(20px + var(--sat)); bottom: auto; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 0 12px 2px 10px; } [data-layout=stack] #boss b { font-size: 23px; } [data-layout=stack] #boss svg:not(.cut) { width: 38px; height: 38px; }
 
 [data-layout=stack] #view { bottom: auto; height: calc(50% + 4px); } #game[data-layout=stack] .panel, dialog[data-layout=stack] { --top: 50%; } [data-layout=stack] #view::after { height: 0; }
 [data-layout=stack] .panel > * { padding-inline: 40px; } [data-layout=stack] .title { left: 36px; } [data-layout=stack] .say { left: 46px; } [data-layout=stack] .pose { right: 40px; }
@@ -193,11 +221,12 @@ dialog [data-boards] { position: fixed; }
 [data-layout=stack] #skills { display: flex; left: calc(16px + var(--sal)); right: auto; bottom: auto; top: calc(116px + var(--sat)); gap: 8px; } [data-layout=stack] .skill { translate: 0 0; } [data-layout=stack] .skill .disc { width: 50px; height: 50px; }
 
 @media (max-height: 499px) {
-  #game[data-layout=rail] { --rail: calc(136px + var(--sar)); } #game[data-layout=rail] .panel { --top: 0px; left: auto; width: min(400px, 48vw); grid-template-rows: 112px minmax(0, 1fr); }
+  #game[data-layout=rail] { --rail: calc(136px + var(--sar)); } #game[data-layout=rail] .panel { --top: 0px; left: auto; width: min(400px, 52vw); grid-template-rows: 112px minmax(0, 1fr); }
   [data-layout=rail] .edge { top: 26px; } [data-layout=rail] .title { top: 12px; } [data-layout=rail] .say { top: 92px; }
   #game[data-layout=rail].open :is(#castbar, #foot) { display: block; } [data-layout=rail].open #castbar { right: auto; width: 330px; } #game[data-layout=rail].open #hint { display: none; }
+  #game[data-layout=rail] .panel { padding: 0; } #game[data-layout=rail] .edge { left: 0; width: 100%; } [data-layout=rail] .uses { display: none; }
   [data-layout=rail] #skills { display: grid; grid-template-columns: 50px 50px; right: calc(16px + var(--sar)); } [data-layout=rail] .skill:first-child { grid-column: 1 / 3; justify-self: center; } [data-layout=rail] #tabs { width: 118px; }
-  [data-layout=rail] #castbar { bottom: 56px; } [data-layout=rail] #foe { top: calc(100px + var(--sat)); } [data-layout=rail].open #hud .purse { display: none; }
+  [data-layout=rail] #castbar { bottom: calc(56px + var(--lift, 0px)); } [data-layout=rail] #foe { top: calc(100px + var(--sat)); right: calc(var(--rail) + 2px); } #stock { display: none; } [data-layout=rail].open #hud .purse { display: none; }
 }
-dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: 176px; } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: 160px; } dialog .shard { height: 110px; top: -108px; } }
+dialog[data-layout=strip] { padding-right: var(--sar); } dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: 176px; } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: 160px; } dialog .shard { height: 110px; top: -108px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } #pops span { animation: still .9s forwards !important; } @keyframes still { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
