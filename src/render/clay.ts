@@ -20,8 +20,8 @@ const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.m
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
 /** Distance to a volume, and where on it: along its length, round its girth, and how thick it is there. */
-interface Volume { on: number; add: boolean; k: number; m: Stuff; firm: boolean; lo: THREE.Vector3; hi: THREE.Vector3; d(p: THREE.Vector3): number; map(p: THREE.Vector3): [number, number, number] }
-interface How { /** How softly it runs into what is there. */ k?: number; /** Does not bend: stone, timber, bone. */ firm?: boolean; /** Squeeze across this axis. */ flat?: [V, number]; cut?: boolean }
+interface Volume { on: number; add: boolean; k: number; m: Stuff; firm: boolean; bend: number; lo: THREE.Vector3; hi: THREE.Vector3; d(p: THREE.Vector3): number; map(p: THREE.Vector3): [number, number, number] }
+interface How { /** How softly it runs into what is there. */ k?: number; /** Does not bend: stone, timber, bone. */ firm?: boolean; /** How far a neighbouring joint pulls on it. Small for fingers. */ bend?: number; /** Squeeze across this axis. */ flat?: [V, number]; cut?: boolean }
 
 export class Clay {
   private all: Volume[] = []; private joints: Joint[] = [];
@@ -56,7 +56,7 @@ export class Clay {
 
   private add(j: Joint, m: Stuff, o: How, lo: THREE.Vector3, hi: THREE.Vector3, d: Volume['d'], map: Volume['map']) {
     let on = this.joints.indexOf(j); if (on < 0) on = this.joints.push(j) - 1;
-    const k = o.k ?? 0.12; this.all.push({ on, add: !o.cut, k, m, firm: !!o.firm, lo: lo.subScalar(k + 0.04), hi: hi.addScalar(k + 0.04), d, map }); return this;
+    const k = o.k ?? 0.12; this.all.push({ on, add: !o.cut, k, m, firm: !!o.firm, bend: o.bend ?? 0.07, lo: lo.subScalar(k + 0.04), hi: hi.addScalar(k + 0.04), d, map }); return this;
   }
   private place(j: Joint) { this.root.updateMatrixWorld(true); return j.matrixWorld; }
 
@@ -166,7 +166,7 @@ export class Clay {
       // whose surface is this, and which bones carry it
       let first: Volume | null = null, best = 1e9; const near: [Volume, number][] = []; for (const v of all) { if (!v.add || p.x < v.lo.x || p.y < v.lo.y || p.z < v.lo.z || p.x > v.hi.x || p.y > v.hi.y || p.z > v.hi.z) continue; const e = v.d(p); near.push([v, e]); if (e < best) { best = e; first = v; } }
       if (!first) continue; const m = first.m, map = first.map(p), [h, tone] = this.worked(m, map, p, n);
-      const bones = new Map<number, number>(); if (first.firm) bones.set(first.on, 1); else for (const [v, e] of near) if (!v.firm) { const w = Math.exp(-(e - best) / 0.07); if (w > 0.02) bones.set(v.on, Math.max(bones.get(v.on) ?? 0, w)); }
+      const bones = new Map<number, number>(); if (first.firm) bones.set(first.on, 1); else for (const [v, e] of near) if (!v.firm) { const w = Math.exp(-(e - best) / first.bend); if (w > 0.02) bones.set(v.on, Math.max(bones.get(v.on) ?? 0, w)); }
       const list = [...bones].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = list.reduce((a, b) => a + b[1], 0); list.forEach(([b, w], k) => { si[i * 4 + k] = b; sw[i * 4 + k] = w / sum; });
       // light gathers on worn edges and leaves the places nothing touches
       let open = 0; for (const e of [2, 4.5, 8]) open += Math.min(1, Math.max(0, at(q.copy(p).addScaledVector(n, e * C)) / (e * C))); open /= 3;

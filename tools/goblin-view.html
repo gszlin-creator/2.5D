@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Goblin, grey model</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#1b1815;color:#efe6d0;font:16px/1.5 Avenir Next,Segoe UI,system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:20px 16px 40px}h1{font-size:26px;line-height:1.2;margin:0 0 4px}p{margin:0;color:#b9ad94;max-width:62ch}
+.stage{position:relative;margin:16px 0 12px;background:#39424a;border-radius:6px;overflow:hidden;height:min(54vh,520px);touch-action:pan-y;cursor:grab}.stage canvas{display:block;width:100%;height:100%}
+.pix{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.pix figure{margin:0;background:#39424a;border-radius:6px;padding:8px;text-align:center}.pix canvas{image-rendering:pixelated;width:100%;max-width:330px}figcaption{font-size:14px;color:#efe6d0}
+.row{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;color:#efe6d0;background:#2e2822;border:1px solid #5a5044;border-radius:6px;min-height:44px;padding:6px 16px;cursor:pointer}button[aria-pressed=true]{background:#a3b65a;color:#1b1815;border-color:#a3b65a}button:focus-visible{outline:3px solid #ffc848;outline-offset:2px}
+.gap{width:12px}</style></head><body><main><h1>Goblin, grey model</h1><p>Drag to turn him. Judge his shape and movement here. Skin, colour and finer detail come next.</p>
+<div class="stage" id="stage"></div>
+<div class="row" id="moves"><button data-do="idle" aria-pressed="true">Wary</button><button data-do="scuttle" aria-pressed="false">Scuttle</button><button data-do="walk" aria-pressed="false">Lope</button><span class="gap"></span><button id="gear" aria-pressed="true">Gear</button><button id="slow" aria-pressed="false">Slow</button><button id="shape" aria-pressed="false">Outline only</button></div>
+<div class="pix"><figure><canvas id="new"></canvas><figcaption>New, with rough colours, at game resolution</figcaption></figure><figure><canvas id="old"></canvas><figcaption>In the game today</figcaption></figure></div></main>
+<script type="module">
+import * as THREE from 'three';import {goblin} from '../src/render/goblin.ts';import {merchant} from '../src/render/merchant.ts';import {bake,Puppet} from '../src/render/rig.ts';import {hide} from '../src/render/hide.ts';
+const $=i=>document.getElementById(i),host=$('stage'),gl=new THREE.WebGLRenderer({antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio));gl.shadowMap.enabled=true;host.append(gl.domElement);
+const m=goblin();bake(m.root,hide);const sc=new THREE.Scene();sc.background=new THREE.Color(0x39424a);sc.fog=new THREE.Fog(0x39424a,6,13);
+const sun=new THREE.DirectionalLight(0xfff0e0,3.4);sun.position.set(-3,5,4);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2});sun.shadow.normalBias=.015;sun.shadow.mapSize.set(2048,2048);
+const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#5a5f60';g.fillRect(0,0,256,256);g.strokeStyle='#4a4f50';g.lineWidth=5;g.strokeRect(0,0,256,256);const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(30,30);tx.anisotropy=8;tx.colorSpace=THREE.SRGBColorSpace;
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:tx}));fl.receiveShadow=true;const turn=new THREE.Group();turn.add(m.root,fl);sc.add(turn,sun,new THREE.HemisphereLight(0xa8b8c8,0x585048,2.2));
+const grey=new THREE.MeshLambertMaterial({color:0xa4a4a2,side:2}),gm=new THREE.MeshLambertMaterial({color:0x6c6c70,side:2}),black=new THREE.MeshBasicMaterial({color:0}),own=[];
+m.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const eye=o.parent===m.bones.head||o.parent===m.bones.jaw,body=o.isSkinnedMesh||o.parent.name==='ear';own.push([o,eye?o.material:body?grey:gm,!eye&&!body])}});
+const look=()=>{const b=$('shape').ariaPressed==='true',d=$('gear').ariaPressed==='true';for(const[o,x,gear]of own){o.material=b?black:x;o.visible=d||!gear}};look();
+const cam=new THREE.PerspectiveCamera(22,1,.1,60);const size=()=>{const w=host.clientWidth,h=host.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;const D=Math.max(4.7,4.7*1.05/cam.aspect);cam.position.set(0,.72+Math.sin(.16)*D,Math.cos(.16)*D);cam.lookAt(0,.74,0);cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+let yaw=-.7,go=null,act='idle',t=2.5,walk=0,last=performance.now(),tick=0,down=null;const RATE={idle:0,scuttle:2.7*6.283,walk:1.45*6.283},GROUND={idle:0,scuttle:.34/.55/6.283,walk:.5/.46/6.283};
+host.onpointerdown=e=>{down=[e.clientX,yaw];host.setPointerCapture(e.pointerId)};host.onpointermove=e=>{if(down)yaw=down[1]+(e.clientX-down[0])*.01};host.onpointerup=host.onpointercancel=()=>down=null;
+for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{act=b.dataset.do;walk=0;for(const x of document.querySelectorAll('[data-do]'))x.ariaPressed=String(x===b)};
+for(const i of['gear','slow','shape'])$(i).onclick=e=>{e.currentTarget.ariaPressed=String(e.currentTarget.ariaPressed!=='true');look()};
+const pups=[['new',new Puppet(goblin(),THREE.UnsignedByteType)],['old',new Puppet(merchant(),THREE.UnsignedByteType)]].map(([i,p])=>{const cv=$(i);cv.width=p.tw;cv.height=p.th;return{p,x:cv.getContext('2d'),b:new Uint8Array(p.tw*p.th*4),im:new ImageData(p.tw,p.th),i}});
+const lut=Uint8ClampedArray.from({length:256},(_,i)=>{const v=i/255;return 255*(v<.0031308?v*12.92:1.055*v**(1/2.4)-.055)});let oldWalk=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000)*($('slow').ariaPressed==='true'?.25:1);last=now;t+=dt;walk+=RATE[act]*dt;oldWalk+=({idle:0,scuttle:7.6*1.67,walk:2.7*1.58}[act])*dt;tx.offset.y-=RATE[act]*dt*GROUND[act];
+const P=w=>({t,anim:act,k:0,walk:w,windup:0,stun:0,attack:0});turn.rotation.y=yaw;m.pose(P(walk));gl.setClearColor(0x39424a,1);gl.render(sc,cam);
+if(now-tick>38){tick=now;for(const u of pups){u.p.draw(gl,yaw,P(u.i==='new'?walk:oldWalk));gl.readRenderTargetPixels(u.p.out,0,0,u.p.tw,u.p.th,u.b);const w=u.p.tw,h=u.p.th,d=u.im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((h-1-y)*w+x)*4,o=(y*w+x)*4;d[o]=lut[u.b[i]];d[o+1]=lut[u.b[i+1]];d[o+2]=lut[u.b[i+2]];d[o+3]=u.b[i+3]>=128?255:0}u.x.putImageData(u.im,0,0)}gl.setRenderTarget(null)}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>

@@ -36,7 +36,7 @@ function arrowhead() {
 }
 
 /** One leaf of an ear: a stiff blade of gristle, widest a third of the way out, then a long straight taper to a point. `from` and `to` run across it, lower edge -1 to upper edge 1. */
-function leaf(s: number, from: number, to: number, end: number, thick: number, lift: number) {
+export function leaf(s: number, from: number, to: number, end: number, thick: number, lift: number) {
   const spine = new THREE.CatmullRomCurve3([[0, 0, 0], [0.16, 0.02, 0.02], [0.33, 0.07, 0], [0.49, 0.145, -0.06], [0.63, 0.235, -0.14]].map((v) => new THREE.Vector3(...v).multiplyScalar(EARS)));
   // the lower edge is nicked twice on one side and once on the other, from arguments
   const nick = (u: number) => (Math.abs(u - 0.5) < 0.04 || (s > 0 && Math.abs(u - 0.7) < 0.03) ? 0.34 : 0);

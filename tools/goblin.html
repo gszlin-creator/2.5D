@@ -1,0 +1,14 @@
+<body style="background:#39424a;margin:0;font-size:0"><script type="module">
+// The Merchant on a plain stage: ?view=grey,black,paint&do=idle,scuttle,walk&yaw=.6,1.57&walk=1&bare=1 ; &sprite=3 for pixels
+import * as THREE from 'three';import {goblin} from '/src/render/goblin.ts';import {bake,still} from '/src/render/rig.ts';import {hide} from '/src/render/hide.ts';
+const q=new URLSearchParams(location.search),W=+(q.get('w')||400),H=+(q.get('h')||400),gl=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});gl.setSize(W,H);gl.shadowMap.enabled=true;
+const P=d=>({t:+(q.get('t')||3),anim:d,k:0,walk:0,windup:0,stun:0,attack:0}),list=(k,d)=>(q.get(k)||d).split(',');
+if(q.get('sprite')){for(const d of list('do','idle,scuttle,walk'))for(const w of list('walk','1'))for(const y of list('yaw','.6')){const c=still(gl,goblin(!q.get('bare')),+y,{...P(d),walk:+w});c.style.cssText=`image-rendering:pixelated;width:${c.width*q.get('sprite')}px`;document.body.append(c)}}
+else{const t0=performance.now(),m=goblin(!q.get('bare'));bake(m.root,hide);console.log('ms',performance.now()-t0);const sc=new THREE.Scene();sc.background=new THREE.Color(0x39424a);const sun=new THREE.DirectionalLight(0xfff0e0,3.6);sun.position.set(-3,5,4);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2});sun.shadow.normalBias=.015;sun.shadow.mapSize.set(2048,2048);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x4a4e50}));fl.receiveShadow=true;sc.add(m.root,sun,new THREE.HemisphereLight(0xa8b8c8,0x585048,2.2),fl);
+let tris=0;m.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3}});console.log('tris',tris);
+const cam=new THREE.PerspectiveCamera(22,W/H,.1,60),grey=new THREE.MeshLambertMaterial({color:0xa0a0a0,side:2}),gear=new THREE.MeshLambertMaterial({color:0x6c6c70,side:2}),black=new THREE.MeshBasicMaterial({color:0}),own=new Map();m.root.traverse(o=>{if(o.isMesh)own.set(o,o.material)});const body=o=>o.isSkinnedMesh||o.parent.name==='ear';
+const eye=new THREE.MeshLambertMaterial({color:0xe8e8e8});
+for(const v of list('view','grey'))for(const d of list('do','idle,scuttle,walk'))for(const w of list('walk','1'))for(const y of list('yaw','.6').map(Number)){for(const [o,mm] of own)o.material=v==='grey'?(o.parent===m.bones.head||o.parent===m.bones.jaw?mm:body(o)?grey:gear):v==='black'?black:mm;m.pose({...P(d),walk:+w});m.root.updateMatrixWorld(true);const a=+(q.get('a')||.16),D=+(q.get('dist')||5);cam.position.set(Math.sin(y)*Math.cos(a)*D,.72+Math.sin(a)*D,Math.cos(y)*Math.cos(a)*D);cam.lookAt(0,+(q.get('at')||.72),0);gl.render(sc,cam);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(gl.domElement,0,0);document.body.append(c)}}
+document.title='done';
+</script></body>
