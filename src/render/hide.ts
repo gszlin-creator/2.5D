@@ -110,7 +110,7 @@ export function solidHide(u: Tints) {
           outgoingLight=diffuseColor.rgb*li*(Q/L)*mix(vec3(.84,.92,1.26),vec3(1.1,1.,.86),clamp((s+2.)*.33,0.,1.))+totalEmissiveRadiance;}
         #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `
-        float rim=pow(1.-abs(normal.z),3.);
+        float rim=pow(max(0.,1.-abs(normal.z)),3.);
         totalEmissiveRadiance=mix(diffuseColor.rgb*(.12+uGlow*.06+hLit*(1.2+uGlow)+hGloss*step(.93,dot(normal,normalize(vec3(-.4,.6,.65))))*1.6+step(.42,rim)*.13*(1.-hLit)),uTint*(.3+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash*mix(rim*2.2,.6+.4*rim,smoothstep(.12,.4,uFlash)));
         if(uGone>0.&&h1(floor(vP*16.))*.7+.3*clamp(vW.y/5.,0.,1.)<uGone+.06)totalEmissiveRadiance+=vec3(2.2,1.1,.3);`);
   };

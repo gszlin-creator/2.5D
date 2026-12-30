@@ -121,7 +121,7 @@ export class Water {
           float d=distance(w.xz*vec2(1.,1.5),float0*vec2(1.,1.5)),ring=sin(d*13.-t*(4.5+stir*9.))*exp(-d*(1.5-stir*.7))*(.35+stir*1.2);
           // they bend the picture only a little: more, and lamps from elsewhere jump out beside the float as sparks
           float pull=clamp(ring,-.35,.35);vec3 c=vec3(0.);float n=0.;for(int i=-6;i<=6;i++){float f=float(i),k=1.-abs(f)/8.;vec2 o=vec2((a*.9+b*.6)*.035+f*.0009+pull*.003,(b*.7+a)*.05+f*.0085+pull*.005)*1.15;c+=min(texture2D(tDiffuse,u+o).rgb,vec3(5.))*k;n+=k;}
-          vec3 v=normalize(cameraPosition-w);float fr=.25+.75*pow(1.-max(0.,v.y),3.);
+          vec3 v=normalize(cameraPosition-w);float fr=.25+.75*pow(1.-clamp(v.y,0.,1.),3.);
           gl_FragColor=vec4(tint+c/n*.95*fr+smoothstep(.17,.3,a+b*.6)*tint*.8+max(0.,ring)*vec3(.10,.085,.06),1.);}` } });
     m.rotation.x = -Math.PI / 2; m.position.set(0, y, -20); const s = m.material as THREE.ShaderMaterial; Object.assign(s.uniforms, { uCloud: env.uCloud, t: env.uT, float0: this.float, stir: this.stir });
   }
@@ -163,7 +163,7 @@ function hideOf(rim: string, k: number, from: V, u: Tints) {
           vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5),Q=exp2(s*.85);
           Q=max(Q,.75); // his dark side never sinks into the dark behind him
           outgoingLight+=diffuseColor.rgb*li*(Q/L*mix(vec3(.84,.92,1.2),vec3(1.06,1.,.9),clamp((s+2.)*.33,0.,1.))-1.);
-          if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-max(0.,normal.z),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
+          if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-clamp(normal.z,0.,1.),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
         outgoingLight=mix(outgoingLight+diffuseColor.rgb*uGlow*.12,uTint*(.25+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash);if(uGone>0.&&hh(floor(p*16.))<uGone+.07)outgoingLight+=vec3(2.2,1.1,.3);
         #include <opaque_fragment>
         gl_FragColor.a=.25;`);
