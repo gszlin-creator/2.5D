@@ -17,6 +17,8 @@ export interface Air {
   /** How thick the air is, and the cold mist lying low and far back. */
   air: number; mist: THREE.Color; mistK: number;
   exposure: number;
+  /** Out on the road the picture has to be read at a glance. 1: hardly any veil, firm darks, and what stands behind the action sinks into cool shade. */
+  clear?: number;
 }
 /** A room with a camera of its own, which stands still. */
 export interface View extends Air {
@@ -56,8 +58,8 @@ export class Lens {
 
     // Shade gathers in corners, light falls into flat steps, and the haze round each lamp is worked out exactly along the
     // line of sight, cut off by whatever stands in the way.
-    this.mAir = pass({ ...z, ...lit, tC: { value: this.raw.texture }, uCloud: env.uCloud, eye: { value: new THREE.Vector4() }, inv: { value: new THREE.Matrix4() }, dens: { value: 0.02 }, mist: { value: new THREE.Color() }, mistK: { value: 0 }, t: env.uT }, `${DIST}
-      uniform sampler2D tC,uCloud;uniform vec3 P[${LAMPS}],C[${LAMPS}],mist;uniform int n;uniform vec2 px;uniform vec4 eye;uniform mat4 inv;uniform float focus,dens,mistK,t;
+    this.mAir = pass({ ...z, ...lit, tC: { value: this.raw.texture }, uCloud: env.uCloud, eye: { value: new THREE.Vector4() }, inv: { value: new THREE.Matrix4() }, dens: { value: 0.02 }, mist: { value: new THREE.Color() }, mistK: { value: 0 }, clear: { value: 0 }, t: env.uT }, `${DIST}
+      uniform sampler2D tC,uCloud;uniform vec3 P[${LAMPS}],C[${LAMPS}],mist;uniform int n;uniform vec2 px;uniform vec4 eye;uniform mat4 inv;uniform float focus,dens,mistK,clear,t;
       void main(){
         vec3 c=texture2D(tC,v).rgb;float d=dist(v);vec2 q=(v*2.-1.+eye.zw)/eye.xy;vec3 r=vec3(q,-1.);
         float close=smoothstep(focus+5.2,focus+4.2,d);
@@ -67,6 +69,10 @@ export class Lens {
          c*=mix(vec3(1.),vec3(.22,.2,.26),clamp(s/16.*1.7,0.,1.)*.85);}
         {float lum=max(dot(c,vec3(.3,.55,.15)),1e-4),e=log2(lum),s=(floor(e/.8)+.5)*.8,w=close*(1.-smoothstep(1.2,2.4,lum));if(texture2D(tC,v).a<.75)w*=.35;c*=mix(1.,exp2(s-e),w)*mix(vec3(1.),mix(vec3(.80,.93,1.22),vec3(1.06,1.,.93),smoothstep(-5.6,-1.6,s)),w);vec3 h=c/max(lum,1e-4);c=mix(c,floor(c/max(exp2(s),1e-4)*5.+.5)/5.*exp2(s),w*.35);}
         {float m=d;m=min(m,min(min(dist(v+vec2(0.,px.y)),dist(v-vec2(0.,px.y))),min(dist(v+vec2(px.x,0.)),dist(v-vec2(px.x,0.)))));c*=mix(1.,.62,smoothstep(.35,.9,d-m)*step(d,30.)*.85);}
+        // lamps and windows keep their light; only what they shine on steps back. Whoever is fighting comes forward
+        {float who=step(texture2D(tC,v).a,.75);c*=mix(vec3(1.),mix(vec3(1.),vec3(.58,.74,.86),smoothstep(focus+1.6,focus+8.,d)*(1.-smoothstep(.6,1.6,max(c.r,c.g)))),clear*(1.-who));c*=1.+.10*who*clear;
+          // a lamp close by never bleaches him; his own flames may burn as they like
+          float l=dot(c,vec3(.3,.6,.1));c*=mix(1.,(.34+(l-.34)*.4)/max(l,.001),who*clear*step(.34,l)*(1.-smoothstep(1.3,2.,l)));}
         float L=length(r);vec3 u=r/L,g=vec3(0.);float D=min(d*L,90.),s0=min(D,focus+1.5);
         for(int i=0;i<${LAMPS};i++){if(i>=n)break;float b=dot(P[i],u),h=sqrt(max(dot(P[i],P[i])-b*b,.03));
           float I=((atan((D-b)/h)-atan((s0-b)/h))+.5*(atan((s0-b)/h)+atan(b/h)))/h;vec3 w=(inv*vec4(u*clamp(b,0.,D),1.)).xyz;
@@ -94,19 +100,19 @@ export class Lens {
       void main(){vec3 c=texture2D(b,v).rgb*4.;for(int i=0;i<8;i++){float q=float(i)*.785;c+=texture2D(b,v+vec2(cos(q),sin(q))*p*1.2).rgb;}gl_FragColor=vec4(texture2D(a,v).rgb+c/12.*.92,1.);}`);
 
     // Old glass, and film. Nothing is laid over the light after this.
-    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } }, `
-      uniform sampler2D tC,tB,t2,t3;uniform float ex,rush,dim,hurt,ink;uniform vec3 dye;uniform vec2 eye;
+    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, clear: { value: 0 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } }, `
+      uniform sampler2D tC,tB,t2,t3;uniform float clear,ex,rush,dim,hurt,ink;uniform vec3 dye;uniform vec2 eye;
       vec3 photo(vec2 v){vec2 q=v-.5;float r2=dot(q*vec2(.7,1.),q*vec2(.7,1.));vec2 o=q*r2*.007;
         vec3 c=vec3(texture2D(tC,v+o).r,texture2D(tC,v).g,texture2D(tC,v-o).b);
         // rush lines: smeared outwards from the blow, sharp at its centre. Then the world steps back, and only light survives
         if(rush>.01){vec2 d=v-eye;float m=rush*smoothstep(.06,.5,length(d));vec3 z=c;for(int i=1;i<9;i++)z+=texture2D(tC,eye+d*(1.-m*float(i)*.024)).rgb;c=z/9.;}
         c*=mix(1.,.34+.66*smoothstep(.55,1.3,max(c.r,max(c.g,c.b))),dim);
         // a veil of light laid over a picture that is still sharp underneath
-        vec3 wide=texture2D(tB,v).rgb;c+=wide*.11*vec3(1.02,.98,.92);
+        vec3 wide=texture2D(tB,v).rgb;c+=wide*mix(.11,.045,clear)*vec3(1.02,.98,.92);
         // bright light goes through the film, bounces off the back and comes up again red
         vec3 hl=max(vec3(0.),texture2D(t2,v).rgb*.55+texture2D(t3,v).rgb*.45);c+=vec3(1.,.20,.05)*max(0.,max(hl.r,hl.g)-.02)*.34;
         c*=ex;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);float l=dot(c,vec3(.2,.7,.1));c*=mix(vec3(.86,1.,1.10),vec3(1.06,1.,.92),smoothstep(.02,.6,l));
-        float veil=.35+.65*smoothstep(0.,.35,dot(wide,vec3(.33)));c=c*(1.-.05*veil)+vec3(.020,.034,.040)*veil;
+        float veil=(.35+.65*smoothstep(0.,.35,dot(wide,vec3(.33))))*(1.-clear*.75);c=mix(c,c*c*(3.-2.*c),clear*.28);c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.+clear*.03));c=c*(1.-.05*veil)+vec3(.020,.034,.040)*veil;
         c=clamp(c*(1.-smoothstep(.08,.42,r2)*.55),0.,1.);c=mix(c,vec3(.6,.05,.05),hurt*smoothstep(.06,.5,r2)*.6);
         if(ink>.01){float q=dot(c,vec3(.3,.6,.1));c=mix(c,q<.045?vec3(.006,.003,.006):q<.27?dye:vec3(.82,.68,.44),ink);}
         return c;}
@@ -140,7 +146,7 @@ export class Lens {
     gl.setRenderTarget(this.raw); gl.clear(); gl.render(scene, cam);
     z.near.value = cam.near; z.far.value = cam.far; z.focus.value = view.focus; z.deadN.value = view.near; z.deadF.value = view.far; z.wide.value = view.blur;
     const n = lit.n.value = Math.min(LAMPS, view.lamps.length); for (let i = 0; i < n; i++) { const l = view.lamps[i]; lit.P.value[i].copy(l.p).applyMatrix4(cam.matrixWorldInverse); lit.C.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k); }
-    const a = this.mAir.uniforms; a.eye.value.set(e[0], e[5], e[8], e[9]); a.inv.value = cam.matrixWorld; a.dens.value = view.air; a.mist.value = view.mist; a.mistK.value = view.mistK;
+    const a = this.mAir.uniforms; a.eye.value.set(e[0], e[5], e[8], e[9]); a.inv.value = cam.matrixWorld; a.dens.value = view.air; a.mist.value = view.mist; a.mistK.value = view.mistK; a.clear.value = this.mFilm.uniforms.clear.value = view.clear ?? 0;
     this.run(this.mAir, this.air); this.run(this.mBlur, this.tmp); this.run(this.mEven, this.soft);
     const d = this.mDown.uniforms, u = this.mUp.uniforms; let from = this.soft;
     this.down.forEach((t, i) => { d.t.value = from.texture; d.p.value.set(1 / from.width, 1 / from.height); d.first.value = i ? 0 : 1; this.run(this.mDown, t); from = t; });
