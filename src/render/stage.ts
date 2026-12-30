@@ -14,6 +14,7 @@ import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
 import { FOOT, type Model, type Pose, Puppet, still } from './rig';
 import { Loose } from './loose';
+import type { Building } from './painted';
 import { type Site, SITES } from './sites';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
@@ -134,7 +135,7 @@ type Air = Record<keyof Light | 'spore', THREE.Color>;
 const air = (l: Light, spore: string): Air => ({ key: new THREE.Color('#' + l.key), top: new THREE.Color('#' + l.top), low: new THREE.Color('#' + l.low), amb: new THREE.Color('#' + l.amb), gnd: new THREE.Color('#' + l.gnd), spore: new THREE.Color('#' + spore) });
 const AIR = Object.fromEntries(REGIONS.map(({ id }) => [id, { lit: air(LOOKS[id].lit, LOOKS[id].spore), out: air(LOOKS[id].out, LOOKS[id].spore) }])) as Record<RegionId, { lit: Air; out: Air }>;
 
-const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3), ICE = new THREE.Color(0.5, 0.85, 1), MINT = new THREE.Color(0.5, 1, 0.7), VIOLET = new THREE.Color(0.7, 0.3, 1), SAND = new THREE.Color(0.95, 0.75, 0.4), WAX = new THREE.Color(1, 0.16, 0.08), TEAL = new THREE.Color(0.25, 1, 0.75), DUST = new THREE.Color(0.55, 0.42, 0.28), WHITE = new THREE.Color(1, 1, 1), DIRT = new THREE.Color(0.33, 0.25, 0.18), GRIT = new THREE.Color(0.55, 0.42, 0.24), BONE = new THREE.Color(0.62, 0.55, 0.4), GLASS = new THREE.Color(0.25, 0.55, 0.42), STEEL = new THREE.Color(0.55, 0.78, 1), SOOT = new THREE.Color(0.17, 0.15, 0.16), STEAM = new THREE.Color(0.85, 0.85, 0.9), BLOOD = new THREE.Color(0.35, 0.02, 0.03), WATER = new THREE.Color(0.3, 0.6, 0.62), WIND = new THREE.Color(0.62, 0.8, 0.78);
+const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3), ICE = new THREE.Color(0.5, 0.85, 1), MINT = new THREE.Color(0.5, 1, 0.7), VIOLET = new THREE.Color(0.7, 0.3, 1), SAND = new THREE.Color(0.95, 0.75, 0.4), WAX = new THREE.Color(1, 0.16, 0.08), TEAL = new THREE.Color(0.25, 1, 0.75), DUST = new THREE.Color(0.55, 0.42, 0.28), WHITE = new THREE.Color(1, 1, 1), DIRT = new THREE.Color(0.33, 0.25, 0.18), ASH = new THREE.Color(0.07, 0.055, 0.06), BREATH = new THREE.Color(0.32, 0.46, 0.46), GRIT = new THREE.Color(0.55, 0.42, 0.24), BONE = new THREE.Color(0.62, 0.55, 0.4), GLASS = new THREE.Color(0.25, 0.55, 0.42), STEEL = new THREE.Color(0.55, 0.78, 1), SOOT = new THREE.Color(0.17, 0.15, 0.16), STEAM = new THREE.Color(0.85, 0.85, 0.9), BLOOD = new THREE.Color(0.35, 0.02, 0.03), WATER = new THREE.Color(0.3, 0.6, 0.62), WIND = new THREE.Color(0.62, 0.8, 0.78);
 
 type Say = (text: string, kind: string, x: number, y: number) => void;
 
@@ -157,8 +158,16 @@ export class Stage {
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
   private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
+  /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
+  private rising = new Map<WorkId, Building>(); private worker = false;
+  private place(job: WorkId, ms = Infinity) {
+    let site = this.sites.get(job); if (site) return site; let b = this.rising.get(job); if (!b) { const made = SITES[job](); if ('next' in made) this.rising.set(job, b = made); else site = made; }
+    for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
+    if (site) { this.rising.delete(job); this.sites.set(job, site); site.group.visible = false; this.scene.add(site.group); } return site;
+  }
   private prepare() {
-    const id = this.soon[0]; if (!id) return; if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
+    const id = this.soon[0]; if (!id) { const job = this.worker && this.t > 4 ? (['forage', 'dig'] as const).find((j) => !this.sites.has(j)) : undefined; if (job) this.place(job, 3); else if (this.worker && this.t > 4) this.solid(); return; }
+    if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
@@ -234,6 +243,8 @@ export class Stage {
   /** How much of the right and bottom the controls lie over, in CSS pixels. The fight is framed in what is left. */
   inset(right: number, bottom: number) { if (this.under.right !== right || this.under.bottom !== bottom) { this.under = { right, bottom }; this.stale = true; } }
   private under = { right: 0, bottom: 0 };
+  /** On a short screen the foe's name and health sit close to its face, so the camera gives them room. */
+  private short = 0;
   private stale = true;
   private fit() {
     this.stale = false;
@@ -243,8 +254,9 @@ export class Stage {
     const dpr = Math.min(devicePixelRatio || 1, 2) * this.scaleK;
     this.gl.setPixelRatio(1); this.gl.setSize(Math.round(w * dpr), Math.round(h * dpr), false);
     this.post.resize(Math.round(w * dpr), Math.round(h * dpr));
+    this.art.glints.u.res.value.set(Math.round(w * dpr), Math.round(h * dpr)); this.art.glints.u.cell.value = Math.max(1, Math.round(2 * dpr));
     const fw = Math.max(w * 0.35, w - this.under.right), fh = Math.max(h / 2, h - this.under.bottom);
-    this.cam.fov = 29; this.cam.aspect = fw / fh; this.cam.setViewOffset(fw, fh, 0, 0, w, h);
+    this.short = Math.max(0, 1 - fh / 640); this.cam.fov = 29; this.cam.aspect = fw / fh; this.cam.setViewOffset(fw, fh, 0, 0, w, h);
     this.sparks.scale.value = (fh * dpr) / 2 / Math.tan((this.cam.fov * Math.PI) / 360);
   }
 
@@ -253,7 +265,7 @@ export class Stage {
   private sit(v: View, w: number, h: number) {
     const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * dpr), H = Math.round(h * dpr), free = [Math.max(w * 0.35, w - this.under.right) * dpr, Math.max(h / 2, h - this.under.bottom / 0.85) * dpr];
     const unit = Math.max(Math.min(free[0] / v.room[0], free[1] / v.room[1]), free[0] / 13), px = Math.max(1, Math.round(unit / 39)), one = unit / px, { cam } = this;
-    this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.lens.resize({ w: W, h: H, px }); const [lw, lh] = this.lens.size; this.site?.resize?.(lw, lh);
+    this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.lens.resize({ w: W, h: H, px }); const [lw, lh] = this.lens.size; this.site?.resize?.(lw, lh); this.art.glints.u.res.value.set(lw, lh); this.art.glints.u.cell.value = 1;
     // the film is one unit to `one` pixels where he stands; the screen shows the part of it that puts his feet where they belong
     const film = 2 * v.focus * Math.tan((v.fov * Math.PI) / 360) * one; cam.fov = v.fov; cam.position.copy(v.eye); cam.lookAt(v.aim); cam.aspect = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const p = this.site!.spot.clone().project(cam); this.film = [film, Math.round((p.x * 0.5 + 0.5) * film - (v.at[0] * free[0]) / px), Math.round((-p.y * 0.5 + 0.5) * film - (v.at[1] * free[1]) / px), lw, lh];
@@ -266,16 +278,17 @@ export class Stage {
     if (this.site) this.site.group.visible = false;
     this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.host(null);
     if (!job) return this.dress(undefined);
-    let site = this.sites.get(job); if (!site) { this.sites.set(job, site = SITES[job]()); this.scene.add(site.group); }
+    const site = this.place(job)!;
     this.site = site; this.dress(site.view); site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
     this.world.host(site.plot); this.world.group.visible = !!site.region; this.world.enter(site.region ?? 'pit', this.x, true); this.world.showRing(null, site.clear ? { x: site.spot.x, z: site.spot.z, r: site.clear } : undefined);
     this.anim.until = 0; this.look.x = 0; this.drawn = -1;
   }
+  private solid() { let f = this.figure; if (!f) { this.scene.add((f = this.figure = new Figure(merchant())).group); f.group.visible = false; } return f; }
   /** Changes over between the road's own light and a place that brings all of its own. */
   private dress(v: View | undefined) {
     this.stale = true; this.slow = 0; for (const o of [this.hero.mesh, this.sun, this.amb, this.lamp, ...this.posts, this.sky, this.motes, this.shafts]) o.visible = !v; if (this.figure) this.figure.group.visible = !!v; if (this.catchOf) this.catchOf.group.visible = false;
     this.scene.fog = v ? v.fog : this.haze; this.scene.background = v ? v.back : null; if (!v) return;
-    if (!this.figure) this.scene.add((this.figure = new Figure(merchant())).group);
+    this.solid().group.visible = true;
   }
   /** How far along the work is, 0..1 to the next haul. */
   setWork(k: number) { this.toil = k; }
@@ -283,7 +296,7 @@ export class Stage {
 
   /** Put things where a loaded save says they are, with no effects. */
   restore(s: State) {
-    this.acts = [];
+    this.acts = []; this.worker = s.level >= 3;
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
@@ -403,7 +416,7 @@ export class Stage {
       }
       case 'land': this.hit(e.id, e.amount, e.flare); break;
       case 'burn': if (this.foe) this.number(`${e.amount}`, 'burn', this.foeAt, 0.8); break;
-      case 'heal': { this.art.coil(this.heroAt, MINT, 0.75, 2.1, 0.9); this.art.seal('ward', this.heroAt, 2.2, MINT, 1.2, 0.9); this.number(`+${e.amount}`, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
+      case 'heal': { this.art.embers(this.heroAt, 0.7, 40, 0.5, MINT, 1.6); this.pulse(this.heroAt, 0x70ffb0, 6); this.art.seal('ward', this.heroAt, 2.2, MINT, 1.2, 0.9); this.number(`+${e.amount}`, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
       case 'foeSwing': this.struck(e.amount, false, e.blocked); break;
       case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { const p = this.foeAt; this.omen(e.kind); this.number(e.name, `call ${e.kind}`, p, Math.min(3.1, (this.foe?.tall ?? 1.5) + 0.35)); break; }
@@ -420,7 +433,7 @@ export class Stage {
       case 'made': if (this.site) { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.spray(40, p.x + 1.1, p.y + 1.2, p.z, GOLD, 2.6, 4.5, 0.08, 1, 5); this.pulse(p, 0xffc860, 14); this.number('Good as mine', 'word', p, 2.6); } break;
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
-      case 'level': this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
+      case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
@@ -451,7 +464,7 @@ export class Stage {
       case 'frost': at(0.57, () => this.toss('trap', (act.hit - 0.57) * pace, 0.8)); break;
       case 'anchor': this.heave(time, 'anchor'); break;
       // one at a time, so they can be counted
-      case 'skulls': for (const i of [0, 1, 2]) { at(0.2 + i * 0.28, () => this.toss('skull', 0.32 * pace, 0.45 + i * 0.25, i)); if (i < 2) at(0.52 + i * 0.28, () => { if (!this.foe) return; const m = this.mark; m.y += Math.min(1.1, this.foe.tall * 0.45); this.art.star(m, 0.45, BONE, 0.12); this.art.shards(m, 9, 3, 0.045, BONE, { life: 0.7 }); this.foe.flash(0xd8d0c0, 0.2); }); } break;
+      case 'skulls': for (const i of [0, 1, 2]) { at(0.2 + i * 0.28, () => this.toss('skull', 0.32 * pace, 0.45 + i * 0.25, i)); if (i < 2) at(0.52 + i * 0.28, () => { if (!this.foe) return; const m = this.mark; m.y += Math.min(1.1, this.foe.tall * 0.45); this.sting(m, BONE); this.art.shards(m, 6, 3, 0.045, BONE, { life: 0.7 }); this.pulse(m, 0xffe0a0, 9); this.foe.flash(0xd8d0c0, 0.2); }); } break;
       // sparks off the edge, once a stroke
       case 'sharpen': for (const w of [0.2, 0.45, 0.7, 0.92]) at(w, () => { const q = chest(); q.y += 0.25; this.art.star(q, 0.4, GOLD, 0.1); for (let i = 0; i < 16; i++) this.sparks.add(q.x, q.y + 0.1, q.z + 0.2, this.dir.x * (1 + Math.random() * 3) + Math.random() - 0.5, 1 + Math.random() * 2.4, this.dir.y * 3 * Math.random(), GOLD, 3, 0.07, 0.45, 8); }); break;
       // out it all comes
@@ -470,15 +483,21 @@ export class Stage {
     const sx = -this.dir.y, sz = this.dir.x; this.art.star(a, 0.2 + n * 0.06, STEAM, 0.1);
     for (let i = 0; i < 9 + n * 2; i++) {
       // a cone of long pale strokes, curling over at the far end
-      const w = (Math.random() - 0.5) * 1.5 * big, y = Math.random() * tall * 0.85, b = p.clone(); b.x += sx * w + this.dir.x * 0.9; b.z += sz * w + this.dir.y * 0.9; b.y += y; const c = a.clone().lerp(b, 0.55); c.y += (Math.random() - 0.3) * 0.5; this.art.streak(a, b, WIND, { c, time: 0.3 + Math.random() * 0.14, len: 0.55, w: 0.035 + Math.random() * 0.04, wait: Math.random() * 0.1 });
+      const w = (Math.random() - 0.5) * 1.5 * big, y = Math.random() * tall * 0.85, b = p.clone(); b.x += sx * w + this.dir.x * 0.9; b.z += sz * w + this.dir.y * 0.9; b.y += y; const c = a.clone().lerp(b, 0.55); c.y += (Math.random() - 0.3) * 0.5; this.art.streak(a, b, BREATH, { c, time: 0.3 + Math.random() * 0.14, len: 0.5, w: 0.016 + Math.random() * 0.022, wait: Math.random() * 0.1 });
     }
     for (let i = 0; i < 7; i++) { const v = 5 + Math.random() * 4, w = (Math.random() - 0.5) * 2.4; this.art.puff(a, this.dir.x * v + sx * w, (Math.random() - 0.5) * 1.2, this.dir.y * v + sz * w, 0.07 + Math.random() * 0.08, 0.35 + Math.random() * 0.2, STEAM, i * 0.012); }
     { const g = this.heroAt; g.x += this.dir.x * 1.2; g.z += this.dir.y * 1.2; g.y += 0.08; for (let i = 0; i < 5; i++) { const v = 3 + Math.random() * 3; this.art.puff(g, this.dir.x * v + sx * (Math.random() - 0.5) * 2, 0.3, this.dir.y * v + sz * (Math.random() - 0.5) * 2, 0.1, 0.5, DIRT, i * 0.02); } }
+    // motes of dust and ash caught in the breath show which way it runs; past a fire they are embers
+    for (let i = 0; i < 30 + n * 10; i++) { const w = (Math.random() - 0.5) * 1.1 * big, v = 5 + Math.random() * 5, y = (Math.random() - 0.35) * 1.5; this.art.glints.add(a, this.dir.x * v + sx * w * 2, y, this.dir.y * v + sz * w * 2, WIND, { life: 0.4 + Math.random() * 0.45, drag: 0.9, swirl: 0.35, boost: 2.6, size: 1, wait: Math.random() * 0.16, tail: 2 }); }
     this.shove = 1;
     // fire leans away from it, and every breath makes it bigger
-    if (lit && foe) for (let i = 0; i < 12 + n * 8; i++) { const w = (Math.random() - 0.5) * 1.1 * big, m = p.clone(); m.x += sx * w; m.z += sz * w; m.y += (0.15 + Math.random() * 0.35) * k; const wait = 0.12 + Math.random() * 0.22; this.art.lick(m, this.dir.x * 1.5, 0.9 + Math.random(), this.dir.y * 1.5, (0.24 + Math.random() * 0.16) * k * big, 0.32 + Math.random() * 0.16, wait); if (i % 2) this.art.ember(m, this.dir.x * 4, 1 + Math.random() * 2, this.dir.y * 4, EMBER, 1.9, 0.6); }
+    if (lit && foe) for (let i = 0; i < 12 + n * 8; i++) { const w = (Math.random() - 0.5) * 1.1 * big, m = p.clone(); m.x += sx * w; m.z += sz * w; m.y += (0.15 + Math.random() * 0.35) * k; const wait = 0.12 + Math.random() * 0.22; if (i % 2) this.art.lick(m, this.dir.x * 1.5, 0.9 + Math.random(), this.dir.y * 1.5, (0.2 + Math.random() * 0.14) * k * big, 0.32 + Math.random() * 0.16, wait); this.art.ember(m, this.dir.x * 4, 1 + Math.random() * 2, this.dir.y * 4, EMBER, 1.9, 0.6); }
   }
   private shove = 0;
+  /** A small blow: a glint where it lands, and a fan of sparks carried on the way the blow was going. */
+  private sting(m: THREE.Vector3, c: THREE.Color) {
+    this.art.star(m, 0.5, c, 0.12); for (let i = 0; i < 16; i++) { const k = 1.5 + Math.random() * 3.5, w = (Math.random() - 0.5) * 2.4; this.art.glints.add(m, this.dir.x * k - this.dir.y * w, (Math.random() - 0.1) * 3, this.dir.y * k + this.dir.x * w, i % 3 ? GOLD : c, { life: 0.3 + Math.random() * 0.4, g: 8, boost: 6, tail: 2 }); }
+  }
   /** An ordinary blow landing while he is busy with something better. */
   private graze(amount: number) { const p = this.mark, m = p.clone(); m.y += this.foe ? Math.min(1.2, this.foe.tall * 0.45) : 0.8; this.art.star(m, 0.2, BONE, 0.08); this.number(`${amount}`, 'hit', p, 1.5); }
   /** Drag something enormous out of the sack, so that it lands as the blow does. */
@@ -560,9 +579,12 @@ export class Stage {
       return;
     }
     if (id === 'sharpen') { const m = h.clone(); m.y += 1.3; m.x += this.dir.x * 0.6; m.z += this.dir.y * 0.6; this.hero.flash(0xffe0a0, 0.35); this.art.burst(m, GOLD, 10, 1.4, 0.06, 0.3); this.art.star(m, 1, GOLD, 0.3); this.art.punch(0.15); return; }
-    if (id === 'rummage') { this.hero.flash(0xffe0a0, 0.3); this.art.coil(h, GOLD, 0.9, 2.2, 0.7); this.spray(18, h.x, h.y + 1.8, h.z, GOLD, 1.6, 3.4, 0.08, 0.8, 6); return; }
+    if (id === 'rummage') { this.hero.flash(0xffe0a0, 0.3); this.art.embers(h, 0.8, 46, 0.4, GOLD, 2.2); this.art.star(h.clone().add(new THREE.Vector3(0, 1.9, 0)), 0.9, GOLD, 0.2); this.pulse(h, 0xffd070, 7); this.spray(18, h.x, h.y + 1.8, h.z, GOLD, 1.6, 3.4, 0.08, 0.8, 6); return; }
+    // every blow throws light: its own colour, on the ground and on both of them
+    const shine: Partial<Record<string, [THREE.Color, number, number, number]>> = { skulls: [GOLD, 40, 4.5, 0xffd890], bonk: [GOLD, 52, 5, 0xffd080], bite: [MINT, 34, 3.6, 0x80ffb0], anchor: [TEAL, 60, 5.5, 0x50e8d0], frost: [GOLD, 40, 4.4, 0xffd080] };
+    { const k = shine[id]; if (k) { const m = p.clone(); m.y += id === 'anchor' || id === 'frost' ? 0.4 : mid; m.x += Math.sin(this.yaw) * 0.6 - this.dir.x * 0.3; m.z += Math.cos(this.yaw) * 0.6 - this.dir.y * 0.3; this.art.star(m, 0.8, k[0], 0.17); this.art.spit(m, this.dir.x, this.dir.y, k[1], k[2], k[0]); this.pulse(m, k[3], 8); } }
     if (id === 'coals') {
-      const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.5, EMBER, 0.13); this.art.seal('crack', p, flare ? 3.6 : 2, EMBER, 2.6, 1.9); this.pulse(p, 0xff6018, flare ? 32 : 14); this.art.dust(p, 8, 2, 0.2, SOOT, 0.8);
+      const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.5, EMBER, 0.13); this.art.smoulder(p, flare ? 2 : 1.3, flare ? 70 : 44, 3); this.art.ring(p, EMBER, flare ? 44 : 24, flare ? 7 : 4, 0.5); this.pulse(p, 0xff6018, flare ? 24 : 13); this.art.dust(p, 8, 2, 0.2, SOOT, 0.8);
       this.art.shards(m, 16, 3.4, 0.055, EMBER, { glow: true, boost: 1.5, g: 9, life: 1 }); for (let i = 0; i < 18; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; this.art.ember(m, Math.cos(q) * v, 1.5 + Math.random() * 2.5, Math.sin(q) * v, EMBER, 1.8, 0.9, 6); }
       if (flare) this.art.blaze(p, 1.2, 50, 0.6, 0.5); else this.art.blaze(p, 0.6, 7, 0.3, 0.26);
     }
@@ -586,7 +608,7 @@ export class Stage {
     if (id === 'swing') {
       this.lunge = move === 'fling' ? 0 : 1;
       const m = p.clone().addScaledVector(new THREE.Vector3(this.dir.x, 0, this.dir.y), -0.6).add(new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(0.7)); m.y = h.y + 1.05;
-      if (move === 'cut' || move === 'cutUp') { const side = Math.sign(Math.cos(this.turn - this.yaw - Math.PI / 2)) || 1; this.art.slash(m, 0.95, (side > 0 ? 0 : Math.PI) + (move === 'cut' ? -0.35 : 0.45) + (Math.random() - 0.5) * 0.3, STEEL); this.art.shards(m, 4, 2.6, 0.035, foe?.id === 'watchman' ? GRIT : BLOOD, { life: 0.4 }); }
+      if (move === 'cut' || move === 'cutUp') { const side = Math.sign(Math.cos(this.turn - this.yaw - Math.PI / 2)) || 1; this.sting(m, STEEL); this.art.slash(m, 0.95, (side > 0 ? 0 : Math.PI) + (move === 'cut' ? -0.35 : 0.45) + (Math.random() - 0.5) * 0.3, STEEL); this.art.shards(m, 4, 2.6, 0.035, foe?.id === 'watchman' ? GRIT : BLOOD, { life: 0.4 }); }
       else { if (move === 'kick') m.y -= 0.5; this.art.star(m, 0.4, BONE); this.art.puff(m, 0, 0.3, 0, 0.14, 0.4, DIRT); this.art.shards(m, 4, 2, 0.03, DIRT, { life: 0.4 }); }
     }
     if (id === 'bonk') {
@@ -598,19 +620,23 @@ export class Stage {
       // with nothing alight there is only the draught
       if (!flare) { const m = p.clone(); m.y += mid; for (let i = 0; i < 9; i++) { const q = i * 0.7; this.art.puff(m, Math.cos(q) * 1.6 + this.dir.x * 1.5, 0.7, Math.sin(q) * 1.6 + this.dir.y * 1.5, 0.12, 0.5, STEAM); } }
       if (flare) {
-        const m = p.clone(); m.y += mid * 0.8; this.art.star(m, 1.5, EMBER, 0.2); this.art.blaze(p, 1.4, 54, 0.4, 0.62); this.art.seal('crack', p, 4.4, EMBER, 3, 2.4);
-        for (let i = 0; i < 11; i++) { const q = (i / 11) * 6.28, v = 2.4 + Math.random() * 2; this.art.puff(m, Math.cos(q) * v, 2.2 + Math.random() * 2.6, Math.sin(q) * v, 0.2 + Math.random() * 0.2, 0.7 + Math.random() * 0.6, SOOT, 0.12 + Math.random() * 0.14, 1.2); }
-        for (let i = 0; i < 34; i++) { const q = Math.random() * 6.28, v = 2 + Math.random() * 5; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 5, Math.sin(q) * v, EMBER, 1.8, 0.6 + Math.random() * 0.9, 5, 0.026); }
-        this.pulse(p, 0xff7020, 34); this.shake = Math.max(this.shake, 0.3); this.stop = 0.05; this.art.punch(0.25, 0.4, 0.2);
+        const m = p.clone(); m.y += mid * 0.8; this.art.star(m, 1.5, EMBER, 0.22); this.art.blaze(p, 1.15, 46, 0.35, 0.56); this.art.smoulder(p, 2.3, 80, 3.4); this.art.ring(p, EMBER, 52, 8.5, 0.6);
+        // it goes up in a turning column, and what it throws comes down all over the place
+        for (let i = 0; i < 90; i++) { const k = i / 90, q = k * 25, d = 0.35 + k * 0.75, a = p.clone(); a.x += Math.cos(q) * d; a.z += Math.sin(q) * d; a.y += 0.1 + k * 1.2; this.art.glints.add(a, -Math.sin(q) * 2.4, 3 + k * 2, Math.cos(q) * 2.4, EMBER, { life: 0.9 + Math.random() * 1.1, drag: 1.9, swirl: 0.16, boost: 7, wait: k * 0.3, tail: 1 }); }
+        for (let i = 0; i < 40; i++) { const q = Math.random() * 6.28, v = 2 + Math.random() * 5; this.art.glints.add(m, Math.cos(q) * v, 2 + Math.random() * 5, Math.sin(q) * v, EMBER, { life: 0.8 + Math.random() * 0.9, g: 7, boost: 7, tail: 3 }); }
+        for (let i = 0; i < 2; i++) { const q = (i / 2) * 6.28; this.art.puff(m, Math.cos(q) * 1.6, 2.2 + Math.random() * 1.6, Math.sin(q) * 1.6, 0.1 + Math.random() * 0.06, 0.7 + Math.random() * 0.4, ASH, 0.4 + Math.random() * 0.15, 1.2); }
+        this.pulse(p, 0xff7020, 22); this.shake = Math.max(this.shake, 0.3); this.stop = 0.05; this.art.punch(0.25, 0.4, 0.2);
       }
     }
     if (id === 'kindle') {
       // glass, then oil, then regret
       const m = p.clone(); m.y += mid; 
-      this.art.star(m, 0.7, EMBER, 0.12); this.art.shards(m, 12, 4, 0.045, GLASS, { glow: true, boost: 0.8 }); this.art.shards(m, 9, 3, 0.05, EMBER, { glow: true, boost: 1.6, life: 0.6 });
-      this.art.blaze(p, 0.95, 44, 0.8, 0.36); this.art.seal('crack', p, 2.6, EMBER, 2.6, 1.8); this.pulse(p, 0xff7020, 26); this.art.punch(0.1);
+      this.art.star(m, 1, EMBER, 0.16); this.art.shards(m, 10, 4, 0.045, GLASS, { glow: true, boost: 0.7 }); this.art.shards(m, 26, 4.4, 0.05, EMBER, { glow: true, boost: 1.7, life: 0.7 });
+      this.art.ring(p, EMBER, 34, 5, 0.5); this.art.blaze(p, 0.85, 34, 0.7, 0.34); this.art.smoulder(p, 1.5, 46, 3); this.pulse(p, 0xff7020, 20); this.art.punch(0.1);
     }
-    if (id === 'sand') { const a = h.clone(); a.x += this.dir.x * 0.6; a.y += 0.95; a.z += this.dir.y * 0.6; for (let i = 0; i < 13; i++) { const v = 6 + Math.random() * 7; this.art.puff(a, this.dir.x * v, 0.3 + Math.random() * 1.6, this.dir.y * v + (Math.random() - 0.5) * 2, 0.12 + Math.random() * 0.16, 0.5 + Math.random() * 0.3, GRIT, i * 0.008); } this.art.shards(a, 26, 1.6, 0.022, GRIT, { dir: this.dir.clone().multiplyScalar(6.5), up: 1.2, g: 8, life: 0.55 }); const m = p.clone(); m.y += foe ? Math.min(2.4, foe.tall * 0.72) : 1; for (let i = 0; i < 10; i++) { const q = i * 0.63; this.art.puff(m, Math.cos(q) * 0.9, 0.2 + Math.random() * 0.5, Math.sin(q) * 0.9, 0.13 + Math.random() * 0.09, 0.8, GRIT, 0.12 + i * 0.01, -0.2); } }
+    if (id === 'sand') { const a = h.clone(); a.x += this.dir.x * 0.6; a.y += 0.95; a.z += this.dir.y * 0.6;
+      // it glitters as it goes, and hangs about his eyes
+      for (let i = 0; i < 70; i++) { const v = 4 + Math.random() * 7, w = (Math.random() - 0.5) * 3; this.art.glints.add(a, this.dir.x * v - this.dir.y * w, 0.6 + Math.random() * 2.4, this.dir.y * v + this.dir.x * w, i % 3 ? SAND : GOLD, { life: 0.6 + Math.random() * 0.7, drag: 2.2, swirl: 0.14, g: 0.8, boost: 3.6, wait: Math.random() * 0.1, tail: 1 }); } for (let i = 0; i < 13; i++) { const v = 6 + Math.random() * 7; this.art.puff(a, this.dir.x * v, 0.3 + Math.random() * 1.6, this.dir.y * v + (Math.random() - 0.5) * 2, 0.12 + Math.random() * 0.16, 0.5 + Math.random() * 0.3, GRIT, i * 0.008); } this.art.shards(a, 26, 1.6, 0.022, GRIT, { dir: this.dir.clone().multiplyScalar(6.5), up: 1.2, g: 8, life: 0.55 }); const m = p.clone(); m.y += foe ? Math.min(2.4, foe.tall * 0.72) : 1; for (let i = 0; i < 10; i++) { const q = i * 0.63; this.art.puff(m, Math.cos(q) * 0.9, 0.2 + Math.random() * 0.5, Math.sin(q) * 0.9, 0.13 + Math.random() * 0.09, 0.8, GRIT, 0.12 + i * 0.01, -0.2); } }
     if (id === 'frost') { const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += 0.3; this.art.star(m, 0.62, STEEL, 0.13); this.art.seal('crack', p, 2.4, SAND, 2, 0.3); this.art.dust(p, 11, 2.4, 0.2, DIRT, 0.7); this.loose.spill('rock', m, 5, 2, 0, 0.9); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 3; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 3, Math.sin(q) * v, GOLD, 1.8, 0.4 + Math.random() * 0.3, 9); } this.art.punch(0.1); this.shake = Math.max(this.shake, 0.24); }
     if (id === 'core') {
       // it arrives with the blow, and brings its own thunder
@@ -715,8 +741,8 @@ export class Stage {
       if (this.burning && Math.random() < dt * (giant ? 38 : 24)) {
         // it has caught in two or three places, and those burn as one fire before it moves on
         const seat = Math.floor(t * 0.7) * 3 + Math.floor(Math.random() * (giant ? 3 : 2)), h1 = Math.abs(Math.sin(seat * 91.7)), h2 = Math.abs(Math.sin(seat * 47.3)), w = tall * (giant ? 0.34 : 0.26), q = this.yaw + (h1 - 0.5) * 2, near = Math.random() - 0.5, sz = (giant ? 0.5 : 0.27) * (1.15 - Math.abs(near)) * (0.75 + Math.random() * 0.5);
-        const a = new THREE.Vector3(p.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, p.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); this.art.flame(a, sz, 0.35 + Math.random() * 0.25);
-        if (Math.random() < 0.4) { a.y += 0.3; this.art.puff(a, 0, 0.9, 0, 0.15, 1, SOOT, 0.1, 0.6); } if (Math.random() < 0.5) this.art.ember(a, (Math.random() - 0.5) * 0.8, 1.2 + Math.random() * 1.5, 0, EMBER, 1.8, 0.8, -0.5);
+        const a = new THREE.Vector3(p.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, p.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); a.y += sz * 0.3; this.art.flame(a, sz, 0.38 + Math.random() * 0.25, 0, 0.35);
+        this.art.embers(a, 0.25, Math.random() < 0.6 ? 2 : 1, 0.1); if (Math.random() < 0.12) { a.y += 0.5; this.art.puff(a, 0, 1, 0, 0.1, 1, SOOT, 0.1, 0.6); }
       }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
     }
@@ -736,8 +762,8 @@ export class Stage {
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) - look.y) * e; }
-    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : 0) - look.y) * e; }
+    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.36] : this.shot);
@@ -770,6 +796,8 @@ export class Stage {
     const near = [...this.world.lamps].sort((p, q) => Math.abs(p.x - look.x) - Math.abs(q.x - look.x));
     if (!view) this.posts.forEach((l, n) => { if (site) { const [p, c, k] = site.lights[n]; l.position.copy(p); l.color.set(c); l.intensity = k * (1 + Math.sin(t * 11 + n * 3) * 0.05); } else { l.position.copy(near[n]); l.color.set(0xff9c48); l.intensity = this.world.lampsLit * 15; } });
     this.burst.intensity *= Math.exp(-dt * 7);
+    // while something burns the ground and everyone near it are lit by it, and the light is never still
+    if (this.burning) { const f = 6.5 + 1.6 * Math.sin(t * 13) + 1.1 * Math.sin(t * 29.7), p = this.foeAt; if (this.burst.intensity < f) { this.burst.position.set(p.x - this.dir.x * 0.5, p.y + 0.8, p.z + 1); this.burst.color.set(0xff7020); this.burst.intensity = f; } }
 
     // motes by day, fireflies by night
     const seed = this.motes.userData.seed as Float32Array, mp = this.motes.geometry.attributes.position as THREE.BufferAttribute;

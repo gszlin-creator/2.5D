@@ -82,13 +82,13 @@ function sexton(): Model {
 
 /** The Hoard: a heap of pennies with claws, until somebody comes to help himself. */
 function hoard(): Model {
-  const skin = mat('5c4438', 7), belly = mat('8c6450', 7), claw = mat('b89c70', 8), coins = ['8c6028', 'a87830', '6c4824', 'c49840', '4c6c58', '7c5430'].map((c) => mat(c, 4)), dull = mat('54402c', 4);
+  const skin = mat('84483c', 7), belly = mat('b87c5c', 7), claw = mat('b89c70', 8), coins = ['8c6028', 'a87830', '6c4824', 'c49840', '4c6c58', '7c5430'].map((c) => mat(c, 4)), dull = mat('54402c', 4);
   const root = new Joint(), hips = root.joint([0, 1.35, -0.7]), chest = hips.joint([0, 0.2, 0.7]), neck = chest.joint([0, 0.1, 1.05]), head = neck.joint([0, -0.12, 0.62]);
   const S1 = flesh(hips, skin, [[0, -0.3, -1.25, 0.5, 0.5], [0, 0.05, -0.75, 1.0, 0.95], [0, 0.3, -0.1, 1.28, 1.2], [0, 0.32, 0.55, 1.3, 1.22], [0, 0.26, 1.0, 1.1, 1.05]], { belly });
   const S2 = flesh(chest, skin, [[0, 0.1, -0.7, 1.15, 1.1], [0, 0.18, 0, 1.3, 1.2], [0, 0.12, 0.6, 1.16, 1.02], [0, 0, 1.12, 0.74, 0.7], [0, -0.02, 1.35, 0.5, 0.5]], { belly });
   const S3 = flesh(neck, skin, [[0, 0.02, -0.4, 0.68, 0.64], [0, 0, 0.1, 0.52, 0.5], [0, -0.08, 0.6, 0.36, 0.36]], { belly });
   const SH = flesh(head, skin, [[0, 0.02, -0.2, 0.32, 0.32], [0, 0.04, 0.12, 0.33, 0.32], [0, -0.05, 0.48, 0.2, 0.2], [0, -0.13, 0.86, 0.11, 0.1], [0, -0.17, 1.0, 0.07, 0.06]], { belly, fold: 0.012, folds: 9 });
-  for (const s of [1, -1]) { head.ball([0.25 * s, 0.1, 0.28], [0.06, 0.05, 0.06], black).ball([0.275 * s, 0.11, 0.3], [0.035, 0.022, 0.035], flame).ball([0.045 * s, -0.12, 1.02], 0.022, black); carve(head, skin, [[0, 0.07, 0.05, -0.05], [0.16, 0.1, 0.05, -0.05], [0.24, 0.03, 0.02, -0.02]], [0.27 * s, 0.14, -0.06], [-0.5, 0, -0.7 * s], 7); }
+  for (const s of [1, -1]) { head.ball([0.25 * s, 0.1, 0.28], [0.06, 0.05, 0.06], black).ball([0.045 * s, -0.12, 1.02], 0.022, black); carve(head, skin, [[0, 0.07, 0.05, -0.05], [0.16, 0.1, 0.05, -0.05], [0.24, 0.03, 0.02, -0.02]], [0.27 * s, 0.14, -0.06], [-0.5, 0, -0.7 * s], 7); }
   const tongue = head.joint([0, -0.2, 0.96]); tongue.limb([[0, 0, 0], [0.02, -0.12, 0.2], [0.08, -0.36, 0.28]], [0.028, 0.02, 0.006], mat('8c3438', 7));
   /** Overlapping coins, each tipped up off the skin so its edge catches the light. */
   const scale = (j: Joint, at: ReturnType<typeof flesh>, rows: number, u: [number, number], q: number, r: number, seed: number) => {
@@ -124,7 +124,7 @@ function hoard(): Model {
 
 /** The Undertow: whatever fell off Tallow Quay, it swallowed; and then the end of the quay. */
 function undertow(): Model {
-  const skin = mat('38504c', 7), back = mat('223430', 7), belly = mat('9ca488', 7), gum = mat('6c2c34', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('3c5430', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('70ffd8', 5), eye = mat('c89838', 5);
+  const skin = mat('3c6458', 7), back = mat('20403c', 7), belly = mat('ccc894', 7), gum = mat('a82c44', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('3c5430', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('70ffd8', 5);
   const root = new Joint(), body = root.joint([0, 1.25, -0.4]);
   const B = flesh(body, skin, [[0, -0.62, -2.9, 0.42, 0.34], [0, -0.42, -2.1, 0.78, 0.66], [0, -0.05, -1.1, 1.18, 1.05], [0, 0.18, -0.2, 1.42, 1.2], [0, 0.12, 0.6, 1.36, 1.05], [0, 0.05, 1.1, 1.1, 0.8]], { back, belly, lump: 0.035, pitch: 2.4 });
   const head = body.joint([0, 0.2, 0.8]), jaw = head.joint([0, -0.42, 0]);
@@ -132,7 +132,7 @@ function undertow(): Model {
   flesh(jaw, skin, [[0, 0, -0.5, 1.16, 0.5], [0, -0.1, 0.3, 1.32, 0.34], [0, -0.08, 0.95, 1.22, 0.25], [0, 0.0, 1.46, 0.84, 0.15], [0, 0.04, 1.62, 0.5, 0.06]], { back: gum, belly, lump: 0.02 });
   for (let i = 0; i < 17; i++) { const q = (i / 16 - 0.5) * 2.7, x = Math.sin(q) * 1.16, z = 0.35 + Math.cos(q) * 1.12, l = 0.2 + rnd(i) * 0.24; tusk(head, [x, -0.12, z], [x * 1.03, -0.24, z + 0.03], [x * 0.97, -0.18 - l, z - 0.05], 0.055, tooth); if (i % 2) tusk(jaw, [x * 0.95, 0.1, z - 0.03], [x, 0.26, z + 0.02], [x * 0.96, 0.2 + l * 0.9, z - 0.04], 0.055, tooth); }
   jaw.ball([0, 0.13, 0.5], [0.62, 0.1, 0.8], gum);
-  for (const s of [1, -1]) { head.ball([0.92 * s, 0.5, 0.62], [0.24, 0.2, 0.26], back).ball([1.03 * s, 0.52, 0.74], [0.1, 0.09, 0.1], black).ball([1.07 * s, 0.53, 0.79], [0.03, 0.045, 0.05], eye); head.ball([0.24 * s, 0.14, 1.42], [0.07, 0.05, 0.07], black); }
+  for (const s of [1, -1]) { head.ball([0.92 * s, 0.5, 0.62], [0.24, 0.2, 0.26], back).ball([1.03 * s, 0.52, 0.74], [0.1, 0.09, 0.1], black); head.ball([0.24 * s, 0.14, 1.42], [0.07, 0.05, 0.07], black); }
   const barbs = [[0.86, 0, 1.2, 1.5], [-0.86, 0, 1.2, 1.5], [0.42, -0.02, 1.5, 0.95], [-0.42, -0.02, 1.5, 0.95]].map(([x, y, z, l]) => { const a = head.joint([x, y, z]), b = a.joint([Math.sign(x) * l * 0.32, -l * 0.18, l * 0.22]); a.limb([[0, 0, 0], [Math.sign(x) * l * 0.2, 0.05, l * 0.14], [Math.sign(x) * l * 0.32, -l * 0.18, l * 0.22]], [0.075, 0.06, 0.05], back); b.limb([[0, 0, 0], [Math.sign(x) * l * 0.1, -l * 0.35, l * 0.04], [Math.sign(x) * l * 0.02, -l * 0.62, -l * 0.02]], [0.05, 0.035, 0.008], back); return [a, b]; });
   coat(body, B, { n: 150, len: 0.6, w: 0.13, m: weed, u: [0.22, 0.95], q: [-1.7, 1.7], lift: 0.2, droop: 0.75, seed: 4 }); coat(head, H, { n: 46, len: 0.42, w: 0.1, m: weed, u: [0.05, 0.55], q: [-1.3, 1.3], lift: 0.2, droop: 0.7, seed: 6 });
   // the end of the quay
@@ -159,7 +159,7 @@ function undertow(): Model {
 
 /** The Rootstag: a beetle the vault grew over, or a stump that learnt to walk. It keeps the light for itself. */
 function rootstag(): Model {
-  const shell = mat('4a3020', 6), bark = mat('54422e', 9, 0.4), root_ = mat('6c5438', 9, 0.18), horn = mat('3c2820', 6), tip = mat('a8885c', 8), moss = [mat('3c5420', 10), mat('5c7028', 10), mat('28401c', 10)], cap = mat('a05c34', 7), gill = mat('70f0c8', 5), teal = mat('48d8b0', 5), glass = mat('ffd070', 5), eye = mat('ffb040', 5);
+  const shell = mat('7c3820', 6), bark = mat('5c4434', 9, 0.4), root_ = mat('846040', 9, 0.18), horn = mat('3c2820', 6), tip = mat('a8885c', 8), moss = [mat('3c5420', 10), mat('5c7028', 10), mat('28401c', 10)], cap = mat('a05c34', 7), gill = mat('70f0c8', 5), teal = mat('48d8b0', 5), glass = mat('ffd070', 5);
   const root = new Joint(), body = root.joint([0, 1.5, -0.3]);
   flesh(body, shell, [[0, -0.1, -2.3, 0.4, 0.3], [0, -0.05, -1.7, 1.0, 0.7], [0, 0, -0.7, 1.3, 0.85], [0, 0.02, 0.2, 1.12, 0.76]], { fold: 0.05, folds: 7 }); body.ball([0, 0.36, -0.9], [0.95, 0.42, 1.15], teal);
   const cases = [1, -1].map((s) => {
@@ -172,7 +172,7 @@ function rootstag(): Model {
   // a small grove that has not been told
   const grove = cases[0].joint([0.5, 0.56, -0.7]); for (const [x, z, h, r] of [[0, 0, 1.0, 0.36], [0.34, 0.3, 0.6, 0.24], [-0.24, 0.36, 0.42, 0.2]]) grove.limb([[x, -0.1, z], [x + 0.06, h * 0.5, z - 0.03], [x, h, z]], [0.085, 0.06, 0.05], tip).bar([x, h - 0.03, z], [x, h + 0.02, z], r * 0.86, r, gill, 1, 11).bar([x, h + 0.02, z], [x, h + r * 0.36, z], r, r * 0.66, cap, 1, 11).bar([x, h + r * 0.36, z], [x, h + r * 0.6, z], r * 0.66, r * 0.12, cap, 1, 11);
   const thorax = body.joint([0, 0.06, 0.35]); const T = flesh(thorax, shell, [[0, 0.1, -0.35, 1.08, 0.78], [0, 0.16, 0.15, 1.22, 0.8], [0, 0.02, 0.65, 0.86, 0.6], [0, -0.06, 0.85, 0.5, 0.4]], { lump: 0.035, pitch: 3 }); coat(thorax, T, { n: 90, len: 0.34, w: 0.12, m: moss, u: [0.06, 0.62], q: [-1.4, 1.4], lift: 0.5, droop: 0.4, seed: 12 });
-  const head = thorax.joint([0, -0.12, 0.85]); flesh(head, horn, [[0, 0.02, -0.2, 0.5, 0.36], [0, 0.03, 0.22, 0.48, 0.32], [0, -0.05, 0.52, 0.3, 0.2]], {}); for (const s of [1, -1]) { head.ball([0.42 * s, 0.05, 0.26], [0.1, 0.09, 0.12], black).ball([0.47 * s, 0.07, 0.31], [0.05, 0.035, 0.05], eye); head.limb([[0.14 * s, -0.12, 0.45], [0.2 * s, -0.3, 0.62], [0.08 * s, -0.42, 0.66]], [0.06, 0.045, 0.015], horn); }
+  const head = thorax.joint([0, -0.12, 0.85]); flesh(head, horn, [[0, 0.02, -0.2, 0.5, 0.36], [0, 0.03, 0.22, 0.48, 0.32], [0, -0.05, 0.52, 0.3, 0.2]], {}); for (const s of [1, -1]) { head.ball([0.42 * s, 0.05, 0.26], [0.1, 0.09, 0.12], black); head.limb([[0.14 * s, -0.12, 0.45], [0.2 * s, -0.3, 0.62], [0.08 * s, -0.42, 0.66]], [0.06, 0.045, 0.015], horn); }
   // antlers: jaws in the beetle, roots in the vault, both at once here
   const jaws = [1, -1].map((s) => {
     const a = head.joint([0.32 * s, 0.1, 0.38]); a.limb([[0, 0, 0], [0.5 * s, 0.16, 0.42], [0.82 * s, 0.52, 1.0], [0.72 * s, 0.98, 1.5], [0.34 * s, 1.3, 1.78]], [0.23, 0.2, 0.17, 0.12, 0.05], root_); a.limb([[0.34 * s, 1.3, 1.78], [0.2 * s, 1.36, 1.86]], [0.05, 0.01], tip);
@@ -195,7 +195,7 @@ function rootstag(): Model {
 
 /** Wreck Crab: lives in the half of the boat that did not sink. */
 function crab(): Model {
-  const shell = mat('6c4034', 6), dark = mat('3c2828', 6), under = mat('a88c6c', 6), hull = mat('5c5444', 9, 0.32), rib = mat('3c3028', 9), paint = mat('3c6460', 9, 0.1), weed = [mat('2c4c34', 10), mat('4c6c3c', 10)], barn = mat('a8a490', 8), tip = mat('2c2020', 6), eye = mat('ffd880', 5);
+  const shell = mat('a8442c', 6), dark = mat('6c2c30', 6), under = mat('d8b080', 6), hull = mat('5c6c64', 9, 0.32), rib = mat('3c3430', 9), paint = mat('2c7c78', 9, 0.1), weed = [mat('2c4c34', 10), mat('4c6c3c', 10)], barn = mat('a8a490', 8), tip = mat('2c2020', 6);
   const root = new Joint(), body = root.joint([0, 0.72, 0]); flesh(body, shell, [[0, 0, -0.62, 0.5, 0.2], [0, 0.04, -0.2, 0.92, 0.36], [0, 0.03, 0.3, 0.98, 0.34], [0, -0.05, 0.66, 0.62, 0.2]], { back: dark, belly: under, lump: 0.03, pitch: 5 });
   // clinker-built, keel up, one side stove in
   const boat = body.joint([0.04, 0.3, -0.16], [0.24, 0.16, -0.07]), B = flesh(boat, rib, [[-1.62, 0.12, 0, 0.05, 0.12], [-1.2, 0.12, 0, 0.44, 0.44], [-0.4, 0.12, 0, 0.7, 0.62], [0.5, 0.12, 0, 0.7, 0.62], [1.15, 0.12, 0, 0.52, 0.52], [1.36, 0.12, 0, 0.44, 0.46]], { round: 14 });
@@ -204,7 +204,7 @@ function crab(): Model {
   for (let i = 0; i < 26; i++) { const a = B(0.15 + rnd(i) * 0.75, 0.3 + rnd(i + 40) * 1.3), p = a.p.clone().addScaledVector(a.n, 0.04), t = p.clone().addScaledVector(a.n, 0.09); boat.bar(p.toArray() as V, t.toArray() as V, 0.05 + rnd(i * 3) * 0.035, 0.025, barn, 1, 6); }
   // the anchor nobody was using
   chain(boat, [0.9, 0.55, 0.36], [1.2, -0.12, 0.62], 0.1, 7, rust, 0.035); const an = boat.joint([1.2, -0.1, 0.64]); an.bar([0, 0, 0], [0, -0.5, 0], 0.045, 0.055, rust, 1, 6).bar([-0.16, -0.08, 0], [0.16, -0.08, 0], 0.03, 0.03, rust, 1, 5); for (const s of [1, -1]) an.limb([[0, -0.5, 0], [0.17 * s, -0.45, 0], [0.27 * s, -0.27, 0]], [0.055, 0.045, 0.02], rust);
-  const eyes = [1, -1].map((s) => { const j = body.joint([0.2 * s, 0.14, 0.66]); j.limb([[0, 0, 0], [0.05 * s, 0.16, 0.1], [0.07 * s, 0.32, 0.12]], [0.045, 0.035, 0.05], shell).ball([0.07 * s, 0.36, 0.13], [0.075, 0.085, 0.075], black).ball([0.085 * s, 0.38, 0.19], 0.025, eye); j.limb([[-0.1 * s, -0.12, 0.08], [-0.08 * s, -0.24, 0.12]], [0.05, 0.02], under); return j; });
+  const eyes = [1, -1].map((s) => { const j = body.joint([0.2 * s, 0.14, 0.66]); j.limb([[0, 0, 0], [0.05 * s, 0.16, 0.1], [0.07 * s, 0.32, 0.12]], [0.045, 0.035, 0.05], shell).ball([0.07 * s, 0.36, 0.13], [0.075, 0.085, 0.075], black); j.limb([[-0.1 * s, -0.12, 0.08], [-0.08 * s, -0.24, 0.12]], [0.05, 0.02], under); return j; });
   const claw = (s: number, k: number) => { const a = body.joint([0.72 * s, -0.02, 0.42]), f = a.joint([0.4 * s * k, 0.02, 0.32 * k]), h = f.joint([-0.14 * s * k, 0.02, 0.36 * k]), t = h.joint([0.1 * s * k, 0.14 * k, 0.18 * k]); a.limb([[-0.1 * s, 0, -0.1], [0.4 * s * k, 0.02, 0.32 * k]], [0.17 * k, 0.17 * k], shell); f.limb([[0, 0, 0], [-0.14 * s * k, 0.02, 0.36 * k]], [0.17 * k, 0.15 * k], shell);
     flesh(h, shell, [[0, 0, -0.08 * k, 0.12 * k, 0.14 * k], [0, 0, 0.2 * k, 0.27 * k, 0.33 * k], [0, -0.06 * k, 0.5 * k, 0.22 * k, 0.24 * k], [0, -0.13 * k, 0.86 * k, 0.09 * k, 0.09 * k], [0, -0.09 * k, 1.04 * k, 0.03 * k, 0.03 * k]], { back: dark, belly: under, lump: 0.03 * k, pitch: 6 }); flesh(t, dark, [[0, 0.02, 0, 0.13 * k, 0.12 * k], [0, 0.14 * k, 0.3 * k, 0.12 * k, 0.11 * k], [0, 0.08 * k, 0.64 * k, 0.07 * k, 0.07 * k], [0, -0.06 * k, 0.84 * k, 0.02, 0.02]], {}); for (let i = 0; i < 5; i++) { h.ball([0, 0.05 * k - i * 0.02, (0.5 + i * 0.09) * k], 0.045 * k, barn); t.ball([0, 0.02 * k - i * 0.01, (0.3 + i * 0.1) * k], 0.04 * k, barn); tusk(h, [0.2 * s * k, 0.1 - i * 0.03, (0.05 + i * 0.12) * k], [0.28 * s * k, 0.12, (0.08 + i * 0.12) * k], [0.31 * s * k, 0.1, (0.14 + i * 0.12) * k], 0.035 * k, tip); } return { a, f, h, t }; };
   const big = claw(1, 1.35), small = claw(-1, 0.85);
@@ -220,7 +220,7 @@ function crab(): Model {
 
 /** Loose Ceiling: came through the wall, and brought some of the roof. */
 function mole(): Model {
-  const pelt = stuff('54443c', 'fur', { under: '74584a' }), dark = stuff('3c3234', 'fur'), dust = stuff('685a4e', 'fur'), bare = stuff('a06c5c', 'hide', { under: 'b88070' }), raw = stuff('8c4c44', 'hide'), nail = stuff('b09870', 'horn'), slate = stuff('746458', 'stone', { moss: 0.2 }), seam = stuff('a87038', 'stone'), prop = stuff('7c5838', 'wood');
+  const pelt = stuff('64484c', 'fur', { under: '906454' }), dark = stuff('403044', 'fur'), dust = stuff('685a4e', 'fur'), bare = stuff('cc7c6c', 'hide', { under: 'dc9c84' }), raw = stuff('8c4c44', 'hide'), nail = stuff('b09870', 'horn'), slate = stuff('746458', 'stone', { moss: 0.2 }), seam = stuff('a87038', 'stone'), prop = stuff('7c5838', 'wood');
   const root = new Joint(), body = root.joint([0, 1.2, -0.25]), head = body.joint([0.04, -0.02, 1.06]), nose = head.joint([0, -0.24, 0.66]), jaw = head.joint([0, -0.24, 0.12]), clay = new Clay(root, 0.036);
   // one line of weight: a small rump, a hollow behind the ribs, then everything piled over the shoulders
   const back: [number, number, number, number][] = [[0.02, -0.42, -1.3, 0.26], [0, -0.2, -1.02, 0.46], [0, 0.04, -0.6, 0.5], [0, 0.18, -0.12, 0.66], [0.02, 0.26, 0.36, 0.74], [0.03, 0.12, 0.8, 0.5], [0.04, 0.0, 1.06, 0.36]]; clay.run(body, pelt, back);

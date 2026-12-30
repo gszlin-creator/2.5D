@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { RegionId, WorkId } from '../sim/data';
 import type { View } from './lens';
 import { type Item, model } from './models';
-import { quay, seam } from './painted';
+import { type Building, quay, seam } from './painted';
 import { Kit, type Model, Pour, ball, box, course, lathe, limb, staves, tube } from './scenery';
 import { scenery } from './surface';
 import { rng } from './textures';
@@ -83,4 +83,4 @@ function sack(): Site {
   };
 }
 
-export const SITES: Record<WorkId, () => Site> = { forage: quay, dig: seam, tinker: sack };
+export const SITES: Record<WorkId, () => Site | Building> = { forage: quay, dig: seam, tinker: sack };

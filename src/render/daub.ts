@@ -46,7 +46,7 @@ export class Still {
     this.all.push({ g, shadow: o.shadow !== false }); return this;
   }
   /** eye: the camera in the scene's own space. mirror: height of the water, if there is any. */
-  done(eye: THREE.Vector3, mirror?: number) {
+  *done(eye: THREE.Vector3, mirror?: number): Generator<void, THREE.Group> {
     const out = new THREE.Group(), eyes = mirror === undefined ? [eye] : [eye, new THREE.Vector3(eye.x, 2 * mirror - eye.y, eye.z)], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     for (const shadow of [true, false]) {
       const some = this.all.filter((x) => x.shadow === shadow); if (!some.length) continue;
@@ -59,7 +59,7 @@ export class Still {
           if (p.getY(q) > 0) { let over = true; for (const j of [q, w, e]) { const k = eye.z / Math.max(0.1, eye.z - p.getZ(j)), X = eye.x + (p.getX(j) - eye.x) * k; if (X > -10 && X < 13 && eye.y + (p.getY(j) - eye.y) * k < 10) over = false; } if (over) continue; }
           if (eyes.some((v) => (v.x - a.x) * n.x + (v.y - a.y) * n.y + (v.z - a.z) * n.z > 0)) idx.push(q + at, w + at, e + at);
         }
-        at += p.count; g.dispose();
+        at += p.count; g.dispose(); yield;
       }
       geo.setIndex(idx); const m = new THREE.Mesh(geo, daub); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; out.add(m);
     }
