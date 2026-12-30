@@ -220,7 +220,7 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.75, {}, [55, 43, 32, 32]); }
+  face() { return still(this.gl, merchant(), 0.4, {}, [49, 43, 32, 32]); }
   private number(text: string, kind: string, at: THREE.Vector3, up: number) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.5; p.project(this.cam);
     this.say(text, kind, Math.min(this.size.w - 44, Math.max(44, (p.x * 0.5 + 0.5) * this.size.w)), (-p.y * 0.5 + 0.5) * this.size.h);

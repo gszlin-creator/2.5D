@@ -2,8 +2,8 @@ import { Joint, mat, type Model, type Pose } from './rig';
 
 /* The Merchant. Faces +z. Three heads tall and nearly as wide: a low, heavy little trader who is hard to knock over. */
 export function merchant(): Model {
-  const skin = mat('747650'), dark = mat('4c4e34'), pale = mat('949270'), raw = mat('8c5444'), bone = mat('c8b890', 2), leather = mat('54402e', 1), hide = mat('3c3028', 1), cloth = mat('4e3a34', 3), rag = mat('847a60', 3),
-    iron = mat('5c6068', 4), rust = mat('8c8a86', 4), wood = mat('4c3626', 3), hair = mat('26201e', 1), black = mat('0a080a'), gold = mat('b8863c', 4), eye = mat('ffc848', 5), glow = mat('ffc04a', 5);
+  const skin = mat('74804e'), dark = mat('4b5634'), pale = mat('97a068'), raw = mat('8c5444'), bone = mat('c8b890', 2), leather = mat('54402e', 1), hide = mat('3c3028', 1), cloth = mat('4e3a34', 3), rag = mat('847a60', 3),
+    iron = mat('5c6068', 4), rust = mat('8c8a86', 4), wood = mat('4c3626', 3), hair = mat('35271f', 1), blush = mat('94694c'), black = mat('0a080a'), gold = mat('b8863c', 4), eye = mat('ffc848', 5), glow = mat('ffc04a', 5);
   const root = new Joint(), hips = root.joint([0, 0.46, 0]);
 
   // short bowed legs, wrapped shins, broad flat feet
@@ -63,28 +63,32 @@ export function merchant(): Model {
   const neck = body.joint([0, 0.56, 0.07], [0.2, 0, 0]);
   neck.limb([[0, -0.08, -0.06], [0, 0.12, 0.05]], [0.19, 0.145], skin).limb([[0.08, -0.05, 0.1], [0.05, 0.08, 0.17]], [0.03, 0.025], dark).limb([[-0.08, -0.05, 0.1], [-0.05, 0.08, 0.17]], [0.03, 0.025], dark);
   const head = neck.joint([0, 0.2, 0.1], [-0.42, 0, 0]); head.scale.set(1.58, 1.38, 1.4);
-  head.ball([0, 0.055, -0.035], [0.125, 0.125, 0.15], skin).ball([0, -0.02, 0.05], [0.118, 0.095, 0.1], skin).ball([0.072, -0.07, 0.035], [0.045, 0.045, 0.055], skin).ball([-0.072, -0.07, 0.035], [0.045, 0.045, 0.055], skin).bar([0, -0.05, 0.03], [0, -0.13, 0.12], 0.08, 0.036, skin);
-  // brow like a shelf, eyes well back underneath it
-  head.bar([0.1, 0.045, 0.085], [-0.1, 0.045, 0.085], 0.034, 0.034, dark).ball([0.055, 0.055, 0.105], [0.052, 0.022, 0.03], dark, [0, 0, 0.3]).ball([-0.055, 0.055, 0.105], [0.052, 0.022, 0.03], dark, [0, 0, -0.3]);
+  // young and good-humoured: a broad brow, round cheeks pushed up by a crooked grin
+  head.ball([0, 0.07, -0.03], [0.132, 0.12, 0.15], skin).ball([0, 0.07, 0.045], [0.11, 0.07, 0.085], skin).ball([0, -0.03, 0.03], [0.122, 0.09, 0.105], skin);
   for (const s of [1, -1]) {
-    head.ball([0.053 * s, 0.012, 0.115], [0.036, 0.026, 0.02], black).ball([0.05 * s, 0.013, 0.135], [0.017, 0.013, 0.012], eye);
-    head.ball([0.08 * s, -0.025, 0.09], [0.032, 0.026, 0.035], pale).limb([[0.095 * s, -0.03, 0.05], [0.055 * s, -0.115, 0.1]], [0.018, 0.016], dark);
+    // eyes creased by the smile; one eyebrow always a little higher, as if quoting a price
+    const up = s > 0 ? 0.012 : 0;
+    head.ball([0.054 * s, 0.026, 0.116], [0.036, 0.03, 0.018], dark).ball([0.05 * s, 0.026, 0.13], [0.025, 0.023, 0.012], eye).ball([0.045 * s, 0.026, 0.142], [0.01, 0.015, 0.006], black);
+    head.limb([[0.026 * s, 0.084, 0.128], [0.066 * s, 0.1 + up, 0.118], [0.112 * s, 0.068 + up, 0.086]], [0.009, 0.014, 0.006], hair).ball([0.078 * s, -0.024, 0.1], [0.044, 0.034, 0.04], pale);
   }
-  // a nose that has been broken, set badly, and broken again
-  head.limb([[0, 0.03, 0.12], [0.012, 0.012, 0.19], [-0.006, -0.035, 0.235], [-0.012, -0.085, 0.235]], [0.026, 0.036, 0.034, 0.012], skin).ball([0.016, 0.022, 0.185], [0.024, 0.02, 0.024], raw).ball([0.02, -0.035, 0.205], [0.022, 0.018, 0.024], dark).ball([-0.026, -0.035, 0.205], [0.022, 0.018, 0.024], dark);
-  head.bar([0.075, -0.068, 0.095], [-0.075, -0.064, 0.095], 0.02, 0.02, black);
-  for (const [x, up, l] of [[-0.06, 0, 0.055], [-0.03, 1, 0.03], [0.005, 0, 0.028], [0.034, 1, 0.045], [0.064, 0, 0.034]]) { const z = 0.135 - Math.abs(x) * 0.45; head.bar([x, up ? -0.055 : -0.085, z], [x, up ? -0.055 - l : -0.085 + l, z + 0.008], 0.011, 0.003, bone); }
-  const jaw = head.joint([0, -0.07, 0.03]); jaw.ball([0, -0.03, 0.055], [0.1, 0.042, 0.075], skin).ball([0, -0.052, 0.12], [0.035, 0.03, 0.03], pale).bar([0.01, -0.07, 0.12], [0.014, -0.14, 0.12], 0.016, 0.003, hair);
+  // a long soft nose, first thing round every corner
+  head.limb([[0, 0.045, 0.125], [0, 0.012, 0.185], [0, -0.028, 0.23]], [0.024, 0.031, 0.036], skin).ball([0, -0.036, 0.236], [0.034, 0.031, 0.031], blush).ball([0.03, -0.034, 0.2], [0.02, 0.018, 0.024], skin).ball([-0.03, -0.034, 0.2], [0.02, 0.018, 0.024], skin);
+  const jaw = head.joint([0, -0.07, 0.03]);
+  jaw.ball([0, -0.045, 0.045], [0.096, 0.052, 0.082], skin).ball([0, -0.074, 0.1], [0.05, 0.034, 0.036], pale);
+  // the grin climbs further on one side; two small lower fangs and a gold tooth he will tell you about
+  jaw.limb([[-0.092, 0.014, 0.085], [-0.045, -0.02, 0.126], [0.04, -0.018, 0.13], [0.104, 0.034, 0.08]], [0.009, 0.022, 0.022, 0.009], black).bar([-0.042, -0.034, 0.138], [-0.044, -0.008, 0.143], 0.011, 0.005, bone).bar([0.046, -0.03, 0.137], [0.05, -0.002, 0.14], 0.011, 0.005, bone).ball([0.012, -0.013, 0.148], [0.011, 0.008, 0.006], gold);
   const ear = (s: number) => {
     const e = head.joint([0.105 * s, 0.045, -0.03], [0.1, 0.55 * s, 0.62 * s]);
     const o = (a: [number, number][]) => a.map(([x, y]) => [x * s, y] as [number, number]);
-    e.plate(o([[0, -0.06], [0.1, -0.095], [0.19, -0.07], [0.21, -0.095], [0.29, -0.045], [0.5, 0.03], [0.34, 0.035], [0.31, 0.01], [0.26, 0.055], [0.12, 0.065], [0, 0.055]]), 0.03, skin);
-    e.plate(o([[0.02, -0.035], [0.11, -0.06], [0.26, -0.03], [0.4, 0.02], [0.2, 0.035], [0.03, 0.03]]), 0.016, raw, [0, 0, 0.018]);
+    e.plate(o([[0, -0.06], [0.1, -0.095], [0.2, -0.085], [0.3, -0.05], [0.44, 0.03], [0.34, 0.045], [0.31, 0.022], [0.26, 0.058], [0.12, 0.065], [0, 0.055]]), 0.03, skin);
+    e.plate(o([[0.02, -0.035], [0.11, -0.06], [0.24, -0.035], [0.34, 0.02], [0.2, 0.035], [0.03, 0.03]]), 0.016, blush, [0, 0, 0.018]);
     if (s > 0) e.ball([0.15, -0.1, 0.01], [0.024, 0.03, 0.02], gold).ball([0.19, -0.085, 0.01], [0.02, 0.025, 0.02], gold);
     return e;
   };
   const earL = ear(1), earR = ear(-1);
-  for (let i = 0; i < 9; i++) { const q = (i - 4) * 0.33, x = Math.sin(q); head.limb([[x * 0.07, 0.165, -0.06], [x * 0.135, 0.1, -0.15], [x * 0.15, -0.06 - (i % 3) * 0.035, -0.19]], [0.024, 0.022, 0.004], hair); }
+  // hair cut by himself, in the dark, with the cleaver
+  for (let i = 0; i < 11; i++) { const q = (i - 5) * 0.36, x = Math.sin(q), z = Math.cos(q); head.limb([[x * 0.09, 0.165, -0.06 - z * 0.06], [x * 0.14, 0.1, -0.06 - z * 0.12], [x * 0.155, -0.01 - (i % 3) * 0.035, -0.06 - z * 0.15]], [0.045, 0.04, 0.008], hair); }
+  for (const [x, z, a, b, l] of [[-0.05, 0.01, -0.08, 0.05, 0.05], [0.0, 0.02, 0.04, 0.07, 0.07], [0.05, 0.0, 0.08, 0.03, 0.055], [-0.02, -0.02, -0.04, 0.02, 0.085], [0.03, -0.05, 0.05, -0.05, 0.075], [-0.06, -0.06, -0.06, -0.06, 0.05]]) head.limb([[x, 0.155, z - 0.03], [x + a * 0.4, 0.185, z + b * 0.3], [x + a, 0.17 + l, z + b]], [0.042, 0.03, 0.005], hair);
 
   // thick arms and hands made for lifting other people's property
   const arm = (s: number) => {
