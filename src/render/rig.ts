@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ink } from './ink';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Clay, type Work } from './clay';
 import { crevices, hide } from './hide';
@@ -148,6 +149,9 @@ export function bake(root: Joint, m: THREE.Material, nook = 0.06) {
   const clay = root.userData.clay as Clay | undefined; if (clay) { for (const j of all) clay.carry(j); if (!clay.empty) clay.build(m); }
   if (m !== skin) { root.updateMatrixWorld(true); crevices(all.flatMap((j) => j.parts.map((g) => ({ g, at: j.matrixWorld }))), nook); }
   for (const j of all) { const mesh = new THREE.Mesh(mergeGeometries(j.parts), m); mesh.frustumCulled = false; j.add(mesh); j.parts = []; }
+  // a skin made beforehand takes the paint of wherever he is drawn
+  root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.material = m; });
+  if (root.userData.ink) ink(root, root.userData.ink as Set<THREE.Object3D>);
 }
 
 /** Draws one model into its own small canvas. */

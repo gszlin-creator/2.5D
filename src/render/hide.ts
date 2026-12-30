@@ -18,6 +18,8 @@ const SURFACE = /* glsl */ `
       {float m=max(max(base.r,max(base.g,base.b)),.004);base*=exp2(floor(log2(m)*1.6+(px-.5)*.8+.5)/1.6)/m;}
       vec3 worn=base*vec3(1.75,1.5,1.16)+vec3(.03,.022,.01);
       base=v<.33?base*vec3(.42,.36,.56):v>.7?worn:base;
+      // the Merchant's skin: blotches two pixels wide, thicker in some places than others
+      if(quiet>.5){vec3 w=floor(p*27.);float at=h1(w),thick=h1(floor(p*5.)+9.);base*=at<.1+.2*thick?vec3(.62,.74,.62):at>.95?vec3(1.3,1.24,1.05):vec3(1.);}
       float k=.8*(1.-quiet)*(1.-cloth*.5);
       vec3 hue=b.y<.22?vec3(1.3,.97,.68):b.y<.44?vec3(.74,1.,1.4):b.y<.58?vec3(1.22,.88,1.12):b.y<.7?vec3(.86,1.12,.82):vec3(1.);
       base*=mix(vec3(1.),hue,k)*(1.+(floor(px*3.)-1.)*.085*(1.-quiet));

@@ -227,7 +227,7 @@ export function poser(b: Bones, kit?: Kit) {
     const [fx, fy, fz] = o.face; neck.rotation.set(0.35 - lean * 0.25, fy * 0.35, 0); head.rotation.set(fx - lean * 0.75 - 0.35, fy * 0.65, fz, 'YXZ'); jaw.rotation.set(o.jaw, 0, 0);
     // eyes narrowed over a grin, one brow up. They get where he is going before his head does, and he blinks
     const wink = t % 3.7, shut = Math.max(anim === 'down' || anim === 'hurt' ? 0.8 : doze, wink < 0.14 ? Math.sin((wink / 0.14) * Math.PI) : 0), side = THREE.MathUtils.clamp(fy * 0.6 + Math.sin(t * 0.9) * 0.18, -0.45, 0.45), wide = anim === 'startle' ? 0.8 : 0;
-    for (const e of eyes) { const up = e.s > 0 ? 0.2 : 0; e.look.rotation.set(0.05, side - 0.2 * e.s * 0.6, 0); e.top.rotation.set(-0.32 - up - wide * 0.6 + shut * 0.55, 0, (0.3 - wide * 0.3) * e.s, 'ZXY'); e.low.rotation.set(0.5 + wide * 0.4 - shut * 0.3, 0, 0.12 * e.s, 'ZXY'); e.brow.position.y = 0.2 + up * 0.09 + wide * 0.03 - shut * 0.012; e.brow.rotation.z = -wide * 0.3 * e.s; }
+    for (const e of eyes) { const up = e.s > 0 ? 0.2 : 0; e.look.rotation.set(0.05, side - 0.2 * e.s * 0.6, 0); e.top.rotation.set(-0.32 - up - wide * 0.6 + shut * 0.55, 0, (0.5 - wide * 0.4) * e.s, 'ZXY'); e.low.rotation.set(0.5 + wide * 0.4 - shut * 0.3, 0, 0.3 * e.s, 'ZXY'); e.brow.position.y = 0.2 + up * 0.09 + wide * 0.03 - shut * 0.012; e.brow.rotation.z = -wide * 0.3 * e.s; }
     b.swing.rotation.set(...o.sack); const moving = anim === 'walk' || anim === 'scuttle'; b.lamp.rotation.set(0, 0, 0);
     settle(t);
     legs(o);
