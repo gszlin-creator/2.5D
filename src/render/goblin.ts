@@ -33,8 +33,8 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
 
 /** Big quiet shapes; the small ones are kept for the face, the hands and the feet. */
 function flesh(b: Bones) {
-  const skin = stuff('6c8a54', 'hide', { under: '8ea66c', amp: 0.12 }), knob = stuff('5f5a38', 'hide', { amp: 0.4 }), paw = stuff('6e4230', 'hide', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'hide', { amp: 0.4 }), gum = stuff('2e1412', 'hide', { amp: 0.2 });
-  const clay = new Clay(b.root, 0.02, 0.006), { hips, waist, chest, neck, head, jaw } = b;
+  const skin = stuff('6c8a54', 'skin', { under: '8ea66c', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 }), gum = stuff('2e1412', 'hide', { amp: 0.2 });
+  const clay = new Clay(b.root, 0.024, 0.006), { hips, waist, chest, neck, head, jaw } = b;
   // drum-tight at the waist, opening into a wide flat back
   clay.body(hips, skin, [[0, -0.07, -0.01, 0.12, 0.1], [0, 0.0, -0.005, 0.145, 0.108], [0, 0.08, 0, 0.128, 0.094]], { k: 0.06 });
   clay.body(waist, skin, [[0, -0.05, 0, 0.126, 0.092], [0, 0.05, 0.002, 0.132, 0.096], [0, 0.13, 0, 0.158, 0.112]], { k: 0.06 });

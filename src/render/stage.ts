@@ -320,7 +320,7 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, goblin(), 0.3, { anim: 'stand' }, [58, 38, 64, 64]); }
+  face() { return still(this.gl, goblin(), 0.3, { anim: 'stand' }, [55, 38, 66, 66]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
     const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, goblin(), yaw, pose));

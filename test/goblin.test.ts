@@ -5,7 +5,7 @@ import { poser } from '../src/render/goblin-moves';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
-const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobTrap', 'fling', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
+const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
 const BARE = ['haul', 'fish', 'hook', 'dig', 'hammer', 'mend'];
 function rods() {
   const b = skeleton(), list: [string, THREE.Object3D, V, V, number][] = [

@@ -84,8 +84,10 @@ const SAT: Stance = { ...REST, lean: 0.3, hip: [0, 0.12, 0], footL: [0.11, -0.28
 const PULL: Stance = { ...SAT, lean: -0.05, handR: [-0.14, 0.72, 0.36], handL: [0.1, 0.62, 0.3], aim: [0.03, 0.75, 0.65], jaw: 0.45, face: [-0.1, 0, 0], ears: 0.08 };
 const STRIKE = F({ lean: 0.8, hip: [0, 0.4, -0.02], footL: [0.19, 0, 0.2], handR: [-0.1, 0.62, 0.62], handL: [0, 0.45, 0.5], gripL: 1.5, aim: [0.06, 0.85, 0.5], face: [-0.05, 0, 0], jaw: 0.12, ears: 0.06, sack: [-0.2, 0, 0] });
 const HAFT = F({ lean: 0.18, turn: -0.3, hip: [0, 0.48, -0.08], footL: [0.19, 0, 0.2], handR: [-0.42, 0.98, 0.24], handL: [-0.2, 0.74, 0.42], gripL: 1.5, aim: [-0.35, 0.75, -0.5], face: [0.05, 0.2, 0], jaw: 0.35, ears: -0.06, sack: [-0.3, 0, 0] });
-const TAP = F({ lean: 0.62, turn: 0.12, handR: [-0.2, 0.86, 0.55], handL: [0.22, 0.72, 0.5], gripL: 1.2, aim: [0.1, 0.42, 1], face: [0.12, 0, 0], jaw: 0.1 });
-const RAISED = F({ lean: 0.34, turn: -0.3, handR: [-0.47, 1.0, 0.2], handL: [0.22, 0.72, 0.48], gripL: 1.2, aim: [-0.1, 0.9, -0.3], face: [0.16, 0.2, 0], jaw: 0.3 });
+// at the anvil he stands wide and flat, one foot well in front, so both show against dark boards
+const PLANTED = { footL: [0.2, 0, 0.27] as V, footR: [-0.2, 0, -0.2] as V, heelR: 0 };
+const TAP = F({ ...PLANTED, lean: 0.62, turn: 0.12, handR: [-0.2, 0.86, 0.55], handL: [0.22, 0.72, 0.5], gripL: 1.2, aim: [0.1, 0.42, 1], face: [0.12, 0, 0], jaw: 0.1 });
+const RAISED = F({ ...PLANTED, lean: 0.34, turn: -0.3, handR: [-0.47, 1.0, 0.2], handL: [0.22, 0.72, 0.48], gripL: 1.2, aim: [-0.1, 0.9, -0.3], face: [0.16, 0.2, 0], jaw: 0.3 });
 
 const ONCE: Record<string, [number, Stance][]> = {
   ready: [[0, FIGHT], [0.38, WIND]],
