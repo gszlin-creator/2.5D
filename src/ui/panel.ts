@@ -246,7 +246,7 @@ export class Panel {
 
   private bought: GearId | null = null;
   /** Which of the two places a weapon can go is laid open, and what has turned up since he last looked. */
-  private pocket: 'blade' | 'sack' = 'sack';
+  private pocket: 'blade' | 'sack' | null = null;
   private newly: WeaponId[] = [];
   private thing(id: LoadId): { name: string; quip: string; thrown: string; held?: string } { return id === 'junk' ? JUNK : WEAPONS[id]; }
   /** Everything he owns, and what each would do in the place that is open. */
@@ -278,7 +278,7 @@ export class Panel {
         <button class="price go${no ? ' no' : ''}" ${no ? 'disabled' : ''} aria-label="Improve ${GEAR[id].name} for ${cost} gold"><i class="coin"></i>${short(cost)}</button></div>`);
       const mend = e.querySelector<HTMLButtonElement>('.mend'); if (mend) mend.onclick = () => { if (busy) return; setBench(s, id); if (jobOf(s) === 'tinker') this.act(true); else this.put('tinker'); };
       e.querySelector<HTMLButtonElement>('.price')!.onclick = () => { const ok = buyGear(s, id); if (ok) this.bought = id; this.act(ok); };
-      const swap = e.querySelector<HTMLButtonElement>('.pocket'); if (swap) swap.onclick = () => { this.pocket = id as 'blade' | 'sack'; this.draw(); $('sheet').querySelector(`.pocket[aria-expanded=true]`)?.closest('.item')?.scrollIntoView({ block: 'start' }); };
+      const swap = e.querySelector<HTMLButtonElement>('.pocket'); if (swap) swap.onclick = () => { this.pocket = open ? null : id as 'blade' | 'sack'; this.draw(); $('sheet').querySelector(`.pocket[aria-expanded=true]`)?.closest('.item')?.scrollIntoView({ block: 'start' }); };
       body.append(e);
       if (open) this.drawPocket(body, s);
     });
