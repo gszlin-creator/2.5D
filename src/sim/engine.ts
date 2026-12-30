@@ -116,8 +116,8 @@ function rand(s: State): number {
 }
 
 export function makeEnemy(id: FoeId, mile: number): Enemy {
-  const f = FOES[id], hp = Math.round(62 * 1.142 ** (mile - 1) * f.hp);
-  return { id, hp, maxHp: hp, dmg: 7 * 1.1 ** (mile - 1) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+  const f = FOES[id], hp = Math.round(62 * 1.142 ** Math.min(19, mile - 1) * 1.055 ** Math.max(0, mile - 20) * f.hp);
+  return { id, hp, maxHp: hp, dmg: 7 * 1.1 ** Math.min(19, mile - 1) * 1.035 ** Math.max(0, mile - 20) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
 }
 
 function spawn(s: State, ev: Event[]) {
