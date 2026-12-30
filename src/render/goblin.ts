@@ -5,6 +5,7 @@ import { hide } from './hide';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
 import { BAGS, CLOTHES, HATS, type Outfit, WEAPONS } from './goblin-gear';
+import type { Ink } from './ink';
 import { EDGE, type Kit, poser, STONE } from './goblin-moves';
 import { Joint, mat, type Model } from './rig';
 
@@ -34,7 +35,7 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
 const EYE = 0.058;
 /** Big quiet shapes; the small ones are kept for the face, the hands and the feet. */
 function flesh(b: Bones) {
-  const skin = stuff('5c9440', 'skin', { under: '86ae58', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 });
+  const skin = stuff('628a4a', 'skin', { under: '88aa5c', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 });
   const clay = new Clay(b.root, 0.024, 0.006), { hips, waist, chest, neck, head, jaw } = b;
   // drum-tight at the waist, opening into a wide flat back
   clay.body(hips, skin, [[0, -0.07, -0.01, 0.12, 0.1], [0, 0.0, -0.005, 0.145, 0.108], [0, 0.08, 0, 0.128, 0.094]], { k: 0.06 });
@@ -123,7 +124,7 @@ function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge'> {
 /** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
 function edge(blade: Joint) {
   const low = new Array<number>(EDGE).fill(0), a = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const g of blade.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); for (let k = 0; k <= 12; k++) { const z = a.z + ((c.z - a.z) * k) / 12, n = Math.round(z / 0.04); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / 12); } } }
+  for (const g of blade.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); for (let k = 0; k <= 24; k++) { const z = a.z + ((c.z - a.z) * k) / 24, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / 24); } } }
   return low;
 }
 
@@ -135,7 +136,7 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
-  b.root.userData.ink = new Set<Joint>([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]);
+  b.root.userData.ink = { not: new Set([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]) } satisfies Ink;
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; WEAPONS[g.weapon](blade); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = BAGS[g.bag](b); }
   const kit = { ...tools(b, blade), bulk, edge: edge(blade) }; b.root.scale.setScalar(SIZE);
   return { root: b.root, w: 3.3, h: 2.95, foe: true, bones: b, kit, pose: poser(b, kit) };
