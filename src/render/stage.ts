@@ -8,9 +8,11 @@ import { merchant } from './merchant';
 import { Post } from './post';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
 import { type Light, LOOKS } from './regions';
-import { FOOT, Puppet, still } from './rig';
+import { FOOT, type Pose, Puppet, still } from './rig';
 import { Loose } from './loose';
 import { type Site, SITES } from './sites';
+import { type Giant, GIANTS } from './giants';
+import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
 import { crescent, ringTex, softGlow } from './textures';
 import { World, height, roadDir, roadZ } from './world';
@@ -52,6 +54,8 @@ class Actor {
     this.shade.castShadow = true; this.mesh.add(this.shade);
   }
   face(cam: number, sun: number) { this.mesh.rotation.y = cam; this.shade.rotation.y = sun - cam; }
+  /** dir: which way it faces in the world; the drawing is made as the camera sees it. */
+  show(gl: THREE.WebGLRenderer, dir: number, cam: number, pose: Pose) { this.puppet.draw(gl, dir - cam, pose); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.shade.material.dispose(); }
 }
@@ -136,8 +140,11 @@ export class Stage {
   private art = new Fx();
   private puppets = new Map<FoeId, Puppet>();
   private hero = new Actor(new Puppet(merchant()));
-  private foe: (Actor & { id: FoeId; boss: boolean; born: number }) | null = null;
-  private corpses: { a: Actor; t: number }[] = [];
+  private solids = new Map<FoeId, Solid>();
+  private foe: ((Actor | Solid) & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
+  /** The foe's own swing: how far drawn back, and its last blow. */
+  private ready = 0; private blowAt = -9; private slamAt = -9;
+  private corpses: { a: Actor | Solid; t: number }[] = [];
   private slash: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private ringFx: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private motes: THREE.Points;
@@ -146,7 +153,7 @@ export class Stage {
   private anim: { name: HeroAnim; from: number; until: number } = { name: 'idle', from: 0, until: 0 };
   private x = 0; private look = new THREE.Vector3(); private zoom = 1; private t = 0; private shake = 0; private hurtFx = 0;
   private fx = { slash: 9, ring: 9 };
-  private lunge = 0; private foeLunge = 0; private windup = 0; private walking = true; private ringX: number | null = null;
+  private lunge = 0; private windup = 0; private walking = true; private ringX: number | null = null;
   /** Where the camera sits, where it is going, and which way the Merchant and his foe face. */
   private yaw = -0.6; private pitch = 0.36; private shot: readonly [number, number, number] = SHOTS.walk[0]; private shotAt = -9; private shotN = 0;
   private dir = new THREE.Vector2(1, 0); private turn = Math.PI / 2; private drawn = -1; private wound = 0; private dazed = 0;
@@ -258,18 +265,14 @@ export class Stage {
   private sackV = new THREE.Vector3();
   private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.35, p.y + 1.25, p.z - this.dir.y * 0.35); }
   private get foeAt() { const x = this.x + this.dir.x * this.gap, z = roadZ(this.x) + this.dir.y * this.gap; return new THREE.Vector3(x, height(x, z) + (this.ringX !== null ? 0.1 : 0), z); }
-  private get gap() { return this.foe?.boss ? 3.9 : 2.75; }
-  private foeYaw(id: FoeId) {
-    const y = Math.atan2(-this.dir.x, -this.dir.y) - this.yaw, w = Math.atan2(Math.sin(y), Math.cos(y));
-    return id === 'moth' ? Math.max(-0.8, Math.min(0.8, w)) : w; // edge on, its wings would vanish
-  }
+  private get gap() { return this.foe?.giant?.gap ?? 2.85; }
   /** A fresh angle for the next stretch, but never so soon that it feels restless. */
   private cut(kind: keyof typeof SHOTS, now = false) {
     if (calm || (!now && this.t - this.shotAt < 7)) return;
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.4, {}, [48, 32, 40, 40]); }
+  face() { return still(this.gl, merchant(), 0.4, {}, [65, 43, 54, 54]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
     const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
@@ -281,9 +284,12 @@ export class Stage {
   }
 
   private spawn(id: FoeId) {
-    if (!this.puppets.has(id)) this.puppets.set(id, new Puppet(BEASTS[id]()));
-    const boss = !!FOES[id].boss;
-    this.foe = Object.assign(new Actor(this.puppets.get(id)!), { id, boss, born: this.t });
+    const boss = !!FOES[id].boss, giant = GIANTS[id]; let body: Actor | Solid;
+    if (giant) {
+      let s = this.solids.get(id); if (!s) this.solids.set(id, s = new Solid(giant.make(), giant.size));
+      this.corpses = this.corpses.filter((c) => c.a !== s); s.dispose(); body = s;
+    } else { if (!this.puppets.has(id)) this.puppets.set(id, new Puppet(BEASTS[id]!())); body = new Actor(this.puppets.get(id)!); }
+    this.foe = Object.assign(body, { id, boss, giant, born: this.t }); this.ready = 0; this.blowAt = this.slamAt = -9;
     if (boss && this.ringX !== null) { this.x = this.ringX - this.gap / 2; this.dir.set(this.ringX - this.x, roadZ(this.ringX) - roadZ(this.x)).normalize(); }
     else { this.cut('fight'); const [x, z] = roadDir(this.x), b = calm ? 0.1 : Math.max(-0.65, Math.min(0.65, this.shot[2] - this.shot[0] + (Math.random() - 0.5) * 0.2)); this.dir.set(x * Math.cos(b) - z * Math.sin(b), x * Math.sin(b) + z * Math.cos(b)); }
     if (boss) this.cut('boss', true);
@@ -346,6 +352,8 @@ export class Stage {
     this.burning = !!e && e.burn > 0; this.stunned = !!e && e.stagger > 0; this.slowed = !!e && e.slow > 0;
     const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
+    // it draws back just before it strikes, so a blow can be seen coming
+    const near = e && !c && !this.stunned && e.swing < 0.45 ? 1 - Math.max(0, e.swing) / 0.45 : 0; this.ready = near * near * (3 - 2 * near);
   }
 
   /** The first two beats of a skill: gather light, mark the ground. */
@@ -524,9 +532,9 @@ export class Stage {
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
   private struck(amount: number, heavy: boolean, blocked: boolean) {
     const h = this.heroAt;
-    this.foeLunge = 1;
+    if (heavy) { this.slamAt = this.t; this.wound = 0; } else this.blowAt = this.t; this.ready = 0;
     if (blocked) { this.hero.flash(0x9fe8ff, 0.5); this.spray(heavy ? 30 : 12, h.x + this.dir.x * 0.7, h.y + 1.1, h.z + this.dir.y * 0.7 + 0.2, ICE, 2.6, heavy ? 5 : 3, 0.08, 0.45, 5); this.number(heavy ? 'Parried' : 'Blocked', 'block', h, 2.2); if (heavy) { this.shake = 0.3; const m = h.clone(); m.y += 1; m.x += this.dir.x * 0.6; m.z += this.dir.y * 0.6; this.art.burst(m, ICE, 22, 3, 0.09); this.art.seal('ward', h, 3, ICE, 1, 2); this.art.punch(0.45); } return; }
-    this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); this.play('hurt', 0.22); this.number(`-${amount}`, heavy ? 'ouch big' : 'ouch', h, 2.1); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.8 : 0.08); if (heavy) { this.shake = 0.45; const m = h.clone(); m.y += 0.8; this.art.burst(m, WAX, 20, 3, 0.1); this.art.seal('crack', h, 3.6, WAX, 1.3, 1.4); this.art.punch(0.45); } });
+    this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); this.play('hurt', 0.22); this.number(`-${amount}`, heavy ? 'ouch big' : 'ouch', h, 2.1); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.42 : 0.06); if (heavy) { this.shake = 0.45; const m = h.clone(); m.y += 0.8; this.art.burst(m, WAX, 20, 3, 0.1); this.art.punch(0.12); } });
   }
   private fell(gold: number) {
     if (!this.foe) return;
@@ -569,15 +577,17 @@ export class Stage {
     if (step !== this.stepped) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.x * 3.6, windup: 0, stun: 0, attack: 0 });
 
     // foe
-    this.foeLunge = Math.max(0, this.foeLunge - dt * 3.2);
     if (foe) {
-      const p = this.foeAt, { boss, tall } = foe, age = t - foe.born, m = foe.mesh, w = this.windup;
+      const p = this.foeAt, { boss, tall, giant } = foe, age = t - foe.born, m = foe.mesh, w = this.windup;
       this.wound += ((this.stunned ? 0 : w) - this.wound) * (1 - Math.exp(-dt * 8)); this.dazed += (+this.stunned - this.dazed) * (1 - Math.exp(-dt * 10));
-      const drop = boss ? Math.max(0, 1 - age / 0.42) ** 2 * 7 : 0, away = boss ? 0 : Math.max(0, 1 - age / 0.45) * 3.4;
-      const push = away + (w ? Math.sin(t * 50) * 0.02 : 0) - Math.sin(this.foeLunge * Math.PI) * (boss ? 0.8 : 0.65), sq = boss && age > 0.42 ? Math.max(0, 0.7 - age) * 0.6 : 0;
-      m.position.set(p.x + this.dir.x * push, p.y + drop, p.z + this.dir.y * push); { const f = Math.min(1, this.flat * 1.6) * 0.42; m.scale.set(1 + sq + f * 0.6, 1 - sq - f, 1); }
+      // everything gets up from where it was lying; the small ones then come at a run
+      const rise = Math.min(1, age / (boss ? 1.25 : giant ? 0.75 : 0.4)), away = giant ? 0 : Math.max(0, 1 - age / 0.5) * 2.6;
+      const since = t - this.blowAt, after = t - this.slamAt, ease = (k: number) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+      const blow = Math.min(since / 0.06, 1) * (1 - ease((since - 0.16) / 0.36)), slam = Math.min(after / 0.09, 1) * (1 - ease((after - 0.5) / 0.75));
+      const push = away + (this.ready * 0.16 + this.wound * 0.22) * (1 - Math.max(blow, slam)) - Math.max(blow, slam) * (giant ? 0.5 : 0.95), f = Math.min(1, this.flat * 1.6) * (giant ? 0.16 : 0.42), size = giant?.size ?? 1;
+      m.position.set(p.x + this.dir.x * push, p.y, p.z + this.dir.y * push); m.scale.set(size * (1 + f * 0.6), size * (1 - f), giant ? size * (1 + f * 0.6) : 1);
       foe.face(this.yaw, sun);
-      if (draw) foe.puppet.draw(this.gl, this.foeYaw(foe.id), { t, anim: away > 0 ? 'walk' : 'idle', k: 0, walk: t * 13, windup: this.wound, stun: this.dazed, attack: this.foeLunge > 0 ? 1 - this.foeLunge : 0 });
+      if (draw || giant || since < 0.07 || after < 0.09) foe.show(this.gl, Math.atan2(-this.dir.x, -this.dir.y), this.yaw, { t, anim: this.channel && w ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, blow, slam, rise });
       foe.u.flash.value = Math.max(0, foe.u.flash.value - dt * 5.5);
       if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.05 + 0.04 * Math.sin(t * 16)); }
       if (this.channel && w && Math.random() < dt * 40) { const q = Math.random() * 6.28; this.sparks.add(p.x + Math.cos(q) * 2, p.y + 1.5 + Math.sin(q) * 2, p.z + 0.3, -Math.cos(q) * 3, -Math.sin(q) * 3, 0, VIOLET, 3, 0.1, 0.6, 0); }
@@ -600,12 +610,12 @@ export class Stage {
 
     // camera
     const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
-    const ahead = foe ? this.gap * (foe.boss ? 0.62 : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
+    const ahead = foe ? this.gap * (foe.giant ? 0.58 : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + 1.05 + (boss ? 0.6 : 0) - look.y) * e; }
-    const tight = !calm && this.close > 0; this.zoom += ((boss ? 1.5 : 1) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * narrow - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) - look.y) * e; }
+    const tight = !calm && this.close > 0; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * narrow - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.36] : this.shot);

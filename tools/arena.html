@@ -9,15 +9,15 @@ const step=(t)=>{const n=Math.max(1,Math.round(t*30));for(let i=0;i<n;i++)stage.
 for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
   s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
   stage.events([{t:'spawn',id:foe}]);if(q.get('yaw')){stage.shot=[+q.get('yaw'),+(q.get('pitch')||.36),0];stage.yaw=stage.shot[0];stage.pitch=stage.shot[1]}
-  const e={id:foe,burn:0,stagger:0,slow:0,cast:null};stage.setFight(e);step(q.get('fast')?.6:2.2);stage.art.seals.forEach(x=>x.from=-99);
+  const e={id:foe,burn:0,stagger:0,slow:0,cast:null,swing:9};stage.setFight(e);step(+(q.get('wait')||2.2));stage.art.seals.forEach(x=>x.from=-99);
   let flare=0,a=act;if(a.endsWith('!')){flare=1;a=a.slice(0,-1)}
   if(SKILLS[a]||a==='core'){const time=a==='core'?.5:SKILLS[a].cast;stage.events([{t:'cast',id:a,time}]);stage.later(time,()=>{if(a==='kindle'||a==='coals')e.burn=1;if(a==='frost')e.slow=1;stage.events([a==='snack'?{t:'heal',amount:20}:{t:'land',id:a,amount:42,flare:!!flare}])})}
   else if(a==='heavy'||a==='channel'){e.cast={i:0};stage.events([{t:'foeCast',kind:a,name:'x'}])}
-  else if(a==='struck')stage.events([{t:'foeSwing',amount:4}]);else if(a==='smash')stage.events([{t:'foeHeavy',amount:4}]);else if(a==='parry')stage.events([{t:'foeHeavy',amount:4,blocked:true}]);
+  else if(a==='struck'){e.swing=.4;stage.later(.4,()=>{e.swing=9;stage.events([{t:'foeSwing',amount:4}])})}else if(a==='smash'){e.cast={i:0};stage.later(1,()=>{e.cast=null;stage.events([{t:'foeHeavy',amount:4}])})}else if(a==='parry')stage.events([{t:'foeHeavy',amount:4,blocked:true}]);
   else if(a==='swing')stage.events([{t:'swing',amount:4}]);else if(a==='kill')stage.events([{t:'kill',gold:4}]);else if(a==='stagger')stage.events([{t:'stagger',perfect:true}]);
   else if(a==='drain')stage.events([{t:'foeDrain',amount:4}]);else if(a==='broken')stage.events([{t:'broken'}]);
   let was=0;const row=document.createElement('div');row.style.cssText='white-space:nowrap';row.append(foe+' '+act);row.append(document.createElement('br'));
-  for(const t of (q.get('at')||'0').split(',').map(Number)){while(was<t-1e-6){stage.setFight(e);step(1/30);was+=1/30}stage.setFight(e);if(!t)stage.frame(.001);const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}
+  for(const t of (q.get('at')||'0').split(',').map(Number)){while(was<t-1e-6){e.swing-=1/30;stage.setFight(e);step(1/30);was+=1/30}stage.setFight(e);if(!t)stage.frame(.001);const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}
   document.getElementById('out').append(row);
 }
 document.title='done';
