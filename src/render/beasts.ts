@@ -1,5 +1,5 @@
 import type { FoeId } from '../sim/data';
-import { candle, chain, doing, skullAt } from './giants';
+import { candle, chain, clayed, doing, skullAt } from './giants';
 import { limber } from './limber';
 import { Joint, mat, type Model } from './rig';
 import { carve, coat, drape, flesh, rnd, tusk, vane } from './sculpt';
@@ -187,4 +187,5 @@ function miner(): Model {
   } };
 }
 
-export const BEASTS: Partial<Record<FoeId, () => Model>> = { cutpurse: rat, spindle: spider, phial: snail, knucklebone: boar, leechling: lamprey, hound, wisp: angler, crow: canary, cap: miner };
+const small = (make: () => Model, cell = 0.034, hair = 0.42) => clayed(make, cell, 0.07, hair);
+export const BEASTS: Partial<Record<FoeId, () => Model>> = { cutpurse: small(rat, 0.026), spindle: small(spider), phial: small(snail), knucklebone: small(boar, 0.036), leechling: small(lamprey), hound: small(hound, 0.032), wisp: small(angler), crow: small(canary, 0.034), cap: small(miner, 0.03) };

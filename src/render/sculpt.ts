@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Clay } from './clay';
 import type { Joint, Mat } from './rig';
 
 /* How foes get bodies instead of balls: one skin drawn over a curved spine, with hair, plates and spikes set into it. */
@@ -36,6 +37,7 @@ export function flesh(j: Joint, m: Mat, spine: [number, number, number, number, 
     p.addScaledVector(n, noise(p) * lump + (o.fold ? o.fold * (Math.sqrt(Math.abs(Math.sin(u * (o.folds ?? 6) * Math.PI))) - 1) : 0));
     return { p, n, t };
   };
+  const clay = Clay.on(j), least = Math.min(...spine.map((q) => Math.max(q[3], q[4]))); if (clay && m.kind !== 5) { const big = Math.max(...spine.map((q) => Math.min(q[3], q[4]))); if (big > clay.cell) { clay.body(j, clay.as(m, o.back, o.belly), spine, { k: Math.min(0.2, Math.max(0.03, least * 0.7)) }); return at; } }
   const pos: number[] = [], idx: number[] = [];
   for (let i = 0; i <= A; i++) for (let k = 0; k <= R; k++) pos.push(...at(i / A, (k / R) * Math.PI * 2).p.toArray());
   const row = R + 1; for (let i = 0; i < A; i++) for (let k = 0; k < R; k++) { const a = i * row + k; idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1); }
@@ -60,6 +62,13 @@ function tint(g: THREE.BufferGeometry, m: Mat, o: Pick<Look, 'back' | 'belly'>) 
 interface Coat { n: number; len: number; w: number; m: Mat[]; u?: [number, number]; q?: [number, number]; lift?: number; droop?: number; flow?: number; seed?: number; clump?: number }
 /** Tufts of hair, feathers or weed lying along a skin, dark at the root and pale at the tip. */
 export function coat(j: Joint, skin: Skin, o: Coat) {
+  const clay = Clay.on(j);
+  if (clay) {
+    // fewer, heavier locks, that swell out of the hide and come to a point
+    const [u0, u1] = o.u ?? [0.02, 0.98], [q0, q1] = o.q ?? [-Math.PI, Math.PI], n = Math.round(o.n * Clay.hand!.hair), s0 = (o.seed ?? 0) * 997;
+    for (let i = 0; i < n; i++) { const r = (k: number) => rnd(i * 7 + k + s0), { p, n: N, t } = skin(u0 + (u1 - u0) * ((i + r(1)) / n), q0 + (q1 - q0) * ((i * 0.618 + r(2) * 0.4) % 1)), l = o.len * (0.9 + r(4) * 0.8), w = Math.max(clay.cell * 1.15, o.w * (0.5 + r(7) * 0.35)), side = new THREE.Vector3().crossVectors(N, t).normalize(), d = t.clone().multiplyScalar(o.flow ?? -1).addScaledVector(N, (o.lift ?? 0.35) * (0.6 + r(5))).addScaledVector(side, (r(6) - 0.5) * 0.8).normalize(), a = p.clone().addScaledVector(N, -w * 0.4), b = a.clone().addScaledVector(d, l * 0.5), c = a.clone().addScaledVector(d, l); b.y -= (o.droop ?? 0) * l * 0.25; c.y -= (o.droop ?? 0) * l; clay.run(j, clay.as(o.m[Math.floor(r(3) * o.m.length)]), [[a.x, a.y, a.z, w], [b.x, b.y, b.z, w * 0.72], [c.x, c.y, c.z, clay.cell * 0.3]], { k: w * 0.8 }); }
+    return;
+  }
   const [u0, u1] = o.u ?? [0.02, 0.98], [q0, q1] = o.q ?? [-Math.PI, Math.PI], s0 = (o.seed ?? 0) * 997, flow = o.flow ?? -1;
   const groups = o.m.map(() => ({ pos: [] as number[], nor: [] as number[], col: [] as number[] }));
   for (let i = 0; i < o.n; i++) {
@@ -91,6 +100,8 @@ export function vane(j: Joint, a: V, b: V, w: number, m: Mat, shaft: Mat, face: 
 
 /** A solid from rings of [height, half width, front, back], bottom to top. Flat planes and corners: skulls, helmets, boulders. `cut` sets how many sides. */
 export function carve(j: Joint, m: Mat, rings: [number, number, number, number][], at: V = [0, 0, 0], turn: V = [0, 0, 0], cut = 12, rough = 0) {
+  const clay = m.kind === 5 ? null : Clay.on(j), slim = Math.min(...rings.map(([, w, f, b]) => Math.min(w, (f - b) / 2)));
+  if (clay && Math.max(...rings.map(([, w, f, b]) => Math.min(w, (f - b) / 2))) > clay.cell * 1.6) { const M = new THREE.Matrix4().compose(v3(at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(1, 1, 1)); void slim; clay.lathe(j, clay.as(m), rings, M, cut, rough, { k: 0.05, firm: m.kind === 2 || m.kind === 4 }); return j; }
   const pt = ([y, w, f, b]: [number, number, number, number], i: number, r: number) => { const q = ((i % cut) / cut) * 6.2832, c = Math.cos(q), s = Math.sin(q), k = 1 + (rnd((i % cut) * 13 + r * 7) - 0.5) * rough, e = (x: number) => Math.sign(x) * Math.abs(x) ** 0.82; return [e(s) * w * k, y + (rnd(i % cut + r * 31) - 0.5) * rough * 0.12, (f + b) / 2 + (e(c) * (f - b) * k) / 2]; };
   const v: number[] = [];
   for (let r = 1; r < rings.length; r++) for (let i = 0; i < cut; i++) { const a = pt(rings[r - 1], i, r - 1), b = pt(rings[r - 1], i + 1, r - 1), c = pt(rings[r], i + 1, r), d = pt(rings[r], i, r); v.push(...a, ...b, ...c, ...a, ...c, ...d); }
@@ -114,6 +125,7 @@ export function drape(j: Joint, m: Mat, inside: Mat, w0: number, w1: number, len
 /** Teeth, claws and horns: a curved cone through three points, ringed at the root. */
 export function tusk(j: Joint, a: V, b: V, c: V, r: number, m: Mat) {
   const q = new THREE.QuadraticBezierCurve3(v3(a), v3(b), v3(c)), n = 5;
+  const clay = m.kind === 5 ? null : Clay.on(j); if (clay && r > clay.cell * 1.1) { const at = (k: number, w: number): [number, number, number, number] => { const p = q.getPoint(k); return [p.x, p.y, p.z, w]; }; clay.run(j, clay.as(m), [at(0, r), at(0.35, r * 0.86), at(0.7, r * 0.52), at(1, clay.cell * 0.25)], { k: r * 0.5, firm: true }); return j; }
   for (let i = 0; i < n; i++) j.bar(q.getPoint(i / n).toArray() as V, q.getPoint((i + 1) / n).toArray() as V, r * (1 - (i / n) ** 1.4), Math.max(0.002, r * (1 - ((i + 1) / n) ** 1.4)), m, 1, 6);
   return j;
 }

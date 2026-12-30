@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Joint } from './rig';
+import type { Joint, Mat } from './rig';
 
 /* How foes are modelled. Volumes are worked into one another like clay, then covered with a single skin that bends at
    the joints, so there are no parts to see: a shoulder runs into an arm, and hide closes round whatever is stuck in it.
@@ -8,7 +8,7 @@ import type { Joint } from './rig';
 type V = [number, number, number];
 export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit';
 /** c is the middle tone. under: what it turns to on the belly side. amp: how deeply it is worked, 1 by default. */
-export interface Stuff { c: THREE.Color; under?: THREE.Color; moss?: number; work: Work; amp: number }
+export interface Stuff { c: THREE.Color; under?: THREE.Color; over?: THREE.Color; moss?: number; work: Work; amp: number }
 export const stuff = (hex: string, work: Work, o: { under?: string; moss?: number; amp?: number } = {}): Stuff => ({ c: new THREE.Color('#' + hex), under: o.under ? new THREE.Color('#' + o.under) : undefined, moss: o.moss, work, amp: o.amp ?? 1 });
 
 const hash = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -26,7 +26,33 @@ interface How { /** How softly it runs into what is there. */ k?: number; /** Do
 export class Clay {
   private all: Volume[] = []; private joints: Joint[] = [];
   private a = new THREE.Vector3(); private b = new THREE.Vector3();
-  constructor(readonly root: Joint, private cell = 0.05) { root.userData.clay = this; }
+  /** The one being worked, if any: while it is set, the ordinary shapes on a Joint go into it instead of being stuck on. */
+  static hand: { cell: number; warp: number; hair: number } | null = null;
+  static on(j: THREE.Object3D) { if (!Clay.hand) return null; let r = j; while (r.parent) r = r.parent; return (r.userData.clay as Clay | undefined) ?? new Clay(r as Joint, Clay.hand.cell, Clay.hand.warp); }
+  constructor(readonly root: Joint, readonly cell = 0.05, private warp = 0) { root.userData.clay = this; }
+  private known = new Map<Mat, Stuff>();
+  /** The same material, as clay. */
+  as(m: Mat, back?: Mat, belly?: Mat): Stuff {
+    if (!back && !belly && this.known.has(m)) return this.known.get(m)!;
+    const c = (x: Mat) => new THREE.Color(...x.c), work: Work = m.work ?? (({ 1: 'fur', 2: 'stone', 4: 'metal', 5: 'lit', 8: 'horn', 9: 'wood', 10: 'fur' } as Record<number, Work>)[m.kind] ?? 'hide'), s: Stuff = { c: c(m), work, amp: 1, moss: m.moss || undefined, over: back && c(back), under: belly && c(belly) };
+    if (!back && !belly) this.known.set(m, s); return s;
+  }
+  /** Nothing alive is true: everything leans a little off where it was drawn. */
+  bent(p: THREE.Vector3) { const w = this.warp; if (!w) return p; const { x, y, z } = p; p.x += (noise(x * 1.7 + 9, y * 1.7, z * 1.7) - 0.5) * w; p.y += (noise(x * 1.7, y * 1.7 + 5, z * 1.7) - 0.5) * w * 0.7; p.z += (noise(x * 1.7, y * 1.7, z * 1.7 + 3) - 0.5) * w; return p; }
+  /** A body with its own width and height all along: [x, y, z, half width, half height]. */
+  body(j: Joint, m: Stuff, spine: [number, number, number, number, number][], o: How = {}) {
+    const M = this.place(j), pts = spine.map(([x, y, z]) => new THREE.Vector3(x, y, z)), c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), S = spine.length - 1, n = S * 4, P: THREE.Vector3[] = [], W: number[] = [], H: number[] = [], L = [0], X: THREE.Vector3[] = [], Y: THREE.Vector3[] = [];
+    const run = pts[S].clone().sub(pts[0]), flat = Math.abs(run.x) > Math.max(Math.abs(run.y), Math.abs(run.z)) ? new THREE.Vector3(0, 0, -Math.sign(run.x)) : new THREE.Vector3(run.z < -Math.abs(run.y) ? -1 : 1, 0, 0);
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, f = Math.min(S - 1e-6, u * S), a = Math.floor(f), t = f - a, r = (k: 3 | 4) => { const v = (q: number) => spine[Math.max(0, Math.min(S, q))][k], A = v(a - 1), B = v(a), C = v(a + 1), D = v(a + 2); return Math.max(0.006, B + 0.5 * t * (C - A + t * (2 * A - 5 * B + 4 * C - D + t * (3 * (B - C) + D - A)))); };
+      const T = c.getTangent(u), side = flat.clone().addScaledVector(T, -flat.dot(T)).normalize(); X.push(side.clone().transformDirection(M)); Y.push(new THREE.Vector3().crossVectors(T, side).transformDirection(M)); P.push(c.getPoint(u).applyMatrix4(M)); W.push(r(3)); H.push(r(4)); if (i) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
+    }
+    // the ends stop where they were drawn, rather than swelling past it
+    const max = Math.max(...W, ...H), box = new THREE.Box3().setFromPoints(P), off = new THREE.Vector3(), ba = new THREE.Vector3(), T0 = P[1].clone().sub(P[0]).normalize(), T1 = P[n].clone().sub(P[n - 1]).normalize(), best = { d: 0, i: 0, h: 0 };
+    const near = (p: THREE.Vector3) => { best.d = 1e9; for (let i = 1; i <= n; i++) { ba.subVectors(P[i], P[i - 1]); off.subVectors(p, P[i - 1]); const h = Math.min(1, Math.max(0, off.dot(ba) / Math.max(1e-9, ba.lengthSq()))); off.addScaledVector(ba, -h); const w = W[i - 1] + (W[i] - W[i - 1]) * h, t = H[i - 1] + (H[i] - H[i - 1]) * h, x = off.dot(X[i]), y = off.dot(Y[i]), z2 = Math.max(0, off.lengthSq() - x * x - y * y), lo = Math.min(w, t), q = Math.sqrt((x * x) / (w * w) + (y * y) / (t * t) + z2 / (lo * lo * 0.3)), g = Math.sqrt((x * x) / (w * w * w * w) + (y * y) / (t * t * t * t) + z2 / (lo * lo * lo * lo * 0.09)), d = g < 1e-6 ? -lo : (q * (q - 1)) / g; if (d < best.d) { best.d = d; best.i = i; best.h = h; } } return best; };
+    void T0; void T1;
+    return this.add(j, m, o, box.min.subScalar(max), box.max.addScalar(max), (p) => near(p).d, (p) => { const { i, h } = near(p), r = (W[i] + H[i]) / 2; off.subVectors(p, P[i - 1]); return [L[i - 1] + (L[i] - L[i - 1]) * h, Math.atan2(off.dot(X[i]), off.dot(Y[i])) * r, r]; });
+  }
 
   private add(j: Joint, m: Stuff, o: How, lo: THREE.Vector3, hi: THREE.Vector3, d: Volume['d'], map: Volume['map']) {
     let on = this.joints.indexOf(j); if (on < 0) on = this.joints.push(j) - 1;
@@ -54,6 +80,12 @@ export class Clay {
     const M = this.place(j).clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.turn ?? [0, 0, 0]))), new THREE.Vector3(1, 1, 1))), I = M.clone().invert(), c = new THREE.Vector3().setFromMatrixPosition(M), big = Math.max(...r) * 1.1, q = new THREE.Vector3(), F: [THREE.Vector3, number][] = [];
     for (let i = 0; i < (o.faces ?? 9); i++) { const y = 1 - (2 * (i + hash(i, seed, 1) * 0.8 + 0.1)) / (o.faces ?? 9), a = i * 2.4 + hash(i, seed, 2) * 1.6, s = Math.sqrt(1 - y * y), n = new THREE.Vector3(Math.cos(a) * s, y, Math.sin(a) * s), e = Math.hypot(n.x * r[0], n.y * r[1], n.z * r[2]); F.push([n, e * (0.68 + hash(i, seed, 3) * 0.26)]); }
     return this.add(j, m, { k: 0.05, firm: true, ...o }, c.clone().subScalar(big), c.clone().addScalar(big), (p) => { q.copy(p).applyMatrix4(I); const l = Math.hypot(q.x / r[0], q.y / r[1], q.z / r[2]); let d = (l - 1) * Math.min(...r); for (const [n, h] of F) d = -smin(-d, -(q.dot(n) - h), 0.07); return d; }, (p) => { q.copy(p).applyMatrix4(I); return [q.y, q.x + q.z * 0.7, r[0]]; });
+  }
+  /** Something turned or dressed: rings of [height, half width, front, back] on an upright axis, with worn flats. */
+  lathe(j: Joint, m: Stuff, rings: [number, number, number, number][], at: THREE.Matrix4, sides: number, rough: number, o: How = {}) {
+    const M = this.place(j).clone().multiply(at), I = M.clone().invert(), q = new THREE.Vector3(), box = new THREE.Box3(), y0 = rings[0][0], y1 = rings[rings.length - 1][0], s0 = rings.length + y1 * 7; for (const [y, w, f, b] of rings) for (const x of [-w, w]) for (const z of [f, b]) box.expandByPoint(q.set(x, y, z).applyMatrix4(M).clone());
+    const pad = (sides < 12 ? 0.35 : 0) + rough * 0.4;
+    return this.add(j, m, o, box.min.subScalar(0.1), box.max.addScalar(0.1), (p) => { q.copy(p).applyMatrix4(I); const y = Math.min(y1, Math.max(y0, q.y)); let i = 1; while (i < rings.length - 1 && rings[i][0] < y) i++; const A = rings[i - 1], B = rings[i], t = (y - A[0]) / Math.max(1e-6, B[0] - A[0]), w = A[1] + (B[1] - A[1]) * t, f = A[2] + (B[2] - A[2]) * t, b = A[3] + (B[3] - A[3]) * t, z = (f + b) / 2, r = (f - b) / 2, X = q.x / w, Z = (q.z - z) / r, L = Math.hypot(X, Z); let e = L; if (pad) { const a = (Math.atan2(X, Z) / 6.2832) * sides, c = Math.floor(a + 0.5); e = L * (1 - pad * 0.16 * (Math.cos(((a - c) * 6.2832) / sides) < 0.96 ? -0.5 : 0.3)) * (1 + (hash(c, i, s0) - 0.5) * rough); } const d = (e - 1) * Math.min(w, r), v = Math.max(y0 - q.y, q.y - y1); return Math.hypot(Math.max(d, 0), Math.max(v + 0.03, 0)) + Math.min(Math.max(d, v + 0.03), 0) - 0.03; }, (p) => { q.copy(p).applyMatrix4(I); const r = rings[0][1]; return [q.y, Math.atan2(q.x, q.z) * r, r]; });
   }
   /** Sawn timber from a to b, w by h, bowed, and snapped off ragged at the far end. */
   beam(j: Joint, m: Stuff, a: V, b: V, w: number, h: number, o: How & { snap?: number; roll?: number; seed?: number } = {}) {
@@ -94,6 +126,9 @@ export class Clay {
   private made: THREE.BufferGeometry | null = null; private job: Generator<void, THREE.BufferGeometry> | null = null;
   /** Do a little of the work, for `ms` at most, so a foe two rooms off can be made ready without anyone noticing. True once done. */
   ahead(ms: number) { if (this.made) return true; this.job ??= this.shape(); const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) { this.made = r.value; return true; } } while (performance.now() < end); return false; }
+  /** Anything stuck on has to lean with the body it is stuck to. */
+  carry(j: Joint) { if (!this.warp) return; j.updateWorldMatrix(true, false); const I = j.matrixWorld.clone().invert(), p = new THREE.Vector3(); for (const g of j.parts) { const c = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere!), a = c.center.clone().applyMatrix4(j.matrixWorld), d = this.bent(p.copy(a)).sub(a).add(new THREE.Vector3().setFromMatrixPosition(j.matrixWorld)).applyMatrix4(I); g.translate(d.x, d.y, d.z); } }
+  get empty() { return !this.all.some((v) => v.add); }
   build(material: THREE.Material) {
     this.ahead(1e9); this.root.updateMatrixWorld(true); const mesh = new THREE.SkinnedMesh(this.made!, material); mesh.frustumCulled = false; this.root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.joints as unknown as THREE.Bone[])); return mesh;
   }
@@ -137,8 +172,9 @@ export class Clay {
       let open = 0; for (const e of [2, 4.5, 8]) open += Math.min(1, Math.max(0, at(q.copy(p).addScaledVector(n, e * C)) / (e * C))); open /= 3;
       const bulge = (at(q.copy(p).setX(p.x + 2 * C)) + at(q.copy(p).setX(p.x - 2 * C)) + at(q.copy(p).setY(p.y + 2 * C)) + at(q.copy(p).setY(p.y - 2 * C)) + at(q.copy(p).setZ(p.z + 2 * C)) + at(q.copy(p).setZ(p.z - 2 * C))) / (12 * C);
       let tint = m.c; if (m.under) tint = c.copy(m.c).lerp(m.under, step(0.1, -0.65, n.y + (noise(p.x * 4, p.y * 4, p.z * 4) - 0.5) * 0.7)); let r = tint.r, g = tint.g, b = tint.b, w = WORK[m.work];
+      if (m.over) { const q = c.setRGB(r, g, b).lerp(m.over, step(0.1, 0.7, n.y + (noise(p.x * 5, p.y * 5, p.z * 5) - 0.5) * 0.8)); r = q.r; g = q.g; b = q.b; }
       if (m.moss && n.y + (noise(p.x * 3.4, p.y * 3.4, p.z * 3.4) - 0.5) * 1.3 > 1.1 - m.moss) { r = 0.075; g = 0.105; b = 0.026; w = 12; p.addScaledVector(n, 0.02); }
-      p.addScaledVector(n, h); p.toArray(pos, i * 3); col.set([r, g, b], i * 3); kind.set([w, m.work === 'lit' ? 0 : Math.max(0, Math.min(1, 0.04 + open * 0.52 + tone * 0.42 + Math.max(-0.2, Math.min(0.26, bulge * 0.5))))], i * 2);
+      p.addScaledVector(n, h); this.bent(p); p.toArray(pos, i * 3); col.set([r, g, b], i * 3); kind.set([w, m.work === 'lit' ? 0 : Math.max(0, Math.min(1, 0.04 + open * 0.52 + tone * 0.42 + Math.max(-0.2, Math.min(0.26, bulge * 0.5))))], i * 2);
     }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.setAttribute('kind', new THREE.BufferAttribute(kind, 2)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); G.setIndex(tri); G.computeVertexNormals(); return G;
   }

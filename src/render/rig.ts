@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Clay } from './clay';
+import { Clay, type Work } from './clay';
 import { crevices, hide } from './hide';
 
 /* Characters are small 3D puppets, drawn each step into a tiny pixel canvas and shown as a flat
@@ -10,7 +10,7 @@ type V = [number, number, number];
 /** kind: 0 skin, 1 fur or feather, 2 stone, 3 cloth, 4 metal, 5 lit from inside,
     and for foes, whose surfaces are in hide.ts, 6 carapace, 7 wet hide, 8 old bone, 9 worn timber, 10 hair or feathers with their own normals.
     moss: 0..1 cover on upward faces. */
-export interface Mat { c: V; kind: number; moss: number }
+export interface Mat { c: V; kind: number; moss: number; /** How it is worked when it goes into clay, if not in the usual way for its kind. */ work?: Work }
 export const mat = (hex: string, kind = 0, moss = 0): Mat => {
   const c = new THREE.Color(`#${hex}`);
   return { c: [c.r, c.g, c.b], kind, moss };
@@ -41,7 +41,8 @@ export class Joint extends THREE.Object3D {
     return this;
   }
   ball(at: V, r: V | number, m: Mat, turn: V = [0, 0, 0]) {
-    const [a, b, c] = typeof r === 'number' ? [r, r, r] : r;
+    const [a, b, c] = typeof r === 'number' ? [r, r, r] : r, clay = m.kind === 5 ? null : Clay.on(this), lo = Math.min(a, b, c);
+    if (clay && lo > clay.cell * 1.5) { clay.lump(this, clay.as(m), at, [a, b, c], { turn, k: Math.min(0.14, lo * 0.5) }); return this; }
     const g = new THREE.SphereGeometry(1, 14, 10);
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(a, b, c)));
     return this.put(g, m);
@@ -57,10 +58,13 @@ export class Joint extends THREE.Object3D {
   }
   /** Bars through a list of points, with round joints. */
   limb(pts: V[], r: number[], m: Mat, flat = 1) {
+    const clay = m.kind === 5 ? null : Clay.on(this), top = Math.max(...r); if (clay && flat === 1 && top > clay.cell * 1.1) { clay.run(this, clay.as(m), pts.map((p, i) => [...p, Math.max(r[i], clay.cell * 0.4)]), { k: Math.min(0.12, top * 0.6) }); return this; }
     pts.forEach((p, i) => { if (i) this.bar(pts[i - 1], p, r[i - 1], r[i], m, flat); if (r[i] > 0.02 && flat === 1) this.ball(p, r[i], m); });
     return this;
   }
   box(at: V, size: V, m: Mat, turn: V = [0, 0, 0]) {
+    const clay = m.kind === 5 || m.kind === 0 ? null : Clay.on(this);
+    if (clay && Math.min(...size) > clay.cell * 2.6) { const e = new THREE.Euler(...turn), i = size.indexOf(Math.max(...size)), h = new THREE.Vector3().setComponent(i, size[i] / 2).applyEuler(e), c = new THREE.Vector3(...at), s = i === 1 ? [size[0], size[2]] : i === 0 ? [size[2], size[1]] : [size[0], size[1]]; clay.beam(this, clay.as(m), c.clone().sub(h).toArray() as V, c.add(h).toArray() as V, s[0] / 2, s[1] / 2, { roll: turn[i], seed: at[0] * 7 + at[1] * 3 + size[0], k: 0.05 }); return this; }
     const g = new THREE.BoxGeometry(...size);
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(1, 1, 1)));
     return this.put(g, m);
@@ -140,7 +144,7 @@ export const FOOT = 0.36;
 /** Welds the shapes on each joint into one mesh. */
 export function bake(root: Joint, m: THREE.Material, nook = 0.06) {
   const all: Joint[] = []; root.traverse((j) => { if (j instanceof Joint && j.parts.length) all.push(j); });
-  const clay = root.userData.clay as Clay | undefined; if (clay) clay.build(m);
+  const clay = root.userData.clay as Clay | undefined; if (clay) { for (const j of all) clay.carry(j); if (!clay.empty) clay.build(m); }
   if (m !== skin) { root.updateMatrixWorld(true); crevices(all.flatMap((j) => j.parts.map((g) => ({ g, at: j.matrixWorld }))), nook); }
   for (const j of all) { const mesh = new THREE.Mesh(mergeGeometries(j.parts), m); mesh.frustumCulled = false; j.add(mesh); j.parts = []; }
 }

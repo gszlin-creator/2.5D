@@ -256,10 +256,13 @@ function mole(): Model {
   } };
 }
 
+/** Works a foe in clay: every body, limb and stone in it runs into the next under one skin. */
+export const clayed = (make: () => Model, cell: number, warp = 0.1, hair = 0.4) => (): Model => { Clay.hand = { cell, warp, hair }; try { return make(); } finally { Clay.hand = null; } };
+
 /** make, how much bigger than drawn, how far off it stands, how far the camera pulls back, and how high it looks. */
 export interface Giant { make: () => Model; size: number; gap: number; zoom: number; look: number }
 export const GIANTS: Partial<Record<FoeId, Giant>> = {
-  watchman: { make: sexton, size: 1.42, gap: 4.9, zoom: 2.15, look: 2.1 }, ferryman: { make: undertow, size: 1.5, gap: 5.6, zoom: 2.15, look: 1.7 },
-  toad: { make: hoard, size: 1.5, gap: 5.4, zoom: 2.2, look: 1.9 }, moth: { make: rootstag, size: 1.4, gap: 5.7, zoom: 2.25, look: 1.9 },
-  crab: { make: crab, size: 1.25, gap: 3.5, zoom: 1.4, look: 1.2 }, cairn: { make: mole, size: 1.3, gap: 3.5, zoom: 1.4, look: 1.3 },
+  watchman: { make: clayed(sexton, 0.055), size: 1.42, gap: 4.9, zoom: 2.15, look: 2.1 }, ferryman: { make: clayed(undertow, 0.055), size: 1.5, gap: 5.6, zoom: 2.15, look: 1.7 },
+  toad: { make: clayed(hoard, 0.055), size: 1.5, gap: 5.4, zoom: 2.2, look: 1.9 }, moth: { make: clayed(rootstag, 0.055), size: 1.4, gap: 5.7, zoom: 2.25, look: 1.9 },
+  crab: { make: clayed(crab, 0.045), size: 1.25, gap: 3.5, zoom: 1.4, look: 1.2 }, cairn: { make: mole, size: 1.3, gap: 3.5, zoom: 1.4, look: 1.3 },
 };
