@@ -1,4 +1,11 @@
-<body style="background:#6b8a50;margin:0"><script type="module">
-import {HERO_FRAMES,FOE_ART,SKILL_ART,PASSIVE_ART,PORTRAIT} from '/src/render/sprites.ts';
-for(const g of [Object.values(HERO_FRAMES).flat(),Object.values(FOE_ART),[...Object.values(SKILL_ART),...Object.values(PASSIVE_ART),PORTRAIT]]){const d=document.createElement('div');for(const p of g){const c=p.canvas();c.style.cssText=`image-rendering:pixelated;width:${c.width*2.6}px;margin:2px`;d.append(c)}document.body.append(d)}
-document.title='ok'</script>
+<body style="background:#6b8a50;margin:0;font:12px monospace"><script type="module">
+import * as THREE from 'three';
+import {still} from '/src/render/rig.ts';import {goblin} from '/src/render/goblin.ts';import {BEASTS} from '/src/render/beasts.ts';
+// ?m=goblin,toad&z=3 shows each model from five sides, then its poses
+const gl=new THREE.WebGLRenderer(),q=new URLSearchParams(location.search),Z=+(q.get('z')||3);
+for(const m of (q.get('m')||'goblin').split(',')){const make=m==='goblin'?goblin:BEASTS[m];
+const show=(y,p)=>{const c=still(gl,make(),y,p);c.style.cssText=`image-rendering:pixelated;width:${c.width*Z}px`;document.body.append(c)};
+for(const y of [.5,1.2,2.2,3.14,-1.2])show(y,{});
+if(m==='goblin')for(const a of ['walk','ready','cut','cutUp','guard','cast','mend','hurt','down'])show(1,{anim:a,walk:1.2});
+else for(const p of [{windup:1},{attack:.5}])show(-.6,p)}
+</script>

@@ -29,7 +29,7 @@ const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (
   n.onanimationend = () => n.remove();
   pops.append(n);
 });
-const panel = new Panel(() => state, () => stage.approachBoss(), save);
+const panel = new Panel(stage.face(), () => state, () => stage.approachBoss(), save);
 new ResizeObserver(() => stage.resize()).observe(document.getElementById('view')!);
 stage.resize();
 

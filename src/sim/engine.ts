@@ -113,7 +113,7 @@ function spawn(s: State, ev: Event[]) {
   let id: FoeId;
   if (s.bossRun) id = bossFor(s.mile);
   else {
-    const pool: FoeId[] = s.mile < 2 ? ['mossling'] : s.mile < 3 ? ['mossling', 'wisp', 'hog'] : ['mossling', 'wisp', 'hog', 'cairn'];
+    const pool: FoeId[] = s.mile < 2 ? ['mossling'] : s.mile < 3 ? ['mossling', 'wisp', 'hog'] : s.mile < 5 ? ['mossling', 'wisp', 'hog', 'cairn'] : ['mossling', 'wisp', 'hog', 'cairn', 'crow', 'cap'];
     id = pool[Math.floor(rand(s) * pool.length)];
   }
   s.enemy = makeEnemy(id, s.mile);

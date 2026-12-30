@@ -3,7 +3,7 @@ import {
   bossFor, gearCost, isBossMile, xpFor, type GearId, type PassiveId, type Rule, type SkillId,
 } from '../sim/data';
 import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, maxHp, passiveOpen, setRule, slotOpen, tap, togglePassive, unlocked } from '../sim/engine';
-import { PASSIVE_ART, PORTRAIT, SKILL_ART } from '../render/sprites';
+import { PASSIVE_ART, SKILL_ART } from '../render/sprites';
 import type { Paint } from '../render/paint';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -30,8 +30,8 @@ export class Panel {
   private seen = new Set<Tab>();
   private lastGold = -1;
 
-  constructor(private get: () => State, onBoss: () => void, private save: () => void) {
-    $('face').append(art(PORTRAIT));
+  constructor(face: HTMLElement, private get: () => State, onBoss: () => void, private save: () => void) {
+    $('face').append(face);
     for (const t of Object.keys(TABS) as Tab[]) {
       const b = el('button', '', TABS[t]) as HTMLButtonElement;
       b.dataset.tab = t; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'sheet');

@@ -9,7 +9,7 @@ npm test        # rules, balance and replay tests
 npm run build   # one self-contained dist/index.html
 ```
 
-`tools/sprites.html` (with `npm run dev` running) shows every sprite and animation frame.
+`tools/sprites.html` (with `npm run dev` running) shows a model from five sides and in its poses: `?m=goblin,toad,crow&z=3`.
 
 ## How a fight works
 
@@ -24,7 +24,7 @@ npm run build   # one self-contained dist/index.html
 | Path | Holds |
 | --- | --- |
 | `src/sim` | The whole game: plain JSON state, `step(state)`, and the player's commands. No browser code. |
-| `src/render` | three.js world, sprites painted in code, depth of field, bloom, day and night. Reads events, never changes the state. |
+| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `goblin`, `beasts`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
 | `src/ui` | Phone-first interface in plain DOM. |
 
 `State.party` is a list with one fighter in it, so companions can join later as more of the same. Foe targeting still assumes the first member.

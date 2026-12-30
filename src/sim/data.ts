@@ -60,7 +60,7 @@ export const KILLS_PER_MILE = 5;
 export const BOSS_EVERY = 5;
 export const OFFLINE_CAP_S = 8 * 60 * 60;
 
-export type FoeId = 'mossling' | 'hog' | 'cairn' | 'wisp' | 'toad' | 'moth';
+export type FoeId = 'mossling' | 'hog' | 'cairn' | 'wisp' | 'crow' | 'cap' | 'toad' | 'moth';
 
 /** heavy: one huge blow, block it. channel: hurts and heals until broken, interrupt it. */
 export interface Cast { name: string; kind: 'heavy' | 'channel'; time: number; first: number; every: number; mult: number }
@@ -69,10 +69,12 @@ export interface Foe {
 }
 
 export const FOES: Record<FoeId, Foe> = {
-  mossling: { id: 'mossling', name: 'Mossling', hp: 1, dmg: 1, swing: 1.8, reward: 1, casts: [] },
+  mossling: { id: 'mossling', name: 'Bogsnout', hp: 1, dmg: 1, swing: 1.8, reward: 1, casts: [] },
   wisp: { id: 'wisp', name: 'Lampwisp', hp: 0.8, dmg: 0.6, swing: 1.1, reward: 1, casts: [] },
   hog: { id: 'hog', name: 'Bramblehog', hp: 1.3, dmg: 1, swing: 2, reward: 1.3, casts: [{ name: 'Bristle rush', kind: 'heavy', time: 1.4, first: 3, every: 8, mult: 2.4 }] },
   cairn: { id: 'cairn', name: 'Cairnback', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Rockfall', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
+  crow: { id: 'crow', name: 'Gibbet crow', hp: 1, dmg: 0.8, swing: 1.3, reward: 1.2, casts: [{ name: 'Eye peck', kind: 'heavy', time: 1.2, first: 4, every: 9, mult: 2.4 }] },
+  cap: { id: 'cap', name: 'Gulpcap', hp: 1.5, dmg: 1, swing: 2.1, reward: 1.5, casts: [{ name: 'Sour spores', kind: 'channel', time: 2.5, first: 4, every: 10, mult: 2.4 }] },
   toad: { id: 'toad', name: 'The Toll Toad', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
     { name: 'Collect the toll', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
   moth: { id: 'moth', name: 'The Lamplighter Moth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
@@ -82,7 +84,7 @@ export const FOES: Record<FoeId, Foe> = {
 
 export type GearId = 'blade' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string }> = {
-  blade: { name: 'Bent shortsword', text: 'Swings and Big bonk' },
+  blade: { name: 'Notched cleaver', text: 'Swings and Big bonk' },
   coat: { name: 'Patchwork coat', text: 'Health' },
   lantern: { name: 'Borrowed lantern', text: 'Fire, frost, healing and Lampburst' },
 };

@@ -5,10 +5,12 @@ import { flagstones, leafCard, noiseTile, plantAtlas, rng, roofTile, softGlow, w
 /* The land is one endless road along +x, built from recycled chunks. The same height and road
    formulas exist twice, in TypeScript for placement and in GLSL for the pixel ground. */
 
-export const roadZ = (x: number) => 0.9 * Math.sin(x * 0.11) + 0.45 * Math.sin(x * 0.23 + 1);
+export const roadZ = (x: number) => 1.5 * Math.sin(x * 0.12) + 0.5 * Math.sin(x * 0.27 + 1);
+/** Which way the road runs here, as [x, z] of length one. */
+export const roadDir = (x: number): [number, number] => { const m = 0.18 * Math.cos(x * 0.12) + 0.135 * Math.cos(x * 0.27 + 1), l = Math.hypot(1, m); return [1 / l, m / l]; };
 const riverZ = (x: number) => -11 + 1.3 * Math.sin(x * 0.09 + 2);
 const GLSL_LAND = /* glsl */ `
-float roadZ(float x){return .9*sin(x*.11)+.45*sin(x*.23+1.);}
+float roadZ(float x){return 1.5*sin(x*.12)+.5*sin(x*.27+1.);}
 float riverZ(float x){return -11.+1.3*sin(x*.09+2.);}
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030)+.31);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -32,7 +34,7 @@ export const wind = { value: 0 };
 export const ring = { value: new THREE.Vector3(0, 0, 0) };
 const glint = { value: new THREE.Color() };
 
-const CHUNK = 14, COUNT = 5, PLANTS = 6200;
+const CHUNK = 14, COUNT = 7, PLANTS = 6200;
 
 function groundMaterial() {
   const m = new THREE.MeshLambertMaterial();
@@ -135,6 +137,7 @@ interface Chunk { i: number; group: THREE.Group; fill(i: number): void }
 export class World {
   readonly group = new THREE.Group();
   readonly lamps: THREE.Vector3[] = [];
+  private posts: THREE.Mesh[] = [];
   private chunks: Chunk[] = [];
   private windows: THREE.MeshLambertMaterial;
   private lampMat = new THREE.MeshBasicMaterial({ color: 0xffc060 });
@@ -146,6 +149,12 @@ export class World {
     const bark = new THREE.MeshLambertMaterial({ map: noiseTile(['3c2420', '54342a', '6c4634', '4a2c26'], 16, 32) });
     const rockMat = new THREE.MeshLambertMaterial({ map: noiseTile(['6c6e78', '7e807e', '92928a', '5c5e6c', '7e8a5c'], 32, 32, 2), flatShading: true });
     const wood = new THREE.MeshLambertMaterial({ map: noiseTile(['4a2c26', '60392c', '744a36'], 32, 16, 3) });
+    const rail = wood.clone();
+    rail.onBeforeCompile = (s) => {
+      s.uniforms.uRing = ring;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uRing;')
+        .replace('#include <begin_vertex>', 'vec3 transformed=position*step(uRing.z+.9,distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,uRing.xy));');
+    };
     const roof = new THREE.MeshLambertMaterial({ map: roofTile(['5a2028', '8c3630', 'ac4c38', 'c86a48']), side: THREE.DoubleSide });
     const slate = new THREE.MeshLambertMaterial({ map: roofTile(['24303c', '34505c', '446a74', '5c8a8c']), side: THREE.DoubleSide });
     this.windows = new THREE.MeshLambertMaterial({ map: wall(false), emissiveMap: wall(true), emissive: 0xffffff, emissiveIntensity: 0.2 });
@@ -161,9 +170,11 @@ export class World {
     const fence = mergeGeometries([box(0.13, 0.95, 0.13, -0.8, 0.35, 0), box(1.75, 0.1, 0.06, 0, 0.62, 0), box(1.75, 0.1, 0.06, 0, 0.32, 0)]);
     const post = mergeGeometries([box(0.12, 2, 0.12, 0, 0.9, 0), box(0.55, 0.09, 0.09, 0.2, 1.85, 0)]);
 
+    // Set by hand: the plants move when a chunk is reused, and a stale sphere would hide them.
+    const bounds = new THREE.Sphere(new THREE.Vector3(CHUNK / 2, 1, -7), 26);
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number, cast = true, own: THREE.Group) => {
       const x = new THREE.InstancedMesh(g, m, n);
-      x.castShadow = cast; x.receiveShadow = true; x.frustumCulled = false; own.add(x);
+      x.castShadow = cast; x.receiveShadow = true; x.boundingSphere = bounds; own.add(x);
       return x;
     };
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
@@ -174,7 +185,7 @@ export class World {
       const group = new THREE.Group();
       const land = new THREE.PlaneGeometry(CHUNK, 50, 28, 100).rotateX(-Math.PI / 2).translate(CHUNK / 2, 0, -7);
       const floor = new THREE.Mesh(land, ground);
-      floor.receiveShadow = true; floor.frustumCulled = false;
+      floor.receiveShadow = true;
       group.add(floor);
       const tuftOwn = tuft.clone(), tile = new THREE.InstancedBufferAttribute(new Float32Array(PLANTS), 1);
       tuftOwn.setAttribute('tile', tile);
@@ -184,7 +195,7 @@ export class World {
       const crowns = trees.map((t) => { const m = inst(t.leaves, leaf, 12, true, group); m.setColorAt(0, C); return m; });
       const bushes = inst(bush, leaf, 16, true, group); bushes.setColorAt(0, C);
       const rocks = inst(rock, rockMat, 16, true, group);
-      const fences = inst(fence, wood, 8, true, group);
+      const fences = inst(fence, rail, 8, true, group);
       const lampPost = new THREE.Mesh(post, wood); lampPost.castShadow = true;
       const lamp = new THREE.Mesh(box(0.2, 0.28, 0.2, 0.42, 1.6, 0), this.lampMat);
       const halo = new THREE.Sprite(this.halo); halo.position.set(0.42, 1.6, 0.1); halo.scale.setScalar(2.4);
@@ -200,7 +211,7 @@ export class World {
       for (const m of [body, top, chimney]) { m.castShadow = m.receiveShadow = true; house.add(m); }
       group.add(house);
       this.group.add(group);
-      const at = new THREE.Vector3(); this.lamps.push(at);
+      const at = new THREE.Vector3(); this.lamps.push(at); this.posts.push(lampPost);
 
       this.chunks.push({
         i: NaN, group,
@@ -209,7 +220,7 @@ export class World {
           const x0 = i * CHUNK, r = rng(i * 7919 + 17), p = land.attributes.position;
           group.position.x = x0;
           for (let k = 0; k < p.count; k++) p.setY(k, height(p.getX(k) + x0, p.getZ(k)));
-          p.needsUpdate = true; land.computeVertexNormals();
+          p.needsUpdate = true; land.computeVertexNormals(); land.boundingSphere = bounds;
           const mood = ((i % 7) + 7) % 7, palette = mood === 2 || mood === 5 ? TINTS.autumn : mood === 3 ? TINTS.blossom : TINTS.green;
 
           const hasHouse = ((i % 3) + 3) % 3 === 1, hx = 4 + r() * 4;
@@ -250,7 +261,7 @@ export class World {
           }
           for (let k = 0; k < 7; k++) tree(r() * CHUNK, -15.5 - r() * 9, 1.1 + r() * 0.7, r() < 0.5 ? palette : TINTS.green);
           for (let k = 0; k < 9; k++) {
-            const x = r() * CHUNK, front = k > 6, z = front ? 5.1 + r() * 0.9 : -3 - r() * 5;
+            const x = r() * CHUNK, front = k > 6, z = front ? 5.6 + r() * 3 : -3 - r() * 5;
             if (hasHouse && Math.abs(x - hx) < 2.2 && z < -4) continue;
             bushes.setColorAt(bushes.count, tint(r() < 0.25 ? palette : TINTS.green));
             put(bushes, x, height(x + x0, z), z, 0.7 + r() * 0.6, r() * 6.28);
@@ -259,7 +270,7 @@ export class World {
             const x = r() * CHUNK, side = k < 5 ? riverZ(x + x0) + (r() > 0.5 ? 2.1 : -2.2) + r() * 0.6 : roadZ(x + x0) - 2.3 - r() * 1.6;
             put(rocks, x, height(x + x0, side), side, 0.35 + r() * 0.75, r() * 6.28);
           }
-          if (r() < 0.6) { const from = r() * 4; for (let k = 0; k < 5; k++) { const x = from + k * 1.62, z = roadZ(x + x0) - 2.15; M.makeRotationY(-Math.atan(0.099 * Math.cos((x + x0) * 0.11) + 0.1 * Math.cos((x + x0) * 0.23 + 1))); M.setPosition(x, height(x + x0, z), z); fences.setMatrixAt(fences.count++, M); } }
+          if (r() < 0.6) { const from = r() * 4; for (let k = 0; k < 5; k++) { const x = from + k * 1.62, z = roadZ(x + x0) - 2.15; M.makeRotationY(-Math.atan2(roadDir(x + x0)[1], roadDir(x + x0)[0])); M.setPosition(x, height(x + x0, z), z); fences.setMatrixAt(fences.count++, M); } }
           const lx = 10.6 + r() * 2, lz = roadZ(lx + x0) - 1.75;
           lampPost.position.set(lx, height(lx + x0, lz), lz); at.set(lx + x0 + 0.42, lampPost.position.y + 1.6, lz + 0.35);
           for (const m of [plants, ...trunks, ...crowns, bushes, rocks, fences]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -298,6 +309,7 @@ export class World {
 
   showRing(x: number | null) {
     this.ringMesh.visible = x !== null;
+    this.posts.forEach((p, i) => { p.visible = x === null || Math.abs(this.lamps[i].x - x) > 5.2; });
     if (x === null) { ring.value.set(0, 0, 0); return; }
     const z = roadZ(x);
     this.ringMesh.position.set(x, 0.13, z);
@@ -306,7 +318,7 @@ export class World {
 
   update(x: number, t: number, night: number, sun: THREE.Color) {
     wind.value = t;
-    const first = Math.floor(x / CHUNK) - 2;
+    const first = Math.floor(x / CHUNK) - 3;
     // At most one chunk per frame after the first fill, so walking never hitches.
     const cold = Number.isNaN(this.chunks[0].i);
     for (let i = first; i < first + COUNT; i++) {

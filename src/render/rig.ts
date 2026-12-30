@@ -1,0 +1,181 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* Characters are small 3D puppets, drawn each step into a tiny pixel canvas and shown as a flat
+   sprite. That gives hand-drawn-looking pixels from every side, and any pose, without frame sheets. */
+
+type V = [number, number, number];
+/** kind: 0 skin, 1 fur or feather, 2 stone, 3 cloth, 4 metal, 5 lit from inside. moss: 0..1 cover on upward faces. */
+export interface Mat { c: V; kind: number; moss: number }
+export const mat = (hex: string, kind = 0, moss = 0): Mat => {
+  const c = new THREE.Color(`#${hex}`);
+  return { c: [c.r, c.g, c.b], kind, moss };
+};
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** A joint. Shapes added to it are baked into one mesh by Rig.bake. */
+export class Joint extends THREE.Object3D {
+  parts: THREE.BufferGeometry[] = [];
+  constructor(at: V = [0, 0, 0]) { super(); this.position.set(...at); this.home = this.position.clone(); }
+  home: THREE.Vector3;
+
+  joint(at: V, turn: V = [0, 0, 0]) { const j = new Joint(at); j.rotation.set(...turn); j.rest = turn; this.add(j); return j; }
+  rest: V = [0, 0, 0];
+  /** Set the pose as an offset from rest. */
+  bend(x = 0, y = 0, z = 0) { this.rotation.set(this.rest[0] + x, this.rest[1] + y, this.rest[2] + z); return this; }
+  shift(x = 0, y = 0, z = 0) { this.position.set(this.home.x + x, this.home.y + y, this.home.z + z); return this; }
+
+  put(g: THREE.BufferGeometry, m: Mat) {
+    const n = g.attributes.position.count, col = new Float32Array(n * 3), kind = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { col.set(m.c, i * 3); kind.set([m.kind, m.moss], i * 2); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('kind', new THREE.BufferAttribute(kind, 2));
+    g.deleteAttribute('uv');
+    this.parts.push(g.index ? g.toNonIndexed() : g);
+    return this;
+  }
+  ball(at: V, r: V | number, m: Mat, turn: V = [0, 0, 0]) {
+    const [a, b, c] = typeof r === 'number' ? [r, r, r] : r;
+    const g = new THREE.SphereGeometry(1, 14, 10);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(a, b, c)));
+    return this.put(g, m);
+  }
+  /** Tapered bar between two points. flat squeezes it sideways into a blade, ear or feather. */
+  bar(a: V, b: V, r0: number, r1: number, m: Mat, flat = 1, sides = 7) {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
+    const g = new THREE.CylinderGeometry(Math.max(r1, 0.001), r0, d.length(), sides, 1);
+    g.scale(1, 1, flat);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
+    g.translate(...(A.add(B).multiplyScalar(0.5).toArray() as V));
+    return this.put(g, m);
+  }
+  /** Bars through a list of points, with round joints. */
+  limb(pts: V[], r: number[], m: Mat, flat = 1) {
+    pts.forEach((p, i) => { if (i) this.bar(pts[i - 1], p, r[i - 1], r[i], m, flat); if (r[i] > 0.02 && flat === 1) this.ball(p, r[i], m); });
+    return this;
+  }
+  box(at: V, size: V, m: Mat, turn: V = [0, 0, 0]) {
+    const g = new THREE.BoxGeometry(...size);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(1, 1, 1)));
+    return this.put(g, m);
+  }
+  /** A flat outline in the x-y plane given some thickness: wings, blades, ears. */
+  plate(outline: [number, number][], thick: number, m: Mat, at: V = [0, 0, 0], turn: V = [0, 0, 0]) {
+    const s = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(1, 1, 1)));
+    return this.put(g, m);
+  }
+}
+
+const skin = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,
+  vertexShader: /* glsl */ `
+    attribute vec3 color;attribute vec2 kind;varying vec3 c,p,n,wn;varying vec2 k;
+    void main(){c=color;k=kind;p=position;n=normalMatrix*normal;wn=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: /* glsl */ `
+    varying vec3 c,p,n,wn;varying vec2 k;
+    float h(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
+    float bayer(vec2 f){vec2 q=mod(floor(f),4.);float a=mod(q.x+q.y*2.,4.);return (mod(q.x*2.+q.y*3.,4.)*4.+a)/16.-.47;}
+    void main(){
+      vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;
+      if(k.x>4.5){gl_FragColor=vec4(c*(1.+.5*smoothstep(.4,1.,N.z)),.75);return;}
+      vec3 base=c;float grain=h(floor(p*22.)),coarse=h(floor(p*9.+3.)),amp=.16;
+      if(k.x>.5&&k.x<1.5){grain=h(floor(p*vec3(30.,11.,14.)));amp=.42;}
+      if(k.x>1.5&&k.x<2.5){amp=.24;base*=.86+.28*coarse;}
+      if(k.x>2.5&&k.x<3.5){amp=.14;base*=.9+.2*step(.5,fract(p.y*13.));}
+      if(k.x<.5)base=mix(base,base*vec3(.74,.8,.62),step(.78,coarse));
+      float up=normalize(wn).y;
+      if(k.y>0.&&up+(coarse-.5)*.7+(grain-.5)*.3>1.05-k.y){base=mix(vec3(.10,.20,.03),vec3(.36,.52,.07),grain);amp=.3;}
+      float d=dot(N,normalize(vec3(-.5,.72,.52)))*.5+.5;
+      d=d*.86+(grain-.5)*amp+bayer(gl_FragCoord.xy)*.1+up*.06;
+      if(k.x>3.5)d=d*1.25-.12+.35*step(.93,dot(N,normalize(vec3(-.35,.5,.8))));
+      float t=clamp(floor(d*6.)/5.,0.,1.);
+      vec3 col=t<.5?mix(base*vec3(.16,.13,.30)+vec3(.004,.002,.012),base*vec3(.78,.74,.82),t*2.):mix(base*vec3(.78,.74,.82),base*vec3(1.55,1.45,1.12)+vec3(.05,.045,.01),t*2.-1.);
+      gl_FragColor=vec4(col,1.);
+    }`,
+});
+
+const outline = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { a: { value: null }, z: { value: null }, px: { value: new THREE.Vector2() } },
+  vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: /* glsl */ `
+    varying vec2 v;uniform sampler2D a,z;uniform vec2 px;
+    void main(){
+      vec4 c=texture2D(a,v);float d=texture2D(z,v).x;vec4 n=vec4(0.);float near=1.;
+      vec2 o[4];o[0]=vec2(0.,1.);o[1]=vec2(0.,-1.);o[2]=vec2(1.,0.);o[3]=vec2(-1.,0.);
+      for(int i=0;i<4;i++){vec4 s=texture2D(a,v+o[i]*px);if(s.a>.5&&n.a<.5)n=s;near=min(near,texture2D(z,v+o[i]*px).x);}
+      if(c.a<.5){if(n.a<.5)discard;gl_FragColor=vec4(n.rgb*.10+vec3(.006,.004,.014),1.);return;}
+      if(c.a>.9&&d-near>.022)c.rgb*=.34;
+      gl_FragColor=c;
+    }`,
+});
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), outline);
+quad.frustumCulled = false;
+const flat = new THREE.Scene().add(quad), flatCam = new THREE.Camera();
+
+export interface Pose { t: number; anim: string; k: number; walk: number; windup: number; stun: number; attack: number }
+export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void }
+
+export const PX = 0.032;
+const TILT = 0.34;
+/** Room under the feet, since a tilted view drops near things below the ground line. */
+export const FOOT = 0.36;
+
+/** Draws one model into its own small canvas. */
+export class Puppet {
+  readonly tw: number; readonly th: number;
+  readonly out: THREE.WebGLRenderTarget;
+  private raw: THREE.WebGLRenderTarget;
+  private scene = new THREE.Scene();
+  private cam: THREE.OrthographicCamera;
+  private turn = new THREE.Group();
+
+  constructor(readonly model: Model, type: THREE.TextureDataType = THREE.HalfFloatType) {
+    const { w, h, root } = model;
+    this.tw = Math.round(w / PX); this.th = Math.round(h / PX);
+    const o = { type, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false } as const;
+    this.raw = new THREE.WebGLRenderTarget(this.tw, this.th, { ...o, depthTexture: new THREE.DepthTexture(this.tw, this.th) });
+    this.out = new THREE.WebGLRenderTarget(this.tw, this.th, { ...o, depthBuffer: false });
+    root.traverse((j) => {
+      if (!(j instanceof Joint) || !j.parts.length) return;
+      const m = new THREE.Mesh(mergeGeometries(j.parts), skin); m.frustumCulled = false; j.add(m); j.parts = [];
+    });
+    this.turn.add(root); this.scene.add(this.turn);
+    this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 14);
+    const mid = h / 2 - FOOT;
+    this.cam.position.set(0, mid * Math.cos(TILT) + Math.sin(TILT) * 7, Math.cos(TILT) * 7); this.cam.rotation.x = -TILT;
+    this.cam.position.y = mid + Math.sin(TILT) * 7;
+  }
+
+  draw(gl: THREE.WebGLRenderer, yaw: number, pose: Pose) {
+    this.model.pose(pose);
+    const step = Math.PI / 8;
+    this.turn.rotation.y = Math.round(yaw / step) * step;
+    const color = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha(), shadow = gl.shadowMap.autoUpdate;
+    gl.setClearColor(0, 0); gl.shadowMap.autoUpdate = false;
+    gl.setRenderTarget(this.raw); gl.clear(); gl.render(this.scene, this.cam);
+    outline.uniforms.a.value = this.raw.texture; outline.uniforms.z.value = this.raw.depthTexture; outline.uniforms.px.value.set(1 / this.tw, 1 / this.th);
+    gl.setRenderTarget(this.out); gl.clear(); gl.render(flat, flatCam);
+    gl.setRenderTarget(null); gl.setClearColor(color, alpha); gl.shadowMap.autoUpdate = shadow;
+  }
+  dispose() { this.raw.dispose(); this.out.dispose(); this.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
+}
+
+/** One pose as a plain canvas, for menus. Crop is in sprite pixels. */
+export function still(gl: THREE.WebGLRenderer, model: Model, yaw: number, pose: Partial<Pose> = {}, crop?: [number, number, number, number]) {
+  const u = new Puppet(model, THREE.UnsignedByteType), { tw: w, th: h } = u, b = new Uint8Array(w * h * 4);
+  u.draw(gl, yaw, { t: 0.4, anim: 'idle', k: 0.45, walk: 0, windup: 0, stun: 0, attack: 0, ...pose });
+  gl.readRenderTargetPixels(u.out, 0, 0, w, h, b); u.dispose();
+  const [cx, cy, cw, ch] = crop ?? [0, 0, w, h], c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const g = c.getContext('2d')!, im = g.createImageData(cw, ch);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const i = ((h - 1 - y - cy) * w + x + cx) * 4, o = (y * cw + x) * 4;
+    if (!(b[i + 3] >= 128)) continue;
+    for (let k = 0; k < 3; k++) { const v = b[i + k] / 255; im.data[o + k] = 255 * (v < 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }
+    im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
