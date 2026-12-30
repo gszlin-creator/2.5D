@@ -782,7 +782,8 @@ export class Stage {
 
     // camera
     const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
-    const ahead = foe ? this.gap * (foe.giant ? 0.58 : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
+    // on a tall narrow screen aim nearer to him, or a boss pushes his sack off the edge
+    const ahead = foe ? this.gap * (foe.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
