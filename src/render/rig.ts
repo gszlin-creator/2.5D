@@ -140,7 +140,7 @@ export interface Pose { t: number; anim: string; k: number; walk: number; windup
 export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** How heavy it is, which sets the pace of everything it does. */ heft?: number; /** Comes up through the floor and stays where it came. */ rooted?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void }
 
 /** World units to a sprite pixel, for him and every foe alike. */
-export const PX = 0.02 * ((globalThis as unknown as { PXK?: number }).PXK ?? 1);
+export const PX = 0.02;
 const TILT = 0.34;
 /** Room under the feet, since a tilted view drops near things below the ground line. */
 export const FOOT = 0.36;
