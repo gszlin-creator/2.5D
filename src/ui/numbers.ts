@@ -60,9 +60,14 @@ export const SAYS: Record<Status, { text: string; kind: Kind; on: 'foe' | 'hero'
   delayed: { text: 'Held back', kind: 'held', on: 'foe' },
   sharpened: { text: 'Sharpened', kind: 'good', on: 'hero' },
   furious: { text: 'Furious', kind: 'good', on: 'hero' },
+  undermined: { text: 'Undermined', kind: 'bad', on: 'foe' },
+  buried: { text: 'Buried', kind: 'held', on: 'foe' },
+  staggered: { text: 'Staggered', kind: 'good', on: 'foe' },
+  baited: { text: 'Baited', kind: 'bad', on: 'foe' },
+  hurried: { text: 'Hurried', kind: 'good', on: 'hero' },
 };
 
-const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea' };
+const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', change: 'blow' };
 /** How a blow of his should look, from what dealt it and how well the foe takes that. */
 export function kindOf(id: SkillId | 'core' | 'swing', foe?: FoeId): Kind {
   const by = id === 'anchor' ? null : id === 'swing' || (id !== 'core' && SKILLS[id].power === 'blade') ? 0 : 1, shell = foe && by !== null ? FOES[foe].shell?.[by] ?? 1 : 1;

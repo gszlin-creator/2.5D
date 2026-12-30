@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { goblin } from '../src/render/goblin';
-import { BAGS, CLOTHES, HATS, WEAPONS } from '../src/render/goblin-gear';
+import { ARMS } from '../src/render/arms';
+import { BAGS, CLOTHES, HATS } from '../src/render/goblin-gear';
 
 const still = { t: 0, anim: 'idle', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
 
@@ -21,7 +22,7 @@ test('his feet are on the floor when he works or fights', () => {
 
 test('any weapon, bag, clothes and hat can take the place of any other', () => {
   const bare = goblin('bare').bones;
-  for (const weapon of Object.keys(WEAPONS)) for (const bag of Object.keys(BAGS)) for (const clothes of Object.keys(CLOTHES)) for (const hat of Object.keys(HATS)) {
+  for (const weapon of Object.keys(ARMS)) for (const bag of Object.keys(BAGS)) for (const clothes of Object.keys(CLOTHES)) for (const hat of Object.keys(HATS)) {
     const m = goblin({ weapon, bag, clothes, hat } as Parameters<typeof goblin>[0]);
     for (const anim of ['idle', 'walk', 'cut', 'haul', 'dig']) { m.pose({ ...still, anim, k: 0.5, walk: 2 }); m.root.updateMatrixWorld(true); m.root.traverse((o) => { for (const x of o.matrixWorld.elements) if (!Number.isFinite(x)) throw new Error(`${anim} breaks in ${weapon}, ${bag}, ${clothes}, ${hat}`); }); }
     // nothing he puts on may move the bones, or the moves would have to be made again

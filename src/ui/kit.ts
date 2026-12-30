@@ -1,4 +1,4 @@
-import type { SkillId, GearId, JobId } from '../sim/data';
+import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
    angles, crisp outlines, and a few big fixings that each mean something. Everything is drawn here, so it stays
@@ -59,13 +59,23 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | GearId | JobId | 'core' | 'boss';
+export type Glyph = SkillId | GearId | JobId | LoadId | 'core' | 'boss';
 const G: Record<Glyph, string> = {
   fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
   forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
   dig: '<path d="M3 17C13 5 31 1 46 9l-1 5c-6-2-11-2-15-1l4 5-5 5-6-6C15 20 9 21 5 23z"/><path d="M21 17l6 6L10 45l-7-6z"/>',
   tinker: '<path d="M13 5h21l9 8-4 4-6-4v7H13z"/><path d="M19 20h9l2 25h-13z"/>',
-  core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT,
+  core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT, cleaver: CLEAVER, sack: SACK,
+  junk: `<path d="M8 3h11l1 17 11 5c4 2 5 5 4 9H6z"/><path d="M8 26h11" ${LINE} stroke-width="2.4"/><path d="M31 3l12 3-3 14-9-2z"/><path d="M3 37l42 2-4 7H8z"/>`,
+  spade: '<path d="M39 1l8 8-4 4-2-2-14 14-4-4L37 7l-2-2z"/><path d="M17 17l14 14-9 12C16 47 8 47 2 46 1 40 1 32 5 26z"/>',
+  hook: '<path d="M44 1l3 3-25 26-4-4z"/><path d="M20 22l6 6-3 4c4 5 1 13-7 14C7 47 1 40 3 31l6 2c-1 5 2 8 6 7 3-1 4-4 1-6l-5-5z"/><path d="M15 26L2 17l5 14z"/>',
+  sock: `<path d="M18 1l12 2-2 20 13 9c6 5 5 14-3 14-12 1-24-2-26-11C11 27 17 13 18 1z"/><path d="M17 9l12 2M15 17l13 2" ${LINE} stroke-width="2.6"/><circle cx="25" cy="35" r="4.4" ${HOLE}/><circle cx="35" cy="38" r="3.6" ${HOLE}/>`,
+  club: '<path d="M4 47l-4-4 18-21C17 12 25 2 35 1c8 0 13 6 12 13-1 10-11 17-21 16z"/><path d="M19 8l-9-6 5 11zM14 20L3 17l9 8zM44 25l2 11-8-8zM31 31l-1 12-5-11zM28 3l1-3 4 2z"/>',
+  pick: '<path d="M3 17C13 5 31 1 46 9l-1 5c-6-2-11-2-15-1l4 5-5 5-6-6C15 20 9 21 5 23z"/><path d="M21 17l6 6L10 45l-7-6z"/>',
+  fish: `<path d="M47 3L36 20C32 34 22 42 5 45l-4-3 7-4-6-3C6 20 15 12 28 11z"/><path d="M33 3l11 11 3-11z"/><circle cx="12" cy="33" r="2.4" ${HOLE}/><path d="M18 26c4 2 6 5 6 9" ${LINE} stroke-width="2.4"/>`,
+  grave: `<path d="M16 3h13l6 6v23H11V9z"/><path d="M20 10h4v4h4v4h-4v8h-4v-8h-4v-4h4z" ${HOLE}/><path d="M2 46c2-8 9-12 22-12s20 4 22 12z"/>`,
+  reel: `<path d="M30 2h6v17c0 14-5 26-16 26C10 45 4 38 4 28l-3 2L8 15l10 12-6-1c0 7 3 11 8 11 7 0 10-7 10-18z"/><path d="M40 6l7 7-7 7zM40 24l7 7-7 7z"/>`,
+  change: `<circle cx="15" cy="33" r="13"/><circle cx="33" cy="14" r="11"/><path d="M12 26h6v14h-6zM30 8h6v12h-6z" ${HOLE}/><path d="M34 31l12-4-3 8 4 6-12 2z"/>`,
   bonk: `<path d="M2 13l13 4c5-6 13-6 18 0l13-4-9 14c0 10-7 16-13 16S11 37 11 27z"/><path d="M15 25l7 3-6 2zM33 25l-7 3 6 2zM16 35h16l-3 3-2-2-3 3-3-3-2 2z" ${HOLE}/><path d="M24 1l2 6h-4zM12 3l5 5-4 1zM36 3l-5 5 4 1z"/>`,
   kindle: `<path d="M17 21h14v5c5 2 6 5 6 8v11H11V34c0-3 1-6 6-8z"/><path d="M24 1c1 5 8 7 6 14-1 3-3 4-6 4s-6-2-6-6c0-3 3-4 3-7 2 1 3 2 3 4 1-3 1-6 0-9z"/><path d="M15 34h18v4H15z" ${HOLE}/>`,
   guard: `<path fill-rule="evenodd" d="M24 3a21 21 0 1 1 0 42 21 21 0 0 1 0-42zm0 5a16 16 0 1 0 0 32 16 16 0 0 0 0-32z"/><circle cx="24" cy="24" r="13"/><path d="M19 19h10v3l-3 2v5h-4v-5l-3-2zM33 9l4 7-6-2z" ${HOLE}/>`,

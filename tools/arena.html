@@ -1,20 +1,21 @@
 <body style="background:#111;margin:0;font:12px monospace;color:#ccc"><canvas id="c" style="position:absolute;left:-9999px"></canvas><div id="out"></div><script type="module">
-// A fight held still: ?foe=toad&do=kindle&at=.1,.3,.6 films a skill (or foe act) at those seconds after it starts. w,h: size of a frame. foe may be a list.
+// A fight held still: ?foe=toad&do=kindle&at=.1,.3,.6 films a skill (or foe act) at those seconds after it starts. w,h: size of a frame. foe may be a list. hand and load: a weapon each, see src/render/arms.ts.
 import {Stage} from '/src/render/stage.ts';import {newGame} from '/src/sim/engine.ts';import {SKILLS,FOES} from '/src/sim/data.ts';
 const q=new URLSearchParams(location.search),W=+(q.get('w')||420),H=+(q.get('h')||420),MILE={cutpurse:1,spindle:2,phial:3,knucklebone:4,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:17,moth:20};
 const c=document.getElementById('c');c.style.width=W+'px';c.style.height=H+'px';
 let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const stage=new Stage(c,()=>{}),s=newGame(3);Object.defineProperty(stage,'scaleK',{get:()=>+(q.get('k')||1),set(){}});
+stage.arm(q.get('hand')||'cleaver',q.get('load')||'junk');
 const step=(t)=>{const n=Math.max(1,Math.round(t*30));for(let i=0;i<n;i++)stage.frame(1/30)};
 // ?job=forage,dig,tinker&at=.. films him at work instead; ?face=1 shows the menu cut-outs.
-if(q.get('face')){for(const c of [stage.face(),...Object.values(stage.poses())]){c.style.cssText='width:'+c.width*3+'px;image-rendering:pixelated';document.getElementById('out').append(c)}}
+if(q.get('face')){for(const c of [stage.face(),...['idle','hone','swing','lamp'].map((p)=>stage.cutout(q.get('hand')||'cleaver',p))]){c.style.cssText='width:'+c.width*3+'px;image-rendering:pixelated';document.getElementById('out').append(c)}}
 for(const job of (q.get('job')||'').split(',').filter(Boolean)){s.job=job;s.enemy=null;stage.restore(s);const row=document.createElement('div');row.style.cssText='white-space:nowrap';let was=0;for(const t of (q.get('at')||'1').split(',').map(Number)){while(was<t){stage.setWork((was/(job==='tinker'?1.2:4))%1);stage.frame(1/30);was+=1/30}const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}document.getElementById('out').append(row)}
 if(!q.get('job')&&!q.get('face'))for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
   s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
   stage.events([{t:'spawn',id:foe}]);if(q.get('yaw')){stage.shot=[+q.get('yaw'),+(q.get('pitch')||.36),0];stage.yaw=stage.shot[0];stage.pitch=stage.shot[1]}
   const e={id:foe,burn:0,stagger:0,slow:0,cast:null,swing:9};stage.setFight(e);step(+(q.get('wait')||2.2));stage.art.seals.forEach(x=>x.from=-99);
   let flare=0,a=act;if(a.endsWith('!')){flare=1;a=a.slice(0,-1)}
-  if(SKILLS[a]||a==='core'){const time=a==='core'?.5:SKILLS[a].cast;e.burn=flare?1:0;stage.setFight(e);stage.events([{t:'cast',id:a,time}]);stage.later(time,()=>{if(a==='kindle'||a==='coals')e.burn=1;if(a==='gale')e.burn=0;if(a==='frost')e.slow=1;stage.events([...(a==='snack'?[{t:'heal',amount:20}]:[]),{t:'land',id:a,amount:42,flare:!!flare}])})}
+  if(SKILLS[a]||a==='core'){const time=a==='core'?.5:SKILLS[a].cast;e.burn=flare?1:0;stage.setFight(e);stage.events([{t:'cast',id:a,time}]);stage.later(time,()=>{if(a==='kindle'||a==='coals')e.burn=1;if(a==='gale')e.burn=0;if(a==='grave')e.hole=true;if(a==='core'&&q.get('load')==='spade')e.slow=1;if(a==='core'&&q.get('load')==='club')e.burn=1;if(a==='frost')e.slow=1;stage.events([...(a==='snack'?[{t:'heal',amount:20}]:[]),{t:'land',id:a,amount:42,flare:!!flare}])})}
   else if(a==='heavy'||a==='channel'){e.cast={i:0};stage.events([{t:'foeCast',kind:a,name:'x'}])}
   else if(a==='struck'){e.swing=.4;stage.later(.4,()=>{e.swing=9;stage.events([{t:'foeSwing',amount:4}])})}else if(a==='smash'){e.cast={i:0};stage.later(1,()=>{e.cast=null;stage.events([{t:'foeHeavy',amount:4}])})}else if(a==='parry')stage.events([{t:'foeHeavy',amount:4,blocked:true}]);
   else if(a==='swing')stage.events([{t:'swing',amount:4}]);else if(a==='kill')stage.events([{t:'kill',gold:4}]);else if(a==='stagger')stage.events([{t:'stagger',perfect:true}]);

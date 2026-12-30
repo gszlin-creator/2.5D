@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, JOBS, SKILLS, SKILL_IDS } from '../src/sim/data';
+import { FOES, JOBS, SKILLS, SKILL_IDS, WEAPONS } from '../src/sim/data';
 import { type Event, makeEnemy, newGame, step } from '../src/sim/engine';
 import { BOLD, THIN, double, set } from '../src/ui/glyphs';
 import { KINDS, SAYS, brief, kindOf } from '../src/ui/numbers';
 
 /** One skill used on one foe, in a state of our choosing, and what came of it. */
-function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {}) {
-  const s = newGame(5); s.level = 20; s.learnt = SKILL_IDS.filter((k) => SKILLS[k].from); s.mode = 'fight';
+function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {}, more: object = {}) {
+  const s = Object.assign(newGame(5), more); s.level = 20; s.learnt = SKILL_IDS.filter((k) => SKILLS[k].from); s.mode = 'fight';
   s.enemy = Object.assign(makeEnemy('cutpurse', 40), { swing: 99 }, foe);
   Object.assign(s.party[0], { hp: 50, swing: 99, slots: [{ skill, rule: 'ready' }, null, null, null] }, me);
   const ev: Event[] = []; for (let i = 0; i < 15 && !ev.some((e) => e.t === 'land'); i++) ev.push(...step(s));
@@ -15,7 +15,7 @@ function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {
 
 describe('what the fight says', () => {
   it('has a letter for everything it may have to spell', () => {
-    const words = [...Object.values(SKILLS), ...Object.values(FOES), ...Object.values(JOBS)].map((x) => x.name).concat(Object.values(SAYS).map((x) => x.text), 'Paid in Full', 'Critical!', 'Perfect!', 'Good as mine', '+12 gold');
+    const words = [...Object.values(SKILLS), ...Object.values(FOES), ...Object.values(JOBS), ...Object.values(WEAPONS)].map((x) => x.name).concat(Object.values(SAYS).map((x) => x.text), 'Paid in Full', 'Critical!', 'Perfect!', 'Good as mine', '+12 gold');
     for (const w of words) for (const c of w.toUpperCase()) if (c !== ' ') expect(BOLD.has(c), `${c} in ${w}`).toBe(true);
     for (const c of `-+${brief(12345)}${brief(6789012)}0123456789`.toUpperCase()) { expect(THIN.has(c)).toBe(true); expect(BOLD.has(c)).toBe(true); }
   });
@@ -45,5 +45,20 @@ describe('crits and statuses', () => {
     expect(use('sand')).toMatchObject({ left: ['blinded'] });
     expect(use('sharpen')).toMatchObject({ left: ['sharpened'] });
     expect(use('frenzy')).toMatchObject({ left: ['furious'] });
+    expect(use('rummage', {}, { cds: { bonk: 9 }, slots: [{ skill: 'rummage', rule: 'ready' }, { skill: 'bonk', rule: 'ready' }, null, null] })).toMatchObject({ left: ['hurried'] });
+  });
+  it('covers what comes out of the sack', () => {
+    const core = (load: string, foe: object = {}) => use('bonk', foe, { energy: 100 }, { owned: Object.keys(WEAPONS), hand: 'fish', load });
+    expect(core('junk')).not.toHaveProperty('crit');
+    expect(core('junk', { hole: true })).toMatchObject({ id: 'core', crit: 'hole' });
+    expect(core('cleaver', { stagger: 9 })).toMatchObject({ crit: 'dazed' });
+    expect(core('spade')).toMatchObject({ left: ['buried'] });
+    expect(core('club')).toMatchObject({ left: ['burning'] });
+    expect(core('pick')).toMatchObject({ left: ['staggered'] });
+    expect(core('hook')).toMatchObject({ left: ['hurried'] });
+    const sock = { owned: ['cleaver', 'sock'], hand: 'sock' }, spade = { owned: ['cleaver', 'spade'], hand: 'spade' };
+    expect(use('change', {}, { coins: 2 }, sock)).not.toHaveProperty('crit');
+    expect(use('change', {}, { coins: 6 }, sock)).toMatchObject({ crit: 'coins' });
+    expect(use('grave', {}, {}, spade)).toMatchObject({ left: ['undermined'] });
   });
 });

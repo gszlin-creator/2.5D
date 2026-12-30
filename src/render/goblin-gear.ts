@@ -1,3 +1,4 @@
+import type { WeaponId } from '../sim/data';
 import { Clay, stuff } from './clay';
 import type { Bones } from './goblin-bones';
 import type { Bar } from './dodge';
@@ -9,18 +10,6 @@ import { Joint, mat } from './rig';
 
 const strap = mat('54402e', 1), wood = mat('4c3626', 3), iron = mat('5a5c5e', 4), rag = mat('847a60', 3), cloth = mat('4e3a34', 3);
 
-/** In the right hand. Runs out along z, edge down. */
-export const WEAPONS = {
-  cleaver(blade: Joint) {
-    const rust = mat('8c8a86', 4);
-    blade.bar([0, 0, -0.09], [0, 0, 0.12], 0.02, 0.02, wood); blade.plate([[0.1, 0.045], [0.1, -0.05], [0.22, -0.1], [0.29, -0.09], [0.33, -0.12], [0.37, -0.09], [0.41, -0.1], [0.44, -0.01], [0.4, 0.06]], 0.028, rust, [0, 0, 0], [0, -Math.PI / 2, 0]);
-  },
-  club(blade: Joint) {
-    const nail = mat('9a9488', 4), dark = mat('5c4028', 9);
-    blade.limb([[0, 0, -0.1], [0, 0, 0.14], [0.01, -0.01, 0.34], [0, 0, 0.5]], [0.022, 0.028, 0.06, 0.07], dark).bar([0, 0, 0.2], [0, 0, 0.23], 0.05, 0.05, iron, 1, 8);
-    for (let i = 0; i < 7; i++) { const q = i * 2.4, z = 0.33 + (i % 3) * 0.065, x = Math.sin(q), y = Math.cos(q); blade.bar([x * 0.05, y * 0.05, z], [x * 0.125, y * 0.125, z + 0.01], 0.014, 0.003, nail); }
-  },
-};
 /** On his back. Each says how far his ears must keep off it. */
 export const BAGS = {
   sack(b: Bones): Bar[] {
@@ -82,4 +71,4 @@ export const HATS = {
     h.bar([0, -0.05, -0.01], [0, -0.025, -0.01], 0.235, 0.23, felt, 0.95, 14).bar([0, -0.03, -0.01], [0, 0.03, -0.01], 0.158, 0.156, band, 1, 14).bar([0, 0.02, -0.01], [0.02, 0.26, -0.03], 0.152, 0.176, felt, 1, 14).bar([0.02, 0.26, -0.03], [0.022, 0.275, -0.03], 0.176, 0.15, felt, 1, 14);
   },
 };
-export interface Outfit { weapon?: keyof typeof WEAPONS; bag?: keyof typeof BAGS; clothes?: keyof typeof CLOTHES; hat?: keyof typeof HATS }
+export interface Outfit { weapon?: WeaponId; bag?: keyof typeof BAGS; clothes?: keyof typeof CLOTHES; hat?: keyof typeof HATS }
