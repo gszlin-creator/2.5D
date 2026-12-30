@@ -176,8 +176,11 @@ export class Fx {
   }
   /** One billow. It slows, swells and comes apart. */
   puff(p: P, x: number, y: number, z: number, size: number, life: number, c: THREE.Color, wait = 0, rise = 0.25) { this.mote(1, p, x, y, z, size, life, c, 1, { grow: 0.7 + Math.random() * 0.5, g: rise, wait }); }
+  /** How much of the floor comes up, by the size of what is standing on it. Dust must never hide a small foe. */
+  grit = 1;
   /** Dust knocked out from under something: a ring that rolls away along the ground, and a little that goes up. */
   dust(p: P, n: number, speed: number, size: number, c: THREE.Color, life = 0.8) {
+    n = Math.ceil(n * 0.6); size *= 0.62 * this.grit; speed *= 0.6 + 0.4 * this.grit; life *= 0.62;
     for (let i = 0; i < n; i++) { const q = (i / n) * 6.283 + Math.random() * 0.5, k = speed * (0.6 + Math.random() * 0.6), up = i % 4 === 0, o = 0.3 + size * 1.5, a = v(p.x + Math.cos(q) * o, p.y + size * 0.4, p.z + Math.sin(q) * o); this.puff(a, Math.cos(q) * k * (up ? 0.35 : 1), up ? k * 0.55 : 0.15, Math.sin(q) * k * (up ? 0.35 : 1), size * (0.7 + Math.random() * 0.7), life * (0.7 + Math.random() * 0.6), c, Math.random() * 0.05); }
   }
   flame(p: P, size: number, life: number, wait = 0, rise = 0.6, c?: THREE.Color) { this.mote(2, p, (Math.random() - 0.5) * 0.3, rise, 0, size, life, c ?? HOT, 1, { seed: c ? 1.5 + Math.random() * 0.5 : Math.random() * 0.99, g: 0.4, wait }); }

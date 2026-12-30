@@ -235,7 +235,7 @@ export class Panel {
   private foeMax = 1;
   /** Per-frame readouts: text and widths only. */
   /** owed: damage and healing the rules have settled but the eye has not seen land yet. */
-  frame(owed = { foe: 0, hero: 0 }) {
+  frame(owed = { foe: 0, hero: 0, dying: false }) {
     const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s), life = Math.max(0, f.hp - owed.hero);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
     const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; };
@@ -252,8 +252,9 @@ export class Panel {
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; txt('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.onArrange(); }
 
-    $('foe').hidden = !e && !owed.foe; if (e) this.foeMax = e.maxHp; else if (owed.foe) w('foeHp', owed.foe / this.foeMax);
-    if (e) {
+    // the last foe keeps its name until it has been seen to fall
+    $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
+    if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
       txt('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
       $('foe').classList.toggle('long', spec.name.length > 13);

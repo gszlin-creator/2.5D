@@ -296,7 +296,7 @@ export class Stage {
     this.acts = this.acts.filter((a) => a.from < 0 || this.t < a.from + a.act.end * a.pace + (a.shown ? 0 : 1.5));
   }
   /** What the rules have already settled and the eye has not seen yet, so that health bars move with the blow. */
-  get owed() { let foe = 0, hero = 0; for (const a of this.acts) if (a.landed && !a.shown) { foe += a.amount; for (const e of a.after) if (e.t === 'heal') hero += e.amount; } return { foe, hero }; }
+  get owed() { let foe = 0, hero = 0, dying = false; for (const a of this.acts) if (a.landed && !a.shown) { foe += a.amount; for (const e of a.after) if (e.t === 'heal') hero += e.amount; else if (e.t === 'kill') dying = true; } return { foe, hero, dying }; }
   /** What his body is doing for a skill just now, and how far through it he is. */
   private get acted(): { name: HeroAnim; k: number } | null {
     for (const a of [...this.acts].reverse()) { if (a.from < 0) continue; const t = (this.t - a.from) / a.pace; for (const [name, x, y] of a.act.pose) if (t >= x && t < y) return { name, k: (t - x) / (y - x) }; }
@@ -635,7 +635,7 @@ export class Stage {
   frame(dt: number) {
     if (this.stale) this.fit();
     this.prepare();
-    const raw = dt; dt = Math.min(dt, 0.05);
+    const raw = dt; dt = Math.min(dt, 0.1); this.art.grit = this.foe ? Math.max(0.55, Math.min(1, this.foe.tall / 3)) : 0.7;
     this.ink = this.inkHold > 0 ? 1 : Math.max(0, this.ink - dt * 9); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;
     this.t += dt; this.close -= dt; this.snuff = Math.max(0, this.snuff - dt * (this.snuff > 0.7 ? 0.5 : 0.8)); this.flat = Math.max(0, this.flat - dt * 1.6);
