@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
-import { pose, skeleton } from '../src/render/goblin';
+import { skeleton } from '../src/render/goblin-bones';
+import { poser } from '../src/render/goblin-moves';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
-const ANIMS = ['idle', 'scuttle', 'walk', 'hop'];
+const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobTrap', 'fling', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
+const BARE = ['haul', 'fish', 'hook', 'dig', 'hammer', 'mend'];
 function rods() {
   const b = skeleton(), list: [string, THREE.Object3D, V, V, number][] = [
     ['trunk', b.waist, [0, -0.05, 0], [0, 0.2, 0], 0.1], ['head', b.head, [0, 0.17, 0], [0, 0.21, 0.06], 0.17],
@@ -25,10 +27,11 @@ const meets = (a: string, c: string) => {
 };
 export function worst(anim: string) {
   const { b, list } = rods(), p = new THREE.Line3(), q = new THREE.Line3(), A = new THREE.Vector3(), B = new THREE.Vector3(), low = new Map<string, [number, number]>();
+  const pose = poser(b);
   const gap = () => { let m = 9; for (let i = 0; i <= 10; i++) { p.at(i / 10, A); q.closestPointToPoint(A, true, B); m = Math.min(m, A.distanceTo(B)); } return m; };
   for (let f = 0; f < 48; f++) {
-    pose(b, { t: anim === 'idle' ? f * 0.37 : f * 0.11, anim, k: 0, walk: (f / 48) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); b.root.updateMatrixWorld(true);
-    for (const x of list) for (const y of list) if (x !== y && meets(x[0], y[0])) {
+    pose({ t: f * 0.37, anim, k: f / 47, walk: (f / 48) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); b.root.updateMatrixWorld(true);
+    for (const x of list) for (const y of list) if (x !== y && meets(x[0], y[0]) && !(x[0] === 'blade' && BARE.includes(anim))) {
       p.start.set(...x[2]); p.end.set(...x[3]); p.applyMatrix4(x[1].matrixWorld); q.start.set(...y[2]); q.end.set(...y[3]); q.applyMatrix4(y[1].matrixWorld);
       const g = gap() - x[4] - y[4], k = x[0] + '/' + y[0]; if (g < (low.get(k)?.[0] ?? 9)) low.set(k, [g, f]);
     }

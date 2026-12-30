@@ -4,7 +4,7 @@ import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type Skil
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
-import { merchant } from './merchant';
+import { goblin } from './goblin';
 import { Post } from './post';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
 import { type Light, LOOKS } from './regions';
@@ -31,7 +31,7 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
   [['idle', 0.25, 0], ['scuttle', 0.7, 1.2], ['walk', 1.2, 1.3]],
 ];
 /** How far his legs turn over for each step of road. */
-const STEPS = { scuttle: 7.6, walk: 2.7, idle: 0 };
+const STEPS = { scuttle: 8, walk: 5.8, idle: 0 };
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -160,7 +160,7 @@ export class Stage {
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
-  private hero = new Actor(new Puppet(merchant()));
+  private hero = new Actor(new Puppet(goblin()));
   private solids = new Map<FoeId, Solid>();
   private foe: ((Actor | Solid) & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
@@ -308,7 +308,7 @@ export class Stage {
   }
   private get heroAt() { if (this.site) return this.site.spot.clone(); const z = roadZ(this.x); return new THREE.Vector3(this.x, height(this.x, z), z); }
   private sackV = new THREE.Vector3();
-  private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.35, p.y + 1.25, p.z - this.dir.y * 0.35); }
+  private get sackAt() { const p = this.hero.mesh.position; return this.sackV.set(p.x - this.dir.x * 0.45, p.y + 1.25, p.z - this.dir.y * 0.45); }
   private get foeAt() { const x = this.x + this.dir.x * this.gap, z = roadZ(this.x) + this.dir.y * this.gap; return new THREE.Vector3(x, height(x, z) + (this.ringX !== null ? 0.1 : 0), z); }
   /** Where blows land: the near side of anything too big to be hit in the middle. */
   private get mark() { const p = this.foeAt, g = this.foe?.giant; if (g) { p.x -= this.dir.x * g.gap * 0.32; p.z -= this.dir.y * g.gap * 0.32; } return p; }
@@ -320,11 +320,11 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, merchant(), 0.3, { anim: 'stand' }, [59, 46, 57, 57]); }
+  face() { return still(this.gl, goblin(), 0.3, { anim: 'stand' }, [58, 38, 64, 64]); }
   /** Cut-outs of him to paste over the menus. */
   poses() {
-    const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
-    return { idle: at(-0.35, { anim: 'stand' }), hone: at(0.8, { anim: 'cutUp', k: 0.55 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
+    const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, goblin(), yaw, pose));
+    return { idle: at(-0.35, { anim: 'stand' }), hone: at(-0.5, { anim: 'hone', k: 0.4 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
   }
   private number(text: string, kind: string, at: THREE.Vector3, up: number) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.5; p.project(this.cam);
@@ -444,7 +444,7 @@ export class Stage {
   }
   /** One stroke of the bellows: wind you can see leaving the nozzle, and what it does to whatever is in front of it. */
   private gust(n: number, lit: boolean) {
-    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.05; a.z += this.dir.y * 1.05; a.y += 0.95;
+    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.4; a.z += this.dir.y * 1.4; a.y += 0.68;
     const sx = -this.dir.y, sz = this.dir.x; this.art.star(a, 0.2 + n * 0.06, STEAM, 0.1);
     for (let i = 0; i < 9 + n * 2; i++) {
       // a cone of long pale strokes, curling over at the far end
@@ -486,7 +486,7 @@ export class Stage {
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
-    const from = this.heroAt, to = at ?? this.mark; from.y += 1.4; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
+    const from = this.heroAt, to = at ?? this.mark; from.y += 1.25; from.x += this.dir.x * 0.25; from.z += this.dir.y * 0.25; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
     const a = this.item(id, n); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: Math.max(0.05, time), arc, hot: id === 'bottle' || id === 'jar' }); a.mesh.visible = true; a.mesh.scale.setScalar(at ? 1 : 1.35);
   }
   private item(id: Prop, n: number) {
@@ -609,7 +609,7 @@ export class Stage {
     if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'gold', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
-  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 0.75 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * 1.2, p.y + y, p.z + this.dir.y * 1.2 + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 1.05 : 1.2, d = hard ? 1.45 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
   private stepped = -1; private way = 0; private wayAt = 0; private legs = 0;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;

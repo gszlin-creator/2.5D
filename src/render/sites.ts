@@ -64,7 +64,7 @@ function quay(): Site {
   const boat = part(boatHull(new Kit(0, 0), 0, 0, 0, 1.571, 1).add('wood', limb([[0.35, 0.62, -1.2], [0.3, 0.62, 1.3]], [0.03, 0.03], 6, 2, true), { c: PALE }).add('wood', box(0.2, 0.03, 0.5, 0.29, 0.62, 1.5), { c: PALE })); boat.position.set(-3.1, -0.78, -0.3); boat.rotation.y = 0.35; group.add(boat);
   const line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 4), glowing(0.7, 0.75, 0.6)), float = part(new Kit(0, 0).add('cap', [ball(0.1, 0, 0, 0)], { c: 'f04030' }).add('bone', [ball(0.101, 0, -0.03, 0, 1, 0.8, 1), box(0.03, 0.26, 0.03, 0, 0.13, 0)], { c: 'f0e8d0' })); group.add(line, float);
   const rings = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.43, 0.46, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9cdcd0, transparent: true, depthWrite: false })); group.add(m); return m; });
-  const pour = s.done(), tip = new THREE.Vector3(1.92, 1.02, 0.12), end = new THREE.Vector3(), d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const pour = s.done(), tip = new THREE.Vector3(2.07, 0.95, 0), end = new THREE.Vector3(), d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   return {
     group, region: 'undercroft', plot: { x: x0, r: 12, back: -16.4, pour }, spot: new THREE.Vector3(x0 + 0.35, 0.34, z0), turn: Math.PI / 2, shot: [0.5, 0.3, 0.9], look: new THREE.Vector3(0.75, 1.0, -0.2), clear: 0,
     lights: [[new THREE.Vector3(x0 + 2.1, 2.9, z0 - 1.7), 0xffc080, 6], [new THREE.Vector3(x0 - 0.8, 1.2, z0 + 1.6), 0xffa860, 4]],

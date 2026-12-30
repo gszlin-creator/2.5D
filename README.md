@@ -55,7 +55,7 @@ He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.
 | Path | Holds |
 | --- | --- |
 | `src/sim` | The whole game: plain JSON state, `step(state)`, and the player's commands. No browser code. |
-| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `merchant`, `beasts`, `props`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
+| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `goblin`, `beasts`, `props`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
 | `src/ui` | Phone-first interface in plain DOM. |
 
 `State.party` is a list with one fighter in it, so companions can join later as more of the same. Foe targeting still assumes the first member.
@@ -106,3 +106,11 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 | `stack` | iPhone Duo open and turned upright (669 x 951) |
 
 Panel pixels come from Apple's specification; the point sizes are third-party reports. Not yet run on a Duo or its simulator.
+
+## The Merchant's body and what he wears
+
+- `goblin-bones.ts` is his skeleton. It has sixteen named slots (both grips, hip, back, bag, crown, face, belt, shoulders, wrists, feet) for hanging things on him.
+- `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
+- `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
+- `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
+- `test/goblin.test.ts` fails if any part of him passes through another in any move.

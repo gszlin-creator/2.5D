@@ -1,32 +1,40 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Goblin, grey model</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The new goblin</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#1b1815;color:#efe6d0;font:16px/1.5 Avenir Next,Segoe UI,system-ui,sans-serif}
 main{max-width:1080px;margin:auto;padding:20px 16px 40px}h1{font-size:26px;line-height:1.2;margin:0 0 4px}p{margin:0;color:#b9ad94;max-width:62ch}
 .stage{position:relative;margin:16px 0 12px;background:#39424a;border-radius:6px;overflow:hidden;height:min(54vh,520px);touch-action:pan-y;cursor:grab}.stage canvas{display:block;width:100%;height:100%}
 .pix{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.pix figure{margin:0;background:#39424a;border-radius:6px;padding:8px;text-align:center}.pix canvas{image-rendering:pixelated;width:100%;max-width:330px}figcaption{font-size:14px;color:#efe6d0}
 .row{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;color:#efe6d0;background:#2e2822;border:1px solid #5a5044;border-radius:6px;min-height:44px;padding:6px 16px;cursor:pointer}button[aria-pressed=true]{background:#a3b65a;color:#1b1815;border-color:#a3b65a}button:focus-visible{outline:3px solid #ffc848;outline-offset:2px}
-.gap{width:12px}</style></head><body><main><h1>Goblin, grey model</h1><p>Second version. Drag to turn him. Bolt and Skip are two candidates for his run.</p>
-<div class="stage" id="stage"></div>
-<div class="row" id="moves"><button data-do="idle" aria-pressed="true">Wary</button><button data-do="scuttle" aria-pressed="false">Scuttle</button><button data-do="walk" aria-pressed="false">Bolt</button><button data-do="hop" aria-pressed="false">Skip</button><span class="gap"></span><button id="gear" aria-pressed="true">Gear</button><button id="slow" aria-pressed="false">Slow</button><button id="shape" aria-pressed="false">Outline only</button></div>
-<div class="pix"><figure><canvas id="new"></canvas><figcaption>New, with rough colours, at game resolution</figcaption></figure><figure><canvas id="old"></canvas><figcaption>In the game today</figcaption></figure></div></main>
+
+.view{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.view .stage{margin:0;height:min(48vh,460px)}#pix{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+@media(max-width:640px){.view{grid-template-columns:1fr}.view .stage{height:36vh}}
+h2{font-size:15px;font-weight:600;margin:14px 0 6px}label{display:grid;gap:4px;font-size:14px;flex:1 1 140px}select{font:inherit;font-size:16px;min-height:44px;color:#efe6d0;background:#2e2822;border:1px solid #5a5044;border-radius:6px;padding:0 10px}select:focus-visible{outline:3px solid #ffc848;outline-offset:2px}</style></head><body><main><h1>The new goblin, moving</h1><p>Drag to turn him. The first picture is how he looks at game resolution, the second is the model underneath. Colours are a base; the final paint follows the new pixel style.</p>
+<div class="view"><div class="stage"><canvas id="pix"></canvas></div><div class="stage" id="stage"></div></div>
+<h2>Moves</h2><div class="row" id="moves"></div>
+<h2>Try things on</h2><div class="row"><label>Weapon<select id="weapon"><option value="cleaver">Cleaver</option><option value="club">Nailed club</option></select></label><label>Bag<select id="bag"><option value="sack">Sack</option><option value="chest">Sea chest</option></select></label><label>Clothes<select id="clothes"><option value="rag">Rag</option><option value="coat">Watchman's coat</option></select></label><label>Hat<select id="hat"><option value="none">None</option><option value="topper">Top hat</option></select></label></div>
+<div class="row" style="margin-top:14px"><button id="slow" aria-pressed="false">Slow motion</button></div></main>
 <script type="module">
-import * as THREE from 'three';import {goblin} from '../src/render/goblin.ts';import {merchant} from '../src/render/merchant.ts';import {bake,Puppet} from '../src/render/rig.ts';import {hide} from '../src/render/hide.ts';
+import * as THREE from 'three';import {goblin} from '../src/render/goblin.ts';import {bake,Puppet} from '../src/render/rig.ts';import {hide} from '../src/render/hide.ts';
 const $=i=>document.getElementById(i),host=$('stage'),gl=new THREE.WebGLRenderer({antialias:true});gl.setPixelRatio(Math.min(2,devicePixelRatio));gl.shadowMap.enabled=true;host.append(gl.domElement);
-const m=goblin();bake(m.root,hide);const sc=new THREE.Scene();sc.background=new THREE.Color(0x39424a);sc.fog=new THREE.Fog(0x39424a,6,13);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x39424a);sc.fog=new THREE.Fog(0x39424a,6,13);
 const sun=new THREE.DirectionalLight(0xfff0e0,3.4);sun.position.set(-3,5,4);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2});sun.shadow.normalBias=.015;sun.shadow.mapSize.set(2048,2048);
 const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#5a5f60';g.fillRect(0,0,256,256);g.strokeStyle='#4a4f50';g.lineWidth=5;g.strokeRect(0,0,256,256);const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(30,30);tx.anisotropy=8;tx.colorSpace=THREE.SRGBColorSpace;
-const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:tx}));fl.receiveShadow=true;const turn=new THREE.Group();turn.add(m.root,fl);sc.add(turn,sun,new THREE.HemisphereLight(0xa8b8c8,0x585048,2.2));
-const grey=new THREE.MeshLambertMaterial({color:0xa4a4a2,side:2}),gm=new THREE.MeshLambertMaterial({color:0x6c6c70,side:2}),black=new THREE.MeshBasicMaterial({color:0}),own=[];
-m.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const eye=o.parent===m.bones.head||o.parent===m.bones.jaw,body=(o.isSkinnedMesh&&o.parent===m.root)||o.parent.name==='ear';own.push([o,eye?o.material:body?grey:gm,!eye&&!body])}});
-const look=()=>{const b=$('shape').ariaPressed==='true',d=$('gear').ariaPressed==='true';for(const[o,x,gear]of own){o.material=b?black:x;o.visible=d||!gear}};look();
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:tx}));fl.receiveShadow=true;const turn=new THREE.Group();turn.add(fl);sc.add(turn,sun,new THREE.HemisphereLight(0xa8b8c8,0x585048,2.2));
 const cam=new THREE.PerspectiveCamera(22,1,.1,60);const size=()=>{const w=host.clientWidth,h=host.clientHeight;gl.setSize(w,h,false);cam.aspect=w/h;const D=Math.max(5.3,5.3*1.05/cam.aspect);cam.position.set(0,.72+Math.sin(.16)*D,Math.cos(.16)*D);cam.lookAt(0,.8,0);cam.updateProjectionMatrix()};addEventListener('resize',size);size();
-let yaw=-.7,go=null,act='idle',t=2.5,walk=0,last=performance.now(),tick=0,down=null;const RATE={idle:0,scuttle:2.7*6.283,walk:2.1*6.283,hop:1.75*6.283},GROUND={idle:0,scuttle:1.14*.3/.55/6.283,walk:1.14*.38/.4/6.283,hop:1.14*.44/.36/6.283};
-host.onpointerdown=e=>{down=[e.clientX,yaw];host.setPointerCapture(e.pointerId)};host.onpointermove=e=>{if(down)yaw=down[1]+(e.clientX-down[0])*.01};host.onpointerup=host.onpointercancel=()=>down=null;
-for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{act=b.dataset.do;walk=0;for(const x of document.querySelectorAll('[data-do]'))x.ariaPressed=String(x===b)};
-for(const i of['gear','slow','shape'])$(i).onclick=e=>{e.currentTarget.ariaPressed=String(e.currentTarget.ariaPressed!=='true');look()};
-const pups=[['new',new Puppet(goblin(),THREE.UnsignedByteType)],['old',new Puppet(merchant(),THREE.UnsignedByteType)]].map(([i,p])=>{const cv=$(i);cv.width=p.tw;cv.height=p.th;return{p,x:cv.getContext('2d'),b:new Uint8Array(p.tw*p.th*4),im:new ImageData(p.tw,p.th),i}});
-const lut=Uint8ClampedArray.from({length:256},(_,i)=>{const v=i/255;return 255*(v<.0031308?v*12.92:1.055*v**(1/2.4)-.055)});let oldWalk=0;
-function frame(now){const dt=Math.min(.1,(now-last)/1000)*($('slow').ariaPressed==='true'?.25:1);last=now;t+=dt;walk+=RATE[act]*dt;oldWalk+=({idle:0,scuttle:7.6*1.6,walk:2.7*2.2,hop:2.7*2.2}[act])*dt;tx.offset.y-=RATE[act]*dt*GROUND[act];
-const P=(w,a=act)=>({t,anim:a,k:0,walk:w,windup:0,stun:0,attack:0});turn.rotation.y=yaw;m.pose(P(walk));gl.setClearColor(0x39424a,1);gl.render(sc,cam);
-if(now-tick>38){tick=now;for(const u of pups){u.p.draw(gl,yaw,u.i==='new'?P(walk):P(oldWalk,act==='hop'?'walk':act));gl.readRenderTargetPixels(u.p.out,0,0,u.p.tw,u.p.th,u.b);const w=u.p.tw,h=u.p.th,d=u.im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((h-1-y)*w+x)*4,o=(y*w+x)*4;d[o]=lut[u.b[i]];d[o+1]=lut[u.b[i+1]];d[o+2]=lut[u.b[i+2]];d[o+3]=u.b[i+3]>=128?255:0}u.x.putImageData(u.im,0,0)}gl.setRenderTarget(null)}requestAnimationFrame(frame)}
+
+// name, action, seconds it takes (0 for one that just carries on), steps a second
+const MOVES=[['Wary','idle',0],['Scuttle','scuttle',0],['Bolt','walk',0],['Startled','startle',.9],['Ready','ready',0],['Cut','cut',.6],['Upward cut','cutUp',.6],['Jab','jab',.5],['Kick','kick',.55],['Headbutt','butt',1],['Guard','guard',1.1],['Throw a bottle','lob',1.2],['Set a trap','lobTrap',1.3],['Bellows','pump',1.4],['Tantrum','tantrum',1.4],['Hurt','hurt',.6],['Knocked down','down',1.6],['Fish','fish',5],['Dig','dig',1.3],['Hammer','hammer',1.2],['Mend','mend',2.4],['Sharpen','hone',1.4]];
+const SPEED={scuttle:2.7*6.283,walk:2.1*6.283},GROUND={scuttle:1/8,walk:1/5.8},LOOP=['dig','hammer','fish','mend','hone','pump'];
+let m=null,p=null,act='idle',len=0,from=0,yaw=.75,t=2.5,walk=0,last=performance.now(),tick=0,down=null,buf,im;const x=$('pix').getContext('2d');
+function dress(){const w={};for(const i of['weapon','bag','clothes','hat'])w[i]=$(i).value;if(m)turn.remove(m.root);p?.dispose();m=goblin(w);bake(m.root,hide);m.root.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});turn.add(m.root);p=new Puppet(goblin(w),THREE.UnsignedByteType);$('pix').width=p.tw;$('pix').height=p.th;buf=new Uint8Array(p.tw*p.th*4);im=new ImageData(p.tw,p.th)}
+for(const i of['weapon','bag','clothes','hat'])$(i).onchange=dress;dress();
+for(const [n,a,l] of MOVES){const b=document.createElement('button');b.textContent=n;b.ariaPressed=String(a==='idle');b.onclick=()=>{act=a;len=l;from=t;walk=0;for(const q of $('moves').children)q.ariaPressed=String(q===b)};$('moves').append(b)}
+$('slow').onclick=e=>{const b=e.currentTarget;b.ariaPressed=String(b.ariaPressed!=='true')};
+for(const e of document.querySelectorAll('.stage')){e.onpointerdown=v=>{down=[v.clientX,yaw];e.setPointerCapture(v.pointerId)};e.onpointermove=v=>{if(down)yaw=down[1]+(v.clientX-down[0])*.01};e.onpointerup=e.onpointercancel=()=>down=null}
+const lut=Uint8ClampedArray.from({length:256},(_,i)=>{const v=i/255;return 255*(v<.0031308?v*12.92:1.055*v**(1/2.4)-.055)});
+function frame(now){const dt=Math.min(.1,(now-last)/1000)*($('slow').ariaPressed==='true'?.25:1);last=now;t+=dt;const r=(SPEED[act]||0)*dt;walk+=r;tx.offset.y-=r*(GROUND[act]||0);
+// a move that ends goes back to its guard for a moment before it is made again
+let anim=act,k=0;if(len){const u=t-from,all=LOOP.includes(act)?len:len+.7;const v=u%all;if(v<len)k=v/len;else anim='ready'}
+const P={t,anim,k,walk,windup:0,stun:0,attack:0};turn.rotation.y=yaw;m.pose(P);gl.setClearColor(0x39424a,1);gl.render(sc,cam);
+if(now-tick>38){tick=now;p.draw(gl,yaw,P);gl.readRenderTargetPixels(p.out,0,0,p.tw,p.th,buf);const w=p.tw,h=p.th,d=im.data;for(let y=0;y<h;y++)for(let q=0;q<w;q++){const i=((h-1-y)*w+q)*4,o=(y*w+q)*4;d[o]=lut[buf[i]];d[o+1]=lut[buf[i+1]];d[o+2]=lut[buf[i+2]];d[o+3]=buf[i+3]>=128?255:0}x.putImageData(im,0,0);gl.setRenderTarget(null)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>

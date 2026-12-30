@@ -23,6 +23,8 @@ const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.
 interface Volume { on: number; add: boolean; k: number; m: Stuff; firm: boolean; bend: number; lo: THREE.Vector3; hi: THREE.Vector3; d(p: THREE.Vector3): number; map(p: THREE.Vector3): [number, number, number] }
 interface How { /** How softly it runs into what is there. */ k?: number; /** Does not bend: stone, timber, bone. */ firm?: boolean; /** How far a neighbouring joint pulls on it. Small for fingers. */ bend?: number; /** Squeeze across this axis. */ flat?: [V, number]; cut?: boolean }
 
+/** Skins already worked out, by name, for anyone who is drawn up more than once. */
+const KEPT = new Map<string, THREE.BufferGeometry>();
 export class Clay {
   private all: Volume[] = []; private joints: Joint[] = [];
   private a = new THREE.Vector3(); private b = new THREE.Vector3();
@@ -129,8 +131,9 @@ export class Clay {
   /** Anything stuck on has to lean with the body it is stuck to. */
   carry(j: Joint) { if (!this.warp) return; j.updateWorldMatrix(true, false); const I = j.matrixWorld.clone().invert(), p = new THREE.Vector3(); for (const g of j.parts) { const c = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere!), a = c.center.clone().applyMatrix4(j.matrixWorld), d = this.bent(p.copy(a)).sub(a).add(new THREE.Vector3().setFromMatrixPosition(j.matrixWorld)).applyMatrix4(I); g.translate(d.x, d.y, d.z); } }
   get empty() { return !this.all.some((v) => v.add); }
-  build(material: THREE.Material) {
-    this.ahead(1e9); this.root.updateMatrixWorld(true); const mesh = new THREE.SkinnedMesh(this.made!, material); mesh.frustumCulled = false; this.root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.joints as unknown as THREE.Bone[])); return mesh;
+  build(material: THREE.Material, same?: string) {
+    if (same) this.made ??= KEPT.get(same) ?? null;
+    this.ahead(1e9); if (same) KEPT.set(same, this.made!); this.root.updateMatrixWorld(true); const mesh = new THREE.SkinnedMesh(this.made!, material); mesh.frustumCulled = false; this.root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.joints as unknown as THREE.Bone[])); return mesh;
   }
   private *shape(): Generator<void, THREE.BufferGeometry> {
     const { cell: C, all } = this, box = new THREE.Box3(); for (const v of all) if (v.add) box.expandByPoint(v.lo).expandByPoint(v.hi);
