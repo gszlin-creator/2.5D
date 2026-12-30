@@ -2,12 +2,12 @@
 // Every kind of number the fight can show, over and over. ?t=.12 holds them all still at that second. ?big=1 for crits of every kind.
 import '/src/ui/style.css';
 import {Numbers,KINDS} from '/src/ui/numbers.ts';
-const q=new URLSearchParams(location.search),n=new Numbers(document.getElementById('pops')),kinds=Object.keys(KINDS),W=innerWidth,H=innerHeight,cols=Math.max(3,Math.floor(W/170));
-const TEXT={word:'Staggered!',block:'Parried',call:'Lit Bottle',callcore:'Paid in Full',good:'Sharpened',bad:'Blinded',hot:'Burning',held:'Trapped',gold:'+12 gold'};
-await Promise.all(['800 27px Grenze','500 17px "Alegreya Sans"'].map(f=>document.fonts.load(f)));
-n.resize(W,H,+(q.get('cell')||2));
+const q=new URLSearchParams(location.search),kinds=Object.keys(KINDS),all=kinds.map(()=>new Numbers(document.getElementById('pops'))),W=innerWidth,H=innerHeight,cols=Math.max(3,Math.floor(W/170));
+const TEXT={word:'Staggered!',block:'Parried',call:'Lit Bottle',callcore:'Paid in Full',scrap:'+3 scrap',broken:'Broken!',hot:'Burning',hotter:'Burning hotter',held:'Trapped',hooked:'Held back',dirt:'Blinded',dazed:'Staggered',keen:'Sharpened',rage:'Furious',quick:'Hurried',gold:'+12 gold'};
+await Promise.all(['25px "Underdeep Gothic Pixel"','500 17px "Alegreya Sans"'].map(f=>document.fonts.load(f)));
+all.forEach(n=>n.resize(W,H,+(q.get('cell')||2)));
 const at=i=>[(i%cols+.5)*W/cols,100+Math.floor(i/cols)*120];
 kinds.forEach((k,i)=>{const d=document.createElement('div'),[x,y]=at(i);d.textContent=k;d.style.cssText=`position:absolute;left:${x-20}px;top:${y+30}px`;document.body.append(d)});
-const go=()=>{n.clear();kinds.forEach((k,i)=>{const crit=q.get('big')&&!TEXT[k]?'dazed':undefined;n.say(TEXT[k]??[128,47,206,95][i%4],k,...at(i),{dir:1,crit})})};go();
-if(q.get('t')){for(let t=0;t<+q.get('t');t+=1/60)n.frame(1/60)}else{let was=performance.now(),since=0;const f=now=>{const dt=(now-was)/1000;was=now;n.frame(dt);if((since+=dt)>2){since=0;go()}requestAnimationFrame(f)};requestAnimationFrame(f)}
+const go=()=>{all.forEach(n=>n.clear());kinds.forEach((k,i)=>{const crit=q.get('big')&&!TEXT[k]?'dazed':undefined;all[i].say(TEXT[k]??[128,47,206,95][i%4],k,...at(i),{dir:1,crit})})};go();
+if(q.get('t')){for(let t=0;t<+q.get('t');t+=1/60)all.forEach(n=>n.frame(1/60))}else{let was=performance.now(),since=0;const f=now=>{const dt=(now-was)/1000;was=now;all.forEach(n=>n.frame(dt));if((since+=dt)>2){since=0;go()}requestAnimationFrame(f)};requestAnimationFrame(f)}
 </script></body>
