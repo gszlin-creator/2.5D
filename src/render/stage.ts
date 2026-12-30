@@ -268,7 +268,7 @@ export class Stage {
   /** Cut-outs of him to paste over the menus. */
   poses() {
     const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, merchant(), yaw, pose));
-    return { idle: at(-0.35, {}), hone: at(-0.5, { anim: 'hone', k: 0.4 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
+    return { idle: at(-0.35, {}), hone: at(0.8, { anim: 'cutUp', k: 0.55 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
   }
   private number(text: string, kind: string, at: THREE.Vector3, up: number) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.5; p.project(this.cam);
