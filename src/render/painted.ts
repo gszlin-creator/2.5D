@@ -41,7 +41,7 @@ export function* quay(): Building {
   const group = new THREE.Group(); group.position.set(5.75, 0, 0); const at = group.position, r = rng(31), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(1.7, 2.7, 17), POOL = -0.5;
   const view: View = {
     eye: eye.clone().add(at), aim: V(0.3, 2.35, 0).add(at), fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: new THREE.Color('#0f343c'), fog: fogged('#0f343c', 0.03), lamps: [],
-    focus: 17, near: 0.09, far: 0.24, blur: 0.4, air: 0.017, mist: new THREE.Color('#2a8088'), mistK: 0.5, exposure: 1.15,
+    focus: 17, near: 0.09, far: 0.24, blur: 0.4, air: 0.017, mist: new THREE.Color('#2a8088'), mistK: 0.4, exposure: 1.25, clear: 0.35,
   };
   group.add(new THREE.HemisphereLight('#4c98a0', '#070b0e', 0.9)); const cold = new THREE.DirectionalLight('#6fd0dc', 3.2); cold.position.set(16, 16, -12); group.add(cold, cold.target);
 
@@ -99,7 +99,7 @@ export function* seam(): Building {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(57), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(-1.4, 1.9, 18), HIM = V(0.1, 0, 0);
   const view: View = {
     eye: eye.clone().add(at), aim: V(0.5, 5.3, 0).add(at), fov: 42, at: [0.42, 0.91], room: [5, 6.7], back: new THREE.Color('#0e262a'), fog: fogged('#0e262a', 0.021), lamps: [],
-    focus: 18, near: 0.09, far: 0.3, blur: 0.12, air: 0.02, mist: new THREE.Color('#2a5c5c'), mistK: 0.7, exposure: 1.2,
+    focus: 18, near: 0.09, far: 0.3, blur: 0.12, air: 0.02, mist: new THREE.Color('#2a5c5c'), mistK: 0.5, exposure: 1.32, clear: 0.35,
   };
   group.add(new THREE.HemisphereLight('#4f8a8c', '#0c0a0c', 0.9)); const cold = new THREE.DirectionalLight('#a8dcd0', 2.4); cold.position.set(-12, 20, 16); group.add(cold, cold.target);
 

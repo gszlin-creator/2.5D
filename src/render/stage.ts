@@ -33,6 +33,7 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
 ];
 /** How far his legs turn over for each step of road. */
 const STEPS = { scuttle: 7.6, walk: 2.7, idle: 0 };
+const WORK: WorkId[] = ['forage', 'dig', 'tinker'];
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -118,7 +119,8 @@ export class Stage {
   private art = new Fx();
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
-  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private near = new Set<FoeId>();
+  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
   private rising = new Map<WorkId, Building>(); private worker = false;
@@ -127,8 +129,25 @@ export class Stage {
     for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
     if (site) { this.rising.delete(job); this.sites.set(job, site); site.group.visible = false; this.scene.add(site.group); } return site;
   }
+  /** The next bit of getting the work places ready. False once there is nothing left to do. */
+  private raise(ms: number) {
+    const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
+    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) return false;
+    this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
+  }
+  /** The list of jobs is open, so he may be off to one at any moment. */
+  hurry = false; private warmed = new Set<WorkId>();
+  /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
+  private warm(site: Site) {
+    if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
+    this.dress(site.view); site.group.visible = true; gl.setRenderTarget(this.dark); void gl.compileAsync(this.scene, this.cam).catch(() => {});
+    site.group.visible = false; this.dress(undefined); this.scene.fog = was; this.scene.background = back; this.stale = stale; gl.setRenderTarget(null); if (site.view) this.lens.warm(this.dark);
+  }
+  private dark = new THREE.WebGLRenderTarget(1, 1);
   private prepare() {
-    const id = this.soon[0]; if (!id) { const job = this.worker && this.t > 4 ? (['forage', 'dig'] as const).find((j) => !this.sites.has(j)) : undefined; if (job) this.place(job, 3); return; }
+    // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
+    const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
+    if (!id) return;
     if (this.solids.has(id)) { this.soon.shift(); return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
@@ -232,7 +251,7 @@ export class Stage {
   }
   private film = [1, 0, 0, 1, 1]; private slide: [number, number] = [0, 0];
   /** How the road and its fights look through the Lens, and what a blow does to it. */
-  private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.24, blur: 0.3, air: 0.024, mist: new THREE.Color(), mistK: 0.35, exposure: 1.15 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
+  private open: Haze = { lamps: [], focus: 14, near: 0.36, far: 0.34, blur: 0.2, air: 0.011, mist: new THREE.Color(), mistK: 0.08, exposure: 1.15, clear: 1 }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2() };
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
@@ -748,7 +767,7 @@ export class Stage {
     const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
     this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); this.haze.color.copy(this.air.low).lerp(this.air.top, 0.35);
     this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, this.haze.color);
-    this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (4 + this.night * 5) * (0.95 + Math.sin(t * 11) * 0.05);
+    this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (2.6 + this.night * 3.4) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;
     const near = [...this.world.lamps].sort((p, q) => Math.abs(p.x - look.x) - Math.abs(q.x - look.x));
     if (!view) this.posts.forEach((l, n) => { if (site) { const [p, c, k] = site.lights[n]; l.position.copy(p); l.color.set(c); l.intensity = k * (1 + Math.sin(t * 11 + n * 3) * 0.05); } else { l.position.copy(near[n]); l.color.set(0xff9c48); l.intensity = this.world.lampsLit * 15; } });
@@ -769,7 +788,7 @@ export class Stage {
 {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5);
-      if (!view) { v.focus = dist; v.exposure = 1.4 + this.night * 0.3; v.mist.copy(this.haze.color); v.lamps = this.lampsAir(near); }
+      if (!view) { v.clear = site ? 0.45 : 1; v.focus = dist; v.exposure = (site ? 1.35 : 1.75) + this.night * 0.3; v.mist.copy(this.haze.color); v.lamps = this.lampsAir(near); }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }
 
