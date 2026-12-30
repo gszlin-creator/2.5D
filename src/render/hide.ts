@@ -9,19 +9,18 @@ const SURFACE = /* glsl */ `
   vec2 cells(vec3 q){vec3 i=floor(q),f=fract(q);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h1(i+g),h1(i+g+7.3),h1(i+g+3.1))*.8+.1;vec3 e=g+o-f;float d=dot(e,e);if(d<a){b=a;a=d;id=h1(i+g+1.7);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
   void surface(vec3 p,float up,float kind,float moss,float fine,inout vec3 base,out vec3 bump,out float gloss){
     // Modelled in clay. moss says how hidden (0) or how worn (1) the place is. The paint is laid in whole flat shapes: creases,
-    // the plain colour, and worn edges. Over that go touches: patches of the same brightness but a warmer, cooler, rosier or
-    // greener hue, side by side, so the colour is alive and never dirty. Everything is cut to pixels. Skin (18) is left quiet.
+    // the plain colour, and worn edges. Inside those lie
+    // a few smaller shapes one step darker and cooler, or lighter and warmer. No hue is broken up and nothing is speckled, so the
+    // light, the glow and the haze lead. Everything is cut to pixels. Skin (18) is left quiet.
     if(kind>10.5){
       gloss=kind>14.5&&kind<16.5?.7:0.;float quiet=step(17.5,kind),cloth=step(16.5,kind)*(1.-quiet);
-      vec3 q=(floor(p*34.*fine)+.5)/(34.*fine);vec2 a=cells(q*2.5*fine+3.),b=cells(q*vec3(12.,10.,12.)*fine);float px=h1(floor(p*34.*fine)+.5);
-      float v=moss+(a.y-.5)*.2*(1.-quiet)+(b.y-.5)*.1*(1.-quiet);
-      {float m=max(max(base.r,max(base.g,base.b)),.004);base*=exp2(floor(log2(m)*1.6+(px-.5)*.8+.5)/1.6)/m;}
+      vec3 q=(floor(p*34.*fine)+.5)/(34.*fine);vec2 a=cells(q*2.5*fine+3.),b=cells(q*vec3(12.,10.,12.)*fine);
+      float v=moss+(a.y-.5)*.2*(1.-quiet)+(b.y-.5)*.06*(1.-quiet);
+      {float m=max(max(base.r,max(base.g,base.b)),.004);base*=exp2(floor(log2(m)*1.6+.5)/1.6)/m;}
       vec3 worn=base*vec3(1.75,1.5,1.16)+vec3(.03,.022,.01);
+      base*=mix(vec3(1.),b.y<.24?vec3(.7,.72,.84):b.y>.8?vec3(1.3,1.22,1.06):vec3(1.),1.-quiet);
       base=v<.33?base*vec3(.42,.36,.56):v>.7?worn:base;
-      float k=.8*(1.-quiet)*(1.-cloth*.5);
-      vec3 hue=b.y<.22?vec3(1.3,.97,.68):b.y<.44?vec3(.74,1.,1.4):b.y<.58?vec3(1.22,.88,1.12):b.y<.7?vec3(.86,1.12,.82):vec3(1.);
-      base*=mix(vec3(1.),hue,k)*(1.+(floor(px*3.)-1.)*.085*(1.-quiet));
-      bump=(vec3(a.y,fract(a.y*7.3),fract(a.y*13.7))-.5)*.62*(1.-quiet)*(1.-cloth*.7);return;}
+      bump=(vec3(a.y,fract(a.y*7.3),fract(a.y*13.7))-.5)*.5*(1.-quiet)*(1.-cloth*.7);return;}
     vec3 cut=vec3(7.,9.,7.);float facet=.34,deep=.2;gloss=0.;
     if(kind>.5&&kind<1.5){cut=vec3(12.,5.,8.);}
     if(kind>1.5&&kind<2.5){cut=vec3(6.,8.,6.);facet=.6;deep=.24;}

@@ -89,6 +89,7 @@ function frame(now: number) {
   stage.arm(handOf(state), loadOf(state));
   stage.setFight(state.enemy, state.party[0]);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
+  stage.hurry = panel.showing === 'jobs';
   stage.frame(dt);
   panel.frame(stage.owed);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }

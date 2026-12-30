@@ -122,6 +122,12 @@ export function slam(host: HTMLElement, then: () => void) {
   if (calm.matches) { then(); return; }
   host.innerHTML = `<div>${['#16130f', '#b4cc3c', '#f1e6cc', '#16130f', '#b4cc3c', '#93ab2c', '#16130f'].map((c, i) => `<svg style="--i:${i};--d:${i % 2 ? 1 : -1}" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="${path(i % 2 ? [[0, 0], [400, 6], [400, 100], [0, 92]] : [[0, 4], [400, 0], [400, 94], [0, 100]])}" fill="${c}"/></svg>`).join('')}</div>`;
   host.className = 'slam';
-  setTimeout(() => { then(); host.className = 'drop'; }, 370);
-  setTimeout(() => { host.className = ''; host.replaceChildren(); }, 800);
+  const drop = () => { host.className = 'drop'; setTimeout(() => { host.className = ''; host.replaceChildren(); }, 430); };
+  setTimeout(() => {
+    then();
+    // what is behind them may need a moment, the first time. They stay shut until the picture is moving again.
+    let n = 0, was = performance.now();
+    const look = () => { const now = performance.now(), gap = now - was; was = now; if ((++n > 2 && gap < 50) || n > 3) drop(); else requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  }, 360);
 }

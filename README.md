@@ -62,6 +62,14 @@ A skill that belongs to a weapon (`arm` in `SKILLS`) leaves its slot when the we
 
 He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same slot levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
 
+### Fishing and digging are seen through the Lens
+
+`src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. The finished picture is cut into 18 steps of brightness (`step0`), so glow, haze and far things show clear pixel edges too. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the two rooms. A site opts in with a `view`; the rest of the game still goes through `post.ts`.
+
+- The camera stands still, so that edges do not crawl along the grid. Shaking moves by whole pixels.
+- `Figure` marks its pixels with alpha 0.5, and the lens then softens its light steps on him.
+- `FACE` in `painted.ts` counts loads in saves and must not change.
+
 ## Interface
 
 `src/ui/kit.ts` draws every board, disc, stitch and glyph in code. The rules of the style are at the top of `style.css`: cobbled by shape and never by clutter, one green thing shouts at a time, red and violet belong to foes' casts, and sentences stay level. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.

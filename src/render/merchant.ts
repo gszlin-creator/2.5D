@@ -181,7 +181,7 @@ export function merchant(): Model {
 
   // tools of the trade, each out of the sack only while it is wanted
   const flask = bottle(L.hand.joint([0, -0.1, 0.08])), jaws = L.hand.joint([0.05, -0.24, 0.12], [1.2, 0, 0]); trap(jaws); jaws.scale.setScalar(1.05); flask.scale.setScalar(1.3);
-  const rod = R.hand.joint([0, -0.06, 0.05]); rod.limb([[0, -0.05, -0.3], [0, 0.1, 0.35], [0, 0.42, 0.85], [0, 0.62, 1.12]], [0.032, 0.028, 0.018, 0.01], wood).ball([0.05, 0.02, 0.02], [0.03, 0.07, 0.07], iron);
+  const rod = R.hand.joint([0, -0.06, 0.05]); rod.joint([0, 0.62, 1.12]).name = 'tip'; rod.limb([[0, -0.05, -0.3], [0, 0.1, 0.35], [0, 0.42, 0.85], [0, 0.62, 1.12]], [0.032, 0.028, 0.018, 0.01], wood).ball([0.05, 0.02, 0.02], [0.03, 0.07, 0.07], iron);
   const pick = R.hand.joint([0, -0.06, 0.04]); pick.bar([0, 0, -0.25], [0, 0, 0.85], 0.034, 0.04, wood).limb([[0, 0.42, 0.62], [0, 0.18, 0.8], [0, 0, 0.84], [0, -0.18, 0.8], [0, -0.42, 0.62]], [0.012, 0.045, 0.06, 0.045, 0.012], iron);
   const hammer = R.hand.joint([0, -0.06, 0.04]); hammer.bar([0, 0, -0.12], [0, 0, 0.46], 0.03, 0.03, wood).box([0, 0, 0.5], [0.15, 0.34, 0.16], iron);
   const needle = R.hand.joint([0, -0.08, 0.08]); const ivory = mat('e8dcc0'); needle.bar([0, 0, -0.08], [0, 0, 0.36], 0.024, 0.008, ivory); needle.scale.setScalar(1.05);

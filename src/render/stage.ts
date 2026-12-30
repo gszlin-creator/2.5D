@@ -5,6 +5,8 @@ import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
 import { merchant } from './merchant';
+import { Figure } from './daub';
+import { Lens, type View } from './lens';
 import { Post } from './post';
 import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
 import { ARMS, heavyArm, pit } from './arms';
@@ -13,6 +15,7 @@ import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
 import { FOOT, type Model, type Pose, Puppet, still } from './rig';
 import { Loose } from './loose';
+import type { Building } from './painted';
 import { type Site, SITES } from './sites';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
@@ -33,6 +36,7 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
 ];
 /** How far his legs turn over for each step of road. */
 const STEPS = { scuttle: 7.6, walk: 2.7, idle: 0 };
+const WORK: WorkId[] = ['forage', 'dig', 'tinker'];
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -141,7 +145,7 @@ export class Stage {
   private gl: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private cam = new THREE.PerspectiveCamera(29, 1, 1, 90);
-  private post: Post;
+  private post: Post; private lens: Lens;
   private world = new World();
   private sun = new THREE.DirectionalLight(0xffffff, 3);
   private amb = new THREE.HemisphereLight(0xffffff, 0x556644, 1);
@@ -154,14 +158,43 @@ export class Stage {
   private puppets = new Map<FoeId, Puppet>();
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
-  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private near = new Set<FoeId>();
+  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
+  /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
+  private rising = new Map<WorkId, Building>(); private worker = false;
+  private place(job: WorkId, ms = Infinity) {
+    let site = this.sites.get(job); if (site) return site; let b = this.rising.get(job); if (!b) { const made = SITES[job](); if ('next' in made) this.rising.set(job, b = made); else site = made; }
+    for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
+    if (site) { this.rising.delete(job); this.sites.set(job, site); site.group.visible = false; this.scene.add(site.group); } return site;
+  }
+  /** The next bit of getting the work places ready. False once there is nothing left to do. */
+  private raise(ms: number) {
+    const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
+    if (!this.figure) { this.solid(); return true; }
+    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) return false;
+    this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
+  }
+  /** The list of jobs is open, so he may be off to one at any moment. */
+  hurry = false; private warmed = new Set<WorkId>();
+  /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
+  private warm(site: Site) {
+    if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
+    this.dress(site.view); site.group.visible = true; gl.setRenderTarget(this.dark); void gl.compileAsync(this.scene, this.cam).catch(() => {});
+    site.group.visible = false; this.dress(undefined); this.scene.fog = was; this.scene.background = back; this.stale = stale; gl.setRenderTarget(null); if (site.view) this.lens.warm(this.dark);
+  }
+  private dark = new THREE.WebGLRenderTarget(1, 1);
   private prepare() {
-    const id = this.soon[0]; if (!id) return; if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
+    // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
+    const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
+    if (!id) return;
+    if (this.solids.has(id) || this.puppets.has(id)) { this.soon.shift(); return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
   private hero = new Actor(new Puppet(merchant()));
+  /** Him again as a solid figure, for places seen through the Lens. */
+  private figure: Figure | null = null; private catchOf: Figure | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
   private solids = new Map<FoeId, Solid>();
   private foe: ((Actor | Solid) & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
@@ -193,7 +226,7 @@ export class Stage {
   constructor(private canvas: HTMLCanvasElement, private say: Say) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap;
-    this.post = new Post(this.gl);
+    this.post = new Post(this.gl); this.lens = new Lens(this.gl);
     paintSurfaces(this.gl); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl));
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03;
     Object.assign(this.sun.shadow.camera, { left: -17, right: 17, top: 14, bottom: -14, near: 1, far: 70 });
@@ -221,7 +254,7 @@ export class Stage {
       const m: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.7 + i * 0.5, 13), new THREE.ShaderMaterial({ ...add, uniforms: { k: { value: 0 }, c: { value: WHITE } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform float k;uniform vec3 c;void main(){float a=smoothstep(0.,.5,v.x)*smoothstep(1.,.5,v.x)*smoothstep(0.,.35,v.y);gl_FragColor=vec4(c*a*k,1.);}' }));
       m.position.set(-7 + i * 4.6, 4, -4.5 - (i % 2) * 2); m.rotation.z = -0.62; this.shafts.add(m);
     }
-    this.scene.fog = new THREE.Fog(0xffffff, 17, 52);
+    this.scene.fog = this.haze;
     this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.cam);
     this.cam.add(this.receipt.mesh);
   }
@@ -238,26 +271,45 @@ export class Stage {
     this.stale = false;
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
-    this.size = { w, h };
+    this.size = { w, h }; const view = this.site?.view; if (view) return this.sit(view, w, h);
     const dpr = Math.min(devicePixelRatio || 1, 2) * this.scaleK;
     this.gl.setPixelRatio(1); this.gl.setSize(Math.round(w * dpr), Math.round(h * dpr), false);
     this.post.resize(Math.round(w * dpr), Math.round(h * dpr));
     this.art.glints.u.res.value.set(Math.round(w * dpr), Math.round(h * dpr)); this.art.glints.u.cell.value = Math.max(1, Math.round(2 * dpr));
     const fw = Math.max(w * 0.35, w - this.under.right), fh = Math.max(h / 2, h - this.under.bottom);
-    this.short = Math.max(0, 1 - fh / 640); this.cam.aspect = fw / fh; this.cam.setViewOffset(fw, fh, 0, 0, w, h);
+    this.short = Math.max(0, 1 - fh / 640); this.cam.fov = 29; this.cam.aspect = fw / fh; this.cam.setViewOffset(fw, fh, 0, 0, w, h);
     this.sparks.scale.value = (fh * dpr) / 2 / Math.tan((this.cam.fov * Math.PI) / 360);
   }
 
+  /** A place seen through the Lens. The camera stands still and the picture has a grid of its own, in which he is always about
+      sixty pixels tall. A bigger screen shows more of the place, or enlarges the same pixels further. */
+  private sit(v: View, w: number, h: number) {
+    const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * dpr), H = Math.round(h * dpr), free = [Math.max(w * 0.35, w - this.under.right) * dpr, Math.max(h / 2, h - this.under.bottom / 0.85) * dpr];
+    const unit = Math.max(Math.min(free[0] / v.room[0], free[1] / v.room[1]), free[0] / 13), px = Math.max(1, Math.round(unit / 39)), one = unit / px, { cam } = this;
+    this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.lens.resize({ w: W, h: H, px }); const [lw, lh] = this.lens.size; this.site?.resize?.(lw, lh); this.art.glints.u.res.value.set(lw, lh); this.art.glints.u.cell.value = 1;
+    // the film is one unit to `one` pixels where he stands; the screen shows the part of it that puts his feet where they belong
+    const film = 2 * v.focus * Math.tan((v.fov * Math.PI) / 360) * one; cam.fov = v.fov; cam.position.copy(v.eye); cam.lookAt(v.aim); cam.aspect = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const p = this.site!.spot.clone().project(cam); this.film = [film, Math.round((p.x * 0.5 + 0.5) * film - (v.at[0] * free[0]) / px), Math.round((-p.y * 0.5 + 0.5) * film - (v.at[1] * free[1]) / px), lw, lh];
+    this.sparks.scale.value = film / 2 / Math.tan((v.fov * Math.PI) / 360);
+  }
+  private film = [1, 0, 0, 1, 1];
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
   private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
   private settleIn(job: WorkId | null) {
     if (this.site) this.site.group.visible = false;
     this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.host(null);
-    if (!job) return;
-    let site = this.sites.get(job); if (!site) { this.sites.set(job, site = SITES[job]()); this.scene.add(site.group); }
-    this.site = site; site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
+    if (!job) return this.dress(undefined);
+    const site = this.place(job)!;
+    this.site = site; this.dress(site.view); site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
     this.world.host(site.plot); this.world.group.visible = !!site.region; this.world.enter(site.region ?? 'pit', this.x, true); this.world.showRing(null, site.clear ? { x: site.spot.x, z: site.spot.z, r: site.clear } : undefined);
     this.anim.until = 0; this.look.x = 0; this.drawn = -1;
+  }
+  private solid() { let f = this.figure; if (!f) { this.scene.add((f = this.figure = new Figure(merchant())).group); f.group.visible = false; } return f; }
+  /** Changes over between the road's own light and a place that brings all of its own. */
+  private dress(v: View | undefined) {
+    this.stale = true; this.slow = 0; for (const o of [this.hero.mesh, this.sun, this.amb, this.lamp, ...this.posts, this.sky, this.motes, this.shafts]) o.visible = !v; if (this.figure) this.figure.group.visible = !!v; if (this.catchOf) this.catchOf.group.visible = false;
+    this.scene.fog = v ? v.fog : this.haze; this.scene.background = v ? v.back : null; if (!v) return;
+    this.solid().group.visible = true;
   }
   /** How far along the work is, 0..1 to the next haul. */
   setWork(k: number) { this.toil = k; }
@@ -265,7 +317,7 @@ export class Stage {
 
   /** Put things where a loaded save says they are, with no effects. */
   restore(s: State) {
-    this.acts = [];
+    this.acts = []; this.worker = s.level >= 3;
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
@@ -402,7 +454,7 @@ export class Stage {
       case 'made': if (this.site) { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.spray(40, p.x + 1.1, p.y + 1.2, p.z, GOLD, 2.6, 4.5, 0.08, 1, 5); this.pulse(p, 0xffc860, 14); this.number('Good as mine', 'word', p, 2.6); } break;
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
-      case 'level': this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
+      case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
@@ -516,7 +568,14 @@ export class Stage {
   private items = new Map<string, Actor>();
   private flights: { a: Actor; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number; hot?: boolean }[] = [];
   private leap = 0; private blow = 0; private shut = 0;
+  /** The catch on its way from the water to the sack. */
+  private landing: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+  private haulIn(dt: number) {
+    const f = this.landing; if (!f) return; if (!this.catchOf) this.scene.add((this.catchOf = new Figure(prop('fish'))).group);
+    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.group; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
+  }
   private things(dt: number, sun: number, draw: boolean) {
+    this.haulIn(dt);
     const pose = { t: this.t, anim: 'fly', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
     for (const f of this.flights) {
       const k = Math.min(1, (f.t += dt) / f.time); f.a.mesh.position.lerpVectors(f.from, f.to, k); f.a.mesh.position.y += Math.sin(k * Math.PI) * f.arc;
@@ -640,9 +699,9 @@ export class Stage {
   private hauled(job: WorkId, amount: number) {
     const p = this.heroAt;
     if (job === 'forage') {
-      this.play('hook', 0.9); const from = p.clone(); from.x += 2.4; from.y -= 0.8; from.z += 0.25; const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
+      this.play('hook', 0.9); const from = p.clone(), up = this.site?.catch; if (up) from.add(up); else { from.x += 2.4; from.y -= 0.8; from.z += 0.25; } const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
       this.spray(16, from.x, from.y + 0.1, from.z, ICE, 1.3, 3, 0.08, 0.6, 8);
-      const a = this.item('fish', 0); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: 0.8, arc: 1.7 }); a.mesh.visible = true;
+      this.landing = { from, to, t: 0 };
     } else if (job === 'dig') {
       const off = this.site?.wear?.(++this.loads, true), at = off?.at ?? p.clone().add(new THREE.Vector3(1.25, 0.8, 0)), back = new THREE.Vector3(-1.3, 0, 0);
       at.x -= 0.25; this.loose.spill('rock', at, 9, 1.7, 0, 1.6, back); this.spray(10, at.x, at.y, at.z, DUST, 0.35, 2.4, 0.1, 0.7, 5); this.spray(8, at.x, at.y, at.z, GOLD, 2.2, 3.2, 0.08, 0.6, 8); this.shake = Math.max(this.shake, 0.14);
@@ -699,7 +758,7 @@ export class Stage {
     const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? ({ forage: 'fish', dig: 'dig', tinker: 'hammer' } as const)[this.job] : gait;
     // three swings of the pick to a load, one blow of the hammer to a blow
     const swings = this.job === 'dig' ? 3 : 1, stroke = (this.toil * swings) % 1, nth = Math.floor(this.toil * swings);
-    if (site) { site.update(t, this.toil); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job !== 'forage') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }
+    if (site) { site.update(t, this.toil, this.figure && site.view ? this.figure.rodEnd(this.rod) : null); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job !== 'forage') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }
     const swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
     const [rx, rz] = roadDir(this.x), sun = Math.atan2(this.sun.position.x - this.sun.target.position.x, this.sun.position.z - this.sun.target.position.z);
     this.turn = swing(this.turn, foe ? Math.atan2(this.dir.x, this.dir.y) : site ? site.turn : Math.atan2(rx, rz), 1 - Math.exp(-dt * 9));
@@ -710,7 +769,7 @@ export class Stage {
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings
-    if (step !== this.stepped) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0 });
+    if (step !== this.stepped) { this.stepped = step; const pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0 }; if (site?.view && this.figure) { this.figure.group.position.copy(at); this.figure.pose(this.turn, pose); } else hero.puppet.draw(this.gl, this.turn - this.yaw, pose); }
 
     // foe
     if (foe) {
@@ -760,10 +819,11 @@ export class Stage {
     this.pitch += (shot[1] + Math.sin(t * 0.17 + 1) * 0.025 * sway - this.pitch) * slow;
     this.shake = Math.max(0, this.shake - dt * 1.4); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.6);
     const sh = calm ? 0 : this.shake * 0.22, dist = 9.7 * this.zoom, flatD = Math.cos(this.pitch) * dist, right = Math.sin(t * 61) * sh, lift = Math.sin(t * 47) * sh;
-    this.cam.position.set(look.x + Math.sin(this.yaw) * flatD + Math.cos(this.yaw) * right, look.y + Math.sin(this.pitch) * dist + lift, look.z + Math.cos(this.yaw) * flatD - Math.sin(this.yaw) * right);
-    this.cam.rotation.set(-this.pitch, this.yaw, 0, 'YXZ');
+    const view = site?.view; if (view) { const q = Math.round(sh * 22); this.cam.setViewOffset(this.film[0], this.film[0], this.film[1] + Math.round(Math.sin(t * 61) * q), this.film[2] + Math.round(Math.sin(t * 47) * q), this.film[3], this.film[4]); }
+    else { this.cam.position.set(look.x + Math.sin(this.yaw) * flatD + Math.cos(this.yaw) * right, look.y + Math.sin(this.pitch) * dist + lift, look.z + Math.cos(this.yaw) * flatD - Math.sin(this.yaw) * right);
+    this.cam.rotation.set(-this.pitch, this.yaw, 0, 'YXZ'); }
 
-    const fog = this.scene.fog as THREE.Fog; fog.near = dist + 3; fog.far = dist + 30;
+    const fog = this.haze; fog.near = dist + 3; fog.far = dist + 30;
 
     // the hour, by lamps
     this.phase = (this.phase + dt / DAY_S) % 1;
@@ -777,12 +837,12 @@ export class Stage {
     const el = mix(a.el, b.el), sx = Math.round(look.x * 4) / 4;
     this.sun.target.position.set(sx + 1, 0, -3); this.sun.position.set(sx + 1 - Math.cos(el) * 24, Math.sin(el) * 32, -3 + Math.cos(el) * 15);
     const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
-    this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); (this.scene.fog as THREE.Fog).color.copy(this.air.low).lerp(this.air.top, 0.35);
-    this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, (this.scene.fog as THREE.Fog).color);
+    this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); this.haze.color.copy(this.air.low).lerp(this.air.top, 0.35);
+    this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, this.haze.color);
     this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (0.2 + this.night * 3.2) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;
     const near = [...this.world.lamps].sort((p, q) => Math.abs(p.x - look.x) - Math.abs(q.x - look.x));
-    this.posts.forEach((l, n) => { if (site) { const [p, c, k] = site.lights[n]; l.position.copy(p); l.color.set(c); l.intensity = k * (1 + Math.sin(t * 11 + n * 3) * 0.05); } else { l.position.copy(near[n]); l.color.set(0xff9c48); l.intensity = this.world.lampsLit * 15; } });
+    if (!view) this.posts.forEach((l, n) => { if (site) { const [p, c, k] = site.lights[n]; l.position.copy(p); l.color.set(c); l.intensity = k * (1 + Math.sin(t * 11 + n * 3) * 0.05); } else { l.position.copy(near[n]); l.color.set(0xff9c48); l.intensity = this.world.lampsLit * 15; } });
     this.burst.intensity *= Math.exp(-dt * 7);
     // while something burns the ground and everyone near it are lit by it, and the light is never still
     if (this.burning) { const f = 6.5 + 1.6 * Math.sin(t * 13) + 1.1 * Math.sin(t * 29.7), p = this.foeAt; if (this.burst.intensity < f) { this.burst.position.set(p.x - this.dir.x * 0.5, p.y + 0.8, p.z + 1); this.burst.color.set(0xff7020); this.burst.intensity = f; } }
@@ -797,11 +857,12 @@ export class Stage {
 
     { const tall = 2 * dist * Math.tan((this.cam.fov * Math.PI) / 360); this.receipt.update(dt, dist, tall, tall * this.cam.aspect); }
     this.gl.info.reset();
-    this.post.render(this.scene, this.cam, dist, this.night, this.hurtFx, calm ? 0 : this.art.zoom, this.art.dim, new THREE.Vector3(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam), this.ink, this.dye);
+    if (view) this.lens.render(this.scene, this.cam, view); else this.post.render(this.scene, this.cam, dist, this.night, this.hurtFx, calm ? 0 : this.art.zoom, this.art.dim, new THREE.Vector3(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam), this.ink, this.dye);
 
     // Hold the frame rate by giving up resolution first; pixel art forgives it.
     if (raw < 0.2) this.ms += (raw * 1000 - this.ms) * 0.04;
-    if (t > 3 && this.ms > 23 && this.scaleK > 0.5 && ++this.slow > 50) { this.scaleK = Math.max(0.5, this.scaleK * 0.82); this.slow = 0; this.ms = 16; this.resize(); }
+    if (view) { if (t > 3 && this.ms > 23 && ++this.slow > 90) { this.slow = -1e9; this.lens.thrift(); } }
+    else if (t > 3 && this.ms > 23 && this.scaleK > 0.5 && ++this.slow > 50) { this.scaleK = Math.max(0.5, this.scaleK * 0.82); this.slow = 0; this.ms = 16; this.resize(); }
   }
 
   /** For screenshots and tests. */
