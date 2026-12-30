@@ -42,9 +42,8 @@ const panel = new Panel(stage.face(), stage.poses(), () => state, () => { if (st
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
 new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
-const sizeUp = () => { const v = document.getElementById('view')!; stage.resize(); numbers.resize(v.clientWidth, v.clientHeight); };
-new ResizeObserver(() => { sizeUp(); frameFight(); }).observe(document.getElementById('view')!);
-sizeUp();
+new ResizeObserver(() => { stage.resize(); frameFight(); }).observe(document.getElementById('view')!);
+stage.resize();
 if (location.hash === '#screen') setTimeout(() => panel.report(), 500);
 
 function resume(at: number) {
@@ -84,7 +83,7 @@ function frame(now: number) {
   stage.setFight(state.enemy, state.party[0]);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.frame(dt);
-  numbers.frame(dt);
+  numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   requestAnimationFrame(frame);

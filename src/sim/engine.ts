@@ -213,6 +213,9 @@ function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
 const hurry = (f: Fighter, but: SkillId, seconds: number, only = SKILL_IDS) => { for (const k of only) if (k !== but && f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - seconds); };
 const fill = (f: Fighter, amount: number) => { f.energy = Math.min(CORE.energy, f.energy + amount); };
 
+/** Skills whose `flare` means they hit far harder than usual, and what they needed for it. */
+const PAYS: Partial<Record<string, Combo>> = { gale: 'lit', skulls: 'held' };
+
 function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: boolean, ev: Event[]) {
   // an edge waits for something to use it on
   const boost = f.sharp ? f.edge ?? 2 : 1, blade = bladePower(s) * boost, lamp = lanternPower(s) * boost, tw = id === 'core' ? undefined : twist(s, id);
@@ -261,7 +264,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
   if (id === 'sharpen') { f.sharp = tw === 0 ? 2 : 1; f.edge = tw === 0 ? 1.85 : 2; if (tw === 1) f.keen = 4; }
   if (id === 'rummage' && tw === 1) { f.sharp = 1; f.edge = 2; }
   // what to tell the player: which set-up paid off, and what is different now. Nothing below changes the fight.
-  const crit: Combo | undefined = !amount ? undefined : id === 'bonk' && dazed ? 'dazed' : id === 'gale' && lit ? 'lit' : id === 'skulls' && flare ? (held ? 'held' : 'dazed') : boost > 1 ? 'sharp' : undefined;
+  const crit: Combo | undefined = !amount ? undefined : id === 'bonk' ? (dazed ? 'dazed' : boost > 1 ? 'sharp' : undefined) : flare && PAYS[id] ? PAYS[id] : boost > 1 ? 'sharp' : undefined;
   const left: Status[] = [];
   if (e.hp > 0) {
     if (e.burn > 0 && !was.burn) left.push('burning'); else if (e.burn > 0 && e.burnPower > was.power * 1.5) left.push('hotter');

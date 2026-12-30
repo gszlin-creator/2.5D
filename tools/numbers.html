@@ -3,7 +3,7 @@
 import {Numbers,KINDS} from '/src/ui/numbers.ts';
 const q=new URLSearchParams(location.search),n=new Numbers(document.getElementById('c')),kinds=Object.keys(KINDS),W=innerWidth,H=innerHeight,cols=Math.max(3,Math.floor(W/170));
 const TEXT={word:'Staggered!',block:'Parried',call:'Lit Bottle',callcore:'Paid in Full',good:'Sharpened',bad:'Blinded',hot:'Burning',held:'Trapped',gold:'+12 gold'};
-n.resize(W,H);n.cell=2;n.w=Math.ceil(W/2);n.h=Math.ceil(H/2);n.c.width=n.w;n.c.height=n.h;n.c.style.width=n.w*2+'px';n.c.style.height=n.h*2+'px';
+n.resize(W,H,+(q.get('cell')||2));
 const at=i=>[(i%cols+.5)*W/cols,100+Math.floor(i/cols)*120];
 kinds.forEach((k,i)=>{const d=document.createElement('div'),[x,y]=at(i);d.textContent=k;d.style.cssText=`position:absolute;left:${x-20}px;top:${y+30}px`;document.body.append(d)});
 const go=()=>{n.clear();kinds.forEach((k,i)=>{const crit=q.get('big')&&!TEXT[k]?'dazed':undefined;n.say(TEXT[k]??[128,47,206,95][i%4],k,...at(i),{dir:1,crit})})};go();

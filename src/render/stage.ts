@@ -307,6 +307,8 @@ export class Stage {
   private get foeAt() { const x = this.x + this.dir.x * this.gap, z = roadZ(this.x) + this.dir.y * this.gap; return new THREE.Vector3(x, height(x, z) + (this.ringX !== null ? 0.1 : 0), z); }
   /** Where blows land: the near side of anything too big to be hit in the middle. */
   private get mark() { const p = this.foeAt, g = this.foe?.giant; if (g) { p.x -= this.dir.x * g.gap * 0.32; p.z -= this.dir.y * g.gap * 0.32; } return p; }
+  /** The size of the view, of one of its pixels, and of what lies over its right side, in CSS pixels. */
+  get grid(): [number, number, number, number] { return [this.size.w, this.size.h, this.lens.px / Math.min(devicePixelRatio || 1, 3), this.under.right]; }
   private get gap() { return this.foe?.giant?.gap ?? 2.85; }
   /** A fresh angle for the next stretch, but never so soon that it feels restless. */
   private cut(kind: keyof typeof SHOTS, now = false) {

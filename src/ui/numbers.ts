@@ -108,14 +108,16 @@ export class Numbers {
   /** What to keep clear of along the top, in CSS pixels, for something at that x. */
   constructor(private c: HTMLCanvasElement, private roof: (x: number) => number = () => 0) { this.g = c.getContext('2d')!; }
 
-  /** cell: the size of one of the picture's pixels, in CSS pixels. */
-  resize(w: number, h: number, dpr = Math.min(devicePixelRatio || 1, 3)) {
-    if (!w || !h) return;
-    // the same sum the picture makes: he is always about as many pixels tall, whatever the screen
-    this.cell = Math.max(1, Math.round((Math.max(Math.min(w / 5, h / 7.6), w / 13) / 39) * dpr)) / dpr;
-    this.w = Math.ceil(w / this.cell); this.h = Math.ceil(h / this.cell); this.c.width = this.w; this.c.height = this.h;
-    this.c.style.width = `${this.w * this.cell}px`; this.c.style.height = `${this.h * this.cell}px`; this.clean = true;
+  /** cell: the size of one of the picture's pixels, in CSS pixels, so that both are drawn on one grid.
+      right: how much of the view buttons lie over on that side. */
+  resize(w: number, h: number, cell: number, right = 0) {
+    this.wide = Math.ceil((w - right) / cell);
+    if (!w || !h || !cell || (w === this.box[0] && h === this.box[1] && cell === this.cell)) return;
+    this.box = [w, h]; this.cell = cell;
+    this.w = Math.ceil(w / cell); this.h = Math.ceil(h / cell); this.c.width = this.w; this.c.height = this.h;
+    this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
   }
+  private box = [0, 0]; private wide = 1;
   private sprite(text: string, k: Look) {
     const id = `${text}|${k.size}|${k.ink[0]}${k.ink[1] ?? ''}${k.board ?? ''}`; let s = this.made.get(id); if (s) return s;
     if (this.made.size > 160) this.made.delete(this.made.keys().next().value!);
@@ -127,16 +129,16 @@ export class Numbers {
     let k = KINDS[kind]; const value = typeof what === 'number' ? what : undefined;
     if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? k.ink[Math.min(2, k.ink.length - 1)] };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
-    let s = this.sprite(text, k); if (value === undefined && k.size === 3 && s.w > this.w * 0.86) s = this.sprite(text, k = { ...k, size: 1 });
+    let s = this.sprite(text, k); if (value === undefined && k.size === 3 && s.w > this.wide * 0.86) s = this.sprite(text, k = { ...k, size: 1 });
     const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.sprite(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, value: k.roll && !STILL ? value : undefined };
     const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = this.h - s.h / 2 - 1;
-    p.x = Math.max(hw, Math.min(this.w - hw, p.x)); const roof = this.roof(p.x * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y));
+    p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof(p.x * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y));
     // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
     const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1; let going = step;
     for (let i = 0; i < 6; i++) {
       const hit = this.live.find((q) => q.t < q.k.life * 0.7 && Math.abs(q.x - p.x) < (Math.max(q.s.w, q.over?.w ?? 0)) / 2 + hw - 2 && p.y - top < q.y + q.s.h / 2 - 1 && p.y + s.h / 2 > q.y - q.s.h / 2 - (q.over?.h ?? 0) + 1);
       if (!hit) break;
-      const to = going < 0 ? hit.y - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 : hit.y + hit.s.h / 2 + top;
+      const to = going < 0 ? hit.y - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.y + hit.s.h / 2 + top + 1;
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
     }
     if (this.live.length > 28) this.live.shift();
