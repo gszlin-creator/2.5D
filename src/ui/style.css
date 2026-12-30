@@ -84,7 +84,9 @@ dialog:focus { outline: none !important; }
 
 /* What the fight says: numbers.ts moves it, and draws the flashes and sparks on the canvas in the picture's own pixels. */
 #pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #pops canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+@font-face { font-family: 'Underdeep Gothic Pixel'; src: url('./gothic-pixel.woff2') format('woff2'); }
 #pops span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 800 27px/1 Grenze, serif; font-variant-numeric: lining-nums; -webkit-text-stroke: 6px var(--soot); paint-order: stroke fill; will-change: transform; }
+#pops .gothic { font-family: 'Underdeep Gothic Pixel', Grenze, serif; font-weight: 400; -webkit-font-smoothing: none; }
 /* Pirata One's capital L reads as a C, so the scroll has one of its own: tools/scroll-capital.py */
 @font-face { font-family: 'Scroll Capital'; src: url('./scroll-capital.woff2') format('woff2'); unicode-range: U+4C; }
 /* A skill's name, inked in black, red and gold on a scroll. Never a red field: that is a foe's warning. */

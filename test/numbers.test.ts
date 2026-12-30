@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SKILLS, SKILL_IDS, WEAPONS } from '../src/sim/data';
+import { FOES, SKILLS, SKILL_IDS, WEAPONS } from '../src/sim/data';
 import { type Event, makeEnemy, newGame, step } from '../src/sim/engine';
-import { KINDS, kindOf } from '../src/ui/numbers';
+import letters from '../tools/gothic-pixel.py?raw';
+import { KINDS, SAYS, brief, kindOf } from '../src/ui/numbers';
 
 /** One skill used on one foe, in a state of our choosing, and what came of it. */
 function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {}, more: object = {}) {
@@ -13,6 +14,11 @@ function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {
 }
 
 describe('what the fight says', () => {
+  it('has a gothic letter for everything it may have to spell', () => {
+    const cut = new Set([...letters.matchAll(/^['"](.)['"]: '/gmu)].map((m) => m[1])); expect(cut.size).toBeGreaterThan(60);
+    const words = [...Object.values(SKILLS), ...Object.values(FOES), ...Object.values(WEAPONS)].map((x) => x.name).concat(Object.values(SAYS).map((x) => x.text), 'Critical!', 'Staggered!', '+12 gold', '-3 scrap', '+1 grub', brief(12345), brief(6789012));
+    for (const w of words) for (const c of w) if (c !== ' ') expect(cut.has(c), `${c} in ${w}`).toBe(true);
+  });
   it('gives every skill a look, and dulls swings that a shell takes', () => {
     for (const k of SKILL_IDS) expect(KINDS[kindOf(k)]).toBeDefined();
     expect(kindOf('swing', 'crab')).toBe('dull'); expect(kindOf('swing', 'cutpurse')).toBe('hit');
