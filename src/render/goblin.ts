@@ -5,7 +5,7 @@ import { hide } from './hide';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
 import { BAGS, CLOTHES, HATS, type Outfit, WEAPONS } from './goblin-gear';
-import { poser, type Kit } from './goblin-moves';
+import { EDGE, type Kit, poser, STONE } from './goblin-moves';
 import { Joint, mat, type Model } from './rig';
 
 /* The Merchant, second make. One skin over a full skeleton, and nothing he owns is part of him: whatever he wears or
@@ -97,12 +97,12 @@ function flesh(b: Bones) {
 }
 
 /** The tools of his trades. They live in the sack and come out for one job each, sized to be told apart at sprite size. */
-function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk'> {
+function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge'> {
   const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), wood = mat('4c3626', 3), rust = mat('8a5a40', 4), gold = mat('d8a848', 4), glow = mat('ffb850', 5), red = mat('7c2c24', 3), ivory = mat('e8dcc0'), pine = mat('b88c54');
   const left = (at: [number, number, number], size = 1) => { const j = b.L.hand.joint(at); j.scale.setScalar(size * U); return j; }, right = (size = 1) => { const j = slots.gripR.joint([0, 0, 0]); j.scale.setScalar(size * U); return j; };
   const flask = bottle(left([0, -0.12, 0.08], 1.15)), jaws = left([0, -0.24, 0.1], 0.95); trap(jaws);
   const pot = jar(left([0, -0.26, 0.08], 0.95)), bonce = skull(left([0, -0.2, 0.08], 0.95));
-  const stone = left([0, -0.12, 0.08]).box([0, 0, 0.06], [0.13, 0.1, 0.4], mat('8f9aa0', 4));
+  const stone = b.root.joint([0, 0, 0]).box([0, 0, 0], [0.12, STONE * 2, 0.3], mat('8f9aa0', 4));
   const lamp = left([0, -0.12, 0.05]); lamp.bar([0, 0.02, 0], [0, -0.06, 0], 0.012, 0.012, iron).bar([0, -0.14, 0], [0, -0.05, 0], 0.14, 0.03, iron, 1, 6).bar([0, -0.4, 0], [0, -0.14, 0], 0.105, 0.105, glow, 1, 6).bar([0, -0.44, 0], [0, -0.39, 0], 0.14, 0.14, iron, 1, 6);
   const lid = left([0, -0.08, 0.06], 1.3); lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
   const rod = slots.gripR.joint([0, 0, 0]).limb([[0, -0.01, -0.24], [0, 0.02, 0.3], [0, 0.03, 0.56], [0, -0.005, 0.84], [0, -0.07, 1.04]], [0.028, 0.024, 0.017, 0.011, 0.007], wood).ball([0.04, 0, 0.06], [0.026, 0.055, 0.055], iron);
@@ -120,6 +120,13 @@ function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk'> {
   return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, tongs, needle, scrap, thread, bellows, puff, boards };
 }
 
+/** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
+function edge(blade: Joint) {
+  const low = new Array<number>(EDGE).fill(0), a = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const g of blade.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); for (let k = 0; k <= 12; k++) { const z = a.z + ((c.z - a.z) * k) / 12, n = Math.round(z / 0.04); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / 12); } } }
+  return low;
+}
+
 /** What he sets out with: a rag, more sack than goblin, a lamp and a cleaver. */
 const FIRST: Required<Outfit> = { weapon: 'cleaver', bag: 'sack', clothes: 'rag', hat: 'none' };
 
@@ -130,6 +137,6 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   // black lines between his parts, but none inside his face
   b.root.userData.ink = new Set<Joint>([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]);
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; WEAPONS[g.weapon](blade); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = BAGS[g.bag](b); }
-  const kit = { ...tools(b, blade), bulk }; b.root.scale.setScalar(SIZE);
+  const kit = { ...tools(b, blade), bulk, edge: edge(blade) }; b.root.scale.setScalar(SIZE);
   return { root: b.root, w: 3.3, h: 2.95, foe: true, bones: b, kit, pose: poser(b, kit) };
 }

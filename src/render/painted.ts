@@ -149,7 +149,7 @@ export function* seam(): Building {
   }).sort((a, b) => a.order - b.order);
   let gone = 0, fall = 9, clock = 0; const M = new THREE.Matrix4(), ONE = V(1, 1, 1), NONE = V(0, 0, 0);
   return {
-    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: HIM.clone().add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
+    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(HIM.x + 0.16, 0, 0).add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
     wear(n, live) {
       const was = lumps[gone % FACE], left = n % FACE, through = live && left === 0;
       // the pit fills its own holes: when he gets through, the next face comes down from above

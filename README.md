@@ -65,11 +65,7 @@ Two ways in. A room (fishing, digging) has a `View`: its own light and a camera 
 | Path | Holds |
 | --- | --- |
 | `src/sim` | The whole game: plain JSON state, `step(state)`, and the player's commands. No browser code. |
-<<<<<<< HEAD
-| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `goblin`, `beasts`, `props`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
-=======
-| `src/render` | three.js world, solid 3D figures (`rig`, `merchant`, `beasts`, `props`), staged skill effects (`fx`), moving camera, one pixel lens (`lens`), day and night. Reads events, never changes the state. |
->>>>>>> origin/claude/project-thread-uhd12a
+| `src/render` | three.js world, solid 3D figures (`rig`, `goblin`, `beasts`, `props`), staged skill effects (`fx`), moving camera, one pixel lens (`lens`), day and night. Reads events, never changes the state. |
 | `src/ui` | Phone-first interface in plain DOM. |
 
 `State.party` is a list with one fighter in it, so companions can join later as more of the same. Foe targeting still assumes the first member.
