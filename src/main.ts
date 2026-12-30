@@ -5,6 +5,7 @@ import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { layoutFor } from './ui/layout';
 
+// The game's first working title. Kept, so that saves made before the rename still load.
 const KEY = 'lanternroad.v2';
 
 function load(): { state: State; at: number } | null {

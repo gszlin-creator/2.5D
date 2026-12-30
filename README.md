@@ -1,4 +1,4 @@
-# Lantern Road (working title)
+# Underdeep
 
 A semi-idle RPG in an HD-2.5D pixel style. The Merchant, a small squat goblin from Underdeep with a sack bigger than himself, walks an endless toll road and fights on his own. You never steer him: you decide the order and the rules of his skill rotation, and in a fight you can tap a ready skill to bring it forward.
 
