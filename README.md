@@ -74,6 +74,8 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 
 ## Interface
 
+**On this branch only:** three candidate looks for the interface live in `src/ui/look/` (`warpaint.ts`, `swag.ts`, `lamplight.ts`), all behind the one `Look` in `index.ts` and drawn on sheets of dots (`dots.ts`). Shared sizes, colours and row timings are in `look.css`; `tools/looks.html` lays out each transition and call-out frame by frame. `demo.ts` (the switcher and the head start) and its three lines in `main.ts`, and the separate save key, are for comparing and must not reach the live game. Two kinds of lettering: gothic pixels for names, titles, buttons and numbers, Alegreya Sans for reading. The skill scroll is gone.
+
 `src/ui/kit.ts` draws every board, disc, stitch and glyph in code. The rules of the style are at the top of `style.css`: cobbled by shape and never by clutter, one green thing shouts at a time, red and violet belong to foes' casts, and sentences stay level. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
 ## Layout

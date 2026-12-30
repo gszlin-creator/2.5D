@@ -5,7 +5,9 @@ import {
   placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
-import { burst, cut, cutAll, disc, edge, glyph, shard, sign, slam, tally } from './kit';
+import { burst, chips, cut, cutAll, disc, shard, sign, slam, sweep, tally, thing } from './kit';
+import { look, onLook, place } from './look';
+import { DOT, Sheet } from './look/dots';
 import { type Layout, layoutFor, roomy } from './layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -33,12 +35,12 @@ export class Panel {
     (Object.keys(TABS) as Tab[]).forEach((t, i) => {
       const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
       b.dataset.rest = b.dataset.fill;
-      b.onclick = () => { this.lent = false; this.open(this.tab === t && !this.wide ? null : t); };
+      b.onclick = () => { this.lent = false; this.turn(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
     });
     let hold = 0; const mug = $('face'), drop = () => clearTimeout(hold); mug.oncontextmenu = (ev) => ev.preventDefault();
     mug.onpointerdown = () => { drop(); hold = window.setTimeout(() => this.report(), 700); }; for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mug.addEventListener(ev, drop);
-    $('bossFace').innerHTML = glyph('boss');
+    $('bossFace').innerHTML = thing('boss'); chips($('boss')); onLook(() => { if (this.tab) this.draw(); });
     $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.work(); this.hint(''); } }); };
     for (let i = 0; i < 5; i++) {
       const root = make<HTMLButtonElement>('<button class="skill"></button>');
@@ -46,7 +48,7 @@ export class Panel {
       root.onclick = () => {
         const s = get(), x = s.party[0].slots[i - 1];
         if (i === 0) { const load = this.thing(loadOf(s)); this.hint(`${CORE.name} throws the ${load.name}. ${load.thrown}`, 5); }
-        else if (!x) { if (slotOpen(s, i - 1)) { this.slot = i - 1; this.open('rotation'); } else this.hint(`This slot opens at level ${SLOT_LEVELS[i - 1]}.`, 3); }
+        else if (!x) { if (slotOpen(s, i - 1)) { this.slot = i - 1; this.turn('rotation'); } else this.hint(`This slot opens at level ${SLOT_LEVELS[i - 1]}.`, 3); }
         else if (jobOf(s) !== 'fight') return;
         else if (!tap(s, x.skill) && s.mode === 'fight') this.hint(`${SKILLS[x.skill].name} is not ready yet.`, 1.5);
       };
@@ -74,7 +76,7 @@ export class Panel {
     const l = layoutFor(innerWidth, innerHeight, this.kept().right), before = this.wide; this.layout = l; $('game').dataset.layout = l;
     if (this.wide && !this.tab) { this.lent = true; this.open('rotation'); }
     else if (before && !this.wide && this.lent) this.open(null);
-    this.fitBoss(); this.onArrange();
+    if (this.tab) this.back($('sheet')); this.fitBoss(); this.onArrange();
   }
 
   /** The boss's name is made to fit its button, whatever the phone leaves for it. */
@@ -86,6 +88,12 @@ export class Panel {
   private queue(text: string, seconds: number) { if (performance.now() > this.hintUntil) this.hint(text, seconds); else this.waiting = [...this.waiting.slice(-2), [text, seconds]]; }
   private waiting: [string, number][] = [];
 
+  /** What the player asks for goes behind something first, and is there when that has gone. */
+  turn(t: Tab | null) {
+    if (t === this.tab) return;
+    // where the panel has a page of its own, only that page is crossed; anywhere else, the whole screen
+    sweep($(this.wide ? 'curtain' : 'boards'), () => this.open(t), [0.19, 0.34], 3);
+  }
   get showing() { return this.tab; }
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'rotation';
@@ -136,7 +144,7 @@ export class Panel {
 
   /** The top of a panel: him, the edge he leans over, the painted title and his remark. */
   private head(title: string, say: string, pose: Pose) {
-    const h = make(`<header class="head">${shard()}${edge()}<div class="slab title${title.length > 9 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)" data-mend="30">${sign(title)}</div><p class="say">${say}</p></header>`);
+    const h = make(`<header class="head">${shard()}<div class="slab title${title.length > 6 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)">${sign(title)}</div><p class="say">${say}</p></header>`);
     const c = make<HTMLCanvasElement>('<canvas class="pose px" aria-hidden="true"></canvas>');
     this.paste(c, pose); h.querySelector('.shard')!.after(c);
     return h;
@@ -159,10 +167,20 @@ export class Panel {
     d.setAttribute('aria-label', 'While you were away'); d.dataset.layout = this.layout;
     d.tabIndex = -1; if (!d.open) d.showModal();
     d.focus();
-    cutAll(d); this.enter(d);
+    this.back(d); cutAll(d); this.enter(d);
     this.draw();
   }
 
+  /** The wall behind a panel and the light behind him, which depend on the room there is. */
+  private back(host: HTMLElement) {
+    const flush = roomy(this.layout) || this.layout === 'rail' && innerHeight < 500, over = flush ? 0 : 26, w = Math.ceil(host.clientWidth / DOT), h = Math.ceil(host.clientHeight / DOT) + over; if (!w) return;
+    const src = this.cuts.get(handOf(this.get()) + 'swing') ?? this.cut(handOf(this.get()), 'swing'); this.cuts.set(handOf(this.get()) + 'swing', src);
+    const him = new Sheet(src.width, src.height), d = src.getContext('2d')?.getImageData(0, 0, src.width, src.height); if (d) him.d.set(new Uint32Array(d.data.buffer));
+    const id = `${look.css}|${w}|${h}|${over}`; let s = this.walls.get(id); if (!s) { if (this.walls.size > 5) this.walls.clear(); this.walls.set(id, s = look.ground(w, h, over, him)); }
+    let c = host.querySelector<HTMLCanvasElement>(':scope > canvas.wall'); if (!c) { c = document.createElement('canvas'); c.className = 'wall'; host.prepend(c); } place(c, s, 0); c.style.top = `${-over * DOT}px`;
+    const m = host.querySelector<HTMLCanvasElement>('canvas.shard'); if (m?.clientWidth) look.shard(Math.round(m.clientWidth / DOT), Math.round(m.clientHeight / DOT)).to(m);
+  }
+  private walls = new Map<string, Sheet>();
   /** Rows shoot in, once, when a panel opens. */
   private enter(e: HTMLElement) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); setTimeout(() => e.classList.remove('enter'), 700); }
   private act(ok: boolean) { if (ok) this.save(); this.draw(); }
@@ -176,7 +194,7 @@ export class Panel {
       : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `In the sack: ${this.stockOf(s, 'forage')}, ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
       : this.head('Sack', 'Everything in it has a use. Most have two.', 'swing'), body);
     if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
-    cutAll(sheet); body.scrollTop = top; this.bought = null;
+    this.back(sheet); cutAll(sheet); body.scrollTop = top; this.bought = null;
     if (fresh) this.enter(sheet);
   }
 
@@ -237,7 +255,7 @@ export class Panel {
     (Object.keys(JOBS) as JobId[]).forEach((id, i) => {
       const j = JOBS[id], on = jobOf(s) === id, short_ = id === 'tinker' && !canTinker(s), can = s.level >= JOBS_LEVEL && !short_, bench = benchOf(s);
       const pays = id === 'fight' ? (s.bossReady && !on ? `${FOES[bossFor(s.mile)].name} is waiting` : placeName(s.mile)) : id === 'tinker' ? `${GEAR[bench].name}` : `+${short(haulOf(s, id))} ${id === 'forage' ? 'grub' : 'scrap'} every ${+paceOf(s, id).toFixed(1)} s`;
-      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${glyph(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b><span class="uses">${j.text}</span><span class="stat">${pays}</span></div>
+      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b><span class="uses">${j.text}</span><span class="stat">${pays}</span></div>
         <button class="price word${on ? ' on' : can ? '' : ' no'}" aria-pressed="${on}" aria-label="${on ? `${j.name}, doing this now` : j.name}" ${can || on ? '' : 'disabled'}>${on ? 'Busy' : s.level < JOBS_LEVEL ? `Level ${JOBS_LEVEL}` : short_ ? 'No scrap' : 'Go'}</button></div>`);
       e.querySelector('button')!.onclick = () => this.put(id);
       body.append(e);
@@ -258,7 +276,7 @@ export class Panel {
     const all = make('<div class="twists things" role="group"></div>'); all.setAttribute('aria-label', hold ? 'In his hand' : 'To throw');
     [...(hold ? [] : ['junk' as const]), ...ownedOf(s)].forEach((id, i) => {
       const on = id === here, there = id === (hold ? load : hand), stuck = there && !hold && load === 'junk';
-      const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on}" ${stuck ? 'disabled' : ''} data-cut="${'ac'[i % 2]}" ${on ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${glyph(id)}${this.thing(id).name}</b><span>${say(id)}</span>${there ? `<small>${stuck ? 'In his hand' : hold ? 'On the sack now. They would trade places.' : 'In his hand now. They would trade places.'}</small>` : id !== 'junk' && this.newly.includes(id) ? '<small>New</small>' : ''}</button>`);
+      const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on}" ${stuck ? 'disabled' : ''} data-cut="${'ac'[i % 2]}" ${on ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${thing(id)}${this.thing(id).name}</b><span>${say(id)}</span>${there ? `<small>${stuck ? 'In his hand' : hold ? 'On the sack now. They would trade places.' : 'In his hand now. They would trade places.'}</small>` : id !== 'junk' && this.newly.includes(id) ? '<small>New</small>' : ''}</button>`);
       b.onclick = () => { this.act(carry(s, hold ? 'hand' : 'sack', id)); document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); };
       all.append(b);
     });
@@ -274,7 +292,7 @@ export class Panel {
     (Object.keys(GEAR) as GearId[]).forEach((id, i) => {
       const cost = gearCost(s.gear[id]), no = s.gold < cost, [word, of] = stat[id], then = { ...s, gear: { ...s.gear, [id]: s.gear[id] + 1 } }, blows = blowsFor(s.gear[id]), busy = jobOf(s) === 'tinker' && benchOf(s) === id;
       const holds: LoadId | null = id === 'blade' ? handOf(s) : id === 'sack' ? loadOf(s) : null, open = this.pocket === id;
-      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${glyph(holds ?? id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div>${holds ? `<button class="pocket" aria-expanded="${open}"><small>${id === 'blade' ? 'In his hand' : 'To throw'}</small><b>${this.thing(holds).name}</b></button>` : `<b>${GEAR[id].name}</b>`}<span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}${s.level < JOBS_LEVEL ? `<q>${GEAR[id].quip}</q>` : `<button class="mend" ${busy || canTinker(s, id) ? '' : 'disabled'} aria-pressed="${busy}"><i style="width:${((s.blows?.[id] ?? 0) / blows) * 100}%"></i><span>${busy ? 'Tinkering' : 'Tinker'}: ${short(scrapPer(s.gear[id]) * (blows - (s.blows?.[id] ?? 0)))} scrap</span></button>`}</div>
+      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${thing(holds ?? id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div>${holds ? `<button class="pocket" aria-expanded="${open}"><small>${id === 'blade' ? 'In his hand' : 'To throw'}</small><b>${this.thing(holds).name}</b></button>` : `<b>${GEAR[id].name}</b>`}<span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}${s.level < JOBS_LEVEL ? `<q>${GEAR[id].quip}</q>` : `<button class="mend" ${busy || canTinker(s, id) ? '' : 'disabled'} aria-pressed="${busy}"><i style="width:${((s.blows?.[id] ?? 0) / blows) * 100}%"></i><span>${busy ? 'Tinkering' : 'Tinker'}: ${short(scrapPer(s.gear[id]) * (blows - (s.blows?.[id] ?? 0)))} scrap</span></button>`}</div>
         <button class="price go${no ? ' no' : ''}" ${no ? 'disabled' : ''} aria-label="Improve ${GEAR[id].name} for ${cost} gold"><i class="coin"></i>${short(cost)}</button></div>`);
       const mend = e.querySelector<HTMLButtonElement>('.mend'); if (mend) mend.onclick = () => { if (busy) return; setBench(s, id); if (jobOf(s) === 'tinker') this.act(true); else this.put('tinker'); };
       e.querySelector<HTMLButtonElement>('.price')!.onclick = () => { const ok = buyGear(s, id); if (ok) this.bought = id; this.act(ok); };
@@ -312,7 +330,7 @@ export class Panel {
       $('foe').classList.toggle('long', spec.name.length > 13);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = heavy ? 'guard' : 'sand';
-        txt('castName', c.name); w('castFill', e.cast!.left / c.time);
+        txt('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
         txt('castTip', f.slots.some((x, i) => x?.skill === skill && slotOpen(s, i)) ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
@@ -332,11 +350,12 @@ export class Panel {
       if (d.key !== key) {
         d.key = key;
         d.root.innerHTML = (shut ? '' : burst()) + disc(shut ? null : id!);
-        d.root.querySelector('.disc')!.append(d.num);
+        d.root.querySelector('.disc')!.append(d.num); chips(d.root);
         d.root.setAttribute('aria-label', shut ? (room ? 'Empty slot' : `Slot opens at level ${SLOT_LEVELS[i - 1]}`) : i ? `Use ${SKILLS[id as SkillId].name} next` : CORE.name);
       }
       const left = shut || !i ? 0 : f.cds[id as SkillId] ?? 0, open = left <= 0.05;
       if (!i) d.root.style.setProperty('--k', `${Math.round(f.energy / CORE.energy * 50) * 2}%`);
+      if (i && !shut) { const cd = `${Math.round((1 - left / Math.max(0.1, restOf(s, id as SkillId))) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
       const n = shut ? (room ? '+' : '') : i && !open ? `${Math.ceil(left)}` : '';
       if (d.num.textContent !== n) d.num.textContent = n;
       const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;

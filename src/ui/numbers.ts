@@ -1,5 +1,6 @@
 import type { Combo, Status } from '../sim/engine';
-import { ready, scroll } from './scroll';
+import { look, tintOf } from './look';
+import { Sheet, lettering } from './look/dots';
 import { FOES, type FoeId, SKILLS, type SkillId, CORE } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
@@ -105,27 +106,29 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** A darker one of the same colour, so that a number stands clear of its own flash. */
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
-/** Size of the script on a skill's scroll, in CSS pixels. The finisher's is larger. */
-const SCRIPT = (wide: number, grand: boolean) => Math.round((wide < 480 ? 27 : wide < 900 ? 31 : 36) * (grand ? 1.25 : 1));
+/** A skill's name, called out in the look's own way. How big its dots are depends on the room. */
+const CALL = (wide: number, grand: boolean) => (wide < 390 ? 2.5 : wide < 900 ? 3 : 4) + +(grand && wide >= 390);
+const idOf = (name: string) => (name === CORE.name ? 'core' : Object.values(SKILLS).find((k) => k.name === name)?.id ?? null);
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
   readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private mid: number; private box = [0, 0]; private dot: number;
-  constructor(host: HTMLElement, text: string, private k: Look, private cell: number) {
+  constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      // copies, because the same name can be on its way out while it comes in again
-      const p = scroll(text, SCRIPT(host.clientWidth, k.scroll === 'grand'), cell, dpr()), copy = (c: HTMLCanvasElement, w: number) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.style.width = `${w}px`; n.style.height = `${p.h}px`; return n; };
-      el.className = 'scroll'; el.setAttribute('aria-label', text); el.append(copy(p.ends[0], p.end), copy(p.sheet, p.w), copy(p.ends[1], p.end)); st.setProperty('--end', `${p.end}px`);
-      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${(w - p.end) / 2}px`); this.w = w / cell; this.h = p.h / cell;
+      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'); this.s = new Sheet(grand ? Math.ceil(room / d) + 2 : lettering(text).w + 28, grand ? 50 : 38); this.said = [text, grand];
+      el.className = 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
+  private c?: HTMLCanvasElement; private s?: Sheet; private said: [string, boolean] = ['', false]; private still = '';
+  /** Draws a call-out as it is t seconds in. In between its coming and going it stands still and is left alone. */
+  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1], tintOf(idOf(this.said[0]))); this.s.to(this.c); }
   set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {
     const { el, k } = this, st = el.style; st.transform = `translate(${snap(x * this.cell - this.box[0] / 2)}px, ${snap(y * this.cell - this.box[1] * this.mid)}px)${big === 1 ? '' : ` scale(${big.toFixed(3)})`}`;
     const now = `${white}${show.toFixed(2)}`; if (now === this.was) return; this.was = now;
-    st.visibility = 'visible'; if (k.scroll) st.setProperty('--open', show.toFixed(2)); else { st.opacity = show.toFixed(2); el.classList.toggle('struck', white); }
+    st.visibility = 'visible'; if (!k.scroll) { st.opacity = show.toFixed(2); el.classList.toggle('struck', white); }
   }
 }
 
@@ -151,10 +154,9 @@ export class Numbers {
     this.box = [w, h]; this.cell = cell;
     this.w = Math.ceil(w / cell); this.h = Math.ceil(h / cell); this.c.width = this.w; this.c.height = this.h;
     this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
-    const at = `${SCRIPT(this.host.clientWidth, false)}|${cell}|${dpr()}`; if (at !== this.inked) { this.inked = at; void ready([...Object.values(SKILLS).map((s): [string, number] => [s.name, SCRIPT(this.host.clientWidth, false)]), [CORE.name, SCRIPT(this.host.clientWidth, true)]], cell, dpr()); }
   }
-  private box = [0, 0]; private wide = 1; private inked = '';
-  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell); }
+  private box = [0, 0]; private wide = 1;
+  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell, this.wide * this.cell); }
   private drop(p: Pop) { p.s.el.remove(); p.over?.el.remove(); }
 
   /** x, y in CSS pixels. amount: say a number instead of a text. */
@@ -178,6 +180,8 @@ export class Numbers {
       const to = going < 0 ? hit.ny - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.ny + hit.s.h / 2 + top + 1;
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
     }
+    // the finisher's crosses the whole view, along the floor below the two of them
+    if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.7 : 0.64); } else
     // a scroll only ever moves up, or it would come down over him: to where it hides least of what is already there
     if (k.scroll) {
       const hides = (y: number) => this.live.reduce((n, q) => n + (q.t < q.k.life * 0.8 ? Math.max(0, Math.min(p.x + hw, q.nx + Math.max(q.s.w, q.over?.w ?? 0) / 2) - Math.max(p.x - hw, q.nx - Math.max(q.s.w, q.over?.w ?? 0) / 2)) * Math.max(0, Math.min(y + s.h / 2, q.ny + q.s.h / 2) - Math.max(y - s.h / 2, q.ny - q.s.h / 2 - (q.over?.h ?? 0))) : 0), 0);
@@ -219,10 +223,10 @@ export class Numbers {
         if (u > 0.72) dy -= 26 * (u - 0.72) ** 2 * 10; break; }
       case 'stamp': big = 1 + 0.7 * Math.max(0, 1 - t / 0.08); white = t < 0.05; break;
       // snaps open, and rolls up again when it is done
-      case 'unroll': show = Math.min(1, ease(t / 0.16), (k.life - t) / 0.12); break;
+      case 'unroll': break;
     }
     const x = p.x + dx, y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
-    p.nx = x; p.ny = y;
+    p.nx = x; p.ny = y; if (k.scroll) p.s.tell(STILL ? 0.6 : t, k.life);
     if (k.flash && !STILL && t < 0.3) this.star(x, y, p, t / 0.3);
     p.s.put(x, y, big, show, white);
     if (p.over && (STILL || t > 0.1)) p.over.put(x - dir * 3, y - p.s.h / 2 - p.over.h / 2 + 1 + (t < 0.15 && !STILL ? 3 : 0), 1, show, t < 0.15 && !STILL);
