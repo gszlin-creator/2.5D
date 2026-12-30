@@ -98,14 +98,14 @@ class Sprite {
   }
 }
 
-interface Pop { text: string; k: Look; s: Sprite; over?: Sprite; x: number; y: number; t: number; dir: number; seed: number; value?: number }
+interface Pop { text: string; k: Look; s: Sprite; over?: Sprite; x: number; y: number; t: number; dir: number; seed: number; top: number; hw: number; value?: number }
 interface Spark { x: number; y: number; vx: number; vy: number; t: number; life: number; c: string; big: boolean }
 
 const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private made = new Map<string, Sprite>(); private clean = true; private n = 0;
-  /** What to keep clear of along the top, in CSS pixels, for something at that x. */
+  /** What to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
   constructor(private c: HTMLCanvasElement, private roof: (x: number) => number = () => 0) { this.g = c.getContext('2d')!; }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that both are drawn on one grid.
@@ -130,9 +130,9 @@ export class Numbers {
     if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? k.ink[Math.min(2, k.ink.length - 1)] };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
     let s = this.sprite(text, k); if (value === undefined && k.size === 3 && s.w > this.wide * 0.86) s = this.sprite(text, k = { ...k, size: 1 });
-    const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.sprite(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, value: k.roll && !STILL ? value : undefined };
+    const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.sprite(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
     const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = this.h - s.h / 2 - 1;
-    p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof(p.x * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y));
+    p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof((p.x + hw) * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y)); p.top = top; p.hw = hw;
     // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
     const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1; let going = step;
     for (let i = 0; i < 6; i++) {
@@ -165,7 +165,7 @@ export class Numbers {
     const { t, k, dir, seed } = p; let dx = 0, dy = 0, big = 1, white = false; const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3;
     if (!STILL) switch (k.way) {
       // thrown off by the blow: up, over, and beginning to fall
-      case 'fly': { const v = 34 + (seed * 7) % 12; dx = dir * (k.size === 2 ? 20 : 26) * t; dy = -(v + k.size * 8) * t + 62 * t * t; white = t < 0.05; if (t < 0.035) big = 2; break; }
+      case 'fly': { const v = 34 + (seed * 7) % 12; dx = dir * (k.size === 2 ? 20 : 26) * t; dy = -(v + k.size * 8) * t + 62 * t * t; white = t < 0.05; if (t < 0.035 && k.size > 1) big = 2; break; }
       case 'climb': dy = -30 * ease(u) - 6 * t; dx = Math.sin(t * 9 + seed * 2.1) * 2.4 + ((seed % 3) - 1) * 7 * ease(u * 2); break;
       case 'drop': dx = -dir * 9 * ease(u); dy = t < 0.09 ? -46 * t : -4 + 70 * (t - 0.09) ** 2; white = t < 0.045; break;
       case 'pull': dx = dir * 44 * u * u; dy = -10 * u + Math.sin(t * 16 + seed) * 1.4; break;
@@ -178,7 +178,7 @@ export class Numbers {
       case 'stamp': if (t < 0.05) { big = 2; white = true; } else dy = t < 0.1 ? 1 : 0; break;
       case 'slide': dx = t < 0.09 ? -16 * (1 - t / 0.09) : 0; break;
     }
-    const left = k.life - t, gone = left < 0.2 ? Math.min(15, Math.floor((1 - left / 0.2) * 16)) : 0, x = p.x + dx, y = p.y + dy;
+    const left = k.life - t, gone = left < 0.2 ? Math.min(15, Math.floor((1 - left / 0.2) * 16)) : 0, x = p.x + dx, y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
     if (k.flash && !STILL && t < 0.3) this.star(x, y, p, t / 0.3);
     this.put(p.s, x, y, big, gone, white);
     if (p.over && (STILL || t > 0.1)) this.put(p.over, x - dir * 3, y - p.s.h / 2 - p.over.h / 2 + 1 + (t < 0.15 && !STILL ? 3 : 0), 1, gone, t < 0.15 && !STILL);
