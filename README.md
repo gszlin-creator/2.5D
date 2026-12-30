@@ -124,5 +124,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
 - `test/goblin.test.ts` fails if any part of him, or anything he holds, passes through another part of him in any move, or if a tool reaches past the edge of his sprite.
+- `ink.ts` draws the dark lines round him and between his parts. Any model can have them: set `root.userData.ink = { wide, clear, colour, not }` and `bake` in `rig.ts` adds them.
+- A move that strikes something sets `hit`, which puts the working end of the tool on its spot in `TOUCH`. `test/goblin-work.test.ts` checks that the pick and hammer land there, that his body swings more than his wrists, and that the whetstone stays out of the blade.
 - For a tool held in both hands, set `two: 1` and `haft` (where along it the left hand goes). `slide` moves the right hand up it. The left hand then follows the tool by itself.
 - A build works out his skin and sack beforehand (`baking.ts`, `bake.ts`, `vite.config.ts`), so the game opens without waiting for them. Development and tests model them live. A piece added to his first outfit is packed too if its `build` is given a name.
