@@ -35,6 +35,7 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
 }
 
 import { F } from './face-mock';
+import { mask } from './face-cut';
 /** Big quiet shapes; the small ones are kept for the face, the hands and the feet. */
 function flesh(b: Bones) {
   const skin = stuff('4a6c38', 'skin', { under: '688648', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff(F().nhex, 'skin', { amp: 0.4 });
@@ -54,7 +55,7 @@ function flesh(b: Bones) {
   clay.body(head, skin, [[0, 0.2, -0.17, 0.1, 0.1], [0, 0.205, -0.11, 0.158, 0.138], [0, 0.212, 0.0, 0.196, 0.15], [0, 0.212, 0.1, 0.188, 0.128], [0, 0.206, 0.17, 0.138, 0.085]], { k: 0.05 });
   clay.body(head, skin, [[0, 0.09, -0.06, 0.125, 0.1], [0, 0.09, 0.06, 0.168 * F().face, 0.1], [0, 0.085, 0.155, 0.126 * F().face, 0.078]], { k: 0.07 });
   const f = F();
-  for (const { s, at: sit, look, top, low, brow } of b.eyes) { sit.position.x += f.eyeX * s; sit.position.y += f.eyeY; const EYE = 0.058 * f.r; sit.scale.set(f.wide, f.tall, 1);
+  if (f.cut) mask(b, f.cut); else for (const { s, at: sit, look, top, low, brow } of b.eyes) { sit.position.x += f.eyeX * s; sit.position.y += f.eyeY; const EYE = 0.058 * f.r; sit.scale.set(f.wide, f.tall, 1);
     // cheekbones pushed up by the grin
     clay.lump(head, skin, [0.122 * s, 0.082 + f.cheekY, 0.142], [0.056 * f.cheek, 0.04 * f.cheek, 0.05 * f.cheek], { k: 0.035 });
     clay.lump(head, skin, [0.088 * s, 0.146, 0.222], [0.066 * f.r * f.sock, 0.05 * f.r * f.sock, 0.05 * f.sock], { cut: true, k: 0.02, turn: [0, 0.3 * s, 0.12 * s] });
@@ -75,10 +76,10 @@ function flesh(b: Bones) {
   const lips: number[] = [], lip = (i: number, m: number) => { const [x, y, z] = spot3((i / N) * 2 - 1, m / M), r = 1 + (F().hollow ? 0.014 : 0.036) / Math.hypot(x, z); return [x * r, y, z * r]; }, dark = new THREE.Color('#0c0406'), slit = new THREE.BufferGeometry();
   for (let i = 0; i < N; i++) for (let m = 0; m < M; m++) { const p = lip(i, m), q = lip(i, m + 1), r = lip(i + 1, m), w = lip(i + 1, m + 1); lips.push(...p, ...q, ...r, ...r, ...q, ...w); }
   // turned away from the light whatever way he holds his head, so it stays dark
-  slit.setAttribute('position', new THREE.Float32BufferAttribute(lips, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(lips.map((_, i) => [0, -0.6, -0.8][i % 3]), 3)).setAttribute('color', new THREE.Float32BufferAttribute(lips.map((_, i) => dark.toArray()[i % 3]), 3)); b.mouth.put(slit, mat('0c0406', 10));
+  slit.setAttribute('position', new THREE.Float32BufferAttribute(lips, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(lips.map((_, i) => [0, -0.6, -0.8][i % 3]), 3)).setAttribute('color', new THREE.Float32BufferAttribute(lips.map((_, i) => dark.toArray()[i % 3]), 3)); if (!f.cut) b.mouth.put(slit, mat('0c0406', 10));
   // the nose goes on after the mouth, or the mouth would be drawn over it
-  clay.run(head, snout, [[0, 0.165, 0.2, 0.018 * f.nr], [0, 0.128 - f.nd * 0.3, 0.2 + 0.042 * f.nl, 0.026 * f.nr], [0, 0.1 - f.nd * 0.7, 0.2 + 0.08 * f.nl, 0.029 * f.nr * f.bulb], [0, 0.085 - f.nd + f.tip, 0.2 + 0.1 * f.nl, 0.013 * f.nr * f.bulb]], { k: 0.02 });
-  for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.106 + f.wing * 0.4 - f.nd * 0.5, 0.2 + 0.058 * f.nl, 0.021 * f.nw], [0.046 * s * f.nw, 0.092 + f.wing * 0.7 - f.nd * 0.5, 0.2 + 0.03 * f.nl, 0.019 * f.nw], [0.064 * s * f.nw, 0.09 + f.wing - f.nd * 0.3, 0.205, 0.008 * f.nw]], { k: 0.014 });
+  if (!f.cut) clay.run(head, snout, [[0, 0.165, 0.2, 0.018 * f.nr], [0, 0.128 - f.nd * 0.3, 0.2 + 0.042 * f.nl, 0.026 * f.nr], [0, 0.1 - f.nd * 0.7, 0.2 + 0.08 * f.nl, 0.029 * f.nr * f.bulb], [0, 0.085 - f.nd + f.tip, 0.2 + 0.1 * f.nl, 0.013 * f.nr * f.bulb]], { k: 0.02 });
+  if (!f.cut) for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.106 + f.wing * 0.4 - f.nd * 0.5, 0.2 + 0.058 * f.nl, 0.021 * f.nw], [0.046 * s * f.nw, 0.092 + f.wing * 0.7 - f.nd * 0.5, 0.2 + 0.03 * f.nl, 0.019 * f.nw], [0.064 * s * f.nw, 0.09 + f.wing - f.nd * 0.3, 0.205, 0.008 * f.nw]], { k: 0.014 });
   for (const s of [1, -1]) { const e = s > 0 ? b.earL : b.earR; const cut = (g: ReturnType<typeof leaf>) => g.scale(0.88, 0.88, 0.88); e.put(cut(leaf(s, -1, 1, 1, 0.05, 0)), mat('74804e')).put(cut(leaf(s, -0.72, 0.62, 0.86, 0.004, 0.011)), mat('a8452e')); if (s > 0) for (const [x, y] of [[0.09, -0.075], [0.135, -0.075]]) e.ball([x, y, 0.02], [0.018, 0.024, 0.016], mat('d8a848', 4)); clay.lump(head, skin, [0.17 * s, 0.17, -0.02], [0.05, 0.062, 0.05], { k: 0.04 }); }
   for (const a of [b.L, b.R]) {
     const s = a.s;
