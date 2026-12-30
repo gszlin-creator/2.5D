@@ -85,7 +85,7 @@ export const fatPerson = (root: Joint, o: PersonBuild = {}) => person(root, man(
 export const undead = (root: Joint, o: PersonBuild = {}) => person(root, man({ ...PERSON, ways: { heft: 0.6, rattle: 1, crouch: 0.8, blow: ['chop', 'both'], gape: 0.6, hands: { main: [0.2, -0.85, 0.3], off: [0.26, -0.72, 0.42] } } }, o, 0.6));
 
 const LEG = (q: number, r: number, h: number): Limb => { const x = Math.cos(q), z = Math.sin(q); return { top: [0.24 * x, -0.04, 0.24 * z], mid: [0.8 * x * r, 0.5, 0.8 * z * r], end: [1.2 * x * r, -h * 0.55, 1.2 * z * r], tip: [1.3 * x * r, -h, 1.3 * z * r], r: [0.07, 0.055, 0.035, 0.012] }; };
-export const CRAWLER: CrawlerPlan = { at: [0, 0.8, 0], head: [0, 0.8, 0.3], back: [0, 0.86, -0.3], legs: [1.05, 0.4, -0.3, -0.95].map((q) => LEG(q, 1, 0.8)), ways: { heft: 1 } };
+export const CRAWLER: CrawlerPlan = { at: [0, 0.8, 0], head: [0, 0, 0.3], back: [0, 0.06, -0.3], legs: [1.05, 0.4, -0.3, -0.95].map((q) => LEG(q, 1, 0.8)), ways: { heft: 1 } };
 /** Spiders, crabs, beetles. legs: how many of the pairs to keep, from the front. */
 export const legged = (root: Joint, o: Build & { legs?: number; ways?: Partial<CrawlerPlan['ways']> } = {}) => { const k = o.size ?? 1, f = by(k), p = CRAWLER; return crawler(root, { at: f(p.at), head: f(p.head!), back: f(p.back!), legs: p.legs.slice(0, o.legs ?? 4).map((l) => limbBy(l, k)), ways: { ...p.ways, heft: weigh(o, 1), ...o.ways } }); };
 

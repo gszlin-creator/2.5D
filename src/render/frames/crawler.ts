@@ -4,11 +4,11 @@ import { clamp, type Cue, ease, Feet, glance, type Limb, mirror, mix, Motor, pla
 /* Anything carried on many legs: spiders, crabs, beetles. The feet hardly move and the body rides about between them,
    which is most of what makes them unpleasant. They step in fours, or threes, never two neighbours at once. */
 
-export interface CrawlerPlan { at: V; /** The left legs, front to back. */ legs: Limb[]; head?: V; back?: V; ways: { heft: number; /** How many front pairs go up to strike. */ stab?: number; rear?: number; ride?: number; lie?: number; /** Sideways, like a crab. */ aside?: number; gape?: number; calm?: number } }
+export interface CrawlerPlan { /** Everything else is measured from here, in the space of the root. */ at: V; /** The left legs, front to back. */ legs: Limb[]; head?: V; back?: V; ways: { heft: number; /** How many front pairs go up to strike. */ stab?: number; rear?: number; ride?: number; lie?: number; /** Sideways, like a crab. */ aside?: number; gape?: number; calm?: number } }
 export type Crawler = ReturnType<typeof crawler>;
 export function crawler(root: Joint, plan: CrawlerPlan) {
-  const { at, ways: w } = plan, sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], body = root.joint(at), head = body.joint(plan.head ? sub(plan.head, at) : [0, 0, 0]), back = body.joint(plan.back ? sub(plan.back, at) : [0, 0, 0]);
-  const legs = plan.legs.flatMap((l) => [1, -1].map((s) => new Reach(root, body, at, mirror(l, s), s, [0.5 * s, 1, 0]))), n = plan.legs.length, feet = new Feet(legs, w.heft * 0.7, (i) => [i ^ 1, i - 2, i + 2].filter((k) => k >= 0 && k < n * 2), 0.24), motor = new Motor(w.heft), tall = at[1], X = new Spring(), Y = new Spring(), Z = new Spring();
+  const { at, ways: w } = plan, body = root.joint(at), head = body.joint(plan.head ?? [0, 0, 0]), back = body.joint(plan.back ?? [0, 0, 0]);
+  const legs = plan.legs.flatMap((l) => [1, -1].map((s) => new Reach(root, body, [0, 0, 0], mirror(l, s), s, [0.5 * s, 1, 0]))), n = plan.legs.length, feet = new Feet(legs, w.heft * 0.7, (i) => [i ^ 1, i - 2, i + 2].filter((k) => k >= 0 && k < n * 2), 0.24), motor = new Motor(w.heft), tall = at[1], X = new Spring(), Y = new Spring(), Z = new Spring();
   const loose = sinews(w.heft, [[body, 18, 0.4], [head, 20, 0.45], [back, 11, 0.7]]), stab = w.stab ?? 1;
   function pose(p: Pose, more?: (c: Cue) => void, after?: (c: Cue) => void) {
     const c = motor.read(p), { t, coil: C, hit: H, chan, stun, hurt, low, fall, side } = c, slow = 1 / Math.sqrt(w.heft), quiet = (1 - C) * (1 - H) * (1 - low) * (w.calm ?? 1), ride = w.ride ?? 1, R = (w.rear ?? 1) * mix(0.75, 1.15, c.heavy), run = clamp(Math.abs(c.v) / (3 * tall)), dead = fall * fall;

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { FoeId } from '../sim/data';
 import { Clay, stuff } from './clay';
 import { beast } from './frames/beast';
+import { crawler } from './frames/crawler';
+import { type Limb, twitch } from './frames/motion';
 import { limber } from './limber';
 import { Joint, mat, type Model, type Pose } from './rig';
 import { carve, coat, drape, flesh, rnd, tusk } from './sculpt';
@@ -161,7 +163,10 @@ function undertow(): Model {
 /** The Rootstag: a beetle the vault grew over, or a stump that learnt to walk. It keeps the light for itself. */
 function rootstag(): Model {
   const shell = mat('7c3820', 6), bark = mat('5c4434', 9, 0.4), root_ = mat('846040', 9, 0.18), horn = mat('3c2820', 6), tip = mat('a8885c', 8), moss = [mat('3c5420', 10), mat('5c7028', 10), mat('28401c', 10)], cap = mat('a05c34', 7), gill = mat('70f0c8', 5), teal = mat('48d8b0', 5), glass = mat('ffd070', 5);
-  const root = new Joint(), body = root.joint([0, 1.5, -0.3]);
+  const root = new Joint(), b = crawler(root, {
+    at: [0, 1.5, -0.3], head: [0, -0.06, 1.2], legs: ([[0.92, 0.55, 0.9, 1.35], [1.0, -0.35, 0.05, 1.5], [0.95, -1.1, -0.85, 1.45]] as const).map(([x, z, dz, r]): Limb => { const X = x + r * 0.46, Z = z + dz * 0.4; return { top: [x, -0.12, z], mid: [X, 0.28, Z], end: [X + r * 0.24, -0.98, Z + dz * 0.3], tip: [X + r * 0.32, -1.5, Z + dz * 0.45 + 0.1] }; }),
+    ways: { heft: 6, stab: 1, rear: 1.15, ride: 0.6, lie: 0.8 },
+  }), body = b.body;
   flesh(body, shell, [[0, -0.1, -2.3, 0.4, 0.3], [0, -0.05, -1.7, 1.0, 0.7], [0, 0, -0.7, 1.3, 0.85], [0, 0.02, 0.2, 1.12, 0.76]], { fold: 0.05, folds: 7 }); body.ball([0, 0.36, -0.9], [0.95, 0.42, 1.15], teal);
   const cases = [1, -1].map((s) => {
     const c = body.joint([0.06 * s, 0.62, 0.12], [0.03, 0, 0]), at = flesh(c, bark, [[0.4 * s, -0.12, 0.12, 0.42, 0.34], [0.62 * s, 0.02, -0.4, 0.68, 0.62], [0.68 * s, -0.02, -1.2, 0.74, 0.68], [0.52 * s, -0.24, -2.0, 0.54, 0.5], [0.28 * s, -0.5, -2.5, 0.2, 0.22]], { lump: 0.05, pitch: 2.6, round: 18 });
@@ -173,33 +178,35 @@ function rootstag(): Model {
   // a small grove that has not been told
   const grove = cases[0].joint([0.5, 0.56, -0.7]); for (const [x, z, h, r] of [[0, 0, 1.0, 0.36], [0.34, 0.3, 0.6, 0.24], [-0.24, 0.36, 0.42, 0.2]]) grove.limb([[x, -0.1, z], [x + 0.06, h * 0.5, z - 0.03], [x, h, z]], [0.085, 0.06, 0.05], tip).bar([x, h - 0.03, z], [x, h + 0.02, z], r * 0.86, r, gill, 1, 11).bar([x, h + 0.02, z], [x, h + r * 0.36, z], r, r * 0.66, cap, 1, 11).bar([x, h + r * 0.36, z], [x, h + r * 0.6, z], r * 0.66, r * 0.12, cap, 1, 11);
   const thorax = body.joint([0, 0.06, 0.35]); const T = flesh(thorax, shell, [[0, 0.1, -0.35, 1.08, 0.78], [0, 0.16, 0.15, 1.22, 0.8], [0, 0.02, 0.65, 0.86, 0.6], [0, -0.06, 0.85, 0.5, 0.4]], { lump: 0.035, pitch: 3 }); coat(thorax, T, { n: 90, len: 0.34, w: 0.12, m: moss, u: [0.06, 0.62], q: [-1.4, 1.4], lift: 0.5, droop: 0.4, seed: 12 });
-  const head = thorax.joint([0, -0.12, 0.85]); flesh(head, horn, [[0, 0.02, -0.2, 0.5, 0.36], [0, 0.03, 0.22, 0.48, 0.32], [0, -0.05, 0.52, 0.3, 0.2]], {}); for (const s of [1, -1]) { head.ball([0.42 * s, 0.05, 0.26], [0.1, 0.09, 0.12], black); head.limb([[0.14 * s, -0.12, 0.45], [0.2 * s, -0.3, 0.62], [0.08 * s, -0.42, 0.66]], [0.06, 0.045, 0.015], horn); }
+  const head = b.head; flesh(head, horn, [[0, 0.02, -0.2, 0.5, 0.36], [0, 0.03, 0.22, 0.48, 0.32], [0, -0.05, 0.52, 0.3, 0.2]], {}); for (const s of [1, -1]) { head.ball([0.42 * s, 0.05, 0.26], [0.1, 0.09, 0.12], black); head.limb([[0.14 * s, -0.12, 0.45], [0.2 * s, -0.3, 0.62], [0.08 * s, -0.42, 0.66]], [0.06, 0.045, 0.015], horn); }
   // antlers: jaws in the beetle, roots in the vault, both at once here
   const jaws = [1, -1].map((s) => {
     const a = head.joint([0.32 * s, 0.1, 0.38]); a.limb([[0, 0, 0], [0.5 * s, 0.16, 0.42], [0.82 * s, 0.52, 1.0], [0.72 * s, 0.98, 1.5], [0.34 * s, 1.3, 1.78]], [0.23, 0.2, 0.17, 0.12, 0.05], root_); a.limb([[0.34 * s, 1.3, 1.78], [0.2 * s, 1.36, 1.86]], [0.05, 0.01], tip);
     for (const [b, c, d, r] of [[[0.62 * s, 0.26, 0.6], [0.4 * s, 0.4, 0.95], [0.16 * s, 0.36, 1.16], 0.11], [[0.83 * s, 0.56, 1.04], [1.2 * s, 0.98, 1.05], [1.26 * s, 1.5, 0.9], 0.12], [[0.78 * s, 0.8, 1.3], [0.6 * s, 1.3, 1.24], [0.7 * s, 1.72, 1.06], 0.1], [[0.7 * s, 1.0, 1.52], [0.44 * s, 0.9, 1.84], [0.16 * s, 0.98, 1.98], 0.085], [[1.2 * s, 1.1, 1.02], [1.5 * s, 1.24, 1.16], [1.66 * s, 1.5, 1.14], 0.06]] as [V, V, V, number][]) tusk(a, b, c, d, r, root_);
     const jar = a.joint([1.18 * s, 1.1, 1.02]); jar.bar([0, 0, 0], [0, -0.26, 0], 0.014, 0.014, rope, 1, 4).bar([0, -0.26, 0], [0, -0.34, 0], 0.1, 0.1, brass, 1, 7).bar([0, -0.34, 0], [0, -0.62, 0], 0.15, 0.13, glass, 1, 8); if (s > 0) { jar.position.set(0.76, 0.86, 1.36); jar.home.copy(jar.position); } for (const [x, y, z] of [[0.75, 0.42, 0.85], [0.5, 0.17, 0.42]]) a.limb([[x * s, y - 0.1, z], [x * s * 1.06, y - 0.38, z + 0.04], [x * s, y - 0.62, z]], [0.05, 0.035, 0.005], moss[0], 0.4); return { a, jar };
   });
-  const legs = ([[0.92, 0.55, 0.9, 1.35, 1.25], [1.0, -0.35, 0.05, 1.5, 0.9], [0.95, -1.1, -0.85, 1.45, 0.95]] as const).flatMap(([x, z, dz, reach, k], n) => [1, -1].map((s) => {
-    const l = body.joint([x * s, -0.12, z]), f = l.joint([reach * 0.46 * s, 0.4, dz * 0.4]), y = -1.72; l.limb([[-0.15 * s, 0, 0], [reach * 0.22 * s, 0.28, dz * 0.2], [reach * 0.46 * s, 0.4, dz * 0.4]], [0.24 * k, 0.2 * k, 0.2 * k], n ? root_ : bark);
-    f.limb([[0, 0, 0], [reach * 0.2 * s, y * 0.42, dz * 0.24], [reach * 0.24 * s, y * 0.8, dz * 0.3], [reach * 0.32 * s, y, dz * 0.45 + 0.1]], [0.2 * k, 0.22 * k, 0.15 * k, 0.09], n ? root_ : bark); for (let i = 0; i < 3; i++) tusk(f, [reach * 0.18 * s, y * (0.3 + i * 0.18), dz * 0.2], [reach * 0.36 * s, y * (0.34 + i * 0.18), dz * 0.2], [reach * 0.42 * s, y * (0.46 + i * 0.18), dz * 0.26], 0.06, tip); for (const x of [-1, 0, 1]) tusk(f, [reach * 0.32 * s, y, dz * 0.45 + 0.1], [reach * 0.32 * s + x * 0.16, y + 0.1, dz * 0.45 + 0.32], [reach * 0.32 * s + x * 0.24, y - 0.06, dz * 0.45 + 0.5], 0.07, tip); return { l, f, s, n };
-  }));
-  const loose = limber([[head, 10, 0.4], [thorax, 11, 0.3], ...cases.map((c) => [c, 12, 0.6] as [Joint, number, number]), [grove, 6, 0.8], ...jaws.flatMap(({ a, jar }) => [[a, 12, 0.4], [jar, 5, 0.9]] as [Joint, number, number][])]);
-  return { root, w: 5, h: 3.6, foe: true, solid: true, pose(p) {
-    const { chan, lift, hit, e, br, st } = doing(p), k = lift * (1 - hit), low = 1 - e, open = chan * (0.9 + 0.1 * Math.sin(p.t * 22)) + low * 0 + k * 0.14;
-    body.shift(0, -low * 1.25 + k * 0.5 - hit * 0.36 + br * 0.03 + chan * 0.12, -k * 0.4 + hit * 0.8).bend(-k * 0.55 + hit * 0.2 - chan * 0.12 + low * 0.08, Math.sin(p.t * 0.7) * 0.04 * e, st * Math.sin(p.t * 5) * 0.08);
-    thorax.bend(-k * 0.12 + hit * 0.12 + low * 0.2, 0, 0); head.bend(-k * 0.35 + hit * 0.32 + low * 0.55 + br * 0.03 + st * 0.3, Math.sin(p.t * 0.9) * 0.2 * e * (1 - k), 0); cases.forEach((c, i) => c.bend(open * 0.62, (i ? 1 : -1) * -open * 0.62, (i ? -1 : 1) * -open * 0.36)); grove.bend(br * 0.03 - hit * 0.2, 0, Math.sin(p.t * 1.3) * 0.04);
-    jaws.forEach(({ a, jar }, i) => { const s = i ? -1 : 1; a.bend(-k * 0.16 + hit * 0.1, s * (k * 0.22 - hit * 0.24 + Math.sin(p.t * 1.4) * 0.03 + chan * 0.1), 0); jar.bend(k * 0.8 - hit * 0.5, 0, Math.sin(p.t * 1.9 + i) * 0.2); });
-    for (const { l, f, s, n } of legs) { const q = Math.sin(p.t * 1.7 + n * 2 + s) * 0.03; l.bend(n ? k * 0.5 : -k * 0.75 * (s > 0 ? 1 : 0.8) - hit * 0.2, 0, s * (low * 0.72 + q + (n ? 0 : k * 0.35))); f.bend(n ? 0 : -k * 0.5 + hit * 0.2, 0, s * (-low * 0.35 - q + (n ? -k * 0.1 : k * 0.55))); } loose(p.t);
-  } };
+  b.legs.forEach((l, i) => {
+    const n = i >> 1, k = [1.25, 0.9, 0.95][n], m = n ? root_ : bark, K = l.mid.position.toArray() as V, A = l.end.position.toArray() as V, F = l.foot.toArray() as V, part = (p: V, q: number, y = 0): V => [p[0] * q, p[1] * q + y, p[2] * q];
+    l.up.limb([part(K, -0.2), part(K, 0.48, 0.09), K], [0.24 * k, 0.2 * k, 0.2 * k], m); l.mid.limb([[0, 0, 0], part(A, 0.5), A], [0.2 * k, 0.22 * k, 0.16 * k], m); l.end.limb([[0, 0, 0], part(F, 0.9)], [0.16 * k, 0.09], m);
+    for (let i = 0; i < 3; i++) { const q = part(A, 0.4 + i * 0.22); tusk(l.mid, q, [q[0] + 0.22 * l.s, q[1] - 0.07, q[2]], [q[0] + 0.32 * l.s, q[1] - 0.27, q[2] + 0.04], 0.06, tip); } for (const x of [-1, 0, 1]) tusk(l.end, part(F, 0.9), [F[0] + x * 0.16, F[1] + 0.14, F[2] + 0.22], [F[0] + x * 0.24, F[1], F[2] + 0.4], 0.07, tip);
+  });
+  const loose = limber([...cases.map((c) => [c, 12, 0.6] as [Joint, number, number]), [grove, 6, 0.8], ...jaws.flatMap(({ a, jar }) => [[a, 12, 0.4], [jar, 5, 0.9]] as [Joint, number, number][])]);
+  return b.model({ w: 5, h: 3.6, solid: true }, ({ t, coil: k, hit, chan, hurt, stun }) => {
+    // casting, it opens its back and lets the light out
+    const open = chan * (0.9 + 0.1 * Math.sin(t * 22)) + k * 0.16 + hurt * 0.1 + stun * 0.12; cases.forEach((c, i) => c.bend(open * 0.62, (i ? 1 : -1) * -open * 0.62, (i ? -1 : 1) * -open * 0.36)); grove.bend(Math.sin(t * 1.7) * 0.03 + k * 0.15 - hit * 0.25, 0, Math.sin(t * 1.3) * 0.04);
+    jaws.forEach(({ a, jar }, i) => { const s = i ? -1 : 1; a.bend(-k * 0.16 + hit * 0.1, s * (k * 0.24 - hit * 0.28 + Math.sin(t * 1.4) * 0.03 + chan * 0.1), 0); jar.bend(k * 0.8 - hit * 0.7, 0, Math.sin(t * 1.9 + i) * 0.2); }); loose(t);
+  });
 }
 
 /** Wreck Crab: lives in the half of the boat that did not sink. */
 function crab(): Model {
   const shell = mat('a8442c', 6), dark = mat('6c2c30', 6), under = mat('d8b080', 6), hull = mat('5c6c64', 9, 0.32), rib = mat('3c3430', 9), paint = mat('2c7c78', 9, 0.1), weed = [mat('2c4c34', 10), mat('4c6c3c', 10)], barn = mat('a8a490', 8), tip = mat('2c2020', 6);
-  const root = new Joint(), body = root.joint([0, 0.72, 0]); flesh(body, shell, [[0, 0, -0.62, 0.5, 0.2], [0, 0.04, -0.2, 0.92, 0.36], [0, 0.03, 0.3, 0.98, 0.34], [0, -0.05, 0.66, 0.62, 0.2]], { back: dark, belly: under, lump: 0.03, pitch: 5 });
+  const root = new Joint(), b = crawler(root, {
+    at: [0, 0.72, 0], back: [0.04, 0.3, -0.16], legs: [0.5, 0.05, -0.45].map((q, n): Limb => { const z = 0.1 - n * 0.26; return { top: [0.78, -0.04, z], mid: [1.24, 0.2, z + q * 0.42], end: [1.54, -0.2, z + q * 0.72], tip: [1.64, -0.72, z + q * 0.88] }; }),
+    ways: { heft: 2.4, stab: 0, rear: 0.75, ride: 1.1, lie: 0.62 },
+  }), body = b.body; flesh(body, shell, [[0, 0, -0.62, 0.5, 0.2], [0, 0.04, -0.2, 0.92, 0.36], [0, 0.03, 0.3, 0.98, 0.34], [0, -0.05, 0.66, 0.62, 0.2]], { back: dark, belly: under, lump: 0.03, pitch: 5 });
   // clinker-built, keel up, one side stove in
-  const boat = body.joint([0.04, 0.3, -0.16], [0.24, 0.16, -0.07]), B = flesh(boat, rib, [[-1.62, 0.12, 0, 0.05, 0.12], [-1.2, 0.12, 0, 0.44, 0.44], [-0.4, 0.12, 0, 0.7, 0.62], [0.5, 0.12, 0, 0.7, 0.62], [1.15, 0.12, 0, 0.52, 0.52], [1.36, 0.12, 0, 0.44, 0.46]], { round: 14 });
+  const boat = b.back.joint([0, 0, 0], [0.24, 0.16, -0.07]), B = flesh(boat, rib, [[-1.62, 0.12, 0, 0.05, 0.12], [-1.2, 0.12, 0, 0.44, 0.44], [-0.4, 0.12, 0, 0.7, 0.62], [0.5, 0.12, 0, 0.7, 0.62], [1.15, 0.12, 0, 0.52, 0.52], [1.36, 0.12, 0, 0.44, 0.46]], { round: 14 });
   for (const s of [1, -1]) for (let r = 0; r < 6; r++) { const q = s * (0.14 + r * 0.29), last = s < 0 && (r === 2 || r === 3) ? 0.5 : 0.985, pts: V[] = []; for (let i = 0; i <= 8; i++) { const a = B(0.02 + (last - 0.02) * (i / 8), q); pts.push(a.p.addScaledVector(a.n, 0.03 + r * 0.008).toArray() as V); } for (let i = 0; i < 8; i++) { const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), up = B(0.5, q).n; boat.box([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [len * 1.04, 0.05, 0.21], r === 5 ? paint : hull, [Math.atan2(up.z, up.y), Math.atan2(-(b[2] - a[2]), b[0] - a[0]), Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2]))]); } }
   boat.limb([[-1.64, 0.1, 0], [-1.3, 0.58, 0], [-0.4, 0.78, 0], [0.5, 0.78, 0], [1.38, 0.62, 0]], [0.06, 0.06, 0.06, 0.06, 0.06], rib); coat(boat, B, { n: 34, len: 0.4, w: 0.09, m: weed, u: [0.1, 0.9], q: [0.7, 1.7], lift: 0.2, droop: 0.8, seed: 5 });
   for (let i = 0; i < 26; i++) { const a = B(0.15 + rnd(i) * 0.75, 0.3 + rnd(i + 40) * 1.3), p = a.p.clone().addScaledVector(a.n, 0.04), t = p.clone().addScaledVector(a.n, 0.09); boat.bar(p.toArray() as V, t.toArray() as V, 0.05 + rnd(i * 3) * 0.035, 0.025, barn, 1, 6); }
@@ -209,14 +216,13 @@ function crab(): Model {
   const claw = (s: number, k: number) => { const a = body.joint([0.72 * s, -0.02, 0.42]), f = a.joint([0.4 * s * k, 0.02, 0.32 * k]), h = f.joint([-0.14 * s * k, 0.02, 0.36 * k]), t = h.joint([0.1 * s * k, 0.14 * k, 0.18 * k]); a.limb([[-0.1 * s, 0, -0.1], [0.4 * s * k, 0.02, 0.32 * k]], [0.17 * k, 0.17 * k], shell); f.limb([[0, 0, 0], [-0.14 * s * k, 0.02, 0.36 * k]], [0.17 * k, 0.15 * k], shell);
     flesh(h, shell, [[0, 0, -0.08 * k, 0.12 * k, 0.14 * k], [0, 0, 0.2 * k, 0.27 * k, 0.33 * k], [0, -0.06 * k, 0.5 * k, 0.22 * k, 0.24 * k], [0, -0.13 * k, 0.86 * k, 0.09 * k, 0.09 * k], [0, -0.09 * k, 1.04 * k, 0.03 * k, 0.03 * k]], { back: dark, belly: under, lump: 0.03 * k, pitch: 6 }); flesh(t, dark, [[0, 0.02, 0, 0.13 * k, 0.12 * k], [0, 0.14 * k, 0.3 * k, 0.12 * k, 0.11 * k], [0, 0.08 * k, 0.64 * k, 0.07 * k, 0.07 * k], [0, -0.06 * k, 0.84 * k, 0.02, 0.02]], {}); for (let i = 0; i < 5; i++) { h.ball([0, 0.05 * k - i * 0.02, (0.5 + i * 0.09) * k], 0.045 * k, barn); t.ball([0, 0.02 * k - i * 0.01, (0.3 + i * 0.1) * k], 0.04 * k, barn); tusk(h, [0.2 * s * k, 0.1 - i * 0.03, (0.05 + i * 0.12) * k], [0.28 * s * k, 0.12, (0.08 + i * 0.12) * k], [0.31 * s * k, 0.1, (0.14 + i * 0.12) * k], 0.035 * k, tip); } return { a, f, h, t }; };
   const big = claw(1, 1.35), small = claw(-1, 0.85);
-  const legs = [1, -1].flatMap((s) => [0.5, 0.05, -0.45].map((q, n) => { const l = body.joint([0.78 * s, -0.04, 0.1 - n * 0.26]), f = l.joint([0.46 * s, 0.24, q * 0.42]); l.limb([[0, 0, 0], [0.46 * s, 0.24, q * 0.42]], [0.13, 0.115], shell); f.limb([[0, 0, 0], [0.3 * s, -0.32, q * 0.3], [0.38 * s, -0.9, q * 0.44]], [0.115, 0.095, 0.015], shell); return { l, f, s, n }; }));
-  const loose = limber([[an, 6, 0.85], [boat, 14, 0.5], ...eyes.map((j) => [j, 11, 0.7] as [Joint, number, number]), [big.h, 13, 0.4], [big.t, 16, 0.5], [small.h, 13, 0.4]]);
-  return { root, w: 3.6, h: 1.9, foe: true, solid: true, pose(p) {
-    const { lift, hit, e, br, st } = doing(p), k = lift * (1 - hit), low = 1 - e, on = p.anim === 'walk' ? 1 : 0;
-    body.shift(Math.sin(p.t * 0.9) * 0.05, -low * 0.5 + br * 0.02 + k * 0.2 - hit * 0.1, hit * 0.3 - k * 0.15).bend(-k * 0.32 + hit * 0.16, k * 0.2 - hit * 0.25, st * Math.sin(p.t * 6) * 0.1); boat.bend(low * 0.12, 0, br * 0.01); an.bend(k * 0.4, 0, Math.sin(p.t * 1.6) * 0.14); eyes.forEach((j, i) => j.bend(low * 1.3 + st * 0.5, 0, Math.sin(p.t * 1.7 + i * 2) * 0.14));
-    big.a.bend(-k * 0.95 - hit * 0.05 + low * 0.2, hit * -0.5 + 0.15 - low * 0.5, k * 0.3); big.f.bend(-k * 0.45, -hit * 0.25 - low * 0.5, 0); big.h.bend(-k * 0.35 + hit * 0.35 + br * 0.03, 0, 0); big.t.bend(-0.12 - k * 0.6 + hit * 0.2 - Math.max(0, Math.sin(p.t * 2.3)) * 0.1, 0, 0); small.a.bend(-k * 0.2 + br * 0.05, -0.25 + hit * 0.5 + low * 0.5, 0); small.t.bend(-0.1 - Math.max(0, Math.sin(p.t * 3.1)) * 0.3, 0, 0); small.f.bend(0, Math.sin(p.t * 1.2) * 0.08 + low * 0.4, 0);
-    for (const { l, f, s, n } of legs) { const w = Math.sin(p.walk + n * 2.1 + s) * on; l.bend(0, w * 0.35, s * (low * 0.55 + Math.max(0, w) * 0.3 + Math.sin(p.t * 1.7 + n) * 0.03)); f.bend(0, 0, s * (-low * 0.45 - br * 0.02)); } loose(p.t);
-  } };
+  for (const l of b.legs) { const K = l.mid.position.toArray() as V, A = l.end.position.toArray() as V, F = l.foot.toArray() as V; l.up.limb([[0, 0, 0], K], [0.13, 0.115], shell); l.mid.limb([[0, 0, 0], A], [0.115, 0.085], shell); l.end.limb([[0, 0, 0], [F[0] * 0.5, F[1] * 0.5, F[2] * 0.5], F], [0.085, 0.06, 0.015], shell); }
+  const loose = limber([[an, 6, 0.85], [boat, 14, 0.5], ...eyes.map((j) => [j, 11, 0.7] as [Joint, number, number]), [big.a, 17, 0.35], [big.f, 15, 0.4], [big.h, 13, 0.45], [big.t, 18, 0.5], [small.a, 14, 0.4], [small.h, 13, 0.4]]);
+  // it holds the big claw up in front like a door, and hits with it; the small one keeps itself busy
+  return b.model({ w: 3.6, h: 1.9, solid: true }, ({ t, coil: k, hit, low, hurt, stun, heavy }) => {
+    boat.bend(low * 0.12 - k * 0.05 + hit * 0.12, 0, Math.sin(t * 1.7) * 0.01 + hurt * 0.08); an.bend(k * 0.4 - hit * 0.5, 0, Math.sin(t * 1.6) * 0.14); eyes.forEach((j, i) => { const shy = Math.max(hurt, twitch(t, i * 5 + 2, 2.3)); j.bend(low * 1.3 + stun * 0.5 + shy * 0.9, 0, Math.sin(t * 1.7 + i * 2) * 0.14); });
+    const up = 0.85 + heavy * 0.35; big.a.bend(-k * 1.05 * up + hit * 0.1 + low * 0.2, hit * -0.55 + 0.15 - low * 0.5 + k * 0.25, k * 0.35); big.f.bend(-k * 0.5 * up, -hit * 0.25 - low * 0.5 + k * 0.2, 0); big.h.bend(-k * 0.4 + hit * 0.4 + Math.sin(t * 1.7) * 0.03, 0, 0); big.t.bend(-0.12 - k * 0.65 + hit * 0.2 - twitch(t, 3, 1.5) * 0.25, 0, 0); small.a.bend(-k * 0.2 + Math.sin(t * 1.7) * 0.05, -0.25 + hit * 0.5 + low * 0.5, 0); small.t.bend(-0.1 - twitch(t, 8, 0.8) * 0.4, 0, 0); small.f.bend(0, Math.sin(t * 1.2) * 0.08 + low * 0.4, 0); small.h.bend(twitch(t, 9, 1.9) * 0.3, 0, 0); loose(t);
+  });
 }
 
 /** Loose Ceiling: came through the wall, and brought some of the roof. */
