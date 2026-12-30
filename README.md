@@ -46,9 +46,11 @@ Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). Ther
 
 He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same gear levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
 
-### Fishing and digging are seen through the Lens
+### Everything is seen through the Lens
 
 `src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. The finished picture is cut into 18 steps of brightness (`step0`), so glow, haze and far things show clear pixel edges too. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the two rooms. A site opts in with a `view`; the rest of the game still goes through `post.ts`.
+
+Two ways in. A room (fishing, digging) has a `View`: its own light and a camera that stands still. The road, fights and the tinkering room use `Stage.open` and the moving camera, which steps by whole pixels while the finished picture slides by the remainder, so edges do not crawl and walking stays smooth. `Beat` carries what a blow does to the picture. All figures are solid: `Figure` for the Merchant and what he throws, `Solid` for foes. `CALM` in surface.ts is what keeps stone and ground from turning into speckle.
 
 - The camera stands still, so that edges do not crawl along the grid. Shaking moves by whole pixels.
 - `Figure` marks its pixels with alpha 0.5, and the lens then softens its light steps on him.
@@ -63,7 +65,7 @@ He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.
 | Path | Holds |
 | --- | --- |
 | `src/sim` | The whole game: plain JSON state, `step(state)`, and the player's commands. No browser code. |
-| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `merchant`, `beasts`, `props`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
+| `src/render` | three.js world, solid 3D figures (`rig`, `goblin`, `beasts`, `props`), staged skill effects (`fx`), moving camera, one pixel lens (`lens`), day and night. Reads events, never changes the state. |
 | `src/ui` | Phone-first interface in plain DOM. |
 
 `State.party` is a list with one fighter in it, so companions can join later as more of the same. Foe targeting still assumes the first member.
@@ -114,3 +116,15 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 | `stack` | iPhone Duo open and turned upright (669 x 951) |
 
 Panel pixels come from Apple's specification; the point sizes are third-party reports. Not yet run on a Duo or its simulator.
+
+## The Merchant's body and what he wears
+
+- `goblin-bones.ts` is his skeleton. It has sixteen named slots (both grips, hip, back, bag, crown, face, belt, shoulders, wrists, feet) for hanging things on him.
+- `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
+- `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
+- `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
+- `test/goblin.test.ts` fails if any part of him, or anything he holds, passes through another part of him in any move, or if a tool reaches past the edge of his sprite.
+- `ink.ts` draws the dark lines round him and between his parts. Any model can have them: set `root.userData.ink = { wide, clear, colour, not }` and `bake` in `rig.ts` adds them.
+- A move that strikes something sets `hit`, which puts the working end of the tool on its spot in `TOUCH`. `test/goblin-work.test.ts` checks that the pick and hammer land there, that his body swings more than his wrists, and that the whetstone stays out of the blade.
+- For a tool held in both hands, set `two: 1` and `haft` (where along it the left hand goes). `slide` moves the right hand up it. The left hand then follows the tool by itself.
+- A build works out his skin and sack beforehand (`baking.ts`, `bake.ts`, `vite.config.ts`), so the game opens without waiting for them. Development and tests model them live. A piece added to his first outfit is packed too if its `build` is given a name.

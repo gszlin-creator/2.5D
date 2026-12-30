@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { bake, type Model as Creature, type Pose } from './rig';
+import type { Tints } from './hide';
+import { bake, FOOT, type Model as Creature, type Pose } from './rig';
 import { Kit, type Model, Pour } from './scenery';
 import { env, sceneryMaterial } from './surface';
 
@@ -143,17 +144,20 @@ export function motes(n: number, b: [number, number, number, number, number, num
 }
 
 /** What a figure is painted with. It writes a mark in the alpha channel, by which the lens knows to leave it nearly clean. */
-function hideOf(rim: string, k: number, from: V) {
+function hideOf(rim: string, k: number, from: V, u: Tints) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, fog: true, blending: THREE.NoBlending });
   m.onBeforeCompile = (q) => {
-    Object.assign(q.uniforms, { uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
+    Object.assign(q.uniforms, { uFlash: u.flash, uTint: u.tint, uGone: u.gone, uGlow: u.glow, uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 color;attribute vec2 kind;varying vec3 c,p;varying vec2 k;').replace('#include <begin_vertex>', '#include <begin_vertex>\nc=color;k=kind;p=position;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 c,p;varying vec2 k;uniform vec3 uRim,uFrom;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}`)
-      .replace('#include <color_fragment>', `vec3 b=c;float q=hh(floor(p*9.+3.));if(k.x>2.5&&k.x<3.5)b*=.88+.2*q;else if(k.x<.5)b=mix(b,b*vec3(.86,.92,.78),step(.78,q));else b*=.96+.06*q;
+      varying vec3 c,p;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}`)
+      .replace('#include <color_fragment>', `if(uGone>0.&&hh(floor(p*16.))<uGone)discard;vec3 b=c;float q=hh(floor(p*9.+3.));if(k.x>2.5&&k.x<3.5)b*=.88+.2*q;else if(k.x<.5)b=mix(b,b*vec3(.86,.92,.78),step(.78,q));else b*=.96+.06*q;
+        // the Merchant's skin: blotches about two pixels wide, thicker in some places than others
+        if(k.x>17.5){float at=hh(floor(p*22.)+.5),thick=hh(floor(p*5.)+9.);b*=at<.1+.2*thick?vec3(.55,.7,.55):at>.95?vec3(1.3,1.24,1.05):vec3(1.);}
         {float l=dot(b,vec3(.3,.6,.1));b=min(max(mix(vec3(l),b,1.12),0.)*1.75,vec3(.95));}diffuseColor.rgb=b;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=k.x>3.5&&k.x<4.5?.35:.72;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=k.x>3.5&&k.x<4.5?.4:0.;')
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else outgoingLight+=uRim*pow(1.-max(0.,normal.z),2.4)*max(0.,dot(normal,uFrom)*.6+.4)*(.12+diffuseColor.rgb*1.6);
+        outgoingLight=mix(outgoingLight+diffuseColor.rgb*uGlow*.12,uTint*(.25+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash);if(uGone>0.&&hh(floor(p*16.))<uGone+.07)outgoingLight+=vec3(2.2,1.1,.3);
         #include <opaque_fragment>
         gl_FragColor.a=.5;`);
   };
@@ -161,12 +165,14 @@ function hideOf(rim: string, k: number, from: V) {
 }
 /** A figure that stands in the scene as a solid thing. rim: the colour of the cold light behind it, how strong, and from where as the camera sees it. */
 export class Figure {
-  readonly group = new THREE.Group(); private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined;
+  readonly group = new THREE.Group(); readonly mesh = this.group; readonly tall: number;
+  readonly u: Tints = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, gone: { value: 0 }, glow: { value: 0 } }; private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined;
   constructor(private model: Creature, rim = '#2f8f94', k = 1.1, from: V = [0.2, 0.9, 0]) {
-    this.hide = hideOf(rim, k, from); bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    this.hide = hideOf(rim, k, from, this.u); this.tall = (model.h - FOOT) * 0.85; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
     this.tip = model.root.getObjectByName('tip');
   }
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }
+  flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   /** The end of his rod, if he holds one. */
   rodEnd(v: THREE.Vector3) { if (!this.tip) return null; this.group.updateMatrixWorld(true); return this.tip.getWorldPosition(v); }
 }

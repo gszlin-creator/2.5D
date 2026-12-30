@@ -6,7 +6,10 @@ const c=document.getElementById('c');c.style.width=W+'px';c.style.height=H+'px';
 let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const stage=new Stage(c,()=>{}),s=newGame(3);Object.defineProperty(stage,'scaleK',{get:()=>+(q.get('k')||1),set(){}});
 const step=(t)=>{const n=Math.max(1,Math.round(t*30));for(let i=0;i<n;i++)stage.frame(1/30)};
-for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
+// ?job=forage,dig,tinker&at=.. films him at work instead; ?face=1 shows the menu cut-outs.
+if(q.get('face')){for(const c of [stage.face(),...Object.values(stage.poses())]){c.style.cssText='width:'+c.width*3+'px;image-rendering:pixelated';document.getElementById('out').append(c)}}
+for(const job of (q.get('job')||'').split(',').filter(Boolean)){s.job=job;s.enemy=null;stage.restore(s);const row=document.createElement('div');row.style.cssText='white-space:nowrap';let was=0;for(const t of (q.get('at')||'1').split(',').map(Number)){while(was<t){stage.setWork((was/(job==='tinker'?1.2:4))%1);stage.frame(1/30);was+=1/30}const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}document.getElementById('out').append(row)}
+if(!q.get('job')&&!q.get('face'))for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
   s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
   stage.events([{t:'spawn',id:foe}]);if(q.get('yaw')){stage.shot=[+q.get('yaw'),+(q.get('pitch')||.36),0];stage.yaw=stage.shot[0];stage.pitch=stage.shot[1]}
   const e={id:foe,burn:0,stagger:0,slow:0,cast:null,swing:9};stage.setFight(e);step(+(q.get('wait')||2.2));stage.art.seals.forEach(x=>x.from=-99);
