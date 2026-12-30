@@ -19,6 +19,10 @@ export interface Air {
   exposure: number;
   /** Out on the road the picture has to be read at a glance. 1: hardly any veil, firm darks, and what stands behind the action sinks into cool shade. */
   clear?: number;
+  /** A haze lens lays a soft picture over a clear one. How much of the clear one shows through, 0..1, behind the action and in front of it. Without it, small shapes far off melt into blobs. */
+  keep?: readonly [number, number];
+  /** Steps of brightness from black to white. bend below 1 puts more of them in the dark, where broad flat steps pool together. */
+  steps?: readonly [n: number, bend: number];
 }
 /** A room with a camera of its own, which stands still. */
 export interface View extends Air {
@@ -88,9 +92,13 @@ export class Lens {
         for(int i=1;i<64;i++){float r=sqrt(float(i)/64.)*R,a=float(i)*2.39996;vec2 q=v+vec2(cos(a),sin(a))*r*px;float d=dist(q),c=coc(d);if(d>d0)c=min(c,c0*1.3);
           float k=smoothstep(r-1.,r+1.,c);if(k<=0.)continue;vec3 e=min(texture2D(tC,q).rgb,vec3(7.));k*=1.+.35*min(4.,max(e.r,e.b));s+=e*k;w+=k;}
         gl_FragColor=vec4(s/w,1.);}`);
-    this.mEven = pass({ ...z, tC: { value: this.tmp.texture } }, `${DIST}${COC}uniform sampler2D tC;
+    // A haze lens does not smear the picture, it lays a soft one over a clear one: a share of the clear one is put back.
+    this.mEven = pass({ ...z, tC: { value: this.tmp.texture }, tS: { value: this.air.texture }, keep: { value: 0 }, keepN: { value: 0 } }, `${DIST}${COC}uniform sampler2D tC,tS;uniform float keep,keepN;
       void main(){float k=(dist(v)-focus)/dist(v),c0=min(1.2,min(R,max(0.,k>0.?k-deadF:-k-.07)*2.*R)*.3);vec3 s=texture2D(tC,v).rgb;
-        for(int i=0;i<8;i++){float a=float(i)*2.4,r=sqrt((float(i)+.5)/8.)*c0;s+=texture2D(tC,v+vec2(cos(a),sin(a))*r*px).rgb;}gl_FragColor=vec4(s/9.,1.);}`);
+        for(int i=0;i<8;i++){float a=float(i)*2.4,r=sqrt((float(i)+.5)/8.)*c0;s+=texture2D(tC,v+vec2(cos(a),sin(a))*r*px).rgb;}
+        // bright things far off stay soft: a lit slope seen flat would come back as thin level lines
+        vec3 e=min(texture2D(tS,v).rgb,vec3(7.)),o=s/9.;float d=dist(v),lit=max(o.r,max(o.g,o.b));
+        gl_FragColor=vec4(mix(o,e,k>0.?keep*(1.-.45*smoothstep(focus+9.,focus+26.,d))*(1.-.85*smoothstep(.22,.6,lit)*smoothstep(focus+5.,focus+12.,d)):keepN),1.);}`);
 
     // Glow in seven sizes at once: a hot heart, a halo, and a breath across the whole picture.
     this.mDown = pass({ t: { value: null }, p: { value: new THREE.Vector2() }, first: { value: 0 } }, `uniform sampler2D t;uniform vec2 p;uniform float first;
@@ -100,7 +108,7 @@ export class Lens {
       void main(){vec3 c=texture2D(b,v).rgb*4.;for(int i=0;i<8;i++){float q=float(i)*.785;c+=texture2D(b,v+vec2(cos(q),sin(q))*p*1.2).rgb;}gl_FragColor=vec4(texture2D(a,v).rgb+c/12.*.92,1.);}`);
 
     // Old glass, and film. Nothing is laid over the light after this.
-    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, clear: { value: 0 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } }, `
+    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, bend: { value: 1 }, clear: { value: 0 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } }, `
       uniform sampler2D tC,tB,t2,t3;uniform float clear,ex,rush,dim,hurt,ink;uniform vec3 dye;uniform vec2 eye;
       vec3 photo(vec2 v){vec2 q=v-.5;float r2=dot(q*vec2(.7,1.),q*vec2(.7,1.));vec2 o=q*r2*.007;
         vec3 c=vec3(texture2D(tC,v+o).r,texture2D(tC,v).g,texture2D(tC,v-o).b);
@@ -118,8 +126,8 @@ export class Lens {
         return c;}
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
       // the light itself comes in flat steps, so that glow, haze and anything far off are as clearly pixel as what is near
-      uniform float step0;
-      void main(){vec3 c=enc(photo(v));float l=max(c.r,max(c.g,c.b)),n=step0,q=l*n;q=(floor(q)+.5)/n;gl_FragColor=vec4(n>0.?c*q/max(l,1e-3):c,1.);}`);
+      uniform float step0,bend;
+      void main(){vec3 c=enc(photo(v));float l=max(c.r,max(c.g,c.b)),n=step0,q=pow(l,bend)*n;q=pow((floor(q)+.5)/n,1./bend);gl_FragColor=vec4(n>0.?c*q/max(l,1e-3):c,1.);}`);
     this.mShow = pass({ t: { value: this.pix.texture } }, 'uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
   }
 
@@ -149,6 +157,7 @@ export class Lens {
     z.near.value = cam.near; z.far.value = cam.far; z.focus.value = view.focus; z.deadN.value = view.near; z.deadF.value = view.far; z.wide.value = view.blur;
     const n = lit.n.value = Math.min(LAMPS, view.lamps.length); for (let i = 0; i < n; i++) { const l = view.lamps[i]; lit.P.value[i].copy(l.p).applyMatrix4(cam.matrixWorldInverse); lit.C.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k); }
     const a = this.mAir.uniforms; a.eye.value.set(e[0], e[5], e[8], e[9]); a.inv.value = cam.matrixWorld; a.dens.value = view.air; a.mist.value = view.mist; a.mistK.value = view.mistK; a.clear.value = this.mFilm.uniforms.clear.value = view.clear ?? 0;
+    [this.mEven.uniforms.keep.value, this.mEven.uniforms.keepN.value] = view.keep ?? [0, 0]; [this.mFilm.uniforms.step0.value, this.mFilm.uniforms.bend.value] = view.steps ?? [18, 1];
     this.run(this.mAir, this.air); this.run(this.mBlur, this.tmp); this.run(this.mEven, this.soft);
     const d = this.mDown.uniforms, u = this.mUp.uniforms; let from = this.soft;
     this.down.forEach((t, i) => { d.t.value = from.texture; d.p.value.set(1 / from.width, 1 / from.height); d.first.value = i ? 0 : 1; this.run(this.mDown, t); from = t; });
