@@ -67,9 +67,12 @@ export function merchant(): Model {
     const shin = j.joint([0.1 * s, -0.2, 0.06]), low = shin.joint([-0.1 * s, 0.2, -0.06]);
     j.limb([[0, 0.02, 0], [0.1 * s, -0.2, 0.08]], [0.128, 0.088], hide);
     low.ball([0.1 * s, -0.2, 0.1], 0.086, dark).limb([[0.1 * s, -0.2, 0.08], [0.05 * s, -0.4, 0]], [0.082, 0.062], skin).ball([0.085 * s, -0.27, -0.01], [0.082, 0.098, 0.085], skin);
-    low.bar([0.09 * s, -0.24, 0.065], [0.055 * s, -0.37, 0.01], 0.096, 0.086, rag).ball([0.07 * s, -0.41, 0.07], [0.1, 0.055, 0.17], dark);
-    for (const t of [-1, 0, 1]) low.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.046, 0.026, claw).bar([0.075 * s + t * 0.085, -0.43, 0.29], [0.075 * s + t * 0.1, -0.455, 0.37], 0.024, 0.004, nail);
-    return { hip: j, shin, low };
+    low.bar([0.09 * s, -0.24, 0.065], [0.055 * s, -0.37, 0.01], 0.096, 0.086, rag);
+    // ankles, so that a foot can lie flat whatever the knee is doing
+    const ankle = low.joint([0.06 * s, -0.39, 0.01]), foot = ankle.joint([-0.06 * s, 0.39, -0.01]);
+    foot.ball([0.07 * s, -0.41, 0.07], [0.1, 0.055, 0.17], dark);
+    for (const t of [-1, 0, 1]) foot.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.046, 0.026, claw).bar([0.075 * s + t * 0.085, -0.43, 0.29], [0.075 * s + t * 0.1, -0.455, 0.37], 0.024, 0.004, nail);
+    return { hip: j, shin, foot, ankle };
   };
   const left = leg(1), right = leg(-1), legL = left.hip, legR = right.hip;
 
@@ -194,9 +197,9 @@ export function merchant(): Model {
   // a third of any bend happens at the waist and the rest in the ribs; the hips turn a little the other way to pay for it
   const spine = (x = 0, y = 0, z = 0) => { body.bend(x * 0.5, y * 0.35, z * 0.4); chest.bend(x * 0.62, y * 0.85, z * 0.8); hips.bend(0, -y * 0.16, 0); };
   const settle = limber([[hips, 34, 0.5], [body, 36, 0.55], [chest, 30, 0.65], [neck, 30, 0.6], [head, 26, 0.6], [jaw, 34, 0.5], [legL, 38, 0.4], [legR, 38, 0.4], [left.shin, 32, 0.5], [right.shin, 32, 0.5], [L.up, 34, 0.55], [R.up, 34, 0.55], [L.fore, 28, 0.65], [R.fore, 28, 0.65], [L.hand, 24, 0.75], [R.hand, 24, 0.75], [sack, 15, 0.8], [hung, 9, 0.95], [skirt, 13, 0.85]]);
-  // whatever is lowest is what he is standing on: the ball of a foot, a heel, or his knuckles when he lopes
-  const soles = [left, right].flatMap(({ low }, i) => [[-0.02, -0.455], [0.34, -0.475]].map(([z, y]) => [low, new THREE.Vector3(0.07 * (i ? -1 : 1), y, z)] as const)).concat([L, R].map((a) => [a.hand, new THREE.Vector3(0, -0.2, 0.06)] as const)), at = new THREE.Vector3();
-  const lowest = () => { root.updateMatrixWorld(true); let y = 9; for (const [j, p] of soles) y = Math.min(y, at.copy(p).applyMatrix4(j.matrixWorld).y); return y; };
+  // whatever is lowest is what he is standing on: the ball of a foot, a heel, or his knuckles when he is down on them
+  const soles = [left, right].flatMap(({ foot }, i) => [[-0.02, -0.455], [0.34, -0.475]].map(([z, y]) => [foot, new THREE.Vector3(0.07 * (i ? -1 : 1), y, z)] as const)).concat([L, R].map((a) => [a.hand, new THREE.Vector3(0, -0.2, 0.06)] as const)), at = new THREE.Vector3();
+  const lowest = (paws = false) => { root.updateMatrixWorld(true); let y = 9; for (const [j, p] of paws ? soles : soles.slice(0, 4)) y = Math.min(y, at.copy(p).applyMatrix4(j.matrixWorld).y); return y; };
   const floor = lowest();
   return {
     root, w: 3.3, h: 2.95,
@@ -293,7 +296,9 @@ export function merchant(): Model {
       const give = (hip: Joint) => (hip.rotation.x < 0 ? 0.08 - hip.rotation.x * 0.85 : 0.08 + hip.rotation.x * 0.7);
       left.shin.bend(Number.isNaN(kneeL) ? give(legL) : kneeL); right.shin.bend(Number.isNaN(kneeR) ? give(legR) : kneeR);
       settle(t);
-      if (anim !== 'fish' && anim !== 'hook' && anim !== 'down') { const lift = Math.max(0, root.position.y); root.position.y = 0; root.position.y = lift + floor - lowest(); }
+      const flat = lope ? 0.55 : scut ? 0.75 : anim === 'butt' || anim === 'down' || anim === 'fish' || anim === 'hook' ? 0.3 : 1;
+      for (const { hip, shin, ankle } of [left, right]) ankle.bend(-(hip.rotation.x + shin.rotation.x) * flat);
+      if (anim !== 'fish' && anim !== 'hook' && anim !== 'down') { const lift = Math.max(0, root.position.y); root.position.y = 0; root.position.y = lift + floor - lowest(lope || scut || anim === 'idle' || anim === 'startle'); }
       dodge(root);
     },
   };

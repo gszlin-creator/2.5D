@@ -1,0 +1,9 @@
+<!doctype html><title>Surfaces</title><style>body{margin:0;background:#111}</style><canvas id="c"></canvas>
+<script type="module">
+// Every surface side by side, lit from the upper left. ?s=flag shows one of them alone.
+import * as THREE from 'three'; import { SKINS, env, paintSurfaces } from '/src/render/surface.ts'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+const one = SKINS.indexOf(new URLSearchParams(location.search).get('s')), gl = new THREE.WebGLRenderer({ canvas: document.getElementById('c') }); gl.setSize(1024, 1024, false); paintSurfaces(gl);
+new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { a: env.uSkin, b: env.uSlope, one: { value: one } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: 'precision highp sampler2DArray;varying vec2 v;uniform sampler2DArray a,b;uniform int one;void main(){vec2 p=v*4.;int i=one<0?int(p.x)+4*(3-int(p.y)):one;vec3 u=vec3(one<0?fract(p):v,float(i));vec4 c=texture(a,u),n=texture(b,u);vec3 N=vec3(n.xy*2.-1.,.0);N.z=sqrt(max(0.,1.-dot(N.xy,N.xy)));gl_FragColor=vec4(c.rgb*(.35+.9*max(0.,dot(N,normalize(vec3(-.6,.6,.5)))))*n.a*1.2,1.);}' })).render(gl);
+window.done = 1;
+</script>
