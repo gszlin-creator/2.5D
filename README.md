@@ -114,3 +114,4 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
 - `test/goblin.test.ts` fails if any part of him passes through another in any move.
+- A build works out his skin and sack beforehand (`baking.ts`, `bake.ts`, `vite.config.ts`), so the game opens without waiting for them. Development and tests model them live. A piece added to his first outfit is packed too if its `build` is given a name.

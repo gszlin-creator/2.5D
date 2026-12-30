@@ -130,6 +130,8 @@ export class Clay {
       case 'horn': { const ring = Math.sin(s * 46 + noise(q * 8, s * 4, 1) * 3) * step(0.45, 0, s), g = noise(q * 30, s * 2.4, 5); return [(ring * 0.006 + (g - 0.5) * 0.008) * A, ring * 0.12 + (g - 0.5) * 0.4 + step(0, 0.7, s) * 0.3]; }
       case 'metal': { const g = noise(p.x * 6, p.y * 6, p.z * 6); return [(g - 0.5) * 0.012 * A, (g - 0.5) * 0.6]; }
       case 'lit': return [0, 0.6];
+      // young and tight: only the broadest change of tone
+      case 'skin': return [0, (noise(p.x * 1.7, p.y * 1.7, p.z * 1.7) - 0.5) * 0.3 + n.y * 0.08];
       default: {
         // skin: slack folds across the limb, pores where it is thick
         const w = noise(p.x * 1.7, p.y * 1.7, p.z * 1.7), fold = Math.sin(s * 26 + noise(q * 4, s * 2, 9) * 5) * step(0.35, 0.75, noise(p.x * 2.3 + 5, p.y * 2.3, p.z * 2.3)), pore = noise(p.x * 9, p.y * 9, p.z * 9);
