@@ -59,7 +59,7 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | GearId | JobId | 'core';
+export type Glyph = SkillId | GearId | JobId | 'core' | 'boss';
 const G: Record<Glyph, string> = {
   fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
   forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
@@ -80,6 +80,7 @@ const G: Record<Glyph, string> = {
   bite: '<path d="M2 5h44v11l-5 9-5-9-5 11-5-11h-4l-5 11-5-11-5 9-5-9zM2 43h44V34l-5-7-6 7-5-8-5 8h-2l-5-8-5 8-6-7-5 7z"/>',
   anchor: '<path fill-rule="evenodd" d="M24 2a7 7 0 0 1 3 13v3h10v6H27v14c6-1 10-4 11-8l-5 1 9-11 4 13-4-2c-2 9-9 15-18 15S8 40 6 31l-4 2 4-13 9 11-5-1c1 4 5 7 11 8V24H11v-6h10v-3a7 7 0 0 1 3-13zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
   rummage: `${SACK}<path d="M15 27h18l-3 11H18z" ${HOLE}/><path d="M21 38V27l-3-4 3-1 3 5 3-5 3 1-3 4v11z"/>`,
+  boss: `<path d="M24 12c11 0 17 6 17 14 0 5-3 8-6 9l-1 10H14l-1-10c-3-1-6-4-6-9 0-8 6-14 17-14z"/><path d="M9 19C2 17 0 9 3 1c2 6 6 9 13 10zM39 19c7-2 9-10 6-18-2 6-6 9-13 10z"/><path d="M12 25l10 4-3 6-7-2zM36 25l-10 4 3 6 7-2zM24 34l2 5h-4zM18 40h2v5h-2zM23 41h2v4h-2zM28 40h2v5h-2z" ${HOLE}/>`,
 };
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 

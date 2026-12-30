@@ -40,7 +40,9 @@ const frameFight = () => {
   const beside = skills.height > skills.width, over = skills.width > 0 && skills.left < view.right && skills.top < view.bottom;
   // on a phone held sideways the open panel stands over the right half
   const sheet = document.getElementById('sheet')!.getBoundingClientRect(), cover = sheet.height >= view.height - 1 && sheet.left > view.left + 60 && sheet.left < view.right ? view.right - sheet.left : 0;
-  stage.inset(cover || (over && beside ? view.right - skills.left : 0), over && !beside ? (view.bottom - skills.top) * 0.85 : 0);
+  // the boss button lies along the bottom of the scene, except where it fits beside his health
+  const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
+  stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
 const panel = new Panel(stage.face(), stage.poses(), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 addEventListener('resize', () => panel.arrange());

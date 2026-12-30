@@ -35,6 +35,7 @@ export class Panel {
       b.onclick = () => { this.lent = false; this.open(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
     });
+    $('bossFace').innerHTML = glyph('boss');
     $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.work(); this.hint(''); } }); };
     for (let i = 0; i < 5; i++) {
       const root = make<HTMLButtonElement>('<button class="skill"></button>');
@@ -96,7 +97,7 @@ export class Panel {
       case 'job': slam($('boards'), () => { this.onJob(); this.work(); this.draw(); }); this.hint('Out of scrap. Back to the usual.', 5); break;
       case 'made': this.queue(`${GEAR[e.id].name} is now +${e.rank}.`, 4); if (this.tab === 'gear') this.bought = e.id; this.draw(); break;
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'gear' && e.job !== 'forage')) this.draw(); break;
-      case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Challenge it when you are ready.`, 8); break;
+      case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
@@ -246,8 +247,8 @@ export class Panel {
       $('pips').replaceChildren(...Array.from({ length: KILLS_PER_MILE + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === KILLS_PER_MILE ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < s.kills ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
-    for (const id of ['mile', 'pips']) $(id).hidden = !$('boss').hidden;
-    if (s.bossReady) $('boss').ariaLabel = `Challenge ${FOES[bossFor(s.mile)].name.replace('The ', 'the ')}`;
+    if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; txt('bossName', `Fight ${name.replace('The ', 'the ')}`); }
+    const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.onArrange(); }
 
     $('foe').hidden = !e;
     if (e) {
