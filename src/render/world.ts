@@ -361,8 +361,11 @@ export class World {
           c=mix(mix(uSpore*.55+uDust*.5,uFlame*1.1,up)*tw,uDust*.55,down)*on*smoothstep(0.,.08,h)*smoothstep(1.,.65,h);
           vec4 q=viewMatrix*vec4(p,1.);c*=smoothstep(4.,8.,-q.z)*smoothstep(26.,13.,-q.z);q.xy+=position.xy*size;gl_Position=projectionMatrix*q;}`,
       fragmentShader: 'varying vec3 c;varying vec2 v;void main(){gl_FragColor=vec4(c,1.);}' });
-    const x = new THREE.InstancedMesh(g, m, n); x.frustumCulled = false; return x;
+    const x = this.dustOf = new THREE.InstancedMesh(g, m, n); x.frustumCulled = false; return x;
   }
+  private dustOf!: THREE.InstancedMesh;
+  /** Half of what drifts through the air stays away during a fight. */
+  hush(on: boolean) { this.dustOf.count = on ? 130 : 260; }
 
   private flood = { value: 0 }; private melt = { value: 0 }; private glint = { value: new THREE.Color() };
   private river!: THREE.Mesh;

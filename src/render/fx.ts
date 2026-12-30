@@ -72,6 +72,8 @@ export class Fx {
   readonly group = new THREE.Group();
   /** Read by the stage each frame. zoom: rush lines. dim: how far the world steps back. */
   zoom = 0; dim = 0;
+  /** Fire keeps low and to the edges of what burns, so that the thing itself can still be seen. */
+  low = false;
   private want = 0; private hold = 0;
   private now = { value: 0 };
   private seals: { m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; from: number; life: number }[] = [];
@@ -140,13 +142,14 @@ export class Fx {
   /** Fire that has got hold of something: tall in the middle and low at the edges, with embers going up out of it in a slow turn. */
   blaze(p: P, r: number, n: number, time: number, size = 0.42) {
     for (let i = 0; i < n; i++) {
-      const q = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, w = Math.random() * time, s = size * (1.75 - (d / r) * 1.25) * (0.7 + Math.random() * 0.55), a = v(p.x + Math.cos(q) * d, p.y + s * 0.95, p.z + Math.sin(q) * d);
+      const q = Math.random() * 6.283, d = Math.sqrt(this.low ? 0.55 + 0.45 * Math.random() : Math.random()) * r, w = Math.random() * time, s = size * (1.75 - (d / r) * 1.25) * (0.7 + Math.random() * 0.55) * (this.low ? 0.75 : 1), a = v(p.x + Math.cos(q) * d, p.y + s * 0.95, p.z + Math.sin(q) * d);
       this.flame(a, s, 0.38 + Math.random() * 0.3, w, 0.35); if (i % 14 === 0) { a.y += s * 1.6; this.puff(a, 0, 1.1, 0, Math.min(0.13, s * 0.3), 0.9 + Math.random() * 0.5, SMOKE, w + 0.25, 0.7); }
     }
     this.embers(p, r, Math.round(n * 1.5), time + 0.35);
   }
   /** Embers let go from a patch of ground: they climb, wander, cool and go out one at a time. */
   embers(p: P, r: number, n: number, time: number, c = HOT, rise = 1.5) {
+    if (this.low && c === HOT) n = Math.ceil(n / 2);
     for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, a = v(p.x + Math.cos(q) * d, p.y + 0.1 + Math.random() * 0.5, p.z + Math.sin(q) * d); this.glints.add(a, Math.cos(q) * 0.35, rise * (0.5 + Math.random()), Math.sin(q) * 0.35, c, { life: 0.9 + Math.random() * 1.5, swirl: 0.1 + Math.random() * 0.16, drag: 0.5, boost: 4 + Math.random() * 4, wait: Math.random() * time }); }
   }
   /** What is left on the stones afterwards, winking out. */
