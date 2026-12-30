@@ -246,7 +246,8 @@ export class Panel {
       $('pips').replaceChildren(...Array.from({ length: KILLS_PER_MILE + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === KILLS_PER_MILE ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < s.kills ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
-    if (s.bossReady) txt('bossName', `Challenge ${FOES[bossFor(s.mile)].name.replace('The ', 'the ')}`);
+    for (const id of ['mile', 'pips']) $(id).hidden = !$('boss').hidden;
+    if (s.bossReady) $('boss').ariaLabel = `Challenge ${FOES[bossFor(s.mile)].name.replace('The ', 'the ')}`;
 
     $('foe').hidden = !e;
     if (e) {

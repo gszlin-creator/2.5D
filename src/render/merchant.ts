@@ -194,31 +194,61 @@ export function merchant(): Model {
   // a third of any bend happens at the waist and the rest in the ribs; the hips turn a little the other way to pay for it
   const spine = (x = 0, y = 0, z = 0) => { body.bend(x * 0.5, y * 0.35, z * 0.4); chest.bend(x * 0.62, y * 0.85, z * 0.8); hips.bend(0, -y * 0.16, 0); };
   const settle = limber([[hips, 34, 0.5], [body, 36, 0.55], [chest, 30, 0.65], [neck, 30, 0.6], [head, 26, 0.6], [jaw, 34, 0.5], [legL, 38, 0.4], [legR, 38, 0.4], [left.shin, 32, 0.5], [right.shin, 32, 0.5], [L.up, 34, 0.55], [R.up, 34, 0.55], [L.fore, 28, 0.65], [R.fore, 28, 0.65], [L.hand, 24, 0.75], [R.hand, 24, 0.75], [sack, 15, 0.8], [hung, 9, 0.95], [skirt, 13, 0.85]]);
-  // whichever part of a foot is lowest is the part he is standing on
-  const soles = [left, right].flatMap(({ low }, i) => [[-0.02, -0.455], [0.34, -0.475]].map(([z, y]) => [low, new THREE.Vector3(0.07 * (i ? -1 : 1), y, z)] as const)), at = new THREE.Vector3();
+  // whatever is lowest is what he is standing on: the ball of a foot, a heel, or his knuckles when he lopes
+  const soles = [left, right].flatMap(({ low }, i) => [[-0.02, -0.455], [0.34, -0.475]].map(([z, y]) => [low, new THREE.Vector3(0.07 * (i ? -1 : 1), y, z)] as const)).concat([L, R].map((a) => [a.hand, new THREE.Vector3(0, -0.2, 0.06)] as const)), at = new THREE.Vector3();
   const lowest = () => { root.updateMatrixWorld(true); let y = 9; for (const [j, p] of soles) y = Math.min(y, at.copy(p).applyMatrix4(j.matrixWorld).y); return y; };
   const floor = lowest();
   return {
     root, w: 3.3, h: 2.95,
     pose({ t, anim, k, walk }: Pose) {
-      // He trudges: short flat steps, the weight rolling from side to side, the load swinging a beat late.
-      const s = Math.sin(walk), c = Math.cos(walk), on = anim === 'walk' ? 1 : 0, br = Math.sin(t * 1.9), look = Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6;
+      // He goes like something that lives in a wall: scuttles low between hiding places, lopes on his knuckles when the
+      // way is clear, and stops to listen. Standing, he never quite stands. Only in his portraits does he straighten up.
+      const s = Math.sin(walk), c = Math.cos(walk), br = Math.sin(t * 1.9), scut = anim === 'scuttle', lope = anim === 'walk', still = anim === 'stand', sway = Math.sin(t * 0.85) + Math.sin(t * 0.37) * 0.5;
       lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; rod.visible = anim === 'fish' || anim === 'hook'; pick.visible = anim === 'dig'; hammer.visible = anim === 'hammer'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul' && !rod.visible && !pick.visible && !hammer.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
-      root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
-      const sway = Math.sin(t * 0.85) + Math.sin(t * 0.37) * 0.5;
-      legL.bend(on ? s * 0.66 - 0.12 : -0.34 - sway * 0.05, 0, on ? 0 : -sway * 0.05); legR.bend(on ? -s * 0.5 - 0.02 : 0.1 - sway * 0.05, 0, on ? 0 : -sway * 0.05); let kneeL = NaN, kneeR = NaN;
-      if (on) { kneeL = 0.2 + 0.95 * Math.max(0, -c); kneeR = 0.2 + 0.85 * Math.max(0, c); }
-      hips.shift(on ? c * 0.03 : sway * 0.035, on ? 0 : br * 0.01);
-      spine(-0.14 + br * 0.045 * (1 - on) + on * 0.31 + on * Math.abs(c) * 0.06, c * 0.32 * on + (1 - on) * sway * 0.07, -s * 0.12 * on - (1 - on) * sway * 0.1);
-      if (on) hips.bend(0, -c * 0.14, s * 0.1);
-      neck.bend(on * 0.08 - br * 0.015, 0, 0); head.bend(-on * 0.12, look * 0.28 * (1 - on * 0.6) - c * 0.2 * on, on ? s * 0.07 : sway * 0.07);
-      jaw.bend(0.04 + Math.max(0, br) * 0.05);
-      const flop = on ? Math.abs(c) * 0.025 : br * 0.008 - (Math.sin(t * 0.9) > 0.97 ? 0.1 : 0);
+      root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); hips.shift(); blade.bend(); skirt.bend();
+      let kneeL = NaN, kneeR = NaN, flop = br * 0.008;
+      if (lope) {
+        // hind feet land one after the other, then the long arms reach out and take the weight
+        const late = Math.sin(walk - 0.8), lc = Math.cos(walk - 0.8), air = Math.max(0, Math.sin(walk + 0.7));
+        root.position.y = 0.13 * air;
+        legL.bend(-0.5 + 0.95 * s); legR.bend(-0.5 + 0.95 * late); kneeL = 0.35 + 1.1 * Math.max(0, -c); kneeR = 0.35 + 1.1 * Math.max(0, -lc);
+        spine(0.7 - 0.26 * s, 0.14 * c, 0.05 * c);
+        neck.bend(-0.1 + 0.1 * s); head.bend(-0.5 + 0.14 * s, -0.1 * c, 0.05 * s); jaw.bend(0.1 + 0.12 * air);
+        L.up.bend(-0.85 - 0.8 * s, 0, 0.16); L.fore.bend(-0.2 - 0.75 * Math.max(0, c)); L.hand.bend(0.5 * s);
+        R.up.bend(-0.8 - 0.75 * late, 0, -0.2); R.fore.bend(-0.25 - 0.7 * Math.max(0, lc)); R.hand.bend(-0.15 + 0.2 * late);
+        sack.bend(-0.14 + 0.16 * Math.sin(walk - 1), 0, 0.04 * c); hung.bend(-0.3 - 0.35 * Math.sin(walk - 1.2), 0, 0.12 * c); skirt.bend(0.2 * s);
+        flop = -0.12 + 0.03 * s;
+      } else if (scut) {
+        // a flat back, quick little feet, hands held in close
+        legL.bend(-0.72 + 0.42 * s); legR.bend(-0.72 - 0.42 * s); kneeL = 1.12 + 0.35 * Math.max(0, -c); kneeR = 1.12 + 0.35 * Math.max(0, c);
+        spine(0.72, 0.12 * c, 0.07 * s); hips.bend(0, -0.1 * c, 0.05 * s);
+        neck.bend(-0.08); head.bend(-0.36, -0.12 * c + 0.28 * Math.sin(t * 2.3), -0.05 * s); jaw.bend(0.03);
+        L.up.bend(-0.75 + 0.14 * s, 0, 0.05); L.fore.bend(-1.55 - 0.12 * s, 0, -0.35); L.hand.bend(0.9 + 0.2 * s);
+        R.up.bend(-0.35 - 0.14 * s, 0, -0.35); R.fore.bend(-1.15 + 0.12 * s, 0, 0.1); R.hand.bend(0.5);
+        sack.bend(-0.05 + 0.03 * Math.abs(c), 0, 0.06 * Math.sin(walk - 0.7)); hung.bend(0.2, 0, 0.2 * Math.sin(walk - 0.9));
+        flop = -0.16;
+      } else {
+        // where he is looking: a place, held, then all at once another
+        const at = (n: number) => { const r = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return r - Math.floor(r); };
+        const n = Math.floor(t / 0.9), held = at(n) < 0.42 ? n - 1 : n, eyes = still ? 0 : at(held + 0.5) * 2 - 1, wild = at(held + 0.2);
+        // now and then something moves in the dark, and he is halfway to the floor before he has thought about it
+        const spell = t % 7.3, fright = anim === 'startle' ? Math.min(1, k * 5) * (1 - Math.max(0, k - 0.6) * 1.6) : still || spell > 0.75 || t < 2 ? 0 : 1 - Math.max(0, spell - 0.45) / 0.3;
+        const sniff = !still && !fright && wild > 0.62 ? 1 : 0, low = still ? 0 : 0.68 + 0.32 * fright;
+        legL.bend(-0.34 - sway * 0.05 - 0.42 * low, 0, 0.1 * low - sway * 0.05); legR.bend(0.1 - sway * 0.05 - 0.38 * low, 0, -0.12 * low - sway * 0.05);
+        kneeL = 0.37 + 0.72 * low; kneeR = 0.15 + 0.85 * low;
+        hips.shift(sway * 0.035, br * 0.01, -0.05 * low);
+        spine(-0.14 + br * 0.045 + 0.52 * low - 0.1 * sniff, sway * 0.07 + eyes * 0.22, -sway * 0.1);
+        neck.bend(-br * 0.015 - 0.1 * low + 0.1 * fright); head.bend(-0.22 * low + 0.12 * fright - sniff * (0.16 + 0.05 * Math.sin(t * 17)), eyes * 0.55 * (1 - 0.6 * fright), sway * 0.05 + (wild - 0.5) * 0.3 * (still ? 0 : 1));
+        jaw.bend(0.04 + Math.max(0, br) * 0.05 * (1 - low));
+        if (still) { L.up.bend(0.25 + br * 0.05, 0, 0.32 + br * 0.03); L.fore.bend(-1.75 + br * 0.05, 0, -0.75); L.hand.bend(0.2); }
+        // the free hand hangs to the floor, ready to be a foot, and the fingers are never still
+        else { L.up.bend(-0.45 + br * 0.04 - 0.5 * fright, 0, 0.2 + 0.25 * fright); L.fore.bend(-0.42 - 0.8 * fright + sniff * -0.5, 0, -0.15); L.hand.bend(0.35 + 0.18 * Math.sin(t * 6.1) * (wild > 0.4 ? 1 : 0)); }
+        R.up.bend(-0.35 + br * 0.04 - 0.1 * low + 0.35 * fright, 0, -0.2 - br * 0.03 - 0.15 * low); R.fore.bend(-0.5 - br * 0.06 - 0.35 * low, 0, 0); R.hand.bend(0.2 + Math.sin(t * 1.9 - 0.8) * 0.08);
+        hung.bend(0.42 - 0.2 * low, 0, br * 0.1); sack.bend(br * 0.012, 0, 0);
+        root.position.z = -0.1 * fright;
+        flop = br * 0.008 - 0.3 * fright * STIFF + 0.05 * sniff;
+      }
       earL.bend(0, 0, flop); earR.bend(0, 0, -flop);
-      L.up.bend(0.25 + s * 0.16 * on + br * 0.05, 0, 0.32 + br * 0.03); L.fore.bend(-1.75 + br * 0.05, 0, -0.75); L.hand.bend(0.2);
-      hung.bend(0.42 - Math.sin(walk - 0.7) * 0.22 * on, 0, br * 0.1 + Math.cos(walk - 0.7) * 0.16 * on); sack.bend(on * Math.abs(c) * 0.06 + br * 0.012, 0, Math.sin(walk - 0.7) * 0.07 * on);
-      R.up.bend(-0.35 - s * 0.45 * on + br * 0.04, 0, -0.2 - br * 0.03); R.fore.bend(-0.5 - Math.max(0, s) * 0.35 * on - br * 0.06, 0, 0); R.hand.bend(0.2 + Math.sin(t * 1.9 - 0.8) * 0.08); blade.bend();
-      skirt.bend(on * 0.08 * s, 0, 0);
       // k runs 0..1 through each action; strikes land early and settle late
       const e = Math.min(1, k * 2.6), hold = 1 - Math.max(0, k - 0.6) * 1.2;
       const lunge = (d: number) => { root.position.z = d * e * hold; legL.bend(-0.95 * e * hold); legR.bend(0.62 * e * hold); kneeL = 0.85 * e * hold; kneeR = 0.3; };
@@ -245,7 +275,7 @@ export function merchant(): Model {
           const pull = anim === 'hook' ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0, nib = anim === 'fish' ? Math.max(0, (k - 0.86) / 0.14) * Math.sin(t * 30) * 0.05 : 0;
           root.position.y = -0.3; kneeL = kneeR = 1.15; legL.bend(-1.35 + Math.sin(t * 1.3) * 0.14); legR.bend(-1.35 - Math.sin(t * 1.3) * 0.14); spine(0.1 + br * 0.02 - pull * 0.5, 0, 0);
           R.up.bend(-0.75 - pull * 0.9 + nib, 0, 0.12); R.fore.bend(-0.75 - pull * 0.4); R.hand.bend(0.95 + nib); L.up.bend(-0.6 - pull * 0.9, 0, -0.12); L.fore.bend(-0.95, 0, -0.35); L.hand.bend(0.3);
-          head.bend(0.05 - pull * 0.25, look * 0.16, Math.sin(t * 0.5) * 0.08); jaw.bend(pull * 0.5); earL.bend(0, 0, flop + pull * 0.4); earR.bend(0, 0, -flop - pull * 0.4); break;
+          head.bend(0.05 - pull * 0.25, (Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6) * 0.16, Math.sin(t * 0.5) * 0.08); jaw.bend(pull * 0.5); earL.bend(0, 0, flop + pull * 0.4); earR.bend(0, 0, -flop - pull * 0.4); break;
         }
         // up slowly, a moment at the top, and down all at once as k comes round
         case 'dig': case 'hammer': {
