@@ -118,7 +118,7 @@ How a region is drawn:
 
 ## The big moments
 
-The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
+The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a pause on the blow, paperwork, and a beat in which the rest of the picture sinks into shade. The whole screen never turns one colour. None of it touches the rules, and that beat and the camera moves are off when the device asks for reduced motion.
 
 ## What the fight says
 
