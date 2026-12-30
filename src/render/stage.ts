@@ -771,7 +771,7 @@ export class Stage {
       if (this.burning && Math.random() < dt * (giant ? 38 : 24)) {
         // it has caught in two or three places, and those burn as one fire before it moves on
         const seat = Math.floor(t * 0.7) * 3 + Math.floor(Math.random() * (giant ? 3 : 2)), h1 = Math.abs(Math.sin(seat * 91.7)), h2 = Math.abs(Math.sin(seat * 47.3)), w = tall * (giant ? 0.34 : 0.26), q = this.yaw + (h1 - 0.5) * 2, near = Math.random() - 0.5, sz = (giant ? 0.5 : 0.27) * (1.15 - Math.abs(near)) * (0.75 + Math.random() * 0.5);
-        const a = new THREE.Vector3(p.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, p.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); a.y += sz * 0.3; this.art.flame(a, sz, 0.38 + Math.random() * 0.25, 0, 0.35);
+        const a = new THREE.Vector3(m.position.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, m.position.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); a.y += sz * 0.3; this.art.flame(a, sz, 0.38 + Math.random() * 0.25, 0, 0.35);
         this.art.embers(a, 0.25, Math.random() < 0.6 ? 2 : 1, 0.1); if (Math.random() < 0.12) { a.y += 0.5; this.art.puff(a, 0, 1, 0, 0.1, 1, SOOT, 0.1, 0.6); }
       }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
