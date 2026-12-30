@@ -161,6 +161,7 @@ function hideOf(rim: string, k: number, from: V, u: Tints) {
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else{
           // light falls on him in a few flat steps, dithered into one another pixel by pixel, cool where it is dark and warm where it is bright, and a thin cold edge from behind
           vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5+(dots(gl_FragCoord.xy)-.5)*.75),Q=exp2(s*.85);
+          Q=max(Q,.75); // his dark side never sinks into the dark behind him
           outgoingLight+=diffuseColor.rgb*li*(Q/L*mix(vec3(.84,.92,1.2),vec3(1.06,1.,.9),clamp((s+2.)*.33,0.,1.))-1.);
           if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-max(0.,normal.z),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
         outgoingLight=mix(outgoingLight+diffuseColor.rgb*uGlow*.12,uTint*(.25+1.1*max(diffuseColor.r,diffuseColor.g)),uFlash);if(uGone>0.&&hh(floor(p*16.))<uGone+.07)outgoingLight+=vec3(2.2,1.1,.3);
