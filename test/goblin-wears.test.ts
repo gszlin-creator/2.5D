@@ -6,7 +6,7 @@ import { BAGS, CLOTHES, HATS, WEAPONS } from '../src/render/goblin-gear';
 const still = { t: 0, anim: 'idle', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
 
 test('his feet are on the floor when he works or fights', () => {
-  const m = goblin('bare'), skins: THREE.SkinnedMesh[] = [], v = new THREE.Vector3(); m.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) skins.push(o); });
+  const m = goblin('bare'), skins: THREE.SkinnedMesh[] = [], v = new THREE.Vector3(); m.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh && o.parent === m.root) skins.push(o); });
   expect(skins.length).toBe(1);
   const skin = skins[0], n = skin.geometry.attributes.position.count, low: number[] = [];
   m.pose({ ...still, anim: 'stand' }); m.root.updateMatrixWorld(true);
