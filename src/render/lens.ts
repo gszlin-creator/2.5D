@@ -4,7 +4,8 @@ import { env } from './surface';
 
 /* The picture as a photograph made of pixels. The whole scene, the Merchant included, is drawn on one coarse grid, and
    everything the lens does to it (haze round lamps, shade in corners, focus, glow, film colour) happens on that same grid.
-   Last, a painter's hand breaks the colour into dabs, warm beside cool, tight near him and looser far off.
+   What it keeps of the impressionists is their light: shade near him leans cool and what is lit leans warm, in flat steps.
+   Nothing is broken up or speckled, because that muddies the glow and the haze.
    Only whole pixels are ever enlarged, so nothing on screen is smooth. */
 
 /** A lamp as the air round it sees it. k is how thick the haze looks. */
@@ -19,8 +20,7 @@ export interface View {
   focus: number; near: number; far: number; blur: number;
   /** How thick the air is, and the cold mist lying low and far back. */
   air: number; mist: THREE.Color; mistK: number;
-  /** How soon the dabs loosen behind him. */
-  loose: number; exposure: number;
+  exposure: number;
 }
 /** The picture's grid: canvas size in device pixels, and how many of those make one of ours. */
 export interface Grid { w: number; h: number; px: number }
@@ -59,7 +59,7 @@ export class Lens {
         {float s=0.,ig=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));vec2 R=.275/d*eye.xy;
          for(int i=0;i<16;i++){float a=(float(i)+ig)*2.39996,k=sqrt((float(i)+.5)/16.),e=d-dist(v+vec2(cos(a),sin(a))*k*R);s+=smoothstep(.03,.25,e)*(1.-smoothstep(.6,1.6,e));}
          c*=mix(vec3(1.),vec3(.22,.2,.26),clamp(s/16.*1.7,0.,1.)*.85);}
-        {float lum=max(dot(c,vec3(.3,.55,.15)),1e-4),e=log2(lum),s=(floor(e/.8)+.5)*.8,w=close*(1.-smoothstep(1.2,2.4,lum));if(texture2D(tC,v).a<.75)w*=.35;c*=mix(1.,exp2(s-e),w);vec3 h=c/max(lum,1e-4);c=mix(c,floor(c/max(exp2(s),1e-4)*5.+.5)/5.*exp2(s),w*.35);}
+        {float lum=max(dot(c,vec3(.3,.55,.15)),1e-4),e=log2(lum),s=(floor(e/.8)+.5)*.8,w=close*(1.-smoothstep(1.2,2.4,lum));if(texture2D(tC,v).a<.75)w*=.35;c*=mix(1.,exp2(s-e),w)*mix(vec3(1.),mix(vec3(.80,.93,1.22),vec3(1.06,1.,.93),smoothstep(-5.6,-1.6,s)),w);vec3 h=c/max(lum,1e-4);c=mix(c,floor(c/max(exp2(s),1e-4)*5.+.5)/5.*exp2(s),w*.35);}
         {float m=d;m=min(m,min(min(dist(v+vec2(0.,px.y)),dist(v-vec2(0.,px.y))),min(dist(v+vec2(px.x,0.)),dist(v-vec2(px.x,0.)))));c*=mix(1.,.62,smoothstep(.35,.9,d-m)*step(d,30.)*.85);}
         float L=length(r);vec3 u=r/L,g=vec3(0.);float D=min(d*L,90.),s0=min(D,focus+1.5);
         for(int i=0;i<${LAMPS};i++){if(i>=n)break;float b=dot(P[i],u),h=sqrt(max(dot(P[i],P[i])-b*b,.03));
@@ -87,31 +87,20 @@ export class Lens {
     this.mUp = pass({ a: { value: null }, b: { value: null }, p: { value: new THREE.Vector2() } }, `uniform sampler2D a,b;uniform vec2 p;
       void main(){vec3 c=texture2D(b,v).rgb*4.;for(int i=0;i<8;i++){float q=float(i)*.785;c+=texture2D(b,v+vec2(cos(q),sin(q))*p*1.2).rgb;}gl_FragColor=vec4(texture2D(a,v).rgb+c/12.*.92,1.);}`);
 
-    // Old glass, film, and then the painter's hand.
-    this.mFilm = pass({ ...z, tM: { value: this.raw.texture }, tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, loose: { value: 7 }, ex: { value: 1 } }, `${DIST}
-      uniform sampler2D tM,tC,tB,t2,t3;uniform vec2 px;uniform float focus,loose,ex;
-      float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-      vec2 h2(vec2 p){return vec2(h(p),h(p+41.7));}
+    // Old glass, and film. Nothing is laid over the light after this.
+    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 } }, `
+      uniform sampler2D tC,tB,t2,t3;uniform float ex;
       vec3 photo(vec2 v){vec2 q=v-.5;float r2=dot(q*vec2(.7,1.),q*vec2(.7,1.));vec2 o=q*r2*.007;
         vec3 c=vec3(texture2D(tC,v+o).r,texture2D(tC,v).g,texture2D(tC,v-o).b);
         // a veil of light laid over a picture that is still sharp underneath
-        vec3 wide=texture2D(tB,v).rgb;c+=wide*.095*vec3(1.02,.98,.92);
+        vec3 wide=texture2D(tB,v).rgb;c+=wide*.11*vec3(1.02,.98,.92);
         // bright light goes through the film, bounces off the back and comes up again red
         vec3 hl=max(vec3(0.),texture2D(t2,v).rgb*.55+texture2D(t3,v).rgb*.45);c+=vec3(1.,.20,.05)*max(0.,max(hl.r,hl.g)-.02)*.34;
         c*=ex;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);float l=dot(c,vec3(.2,.7,.1));c*=mix(vec3(.86,1.,1.10),vec3(1.06,1.,.92),smoothstep(.02,.6,l));
         float veil=.35+.65*smoothstep(0.,.35,dot(wide,vec3(.33)));c=c*(1.-.05*veil)+vec3(.020,.034,.040)*veil;
         return clamp(c*(1.-smoothstep(.08,.42,r2)*.55),0.,1.);}
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
-      void main(){vec2 P=floor(gl_FragCoord.xy);float d=dist(v),k=(d-focus)/d,far=clamp(max(k-.13,-k-.08)*loose,0.,1.),who=texture2D(tM,v).a;
-        // a dab: a small ragged patch of pixels that share one touch of the brush
-        float S=far<.25?1.9:far<.7?2.:2.8;vec2 st=vec2(1./(1.+far*.7),1.),g=P*st/S,b=floor(g),best=P,id=P;float md=1e9;
-        for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c0=b+vec2(float(x),float(y)),s=c0+.5+(h2(c0+S*7.)-.5)*.9;float e=dot(g-s,g-s);if(e<md){md=e;best=s*S/st;id=c0+S*13.;}}
-        vec2 uv=clamp((floor(best)+.5)*px,px,1.-px);if(far<.62||abs(dist(uv)-d)>max(.4,d*.03))uv=v;
-        vec3 c=enc(photo(uv)),r=vec3(h(id+3.),h(id+11.),h(id+23.))-.5;float l=dot(c,vec3(.3,.6,.1)),a=mix(.42,.62,far)*(who<.75?.12:1.)*smoothstep(0.,.16,l)*(1.-smoothstep(.75,1.,l));
-        // broken colour at one brightness: warm beside cool, rose beside green, and the eye mixes them back
-        vec3 t=max(c+a*(vec3(.115,.0,-.125)*r.x*1.7+vec3(.075,-.055,.07)*r.y*1.6),0.);c=t*l/max(dot(t,vec3(.3,.6,.1)),.01)*(1.+a*.10*r.z);
-        // a limited paintbox
-        float q=max(c.r,max(c.g,c.b)),n=(floor(q*17.)+.5)/17.;c*=mix(1.,n/max(q,.03),.8);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`);
+      void main(){gl_FragColor=vec4(enc(photo(v)),1.);}`);
     this.mShow = pass({ t: { value: this.pix.texture } }, 'uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
   }
 
@@ -136,7 +125,7 @@ export class Lens {
     const d = this.mDown.uniforms, u = this.mUp.uniforms; let from = this.soft;
     this.down.forEach((t, i) => { d.t.value = from.texture; d.p.value.set(1 / from.width, 1 / from.height); d.first.value = i ? 0 : 1; this.run(this.mDown, t); from = t; });
     for (let i = LEVELS - 1; i >= 0; i--) { u.a.value = this.down[i].texture; u.b.value = from.texture; u.p.value.set(1 / from.width, 1 / from.height); this.run(this.mUp, this.up[i]); from = this.up[i]; }
-    const f = this.mFilm.uniforms; f.loose.value = view.loose; f.ex.value = view.exposure; this.run(this.mFilm, this.pix);
+    const f = this.mFilm.uniforms; f.ex.value = view.exposure; this.run(this.mFilm, this.pix);
     // enlarged by a whole number, from the top left corner
     const { px, h } = this.grid, [w1, h1] = this.size; gl.setRenderTarget(null); gl.setViewport(0, h - h1 * px, w1 * px, h1 * px); this.run(this.mShow, null); gl.setViewport(0, 0, this.grid.w, h);
   }

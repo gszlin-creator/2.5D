@@ -23,8 +23,8 @@ export const daub = (() => {
         vW=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);
       #endif`);
     q.fragmentShader = q.fragmentShader
-      .replace('// moss and dust settle on whatever lies flat', `if(vSkin.y<.5){float iron=step(7.5,vSkin.x)*step(vSkin.x,8.5),calm=vSkin.x>2.5&&vSkin.x<3.5?.78:vSkin.x<.5?.8:mix(.35,.95,iron);
-          skinC=mix(skinC,textureLod(uSkin,vec3(vT,vSkin.x),mix(5.,8.,iron)),calm);slope=mix(slope,vec4(.5,.5,slope.z,.83),calm*.92);
+      .replace('// moss and dust settle on whatever lies flat', `if(vSkin.y<.5){float iron=step(7.5,vSkin.x)*step(vSkin.x,8.5),calm=vSkin.x>2.5&&vSkin.x<3.5?.78:vSkin.x<.5?.8:mix(.35,1.,iron);
+          skinC=mix(skinC,textureLod(uSkin,vec3(vT,vSkin.x),mix(5.,8.,iron)),calm);slope=mix(slope,vec4(.5,.5,slope.z,.83),min(1.,calm*mix(.92,1.,iron)));
           float m0=max(skinC.r,max(skinC.g,skinC.b));skinC.rgb*=mix(1.,(floor(m0*9.)+.5)/9./max(m0,.02),.8);}`)
       .replace('#include <roughnessmap_fragment>', `float gloss=uGloss[int(vSkin.x+.5)],damp=smoothstep(.45,.75,texture2D(uCloud,vW.xz*.11+vW.y*.07).r)*.8;
         float roughnessFactor=clamp(.92-gloss*.75-damp*(vWN.y>.6?.45:.05)-(slope.z-.5)*.2,.24,1.);diffuseColor.rgb*=1.-damp*.2;`)
@@ -135,7 +135,7 @@ export function motes(n: number, b: [number, number, number, number, number, num
   const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), s = new Float32Array(n * 2); for (let i = 0; i < n; i++) { p.set([r(), r(), r()], i * 3); s.set([(0.45 + r() * 0.8) ** 2 * k, r()], i * 2); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 2));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { t: env.uT, c: { value: new THREE.Color(c) }, lo: { value: new THREE.Vector3(b[0], b[2], b[4]) }, hi: { value: new THREE.Vector3(b[1] - b[0], b[3] - b[2], b[5] - b[4]) } },
-    vertexShader: 'attribute vec2 s;uniform float t;uniform vec3 lo,hi;varying float k;void main(){vec3 q=fract(position+vec3(t*(.006+.01*s.y),t*(.004+.012*s.y),0.));k=s.x*(.55+.45*sin(t*(.6+s.y)+s.y*40.))*smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(0.,.12,q.y)*smoothstep(1.,.88,q.y);q=lo+q*hi;q.x+=sin(t*.5+s.y*30.)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);gl_PointSize=1.;if(k<.08)gl_Position=vec4(2.,2.,2.,1.);}',
+    vertexShader: 'attribute vec2 s;uniform float t;uniform vec3 lo,hi;varying float k;void main(){vec3 q=fract(position+vec3(t*(.006+.01*s.y),t*(.004+.012*s.y),0.));k=s.x*(.55+.45*sin(t*(.6+s.y)+s.y*40.))*smoothstep(0.,.12,q.x)*smoothstep(1.,.88,q.x)*smoothstep(0.,.12,q.y)*smoothstep(1.,.88,q.y);q=lo+q*hi;q.x+=sin(t*.5+s.y*30.)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);gl_PointSize=1.;if(k<.6)gl_Position=vec4(2.,2.,2.,1.);}',
     fragmentShader: 'uniform vec3 c;varying float k;void main(){gl_FragColor=vec4(c*k,1.);}' })); m.frustumCulled = false; return m;
 }
 
