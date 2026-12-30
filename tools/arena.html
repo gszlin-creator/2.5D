@@ -4,7 +4,7 @@ import {Stage} from '/src/render/stage.ts';import {newGame} from '/src/sim/engin
 const q=new URLSearchParams(location.search),W=+(q.get('w')||420),H=+(q.get('h')||420),MILE={cutpurse:1,spindle:2,phial:3,knucklebone:4,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:17,moth:20};
 const c=document.getElementById('c');c.style.width=W+'px';c.style.height=H+'px';
 let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-const stage=new Stage(c,()=>{}),s=newGame(3);
+const stage=new Stage(c,()=>{}),s=newGame(3);Object.defineProperty(stage,'scaleK',{get:()=>+(q.get('k')||1),set(){}});
 const step=(t)=>{const n=Math.max(1,Math.round(t*30));for(let i=0;i<n;i++)stage.frame(1/30)};
 for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
   s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
@@ -17,7 +17,7 @@ for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('
   else if(a==='swing')stage.events([{t:'swing',amount:4}]);else if(a==='kill')stage.events([{t:'kill',gold:4}]);else if(a==='stagger')stage.events([{t:'stagger',perfect:true}]);
   else if(a==='drain')stage.events([{t:'foeDrain',amount:4}]);else if(a==='broken')stage.events([{t:'broken'}]);
   let was=0;const row=document.createElement('div');row.style.cssText='white-space:nowrap';row.append(foe+' '+act);row.append(document.createElement('br'));
-  for(const t of (q.get('at')||'0').split(',').map(Number)){while(was<t-1e-6){e.swing-=1/30;stage.setFight(e);step(1/30);was+=1/30}stage.setFight(e);if(!t)stage.frame(.001);const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}
+  for(const t of (q.get('at')||'0').split(',').map(Number)){while(was<t-1e-6){e.swing-=1/30;stage.setFight(e);step(1/30);was+=1/30}stage.setFight(e);if(!t)stage.frame(.001);const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.style.imageRendering='pixelated';o.getContext('2d').drawImage(c,0,0);row.append(o)}
   document.getElementById('out').append(row);
 }
 document.title='done';
