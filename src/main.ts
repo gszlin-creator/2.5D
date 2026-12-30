@@ -50,6 +50,7 @@ addEventListener('resize', () => panel.arrange());
 new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
 new ResizeObserver(() => { stage.resize(); frameFight(); }).observe(document.getElementById('view')!);
 stage.resize();
+if (location.hash === '#screen') setTimeout(() => panel.report(), 500);
 
 function resume(at: number) {
   const gone = (Date.now() - at) / 1000;
