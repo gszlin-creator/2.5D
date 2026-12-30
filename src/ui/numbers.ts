@@ -169,14 +169,19 @@ export class Numbers {
     p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof((p.x + hw) * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y)); p.top = top; p.hw = hw;
     // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
     const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1; let going = step;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 6 && !k.scroll; i++) {
       const hit = this.live.find((q) => q.t < (FIXED.includes(q.k.way) ? q.k.life - 0.15 : q.k.life * 0.7) && Math.abs(q.nx - p.x) < (Math.max(q.s.w, q.over?.w ?? 0)) / 2 + hw - 2 && p.y - top < q.ny + q.s.h / 2 - 1 && p.y + s.h / 2 > q.ny - q.s.h / 2 - (q.over?.h ?? 0) + 1);
       if (!hit) break;
       // a small step aside keeps a number by the foe it belongs to
       const side = p.x < hit.nx ? -1 : 1, aside = hit.nx + side * (Math.max(hit.s.w, hit.over?.w ?? 0) / 2 + hw - 1);
-      if (!k.scroll && Math.abs(aside - p.x) < 32 && aside >= hw && aside <= this.wide - hw) { p.x = aside; continue; }
+      if (Math.abs(aside - p.x) < 32 && aside >= hw && aside <= this.wide - hw) { p.x = aside; continue; }
       const to = going < 0 ? hit.ny - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.ny + hit.s.h / 2 + top + 1;
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
+    }
+    // a scroll only ever moves up, or it would come down over him: to where it hides least of what is already there
+    if (k.scroll) {
+      const hides = (y: number) => this.live.reduce((n, q) => n + (q.t < q.k.life * 0.8 ? Math.max(0, Math.min(p.x + hw, q.nx + Math.max(q.s.w, q.over?.w ?? 0) / 2) - Math.max(p.x - hw, q.nx - Math.max(q.s.w, q.over?.w ?? 0) / 2)) * Math.max(0, Math.min(y + s.h / 2, q.ny + q.s.h / 2) - Math.max(y - s.h / 2, q.ny - q.s.h / 2 - (q.over?.h ?? 0))) : 0), 0);
+      let best = p.y, least = hides(best); for (let y = p.y - 2; y >= roof && least > 0; y -= 2) { const n = hides(y); if (n < least) { least = n; best = y; } } p.y = best;
     }
     p.nx = p.x; p.ny = p.y;
     if (this.live.length > 24) this.drop(this.live.shift()!);
