@@ -518,6 +518,7 @@ export class Stage {
   }
   /** Sparks where the pick or the hammer comes down. */
   private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 0.75 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * 1.2, p.y + y, p.z + this.dir.y * 1.2 + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private stepped = -1;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
@@ -563,8 +564,9 @@ export class Stage {
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
     hero.face(this.yaw, sun);
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
-    const beat = Math.floor(t * 13), draw = beat !== this.drawn; this.drawn = beat;
-    if (draw) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.x * 3.6, windup: 0, stun: 0, attack: 0 });
+    const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
+    // he is on screen the whole time and moves the most, so he gets twice the drawings
+    if (step !== this.stepped) hero.puppet.draw(this.gl, this.turn - this.yaw, { t, anim: an, k: acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.x * 3.6, windup: 0, stun: 0, attack: 0 });
 
     // foe
     this.foeLunge = Math.max(0, this.foeLunge - dt * 3.2);

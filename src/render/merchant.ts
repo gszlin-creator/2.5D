@@ -1,4 +1,5 @@
 import { dodger, type Bar } from './dodge';
+import { limber } from './limber';
 import { bottle, trap } from './props';
 import * as THREE from 'three';
 import { Joint, mat, type Model, type Pose } from './rig';
@@ -62,37 +63,44 @@ export function merchant(): Model {
   // short bowed legs, wrapped shins, broad flat feet
   const leg = (s: number) => {
     const j = root.joint([0.17 * s, 0.46, -0.02]);
-    j.limb([[0, 0.02, 0], [0.1 * s, -0.2, 0.08]], [0.15, 0.105], hide).ball([0.1 * s, -0.2, 0.1], 0.1, dark).limb([[0.1 * s, -0.2, 0.08], [0.05 * s, -0.4, 0]], [0.095, 0.075], skin).ball([0.085 * s, -0.27, -0.01], [0.09, 0.1, 0.085], skin);
-    j.bar([0.09 * s, -0.24, 0.065], [0.055 * s, -0.37, 0.01], 0.108, 0.098, rag).ball([0.07 * s, -0.41, 0.07], [0.1, 0.055, 0.17], dark);
-    for (const t of [-1, 0, 1]) j.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.046, 0.026, claw).bar([0.075 * s + t * 0.085, -0.43, 0.29], [0.075 * s + t * 0.1, -0.455, 0.37], 0.024, 0.004, nail);
-    return j;
+    // the shin hangs from its own joint; the numbers below are still measured from the hip
+    const shin = j.joint([0.1 * s, -0.2, 0.06]), low = shin.joint([-0.1 * s, 0.2, -0.06]);
+    j.limb([[0, 0.02, 0], [0.1 * s, -0.2, 0.08]], [0.15, 0.105], hide);
+    low.ball([0.1 * s, -0.2, 0.1], 0.1, dark).limb([[0.1 * s, -0.2, 0.08], [0.05 * s, -0.4, 0]], [0.095, 0.075], skin).ball([0.085 * s, -0.27, -0.01], [0.09, 0.1, 0.085], skin);
+    low.bar([0.09 * s, -0.24, 0.065], [0.055 * s, -0.37, 0.01], 0.108, 0.098, rag).ball([0.07 * s, -0.41, 0.07], [0.1, 0.055, 0.17], dark);
+    for (const t of [-1, 0, 1]) low.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.046, 0.026, claw).bar([0.075 * s + t * 0.085, -0.43, 0.29], [0.075 * s + t * 0.1, -0.455, 0.37], 0.024, 0.004, nail);
+    return { hip: j, shin, low };
   };
-  const legL = leg(1), legR = leg(-1);
+  const left = leg(1), right = leg(-1), legL = left.hip, legR = right.hip;
 
   hips.scale.set(1.08, 1, 1.04);
   const body = hips.joint([0, 0, 0], [0.2, 0, 0]);
+  // the ribs turn on the waist, so he can wring himself out like a cloth; measured, like everything above the belt, from the hips
+  const chest = body.joint([0, 0.2, 0]), ribs = chest.joint([0, -0.2, 0]);
   // built like a wedge: a tight waist, a slab of a chest over it, and shoulders that slope straight into the neck
-  body.ball([0, 0.02, -0.01], [0.225, 0.14, 0.175], hide).bar([0, 0.04, 0], [0, 0.34, -0.02], 0.2, 0.3, skin, 0.78, 10).ball([0, 0.4, -0.04], [0.36, 0.2, 0.21], skin);
+  body.ball([0, 0.02, -0.01], [0.225, 0.14, 0.175], hide).bar([0, 0.04, 0], [0, 0.34, -0.02], 0.2, 0.3, skin, 0.78, 10).ball([0, 0.2, 0.005], [0.225, 0.13, 0.165], skin);
+  ribs.ball([0, 0.4, -0.04], [0.36, 0.2, 0.21], skin);
   for (const s of [1, -1]) {
-    body.limb([[0.08 * s, 0.61, -0.05], [0.36 * s, 0.47, -0.02]], [0.14, 0.13], skin).ball([0.255 * s, 0.31, -0.01], [0.105, 0.18, 0.15], skin, [0, 0, -0.35 * s]);
-    body.ball([0.15 * s, 0.415, 0.12], [0.168, 0.112, 0.105], pale, [0.15, 0.25 * s, 0.14 * s]).ball([0.15 * s, 0.4, 0.114], [0.17, 0.112, 0.105], skin, [0.15, 0.25 * s, 0.14 * s]).limb([[0.03 * s, 0.318, 0.19], [0.14 * s, 0.298, 0.186], [0.25 * s, 0.34, 0.13]], [0.014, 0.018, 0.01], dark);
+    ribs.limb([[0.08 * s, 0.61, -0.05], [0.36 * s, 0.47, -0.02]], [0.14, 0.13], skin).ball([0.255 * s, 0.31, -0.01], [0.105, 0.18, 0.15], skin, [0, 0, -0.35 * s]);
+    ribs.ball([0.15 * s, 0.415, 0.12], [0.168, 0.112, 0.105], pale, [0.15, 0.25 * s, 0.14 * s]).ball([0.15 * s, 0.4, 0.114], [0.17, 0.112, 0.105], skin, [0.15, 0.25 * s, 0.14 * s]).limb([[0.03 * s, 0.318, 0.19], [0.14 * s, 0.298, 0.186], [0.25 * s, 0.34, 0.13]], [0.014, 0.018, 0.01], dark);
     for (const [y, z] of [[0.235, 0.166], [0.135, 0.152]]) body.ball([0.068 * s, y, z], [0.06, 0.044, 0.04], skin);
   }
-  body.bar([0, 0.47, 0.19], [0, 0.32, 0.2], 0.012, 0.014, dark).ball([0, 0.085, 0.178], [0.018, 0.022, 0.016], dark).limb([[0.09, 0.48, 0.21], [0.15, 0.41, 0.232], [0.19, 0.34, 0.21]], [0.008, 0.014, 0.008], raw);
+  ribs.bar([0, 0.47, 0.19], [0, 0.32, 0.2], 0.012, 0.014, dark).limb([[0.09, 0.48, 0.21], [0.15, 0.41, 0.232], [0.19, 0.34, 0.21]], [0.008, 0.014, 0.008], raw);
+  body.ball([0, 0.085, 0.178], [0.018, 0.022, 0.016], dark);
   // a jerkin with no hope of closing, so it has stopped trying
-  body.ball([0, 0.38, -0.09], [0.375, 0.245, 0.2], leather);
-  for (const s of [1, -1]) body.ball([0.3 * s, 0.27, -0.03], [0.075, 0.24, 0.155], leather, [0, 0, -0.26 * s]);
+  ribs.ball([0, 0.38, -0.09], [0.375, 0.245, 0.2], leather);
+  for (const s of [1, -1]) ribs.ball([0.3 * s, 0.27, -0.03], [0.075, 0.24, 0.155], leather, [0, 0, -0.26 * s]);
   body.bar([0, -0.02, 0], [0, 0.06, 0], 0.255, 0.25, wood).box([0, 0.02, 0.262], [0.13, 0.11, 0.04], gold).box([0, 0.02, 0.284], [0.07, 0.05, 0.02], black);
   // belt stock: a coin purse, a fat pouch, a ring of keys to doors it has not found yet
   body.ball([0.2, -0.05, 0.16], [0.08, 0.1, 0.07], leather).bar([0.2, 0.02, 0.16], [0.2, 0.06, 0.16], 0.04, 0.06, hide).ball([-0.24, -0.03, 0.08], [0.075, 0.09, 0.08], hide).ball([-0.25, 0.02, 0.09], [0.07, 0.035, 0.075], leather);
   for (const t of [-1, 0, 1]) body.bar([-0.13, -0.03, 0.23], [-0.13 + t * 0.045, -0.17, 0.25], 0.014, 0.02, t ? rust : gold);
   // one pauldron, dented, from a larger and unluckier owner
-  body.ball([-0.41, 0.51, -0.01], [0.175, 0.115, 0.185], iron, [0, 0, 0.5]).ball([-0.47, 0.42, 0], [0.155, 0.065, 0.17], rust, [0, 0, 0.7]).bar([-0.43, 0.57, 0], [-0.54, 0.71, 0.01], 0.038, 0.004, iron);
+  ribs.ball([-0.41, 0.51, -0.01], [0.175, 0.115, 0.185], iron, [0, 0, 0.5]).ball([-0.47, 0.42, 0], [0.155, 0.065, 0.17], rust, [0, 0, 0.7]).bar([-0.43, 0.57, 0], [-0.54, 0.71, 0.01], 0.038, 0.004, iron);
   const skirt = hips.joint([0, 0, 0]);
   for (let i = 0; i < 12; i++) { const q = (i / 12) * 6.283, x = Math.sin(q), z = Math.cos(q), len = 0.14 + 0.05 * ((i * 7) % 4); skirt.bar([x * 0.21, 0.02, z * 0.19], [x * 0.3, -len, z * 0.27], 0.1, 0.045, i % 3 ? cloth : rag, 0.4); }
 
   // everything it owns, and several things it does not
-  const sack = body.joint([0, 0.44, -0.22], [-0.12, 0, 0]), jute = mat('74604a', 2), seam = mat('443628', 2), light = mat('947a54', 2), grey = mat('505a56', 3), red = mat('642e26', 3);
+  const sack = ribs.joint([0, 0.44, -0.22], [-0.12, 0, 0]), jute = mat('74604a', 2), seam = mat('443628', 2), light = mat('947a54', 2), grey = mat('505a56', 3), red = mat('642e26', 3);
   // lumpy, because the things inside have corners
   sack.ball([0, 0.1, -0.34], [0.58, 0.5, 0.5], jute).ball([0.14, -0.06, -0.44], [0.46, 0.4, 0.42], jute).ball([-0.2, 0.36, -0.3], [0.38, 0.36, 0.34], jute).ball([0.24, 0.34, -0.3], [0.3, 0.34, 0.32], jute).ball([-0.36, 0.02, -0.36], [0.3, 0.32, 0.36], jute);
   sack.bar([0, 0.4, -0.24], [0, 0.8, -0.1], 0.4, 0.15, jute, 1, 10);
@@ -105,7 +113,7 @@ export function merchant(): Model {
   sack.bar([-0.02, 0.8, -0.16], [-0.14, 1.22, -0.42], 0.035, 0.03, wood).bar([-0.2, 1.0, -0.3], [0.02, 1.06, -0.3], 0.035, 0.035, iron);
   sack.bar([0.6, 0.02, -0.12], [0.63, -0.14, -0.08], 0.05, 0.11, gold).ball([0.63, -0.16, -0.08], 0.035, iron);
   sack.scale.setScalar(0.8);
-  for (const x of [1, -1]) body.limb([[0.17 * x, 0.66, -0.14], [0.24 * x, 0.6, 0.06], [0.29 * x, 0.45, 0.16], [0.3 * x, 0.28, 0.13], [0.24 * x, 0.12, 0]], [0.042, 0.042, 0.036, 0.034, 0.03], rag);
+  for (const x of [1, -1]) ribs.limb([[0.17 * x, 0.66, -0.14], [0.24 * x, 0.6, 0.06], [0.29 * x, 0.45, 0.16], [0.3 * x, 0.28, 0.13], [0.24 * x, 0.12, 0]], [0.042, 0.042, 0.036, 0.034, 0.03], rag);
   const lantern = (on: Joint, at: [number, number, number]) => {
     const l = on.joint(at);
     l.bar([0, 0.02, 0], [0, -0.06, 0], 0.012, 0.012, iron).bar([0, -0.14, 0], [0, -0.05, 0], 0.14, 0.03, iron, 1, 6).bar([0, -0.4, 0], [0, -0.14, 0], 0.105, 0.105, glow, 1, 6).bar([0, -0.44, 0], [0, -0.39, 0], 0.14, 0.14, iron, 1, 6);
@@ -116,7 +124,7 @@ export function merchant(): Model {
   const hung = lantern(sack, [0.5, 1.1, 0.4]);
 
   // hardly any neck: the head is set low and forward, straight into the shoulders
-  const neck = body.joint([0, 0.56, 0.07], [0.2, 0, 0]);
+  const neck = ribs.joint([0, 0.56, 0.07], [0.2, 0, 0]);
   neck.limb([[0, -0.08, -0.06], [0, 0.12, 0.05]], [0.19, 0.145], skin).limb([[0.08, -0.05, 0.1], [0.05, 0.08, 0.17]], [0.03, 0.025], dark).limb([[-0.08, -0.05, 0.1], [-0.05, 0.08, 0.17]], [0.03, 0.025], dark);
   const head = neck.joint([0, 0.2, 0.1], [-0.42, 0, 0]); head.scale.set(1.58, 1.38, 1.4);
   // sly rather than wicked: a broad flat slab of forehead, widest at the temples, running straight down to a small chin
@@ -145,7 +153,7 @@ export function merchant(): Model {
   const earL = ear(1), earR = ear(-1);
   // thick arms and hands made for lifting other people's property
   const arm = (s: number) => {
-    const up = body.joint([0.41 * s, 0.45, 0.0]), l = REACH;
+    const up = ribs.joint([0.41 * s, 0.45, 0.0]), l = REACH;
     up.limb([[0, 0, 0], [0.07 * s, -0.25 * l, -0.01]], [0.105, 0.078], skin).ball([0.015 * s, -0.01, 0], [0.135, 0.13, 0.135], skin).ball([0.04 * s, -0.15 * l, 0.025], [0.088, 0.105, 0.09], skin).ball([0.045 * s, -0.12 * l, -0.045], [0.08, 0.11, 0.075], skin);
     const fore = up.joint([0.07 * s, -0.25 * l, -0.01]);
     fore.ball([0, 0, -0.01], 0.082, dark).limb([[0, 0, 0], [0, -0.1 * l, 0.015], [0, -0.26 * l, 0.03]], [0.082, 0.108, 0.06], skin).bar([0, -0.12 * l, 0.015], [0, -0.22 * l, 0.03], 0.105, 0.088, s > 0 ? rag : leather);
@@ -173,74 +181,89 @@ export function merchant(): Model {
   const pick = R.hand.joint([0, -0.06, 0.04]); pick.bar([0, 0, -0.25], [0, 0, 0.85], 0.034, 0.04, wood).limb([[0, 0.42, 0.62], [0, 0.18, 0.8], [0, 0, 0.84], [0, -0.18, 0.8], [0, -0.42, 0.62]], [0.012, 0.045, 0.06, 0.045, 0.012], iron);
   const hammer = R.hand.joint([0, -0.06, 0.04]); hammer.bar([0, 0, -0.12], [0, 0, 0.46], 0.03, 0.03, wood).box([0, 0, 0.5], [0.15, 0.34, 0.16], iron);
   const needle = R.hand.joint([0, -0.08, 0.08]); needle.bar([0, 0, 0], [0, 0, 0.3], 0.018, 0.005, iron).limb([[0, 0, 0], [0.08, -0.1, -0.02], [0.02, -0.22, 0.03]], [0.014, 0.014, 0.01], red);
-  const bellows = body.joint([0, 0.26, 0.5]), puff = bellows.joint([0, 0, 0]);
+  const bellows = ribs.joint([0, 0.26, 0.5]), puff = bellows.joint([0, 0, 0]);
   bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
   puff.ball([0, 0, 0.08], [0.17, 0.13, 0.24], leather).box([0.1, 0.03, 0.02], [0.13, 0.13, 0.16], red);
   const boards = [1, -1].map((s) => bellows.joint([0, 0.13 * s, 0.26]).box([0, 0, -0.24], [0.32, 0.04, 0.46], wood).bar([0, 0, -0.46], [0, 0, -0.62], 0.035, 0.035, wood));
 
-  Object.entries({ hips, body, sack, neck, head, skirt, hung, blade, lid, lamp, armL: L.up, foreL: L.fore, handL: L.hand, armR: R.up, foreR: R.fore, handR: R.hand }).forEach(([n, j]) => { j.name = n; });
+  Object.entries({ hips, body, ribs, sack, neck, head, skirt, hung, blade, lid, lamp, armL: L.up, foreL: L.fore, handL: L.hand, armR: R.up, foreR: R.fore, handR: R.hand }).forEach(([n, j]) => { j.name = n; });
   const armBars = ([[L, 1], [R, -1]] as const).flatMap(([a, s]): Bar[] => [[a.up, [0, 0, 0], [0.07 * s, -0.28, -0.01], 0.15], [a.fore, [0, 0, 0], [0, -0.29, 0.03], 0.12], [a.hand, [0, 0, 0.02], [0, -0.17, 0.08], 0.15]]);
-  const dodge = dodger([earL, earR], [...armBars, [blade, [0, 0, 0.1], [0, 0.06, 0.8], 0.1], [lamp, [0, -0.02, 0], [0, -0.42, 0], 0.15], [hung, [0, -0.02, 0], [0, -0.42, 0], 0.15], [body, [-0.4, 0.5, 0], [-0.46, 0.42, 0], 0.18], [body, [-0.42, 0.55, 0], [-0.54, 0.71, 0.01], 0.07], [body, [0.1, 0.56, -0.04], [0.37, 0.46, -0.02], 0.15], [body, [-0.1, 0.56, -0.04], [-0.37, 0.46, -0.02], 0.15],
+  const dodge = dodger([earL, earR], [...armBars, [blade, [0, 0, 0.1], [0, 0.06, 0.8], 0.1], [lamp, [0, -0.02, 0], [0, -0.42, 0], 0.15], [hung, [0, -0.02, 0], [0, -0.42, 0], 0.15], [ribs, [-0.4, 0.5, 0], [-0.46, 0.42, 0], 0.18], [ribs, [-0.42, 0.55, 0], [-0.54, 0.71, 0.01], 0.07], [ribs, [0.1, 0.56, -0.04], [0.37, 0.46, -0.02], 0.15], [ribs, [-0.1, 0.56, -0.04], [-0.37, 0.46, -0.02], 0.15],
     [hammer, [0, -0.15, 0.5], [0, 0.15, 0.5], 0.13], [pick, [0, 0, -0.1], [0, 0, 0.85], 0.07], [rod, [0, 0, 0], [0, 0.42, 0.85], 0.05], [sack, [-0.2, 0.36, -0.3], [0.24, 0.34, -0.3], 0.41], [sack, [-0.1, 0.8, -0.05], [-0.34, 1.16, -0.12], 0.12], [sack, [-0.2, 1, -0.3], [0.02, 1.06, -0.3], 0.08], [sack, [0.05, 0.75, -0.1], [0, 0.4, -0.2], 0.2],
     [sack, [0, 0.1, -0.36], [0, 0.3, -0.33], 0.5], [sack, [0.3, 0.5, -0.1], [0.46, 1, 0.12], 0.08], [sack, [0.46, 1, 0.12], [0.5, 1.12, 0.4], 0.08]]);
+  // a third of any bend happens at the waist and the rest in the ribs; the hips turn a little the other way to pay for it
+  const spine = (x = 0, y = 0, z = 0) => { body.bend(x * 0.5, y * 0.35, z * 0.4); chest.bend(x * 0.62, y * 0.85, z * 0.8); hips.bend(0, -y * 0.16, 0); };
+  const settle = limber([[hips, 34, 0.5], [body, 36, 0.55], [chest, 30, 0.65], [neck, 30, 0.6], [head, 26, 0.6], [jaw, 34, 0.5], [legL, 38, 0.4], [legR, 38, 0.4], [left.shin, 32, 0.5], [right.shin, 32, 0.5], [L.up, 34, 0.55], [R.up, 34, 0.55], [L.fore, 28, 0.65], [R.fore, 28, 0.65], [L.hand, 24, 0.75], [R.hand, 24, 0.75], [sack, 15, 0.8], [hung, 9, 0.95], [skirt, 13, 0.85]]);
+  // whichever part of a foot is lowest is the part he is standing on
+  const soles = [left, right].flatMap(({ low }, i) => [[-0.02, -0.455], [0.34, -0.475]].map(([z, y]) => [low, new THREE.Vector3(0.07 * (i ? -1 : 1), y, z)] as const)), at = new THREE.Vector3();
+  const lowest = () => { root.updateMatrixWorld(true); let y = 9; for (const [j, p] of soles) y = Math.min(y, at.copy(p).applyMatrix4(j.matrixWorld).y); return y; };
+  const floor = lowest();
   return {
     root, w: 3.3, h: 2.95,
     pose({ t, anim, k, walk }: Pose) {
       // He trudges: short flat steps, the weight rolling from side to side, the load swinging a beat late.
       const s = Math.sin(walk), c = Math.cos(walk), on = anim === 'walk' ? 1 : 0, br = Math.sin(t * 1.9), look = Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6;
       lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; rod.visible = anim === 'fish' || anim === 'hook'; pick.visible = anim === 'dig'; hammer.visible = anim === 'hammer'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul' && !rod.visible && !pick.visible && !hammer.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
-      root.position.set(0, on ? Math.abs(s) * 0.025 - 0.02 : 0, 0); root.rotation.set(0, 0, 0);
-      legL.bend(on ? s * 0.62 - 0.05 : -0.12); legR.bend(on ? -s * 0.44 + 0.06 : 0.14);
-      hips.shift(0, on ? 0 : br * 0.008); hips.bend(0, 0, on * s * 0.05);
-      body.bend(br * 0.02 * (1 - on) + on * 0.1, c * 0.12 * on, -s * 0.09 * on);
-      neck.bend(on * 0.08 - br * 0.015, 0, 0); head.bend(-on * 0.12, look * 0.28 * (1 - on * 0.6) - c * 0.07 * on, on ? s * 0.04 : Math.sin(t * 0.5) * 0.06);
+      root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
+      const sway = Math.sin(t * 0.85) + Math.sin(t * 0.37) * 0.5;
+      legL.bend(on ? s * 0.66 - 0.12 : -0.34 - sway * 0.05, 0, on ? 0 : -sway * 0.05); legR.bend(on ? -s * 0.5 - 0.02 : 0.1 - sway * 0.05, 0, on ? 0 : -sway * 0.05); let kneeL = NaN, kneeR = NaN;
+      if (on) { kneeL = 0.2 + 0.95 * Math.max(0, -c); kneeR = 0.2 + 0.85 * Math.max(0, c); }
+      hips.shift(on ? c * 0.03 : sway * 0.035, on ? 0 : br * 0.01);
+      spine(0.05 + br * 0.045 * (1 - on) + on * 0.12 + on * Math.abs(c) * 0.06, c * 0.32 * on + (1 - on) * sway * 0.07, -s * 0.12 * on - (1 - on) * sway * 0.1);
+      if (on) hips.bend(0, -c * 0.14, s * 0.1);
+      neck.bend(on * 0.08 - br * 0.015, 0, 0); head.bend(-on * 0.12, look * 0.28 * (1 - on * 0.6) - c * 0.2 * on, on ? s * 0.07 : sway * 0.07);
       jaw.bend(0.04 + Math.max(0, br) * 0.05);
       const flop = on ? Math.abs(c) * 0.025 : br * 0.008 - (Math.sin(t * 0.9) > 0.97 ? 0.1 : 0);
       earL.bend(0, 0, flop); earR.bend(0, 0, -flop);
-      L.up.bend(0.25 + s * 0.1 * on, 0, 0.32); L.fore.bend(-1.75, 0, -0.75); L.hand.bend(0.2);
+      L.up.bend(0.25 + s * 0.16 * on + br * 0.05, 0, 0.32 + br * 0.03); L.fore.bend(-1.75 + br * 0.05, 0, -0.75); L.hand.bend(0.2);
       hung.bend(0.42 - Math.sin(walk - 0.7) * 0.22 * on, 0, br * 0.1 + Math.cos(walk - 0.7) * 0.16 * on); sack.bend(on * Math.abs(c) * 0.06 + br * 0.012, 0, Math.sin(walk - 0.7) * 0.07 * on);
-      R.up.bend(-0.35 - s * 0.32 * on, 0, -0.2); R.fore.bend(-0.45, 0, 0); R.hand.bend(0.2); blade.bend();
+      R.up.bend(-0.35 - s * 0.45 * on + br * 0.04, 0, -0.2 - br * 0.03); R.fore.bend(-0.5 - Math.max(0, s) * 0.35 * on - br * 0.06, 0, 0); R.hand.bend(0.2 + Math.sin(t * 1.9 - 0.8) * 0.08); blade.bend();
       skirt.bend(on * 0.08 * s, 0, 0);
       // k runs 0..1 through each action; strikes land early and settle late
       const e = Math.min(1, k * 2.6), hold = 1 - Math.max(0, k - 0.6) * 1.2;
-      const lunge = (d: number) => { root.position.z = d * e * hold; root.position.y = -0.03 * e * hold; legL.bend(-0.7 * e * hold); legR.bend(0.6 * e * hold); };
+      const lunge = (d: number) => { root.position.z = d * e * hold; legL.bend(-0.95 * e * hold); legR.bend(0.62 * e * hold); kneeL = 0.85 * e * hold; kneeR = 0.3; };
       switch (anim) {
-        case 'ready': body.bend(-0.3 * e, -0.6 * e, 0); R.up.bend(-2.9 * e, 0, -0.7); R.fore.bend(-0.7); R.hand.bend(-0.6); head.bend(0.1, 0.5 * e, 0); legL.bend(-0.45); legR.bend(0.4); jaw.bend(0.2 * e); break;
-        case 'cut': lunge(0.26); body.bend(0.3 * hold, 0.65 * e * hold, 0); R.up.bend(-2.6 + 1.6 * e, 0, 0.65 * e - 0.4); R.fore.bend(-0.2); R.hand.bend(-1.1 + 0.8 * e); head.bend(-0.3 * hold, -0.45 * hold, 0); jaw.bend(0.4 * hold); earL.bend(0, 0, (0.3) * STIFF); earR.bend(0, 0, (-0.3) * STIFF); break;
-        case 'cutUp': lunge(0.2); body.bend(0.05, 0.7 - 1.35 * e, 0); R.up.bend(-0.6 - 1.5 * e, 0, 0.3 - 1.1 * e); R.fore.bend(-0.2); R.hand.bend(-0.9); head.bend(-0.1, -0.2 + 0.5 * e, 0); jaw.bend(0.3); break;
-        case 'jab': lunge(0.3); body.bend(0.2, -0.75 * e * hold, 0); L.up.bend(-1.5 * e * hold, 0, -0.1); L.fore.bend(-0.15 - 1.3 * (1 - e)); L.hand.bend(-0.2); R.up.bend(0.5, 0, -0.4); R.fore.bend(-1.2); head.bend(-0.05, 0.4 * e * hold, 0); jaw.bend(0.3 * hold); break;
-        case 'kick': root.position.z = 0.22 * e * hold; body.bend(-0.4 * e * hold, 0.3, 0); legR.bend(-1.75 * e * hold); legL.bend(0.12); L.up.bend(-0.5, 0, 0.9); R.up.bend(0.4, 0, -0.9); head.bend(0.2, -0.2, 0); jaw.bend(0.3 * hold); break;
+        case 'ready': spine(-0.38 * e, -0.95 * e, 0.12 * e); R.up.bend(-2.9 * e, 0, -0.7); R.fore.bend(-0.7); R.hand.bend(-0.6); head.bend(0.1, 0.8 * e, 0); legL.bend(-0.6); legR.bend(0.4); jaw.bend(0.2 * e); break;
+        case 'cut': lunge(0.26); spine(-0.2 + 0.68 * e * hold, -0.5 + 1.25 * e * hold, 0.16 * e * hold); R.up.bend(-2.6 + 1.6 * e, 0, 0.65 * e - 0.4); R.fore.bend(-0.2); R.hand.bend(-1.1 + 0.8 * e); head.bend(-0.3 * hold, (0.4 - 1.05 * e) * hold, 0); jaw.bend(0.4 * hold); earL.bend(0, 0, (0.3) * STIFF); earR.bend(0, 0, (-0.3) * STIFF); break;
+        case 'cutUp': lunge(0.2); spine(0.35 - 0.6 * e * hold, 0.85 - 1.75 * e, -0.18 * e * hold); R.up.bend(-0.6 - 1.5 * e, 0, 0.3 - 1.1 * e); R.fore.bend(-0.2); R.hand.bend(-0.9); head.bend(-0.1, -0.45 + 1.1 * e, 0); jaw.bend(0.3); break;
+        case 'jab': lunge(0.3); spine(0.1 + 0.25 * e * hold, 0.4 - 1.35 * e * hold, 0); L.up.bend(-1.5 * e * hold, 0, -0.1); L.fore.bend(-0.15 - 1.3 * (1 - e)); L.hand.bend(-0.2); R.up.bend(0.5, 0, -0.4); R.fore.bend(-1.2); head.bend(-0.05, -0.2 + 0.85 * e * hold, 0); jaw.bend(0.3 * hold); break;
+        case 'kick': root.position.z = 0.22 * e * hold; spine(0.25 - 0.85 * e * hold, 0.45 - 0.7 * e * hold, 0.1); legR.bend(-1.75 * e * hold); legL.bend(-0.1); kneeR = 1.5 * (1 - e) + 0.1; kneeL = 0.35; L.up.bend(-0.5, 0, 0.9); R.up.bend(0.4, 0, -0.9); head.bend(0.2, -0.2, 0); jaw.bend(0.3 * hold); break;
         // chin down, one foot pawing the road
-        case 'charge': body.bend(0.55 * e + Math.sin(t * 30) * 0.02, 0, 0); head.bend(0.45 * e); legR.bend(0.35 + Math.sin(t * 22) * 0.4); legL.bend(-0.3); L.up.bend(0.9, 0, 0.5); R.up.bend(0.9, 0, -0.5); L.fore.bend(-0.4); R.fore.bend(-0.4); root.position.z = -0.25 * e; earL.bend(0, 0, (-0.5) * STIFF); earR.bend(0, 0, (0.5) * STIFF); break;
-        case 'butt': { const up = Math.sin(Math.min(1, k * 1.9) * Math.PI); root.position.set(0, 0.42 * up, 0.35 * hold); body.bend(0.95 * hold, 0, 0); head.bend(0.35 * hold); legL.bend(0.8 * up); legR.bend(1.0 * up); L.up.bend(1.3 * hold, 0, 0.5); R.up.bend(1.3 * hold, 0, -0.5); L.fore.bend(-0.2); R.fore.bend(-0.2); earL.bend(0, 0, (-0.6 * hold) * STIFF); earR.bend(0, 0, (0.6 * hold) * STIFF); break; }
-        case 'lob': case 'lobTrap': { const go = anim === 'lob' ? 0.42 : 0.6, back = Math.min(1, k / go), out = Math.max(0, Math.min(1, (k - go) * 6)); body.bend(-0.3 * back + 0.6 * out, 0.6 * back - 1.1 * out, 0); L.up.bend(-2.7 * back + 1.5 * out, 0, 0.95 - 0.5 * out); L.fore.bend(-0.9 * back + 0.75 * out); L.hand.bend(0.3); R.up.bend(0.4, 0, -0.5); legL.bend(-0.4); legR.bend(0.4); head.bend(-0.1, -0.4 * back + 0.7 * out, 0); jaw.bend(0.35 * out); break; }
-        case 'fling': body.bend(0.25 * hold, 0.5 - 1.2 * e, 0); L.up.bend(0.5 - 2.1 * e, 0, 0.3); L.fore.bend(-0.3); L.hand.bend(-0.6 * e); legL.bend(-0.35); legR.bend(0.35); head.bend(-0.1, 0.4 * e, 0); jaw.bend(0.4 * hold); break;
-        case 'pump': { const p = Math.sin(t * 24) * 0.5 + 0.5; body.bend(0.12 + p * 0.1); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-0.75, 0, -0.3 * s); a.fore.bend(-0.75 - 0.25 * p, 0, -0.55 * s); a.hand.bend(0.1); } boards.forEach((b, i) => b.bend((i ? -1 : 1) * (0.08 + 0.4 * p))); puff.scale.y = 0.6 + 0.9 * p; legL.bend(-0.35); legR.bend(0.35); jaw.bend(0.15); break; }
-        case 'tantrum': { const q = Math.sin(t * 34); root.position.y = Math.abs(q) * 0.16; legL.bend(-0.5 * Math.max(0, q)); legR.bend(-0.5 * Math.max(0, -q)); body.bend(-0.1, q * 0.2, q * 0.12); L.up.bend(-2.4 + q * 0.6, 0, 0.95); R.up.bend(-2.4 - q * 0.6, 0, -0.95); L.fore.bend(-0.7); R.fore.bend(-0.7); head.bend(-0.35, 0, -q * 0.2); jaw.bend(0.6); earL.bend(0, 0, (0.35) * STIFF); earR.bend(0, 0, (-0.35) * STIFF); break; }
-        case 'guard': body.bend(0.18, -0.3, 0); L.up.bend(-1.5, -0.2, -0.1); L.fore.bend(-0.4); L.hand.bend(1.35); R.up.bend(0.5, 0, -0.5); R.hand.bend(-0.2); head.bend(0.1, 0.2, 0); earL.bend(0, 0, (-0.4) * STIFF); earR.bend(0, 0, (0.4) * STIFF); legL.bend(-0.5); legR.bend(0.45); root.position.y = -0.06; break;
-        case 'cast': body.bend(-0.32 * e, 0.35, 0); L.up.bend(-2.4 * e, 0, -0.1); L.fore.bend(-0.2); L.hand.bend(2.1 * e); R.up.bend(0.4, 0, -0.6); R.hand.bend(-0.2); head.bend(-0.15, -0.2, 0); jaw.bend(0.35 * e); break;
+        case 'charge': spine(0.55 * e + Math.sin(t * 30) * 0.02, 0, 0); head.bend(0.45 * e); legR.bend(0.35 + Math.sin(t * 22) * 0.4); legL.bend(-0.3); L.up.bend(0.9, 0, 0.5); R.up.bend(0.9, 0, -0.5); L.fore.bend(-0.4); R.fore.bend(-0.4); root.position.z = -0.25 * e; earL.bend(0, 0, (-0.5) * STIFF); earR.bend(0, 0, (0.5) * STIFF); break;
+        case 'butt': { const up = Math.sin(Math.min(1, k * 1.9) * Math.PI); root.position.set(0, 0.42 * up, 0.35 * hold); spine(0.95 * hold, 0, 0); head.bend(0.35 * hold); legL.bend(0.8 * up); legR.bend(1.0 * up); L.up.bend(1.3 * hold, 0, 0.5); R.up.bend(1.3 * hold, 0, -0.5); L.fore.bend(-0.2); R.fore.bend(-0.2); earL.bend(0, 0, (-0.6 * hold) * STIFF); earR.bend(0, 0, (0.6 * hold) * STIFF); break; }
+        case 'lob': case 'lobTrap': { const go = anim === 'lob' ? 0.42 : 0.6, back = Math.min(1, k / go), out = Math.max(0, Math.min(1, (k - go) * 6)); spine(-0.42 * back + 0.9 * out, 0.85 * back - 1.6 * out, -0.14 * back + 0.2 * out); L.up.bend(-2.7 * back + 1.5 * out, 0, 0.95 - 0.5 * out); L.fore.bend(-0.9 * back + 0.75 * out); L.hand.bend(0.3); R.up.bend(0.4, 0, -0.5); legL.bend(-0.4); legR.bend(0.4); head.bend(-0.1, -0.6 * back + 1.1 * out, 0); jaw.bend(0.35 * out); break; }
+        case 'fling': spine(-0.25 + 0.7 * e * hold, 0.75 - 1.7 * e, 0.1 - 0.25 * e); L.up.bend(0.5 - 2.1 * e, 0, 0.3); L.fore.bend(-0.3); L.hand.bend(-0.6 * e); legL.bend(-0.35); legR.bend(0.35); head.bend(-0.1, -0.35 + 1.1 * e, 0); jaw.bend(0.4 * hold); break;
+        case 'pump': { const p = Math.sin(t * 24) * 0.5 + 0.5; spine(0.12 + p * 0.1); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-0.75, 0, -0.3 * s); a.fore.bend(-0.75 - 0.25 * p, 0, -0.55 * s); a.hand.bend(0.1); } boards.forEach((b, i) => b.bend((i ? -1 : 1) * (0.08 + 0.4 * p))); puff.scale.y = 0.6 + 0.9 * p; legL.bend(-0.35); legR.bend(0.35); jaw.bend(0.15); break; }
+        case 'tantrum': { const q = Math.sin(t * 34); root.position.y = Math.abs(q) * 0.16; legL.bend(-0.5 * Math.max(0, q)); legR.bend(-0.5 * Math.max(0, -q)); spine(-0.1, q * 0.2, q * 0.12); L.up.bend(-2.4 + q * 0.6, 0, 0.95); R.up.bend(-2.4 - q * 0.6, 0, -0.95); L.fore.bend(-0.7); R.fore.bend(-0.7); head.bend(-0.35, 0, -q * 0.2); jaw.bend(0.6); earL.bend(0, 0, (0.35) * STIFF); earR.bend(0, 0, (-0.35) * STIFF); break; }
+        case 'guard': spine(0.3, -0.4, 0.06); L.up.bend(-1.5, -0.2, -0.1); L.fore.bend(-0.4); L.hand.bend(1.35); R.up.bend(0.5, 0, -0.5); R.hand.bend(-0.2); head.bend(0.1, 0.2, 0); earL.bend(0, 0, (-0.4) * STIFF); earR.bend(0, 0, (0.4) * STIFF); legL.bend(-0.8); legR.bend(0.35); kneeL = 1; kneeR = 0.6; break;
+        case 'cast': spine(0.2 - 0.62 * e, 0.45, -0.12 * e); L.up.bend(-2.4 * e, 0, -0.1); L.fore.bend(-0.2); L.hand.bend(2.1 * e); R.up.bend(0.4, 0, -0.6); R.hand.bend(-0.2); head.bend(-0.15, -0.2, 0); jaw.bend(0.35 * e); break;
         // both arms back over his head and into the sack, then the whole of him forward
-        case 'haul': { const back = Math.min(1, k * 2.4), out = Math.max(0, Math.min(1, (k - 0.5) * 7)); body.bend(-0.42 * back + 1.05 * out, 0, Math.sin(t * 40) * 0.03 * (1 - out)); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-3.0 * back + 1.9 * out, 0, (0.9 - 0.3 * out) * s); a.fore.bend(-0.95 * back + 0.85 * out); a.hand.bend(0.2); } legL.bend(-0.5); legR.bend(0.45); head.bend(-0.1 * out, 0, 0); jaw.bend(0.5 * back); root.position.z = 0.2 * out; earL.bend(0, 0, (-0.5 * back + 0.9 * out) * STIFF); earR.bend(0, 0, (0.5 * back - 0.9 * out) * STIFF); break; }
-        case 'hone': { const q = Math.sin(t * 19); body.bend(0.22, 0.1, 0); R.up.bend(-0.9, 0, 0.35); R.fore.bend(-0.9, 0, 0.5); R.hand.bend(-0.4); L.up.bend(-1 + q * 0.16, 0, -0.3); L.fore.bend(-0.85 - q * 0.3, 0, -0.45); L.hand.bend(0.3); head.bend(0.3, q * 0.05, 0.12); jaw.bend(0.12); break; }
+        case 'haul': { const back = Math.min(1, k * 2.4), out = Math.max(0, Math.min(1, (k - 0.5) * 7)); spine(-0.42 * back + 1.05 * out, 0, Math.sin(t * 40) * 0.03 * (1 - out)); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-3.0 * back + 1.9 * out, 0, (0.9 - 0.3 * out) * s); a.fore.bend(-0.95 * back + 0.85 * out); a.hand.bend(0.2); } legL.bend(-0.5); legR.bend(0.45); head.bend(-0.1 * out, 0, 0); jaw.bend(0.5 * back); root.position.z = 0.2 * out; earL.bend(0, 0, (-0.5 * back + 0.9 * out) * STIFF); earR.bend(0, 0, (0.5 * back - 0.9 * out) * STIFF); break; }
+        case 'hone': { const q = Math.sin(t * 19); spine(0.22, 0.1, 0); R.up.bend(-0.9, 0, 0.35); R.fore.bend(-0.9, 0, 0.5); R.hand.bend(-0.4); L.up.bend(-1 + q * 0.16, 0, -0.3); L.fore.bend(-0.85 - q * 0.3, 0, -0.45); L.hand.bend(0.3); head.bend(0.3, q * 0.05, 0.12); jaw.bend(0.12); break; }
         // sat on the end of the jetty, feet over the water, in no hurry
         case 'fish': case 'hook': {
           const pull = anim === 'hook' ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0, nib = anim === 'fish' ? Math.max(0, (k - 0.86) / 0.14) * Math.sin(t * 30) * 0.05 : 0;
-          root.position.y = -0.3; legL.bend(-1.35 + Math.sin(t * 1.3) * 0.14); legR.bend(-1.35 - Math.sin(t * 1.3) * 0.14); body.bend(0.1 + br * 0.02 - pull * 0.5, 0, 0);
+          root.position.y = -0.3; kneeL = kneeR = 1.15; legL.bend(-1.35 + Math.sin(t * 1.3) * 0.14); legR.bend(-1.35 - Math.sin(t * 1.3) * 0.14); spine(0.1 + br * 0.02 - pull * 0.5, 0, 0);
           R.up.bend(-0.75 - pull * 0.9 + nib, 0, 0.12); R.fore.bend(-0.75 - pull * 0.4); R.hand.bend(0.95 + nib); L.up.bend(-0.6 - pull * 0.9, 0, -0.12); L.fore.bend(-0.95, 0, -0.35); L.hand.bend(0.3);
           head.bend(0.05 - pull * 0.25, look * 0.16, Math.sin(t * 0.5) * 0.08); jaw.bend(pull * 0.5); earL.bend(0, 0, flop + pull * 0.4); earR.bend(0, 0, -flop - pull * 0.4); break;
         }
         // up slowly, a moment at the top, and down all at once as k comes round
         case 'dig': case 'hammer': {
           const heavy = anim === 'dig' ? 1 : 0.72, up = k < 0.12 ? 0 : Math.min(1, (k - 0.12) / 0.5), down = Math.max(0, (k - 0.86) / 0.14) ** 2, q = (up * up * (3 - 2 * up)) * (1 - down), jolt = Math.max(0, 1 - k / 0.12);
-          body.bend((0.42 - 0.62 * q) * heavy, 0.25 * q * heavy, 0); root.position.y = -0.05 * (1 - q) - jolt * 0.02; legL.bend(-0.45); legR.bend(0.42);
+          spine((0.42 - 0.62 * q) * heavy, 0.25 * q * heavy, 0); legL.bend(-0.45 - 0.35 * (1 - q)); legR.bend(0.3 - 0.2 * (1 - q)); kneeL = 0.35 + 0.6 * (1 - q) + jolt * 0.15; kneeR = 0.3 + 0.35 * (1 - q) + jolt * 0.15;
           R.up.bend(-0.75 - 1.85 * q * heavy, 0, -0.16 - 0.85 * q); R.fore.bend(-0.35 - 0.4 * q); R.hand.bend(anim === 'dig' ? 0.45 - 0.9 * q : 0.2 - 0.7 * q);
           if (anim === 'dig') { L.up.bend(-0.85 - 1.7 * q, 0, -0.25 + 0.75 * q); L.fore.bend(-0.4 - 0.5 * q, 0, -0.2); L.hand.bend(0.4); } else { L.up.bend(-0.7, 0, -0.1); L.fore.bend(-0.7, 0, -0.2); L.hand.bend(0.2); }
           head.bend(-0.18 * (1 - q) + 0.1 * q + jolt * 0.1, 0, 0); jaw.bend(0.12 + q * 0.25); earL.bend(0, 0, (-0.25 * q + jolt * 0.35) * STIFF); earR.bend(0, 0, (0.25 * q - jolt * 0.35) * STIFF); break;
         }
-        case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); body.bend(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;
-        case 'hurt': body.bend(-0.5 * hold, 0.3, 0.15); head.bend(-0.3, 0, 0.3); L.up.bend(-1.3, 0, 0.9); R.up.bend(-1.1, 0, -1); root.position.z = -0.14 * hold; jaw.bend(0.5); earL.bend(0, 0, (-0.5) * STIFF); earR.bend(0, 0, (0.5) * STIFF); break;
+        case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); spine(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;
+        case 'hurt': spine(-0.6 * hold, 0.45 * hold, 0.25 * hold); head.bend(-0.3, 0, 0.3); L.up.bend(-1.3, 0, 0.9); R.up.bend(-1.1, 0, -1); root.position.z = -0.14 * hold; jaw.bend(0.5); earL.bend(0, 0, (-0.5) * STIFF); earR.bend(0, 0, (0.5) * STIFF); break;
         case 'down': { const f = Math.min(1, k * 5); root.rotation.x = 1.3 * f; root.position.set(0, 0.2 * f, -0.75 * f); L.up.bend(-2.0, 0, 1.25); L.fore.bend(-0.3); R.up.bend(-1.9, 0, -1.25); R.fore.bend(-0.2); neck.bend(-0.4 * f); break; }
       }
+      // knees give unless the move says otherwise: forward legs fold, trailing ones lift the heel
+      const give = (hip: Joint) => (hip.rotation.x < 0 ? 0.08 - hip.rotation.x * 0.85 : 0.08 + hip.rotation.x * 0.7);
+      left.shin.bend(Number.isNaN(kneeL) ? give(legL) : kneeL); right.shin.bend(Number.isNaN(kneeR) ? give(legR) : kneeR);
+      settle(t);
+      if (anim !== 'fish' && anim !== 'hook' && anim !== 'down') { const lift = Math.max(0, root.position.y); root.position.y = 0; root.position.y = lift + floor - lowest(); }
       dodge(root);
     },
   };
