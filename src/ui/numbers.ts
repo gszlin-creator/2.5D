@@ -35,9 +35,9 @@ export const KINDS: Record<Kind, Look> = {
   spike: { size: 1, ink: ['#f4ffff', '#9fdcf0', '#5ca0c0'], way: 'fly', life: 0.8 },
   burn: { size: 0, ink: ['#ffc85c', '#f08428'], way: 'climb', life: 0.95 },
   hotburn: { size: 2, ink: ['#ffffff', '#ffe070', '#ff9428'], way: 'climb', life: 0.95 },
-  core: { size: 3, ink: ['#fffbe0', '#ffd860', '#eab042', '#b87420'], way: 'slam', life: 1.5, flash: '#eab042', roll: true },
+  core: { size: 3, ink: ['#fffbe0', '#ffd860', '#eab042', '#b87420'], way: 'slam', life: 1.5, flash: '#8a4c14', roll: true },
   ouch: { size: 1, ink: ['#ffc4b0', '#ff7c60', '#d84030'], way: 'drop', life: 0.75 },
-  slam: { size: 3, ink: ['#ffd8c8', '#ff7c60', '#d93a2b', '#98201c'], way: 'slam', life: 1.1, flash: '#d93a2b' },
+  slam: { size: 3, ink: ['#ffd8c8', '#ff7c60', '#d93a2b', '#98201c'], way: 'slam', life: 1.1, flash: '#74140f' },
   drain: { size: 0, ink: ['#e4ccff', '#ac7cf0'], way: 'pull', life: 0.8 },
   heal: { size: 2, ink: ['#f4ffc0', '#b4cc3c', '#7c9c28'], way: 'lift', life: 1.1 },
   gold: { size: 1, ink: ['#fff0b0', '#eab042', '#b87c24'], way: 'lift', life: 1.1 },
@@ -83,6 +83,8 @@ const face = (text: string, size: Look['size']): Bits => (size === 0 ? set(text,
 /** The same share of a grid of sixteen is missing at each stage, so things come apart in pixels and never fade. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const PAD = 2;
+/** A darker one of the same colour, so that a number stands clear of its own flash. */
+const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
 class Sprite {
   readonly w: number; readonly h: number; private frames = new Map<string, HTMLCanvasElement>();
@@ -132,7 +134,7 @@ export class Numbers {
   /** x, y in CSS pixels. amount: say a number instead of a text. */
   say(what: string | number, kind: Kind, x: number, y: number, o: Told = {}) {
     let k = KINDS[kind]; const value = typeof what === 'number' ? what : undefined;
-    if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? k.ink[Math.min(2, k.ink.length - 1)] };
+    if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? deep(k.ink[Math.min(2, k.ink.length - 1)]) };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
     let s = this.sprite(text, k); if (value === undefined && k.size === 3 && s.w > this.wide * 0.86) s = this.sprite(text, k = { ...k, size: 1 });
     const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.sprite(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
@@ -193,14 +195,21 @@ export class Numbers {
     const w = s.w * big, h = s.h * big; if (w > this.w * 1.1 && big > 1) return this.put(s, x, y, big - 1, gone, white);
     this.g.drawImage(s.get(gone, white), Math.round(x - w / 2), Math.round(y - h / 2), w, h);
   }
-  /** The jagged flash behind a crit. It opens in a blink and comes apart. */
+  private stars = new Map<string, HTMLCanvasElement>();
+  /** The jagged flash behind a crit. It opens in a blink and comes apart, in eight drawings that are kept for the next one. */
   private star(cx: number, cy: number, p: Pop, u: number) {
-    const { g } = this, W = p.s.w * 0.62 + 10, H = p.s.h * 0.62 + 9, open = Math.min(1, 0.6 + u * 1.6), gone = Math.floor(Math.max(0, u - 0.35) / 0.65 * 16), x0 = Math.round(cx), y0 = Math.round(cy);
-    const row = Math.ceil(H * 1.5), col = Math.ceil(W * 1.5);
-    for (let y = -row; y <= row; y++) for (let x = -col; x <= col; x++) {
-      if (gone && BAYER[((y + 64) & 3) * 4 + ((x + 256) & 3)] < gone) continue;
-      const a = Math.atan2(y / H, x / W) / 6.2832 + 0.5, n = 13, q = a * n + p.seed * 0.37, i = Math.floor(q) % n, f = Math.abs((q % 1) - 0.5) * 2, long = 0.72 + 0.62 * (Math.abs(Math.sin((i + 1) * 12.9 + p.seed)) % 1), r = Math.hypot(x / W, y / H) / open, edge = 0.66 + (long - 0.66) * (1 - f);
-      if (r > edge) continue; g.fillStyle = r > edge - 0.13 ? '#fff6d8' : p.k.flash!; g.fillRect(x0 + x, y0 + y, 1, 1);
+    const f = Math.min(7, Math.floor(u * 8)), W = Math.round(p.s.w * 0.155) * 4 + 10, H = Math.round(p.s.h * 0.62) + 9, id = `${f}|${W}|${H}|${p.seed % 3}|${p.k.flash}`; let c = this.stars.get(id);
+    if (!c) {
+      if (this.stars.size > 120) this.stars.delete(this.stars.keys().next().value!);
+      const k = (f + 0.5) / 8, open = Math.min(1, 0.6 + k * 1.6), gone = Math.floor(Math.max(0, k - 0.35) / 0.65 * 16), rx = Math.ceil(W * 1.4), ry = Math.ceil(H * 1.4), n = parseInt(p.k.flash!.slice(1), 16), seed = p.seed % 3, spikes = 13;
+      c = document.createElement('canvas'); c.width = rx * 2 + 1; c.height = ry * 2 + 1; const g = c.getContext('2d')!, im = g.createImageData(c.width, c.height);
+      for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+        if (BAYER[((y + ry) & 3) * 4 + ((x + rx) & 3)] < gone) continue;
+        const q = (Math.atan2(y / H, x / W) / 6.2832 + 0.5) * spikes, long = 0.72 + 0.62 * Math.abs(Math.sin(((Math.floor(q) % spikes) + 1) * 12.9 + seed)), edge = 0.66 + (long - 0.66) * (1 - Math.abs((q % 1) - 0.5) * 2), r = Math.hypot(x / W, y / H) / open;
+        if (r <= edge) im.data.set(r > edge - 0.13 ? [255, 246, 216, 255] : [n >> 16, (n >> 8) & 255, n & 255, 255], ((y + ry) * c.width + x + rx) * 4);
+      }
+      g.putImageData(im, 0, 0); this.stars.set(id, c);
     }
+    this.g.drawImage(c, Math.round(cx) - (c.width >> 1), Math.round(cy) - (c.height >> 1));
   }
 }
