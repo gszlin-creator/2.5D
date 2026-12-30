@@ -28,9 +28,9 @@ const FRAG = /* glsl */ `
 varying vec3 c;flat varying float arms;varying float age;
 void main(){
   if(arms<.5){gl_FragColor=vec4(c,1.);return;}
-  // a glint: four fine rays and a bright heart
+  // a glint: a bright heart, two upright rays and two short ones. Seen flat, a long level ray is only a line across the picture
   vec2 q=abs(floor(gl_PointCoord*(arms*2.+1.))-arms);float far=max(q.x,q.y),near=min(q.x,q.y),heart=floor(arms*.22+.5);
-  if(near>.5&&q.x+q.y>heart+.5)discard;float f=1.-far/(arms+1.);gl_FragColor=vec4(c*(q.x+q.y<=heart+.5?1.5:f*f*1.1+.08),1.);
+  if(near>.5&&q.x+q.y>heart+.5)discard;float f=1.-far/(arms+1.);if(q.x>q.y){f=1.-q.x/(arms*.4+1.);if(f<=0.)discard;}gl_FragColor=vec4(c*(q.x+q.y<=heart+.5?1.5:f*f*1.1+.08),1.);
 }`;
 
 export interface Spark { boost?: number; life?: number; g?: number; swirl?: number; drag?: number; size?: number; wait?: number; tail?: number }
