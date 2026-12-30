@@ -7,7 +7,7 @@ import { Fx } from './fx';
 import { merchant } from './merchant';
 import { Figure } from './daub';
 import { type Air as Haze, type Burning, Lens, type View } from './lens';
-import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
+import { type Heavy, heavy, JUNK, prop, type Prop, STOCK, Thing } from './props';
 import { type Light, LOOKS } from './regions';
 import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
@@ -152,7 +152,7 @@ export class Stage {
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
-  private hero = new Figure(merchant()); private catchOf: Figure | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
+  private hero = new Figure(merchant()); private catchOf: Thing | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
   private solids = new Map<FoeId, Solid>();
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
@@ -173,7 +173,7 @@ export class Stage {
   private loose = new Loose((x, z) => (this.site ? this.site.spot.y : height(x, z) + (this.ringX !== null && Math.abs(x - this.ringX) < 4.3 ? 0.12 : 0.02)));
   private receipt = new Receipt((k) => { this.shake = Math.max(this.shake, k); this.stop = 0.06; });
   /** Something enormous on its way down. t runs from leaving the sack; land is when it arrives. */
-  private drop: { a: Figure; t: number; land: number } | null = null; private heavies = new Map<Heavy, Figure>(); private used = 0; private flat = 0;
+  private drop: { a: Thing; t: number; land: number } | null = null; private heavies = new Map<Heavy, Thing>(); private used = 0; private flat = 0;
   /** ink: the picture as a woodcut. stop: time held still on a blow. snuff: the lamps go out for a boss. close: seconds the camera stays in tight. */
   private ink = 0; private inkHold = 0; private dye = new THREE.Color(); private stop = 0; private snuff = 0; private close = 0;
   private phase = 0.37;
@@ -265,7 +265,7 @@ export class Stage {
   }
   /** Changes over between the road's own light and a place that brings all of its own. */
   private dress(v: View | undefined) {
-    this.stale = true; this.slow = 0; for (const o of [this.sun, this.amb, this.lamp, ...this.posts, this.sky, this.motes, this.shafts]) o.visible = !v; if (this.catchOf) this.catchOf.group.visible = false;
+    this.stale = true; this.slow = 0; for (const o of [this.sun, this.amb, this.lamp, ...this.posts, this.sky, this.motes, this.shafts]) o.visible = !v; if (this.catchOf) this.catchOf.mesh.visible = false;
     this.scene.fog = v ? v.fog : this.haze; this.scene.background = v ? v.back : null;
   }
   /** How far along the work is, 0..1 to the next haul. */
@@ -395,7 +395,7 @@ export class Stage {
       case 'foeSwing': this.struck(e.amount, false, e.blocked); break;
       case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { const p = this.foeAt; this.omen(e.kind); this.number(e.name, `call ${e.kind}`, p, Math.min(3.1, (this.foe?.tall ?? 1.5) + 0.35)); break; }
-      case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.streak(a, b, VIOLET, { c, time: 0.55, len: 0.5, w: 0.06, wait: i * 0.06 }); } this.hero.flash(0xc070ff, 0.45); this.number(`-${e.amount}`, 'ouch', h, 2); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
+      case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.trail(a, b, VIOLET, { c, time: 0.55, wait: i * 0.06, fat: true }); } this.hero.flash(0xc070ff, 0.45); this.number(`-${e.amount}`, 'ouch', h, 2); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
       case 'broken': { const p = this.foeAt; this.number('Broken!', 'block', p, 2.2); { const m = p.clone(); m.y += 1; this.art.burst(m, VIOLET, 16, 2.6, 0.07); this.art.punch(0.5); } this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
       case 'stagger': if (this.foe) { this.number(e.perfect ? 'Perfect stagger!' : 'Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall)); this.shake = Math.max(this.shake, e.perfect ? 0.5 : 0.35);
         // guard gone, and everything it was holding with it
@@ -456,9 +456,11 @@ export class Stage {
   private gust(n: number, lit: boolean) {
     const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.05; a.z += this.dir.y * 1.05; a.y += 0.95;
     const sx = -this.dir.y, sz = this.dir.x; this.art.star(a, 0.2 + n * 0.06, STEAM, 0.1);
-    for (let i = 0; i < 9 + n * 2; i++) {
-      // a cone of long pale strokes, curling over at the far end
-      const w = (Math.random() - 0.5) * 1.5 * big, y = Math.random() * tall * 0.85, b = p.clone(); b.x += sx * w + this.dir.x * 0.9; b.z += sz * w + this.dir.y * 0.9; b.y += y; const c = a.clone().lerp(b, 0.55); c.y += (Math.random() - 0.3) * 0.5; this.art.streak(a, b, BREATH, { c, time: 0.3 + Math.random() * 0.14, len: 0.5, w: 0.016 + Math.random() * 0.022, wait: Math.random() * 0.1 });
+    // it leaves the nozzle turning, and the turn opens out until it is as wide as whatever is in the way
+    const far = Math.max(1.2, Math.hypot(p.x - a.x, p.z - a.z) + 0.7);
+    for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 30; i++) {
+      const u = i / 30, q = arm * 2.094 + u * 10 + n, r = 0.08 + u * 0.62 * Math.min(1.3, big), w = Math.cos(q) * r, m = a.clone(); m.x += this.dir.x * far * u + sx * w; m.z += this.dir.y * far * u + sz * w; m.y += Math.sin(q) * r - u * 0.25;
+      this.art.glints.add(m, this.dir.x * 2.6, 0, this.dir.y * 2.6, BREATH, { life: 0.16 + Math.random() * 0.14, wait: u * 0.24, boost: 3.4 - u, drag: 2, size: i % 4 ? 1 : 2 });
     }
     for (let i = 0; i < 7; i++) { const v = 5 + Math.random() * 4, w = (Math.random() - 0.5) * 2.4; this.art.puff(a, this.dir.x * v + sx * w, (Math.random() - 0.5) * 1.2, this.dir.y * v + sz * w, 0.07 + Math.random() * 0.08, 0.35 + Math.random() * 0.2, STEAM, i * 0.012); }
     { const g = this.heroAt; g.x += this.dir.x * 1.2; g.z += this.dir.y * 1.2; g.y += 0.08; for (let i = 0; i < 5; i++) { const v = 3 + Math.random() * 3; this.art.puff(g, this.dir.x * v + sx * (Math.random() - 0.5) * 2, 0.3, this.dir.y * v + sz * (Math.random() - 0.5) * 2, 0.1, 0.5, DIRT, i * 0.02); } }
@@ -478,7 +480,7 @@ export class Stage {
   /** Drag something enormous out of the sack, so that it lands as the blow does. */
   private heave(land: number, id: Heavy = STOCK[this.used++ % STOCK.length]) {
     let a = this.heavies.get(id);
-    if (!a) { this.heavies.set(id, a = new Figure(heavy(id))); this.scene.add(a.mesh); }
+    if (!a) { this.heavies.set(id, a = new Thing(heavy(id))); this.scene.add(a.mesh); }
     if (this.drop) this.drop.a.mesh.visible = false;
     a.u.gone.value = 0; a.u.glow.value = 1; this.drop = { a, t: 0, land };
   }
@@ -507,17 +509,17 @@ export class Stage {
   }
   private item(id: Prop, n: number) {
     const k = id + n; let a = this.items.get(k);
-    if (!a) { this.items.set(k, a = new Figure(prop(id))); a.mesh.visible = false; this.scene.add(a.mesh); }
+    if (!a) { this.items.set(k, a = new Thing(prop(id))); a.mesh.visible = false; this.scene.add(a.mesh); }
     return a;
   }
-  private items = new Map<string, Figure>();
-  private flights: { a: Figure; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number; hot?: boolean }[] = [];
+  private items = new Map<string, Thing>();
+  private flights: { a: Thing; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number; hot?: boolean }[] = [];
   private leap = 0; private blow = 0; private shut = 0;
   /** The catch on its way from the water to the sack. */
   private landing: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
   private haulIn(dt: number) {
-    const f = this.landing; if (!f) return; if (!this.catchOf) this.scene.add((this.catchOf = new Figure(prop('fish'))).group);
-    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.group; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
+    const f = this.landing; if (!f) return; if (!this.catchOf) this.scene.add((this.catchOf = new Thing(prop('fish'))).mesh);
+    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.mesh; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
   }
   private things(dt: number, draw: boolean) {
     this.haulIn(dt);
@@ -570,9 +572,9 @@ export class Stage {
     if (id === 'bite') {
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid; const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       // two rows of teeth come together, bigger than his own
-      for (let i = 0; i < 7; i++) for (const u of [1, -1]) { const x = (i - 3) * 0.23, a = m.clone().addScaledVector(side, x), b = a.clone(); a.y += u * (1.15 - Math.abs(x) * 0.6); b.y += u * 0.03; this.art.streak(a, b, BONE, { time: 0.38, len: 0.8, w: 0.17 }); }
+      for (let i = 0; i < 7; i++) for (const u of [1, -1]) { const x = (i - 3) * 0.23, a = m.clone().addScaledVector(side, x); a.y += u * (1.05 - Math.abs(x) * 0.5); this.art.fang(a, -u * 4.2, 0.42 - Math.abs(x) * 0.12, 0.2, BONE); }
       // and what he took runs back to him
-      for (let i = 0; i < 5; i++) { const b = h.clone(); b.y += 0.7 + Math.random() * 0.4; const c = m.clone().lerp(b, 0.5); c.y += 0.6 + Math.random() * 0.6; this.art.streak(m, b, flare ? EMBER : MINT, { c, time: 0.45, len: 0.4, w: 0.05, wait: 0.16 + i * 0.05 }); }
+      for (let i = 0; i < 5; i++) { const b = h.clone(); b.y += 0.7 + Math.random() * 0.4; const c = m.clone().lerp(b, 0.5); c.y += 0.6 + Math.random() * 0.6; this.art.trail(m, b, flare ? EMBER : MINT, { c, time: 0.45, wait: 0.16 + i * 0.05, fat: true }); }
       this.later(0.07, () => { this.art.star(m, 0.5, WAX, 0.12); this.art.shards(m, 14, 3, 0.04, BLOOD, { life: 0.6 }); }); this.shake = Math.max(this.shake, 0.26); this.art.punch(0.1);
     }
     if (id === 'anchor') {
