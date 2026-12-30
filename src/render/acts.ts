@@ -1,0 +1,35 @@
+import type { SkillId } from '../sim/data';
+
+/* How long each skill takes to watch. The rules decide in a third of a second; an eye needs longer. So on screen a skill
+   is a small act of its own: the tool comes out and is held up, it is used, and only then does the result land on the foe.
+   Nothing here changes when a skill is ready or what it does. */
+
+export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard';
+/** pose: what he does, from when to when. hit: when the result shows. end: when he is free for the next. All in seconds. */
+export interface Act { pose: readonly (readonly [Move, number, number])[]; hit: number; end: number }
+export const ACTS: Record<SkillId | 'core', Act> = {
+  kindle: { pose: [['lob', 0, 1.3]], hit: 0.92, end: 1.25 },
+  coals: { pose: [['lobJar', 0, 1.3]], hit: 0.92, end: 1.25 },
+  frost: { pose: [['lobTrap', 0, 0.95]], hit: 0.92, end: 1.25 },
+  gale: { pose: [['pump', 0, 1.45]], hit: 1.1, end: 1.45 },
+  skulls: { pose: [['hurl', 0.05, 0.36], ['hurl', 0.36, 0.64], ['hurl', 0.64, 0.96]], hit: 1.08, end: 1.25 },
+  bonk: { pose: [['charge', 0, 0.6], ['butt', 0.6, 1.05]], hit: 0.74, end: 1.05 },
+  bite: { pose: [['charge', 0, 0.45], ['butt', 0.45, 0.95]], hit: 0.6, end: 1 },
+  anchor: { pose: [['haul', 0, 1.1]], hit: 1, end: 1.3 },
+  core: { pose: [['haul', 0, 1.1]], hit: 1, end: 1.35 },
+  rummage: { pose: [['haul', 0, 1.35]], hit: 1.05, end: 1.3 },
+  sharpen: { pose: [['hone', 0, 1.15]], hit: 1, end: 1.15 },
+  snack: { pose: [['mend', 0, 1.2]], hit: 0.9, end: 1.2 },
+  frenzy: { pose: [['tantrum', 0, 1.15]], hit: 0.4, end: 1.15 },
+  // answers to a foe's big move cannot wait
+  sand: { pose: [['fling', 0, 0.5]], hit: 0.2, end: 0.5 },
+  guard: { pose: [['guard', 0, 0.9]], hit: 0, end: 0.9 },
+};
+export const ANSWERS: readonly string[] = ['sand', 'guard'];
+/** The strokes of the bellows, as he pulls and as the wind leaves. */
+export const STROKE = 0.35, STROKES = [0.3, 0.65, 1] as const;
+
+/** One skill being played out. It waits for the rules (`landed`) and for the eye (`hit`), whichever is later. */
+export interface Showing<E> { id: SkillId | 'core'; act: Act; from: number; pace: number; lit: boolean; held: boolean; landed: boolean; shown: boolean; amount: number; flare: boolean; after: E[] }
+/** With others waiting he hurries, but never so much that it cannot be read. */
+export const paceFor = (waiting: number) => (waiting > 1 ? 0.62 : waiting ? 0.78 : 1);

@@ -1,8 +1,9 @@
 import { dodger, type Bar } from './dodge';
 import { limber } from './limber';
-import { bottle, trap } from './props';
+import { bottle, jar, skull, trap } from './props';
 import * as THREE from 'three';
 import { Joint, mat, type Model, type Pose } from './rig';
+import { ACTS, STROKE } from './acts';
 
 /** How far his arms reach, 1 being ordinary. Everything he does with his hands follows it. */
 const REACH = 1.2;
@@ -54,6 +55,7 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); return g;
 }
 
+const FWD = new THREE.Vector3(0, 0, 1), QA = new THREE.Quaternion(), QB = new THREE.Quaternion();
 /* The Merchant. Faces +z. Small and tight as a tumbler: narrow waist, wide back, every muscle drawn and none of it bulk, under a head too big for him. */
 export function merchant(): Model {
   const skin = mat('74804e'), dark = mat('4b5634'), pale = mat('97a068'), raw = mat('8c5444'), bone = mat('c8b890', 2), leather = mat('54402e', 1), hide = mat('3c3028', 1), cloth = mat('4e3a34', 3), rag = mat('847a60', 3),
@@ -175,19 +177,24 @@ export function merchant(): Model {
   blade.plate([[0.2, 0.12], [0.3, 0.15], [0.44, 0.17], [0.5, 0.12], [0.62, 0.18], [0.68, 0.12], [0.8, 0.15], [0.8, 0.09], [0.2, 0.06]], 0.058, mat('98a0a4', 4), [0, 0, 0], [0, -Math.PI / 2, 0]);
 
   const lamp = lantern(L.hand, [0, -0.1, 0.04]);
-  const lid = L.hand.joint([0.02, 0.02, 0.08]);
+  const lid = L.hand.joint([0.02, 0.02, 0.08]); lid.scale.setScalar(1.35);
   lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
 
   // tools of the trade, each out of the sack only while it is wanted
-  const flask = bottle(L.hand.joint([0, -0.1, 0.08])), jaws = L.hand.joint([0, -0.16, 0.1], [1.2, 0, 0]); trap(jaws); jaws.scale.setScalar(0.85);
+  const flask = bottle(L.hand.joint([0, -0.1, 0.08])), jaws = L.hand.joint([0.05, -0.24, 0.12], [1.2, 0, 0]); trap(jaws); jaws.scale.setScalar(1.05); flask.scale.setScalar(1.3);
   const rod = R.hand.joint([0, -0.06, 0.05]); rod.limb([[0, -0.05, -0.3], [0, 0.1, 0.35], [0, 0.42, 0.85], [0, 0.62, 1.12]], [0.032, 0.028, 0.018, 0.01], wood).ball([0.05, 0.02, 0.02], [0.03, 0.07, 0.07], iron);
   const pick = R.hand.joint([0, -0.06, 0.04]); pick.bar([0, 0, -0.25], [0, 0, 0.85], 0.034, 0.04, wood).limb([[0, 0.42, 0.62], [0, 0.18, 0.8], [0, 0, 0.84], [0, -0.18, 0.8], [0, -0.42, 0.62]], [0.012, 0.045, 0.06, 0.045, 0.012], iron);
   const hammer = R.hand.joint([0, -0.06, 0.04]); hammer.bar([0, 0, -0.12], [0, 0, 0.46], 0.03, 0.03, wood).box([0, 0, 0.5], [0.15, 0.34, 0.16], iron);
-  const needle = R.hand.joint([0, -0.08, 0.08]); needle.bar([0, 0, 0], [0, 0, 0.3], 0.018, 0.005, iron).limb([[0, 0, 0], [0.08, -0.1, -0.02], [0.02, -0.22, 0.03]], [0.014, 0.014, 0.01], red);
-  const bellows = ribs.joint([0, 0.26, 0.5]), puff = bellows.joint([0, 0, 0]);
-  bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
-  puff.ball([0, 0, 0.08], [0.17, 0.13, 0.24], leather).box([0.1, 0.03, 0.02], [0.13, 0.13, 0.16], red);
-  const boards = [1, -1].map((s) => bellows.joint([0, 0.13 * s, 0.26]).box([0, 0, -0.24], [0.32, 0.04, 0.46], wood).bar([0, 0, -0.46], [0, 0, -0.62], 0.035, 0.035, wood));
+  const needle = R.hand.joint([0, -0.08, 0.08]); const ivory = mat('e8dcc0'); needle.bar([0, 0, -0.08], [0, 0, 0.36], 0.024, 0.008, ivory); needle.scale.setScalar(1.05);
+  // the patch he is sewing on, and the thread between it and the needle
+  const scrap = ribs.joint([0.02, 0.2, 0.33]); scrap.box([0, 0, 0], [0.34, 0.3, 0.05], red); for (const [x, y] of [[-0.17, 0.08], [-0.17, -0.06], [0.17, 0.08], [0.17, -0.06], [-0.06, 0.15], [0.07, 0.15]]) scrap.bar([x - 0.035, y, 0.03], [x + 0.035, y, 0.03], 0.014, 0.014, ivory);
+  const thread = ribs.joint([0.02, 0.24, 0.37]); thread.bar([0, 0, 0], [0, 0, 1], 0.017, 0.017, mat('d8504a'));
+  const stone = L.hand.joint([0, -0.12, 0.08]); stone.box([0, 0, 0.06], [0.13, 0.1, 0.4], mat('8f9aa0', 4));
+  const bonce = skull(L.hand.joint([0, -0.2, 0.06])), pot = jar(L.hand.joint([0, -0.24, 0.08]));
+  const bellows = ribs.joint([0, 0.24, 0.62]), puff = bellows.joint([0, 0, 0]);
+  bellows.scale.setScalar(1.4); bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
+  puff.ball([0, 0, 0.08], [0.17, 0.13, 0.24], red).box([0.1, 0.03, 0.02], [0.13, 0.13, 0.16], red);
+  const pine = mat('b88c54'); const boards = [1, -1].map((s) => bellows.joint([0, 0.13 * s, 0.26]).box([0, 0, -0.24], [0.34, 0.05, 0.46], pine).bar([0, 0, -0.46], [0, 0, -0.62], 0.035, 0.035, pine));
 
   Object.entries({ hips, body, ribs, sack, neck, head, skirt, hung, blade, lid, lamp, armL: L.up, foreL: L.fore, handL: L.hand, armR: R.up, foreR: R.fore, handR: R.hand }).forEach(([n, j]) => { j.name = n; });
   const armBars = ([[L, 1], [R, -1]] as const).flatMap(([a, s]): Bar[] => [[a.up, [0, 0, 0], [0.07 * s, -0.28, -0.01], 0.15], [a.fore, [0, 0, 0], [0, -0.29, 0.03], 0.12], [a.hand, [0, 0, 0.02], [0, -0.17, 0.08], 0.14]]);
@@ -207,7 +214,7 @@ export function merchant(): Model {
       // He goes like something that lives in a wall: scuttles low between hiding places, lopes on his knuckles when the
       // way is clear, and stops to listen. Standing, he never quite stands. Only in his portraits does he straighten up.
       const s = Math.sin(walk), c = Math.cos(walk), br = Math.sin(t * 1.9), scut = anim === 'scuttle', lope = anim === 'walk', still = anim === 'stand', sway = Math.sin(t * 0.85) + Math.sin(t * 0.37) * 0.5;
-      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; rod.visible = anim === 'fish' || anim === 'hook'; pick.visible = anim === 'dig'; hammer.visible = anim === 'hammer'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul' && !rod.visible && !pick.visible && !hammer.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
+      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = scrap.visible = thread.visible = anim === 'mend'; stone.visible = anim === 'hone'; bonce.visible = anim === 'hurl' && k < 0.4; pot.visible = anim === 'lobJar' && k < 0.42; bellows.visible = anim === 'pump'; rod.visible = anim === 'fish' || anim === 'hook'; pick.visible = anim === 'dig'; hammer.visible = anim === 'hammer'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul' && !rod.visible && !pick.visible && !hammer.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
       root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); hips.shift(); blade.bend(); skirt.bend();
       let kneeL = NaN, kneeR = NaN, flop = br * 0.008;
       if (lope) {
@@ -264,15 +271,18 @@ export function merchant(): Model {
         // chin down, one foot pawing the road
         case 'charge': spine(0.55 * e + Math.sin(t * 30) * 0.02, 0, 0); head.bend(0.45 * e); legR.bend(0.35 + Math.sin(t * 22) * 0.4); legL.bend(-0.3); L.up.bend(0.9, 0, 0.5); R.up.bend(0.9, 0, -0.5); L.fore.bend(-0.4); R.fore.bend(-0.4); root.position.z = -0.25 * e; earL.bend(0, 0, (-0.5) * STIFF); earR.bend(0, 0, (0.5) * STIFF); break;
         case 'butt': { const up = Math.sin(Math.min(1, k * 1.9) * Math.PI); root.position.set(0, 0.42 * up, 0.35 * hold); spine(0.95 * hold, 0, 0); head.bend(0.35 * hold); legL.bend(0.8 * up); legR.bend(1.0 * up); L.up.bend(1.3 * hold, 0, 0.5); R.up.bend(1.3 * hold, 0, -0.5); L.fore.bend(-0.2); R.fore.bend(-0.2); earL.bend(0, 0, (-0.6 * hold) * STIFF); earR.bend(0, 0, (0.6 * hold) * STIFF); break; }
-        case 'lob': case 'lobTrap': { const go = anim === 'lob' ? 0.42 : 0.6, back = Math.min(1, k / go), out = Math.max(0, Math.min(1, (k - go) * 6)); spine(-0.42 * back + 0.9 * out, 0.85 * back - 1.6 * out, -0.14 * back + 0.2 * out); L.up.bend(-2.7 * back + 1.5 * out, 0, 0.95 - 0.5 * out); L.fore.bend(-0.9 * back + 0.75 * out); L.hand.bend(0.3); R.up.bend(0.4, 0, -0.5); legL.bend(-0.4); legR.bend(0.4); head.bend(-0.1, -0.6 * back + 1.1 * out, 0); jaw.bend(0.35 * out); break; }
-        case 'fling': spine(-0.25 + 0.7 * e * hold, 0.75 - 1.7 * e, 0.1 - 0.25 * e); L.up.bend(0.5 - 2.1 * e, 0, 0.3); L.fore.bend(-0.3); L.hand.bend(-0.6 * e); legL.bend(-0.35); legR.bend(0.35); head.bend(-0.1, -0.35 + 1.1 * e, 0); jaw.bend(0.4 * hold); break;
-        case 'pump': { const p = Math.sin(t * 24) * 0.5 + 0.5; spine(0.12 + p * 0.1); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-0.75, 0, -0.3 * s); a.fore.bend(-0.75 - 0.25 * p, 0, -0.55 * s); a.hand.bend(0.1); } boards.forEach((b, i) => b.bend((i ? -1 : 1) * (0.08 + 0.4 * p))); puff.scale.y = 0.6 + 0.9 * p; legL.bend(-0.35); legR.bend(0.35); jaw.bend(0.15); break; }
+        case 'lob': case 'lobJar': case 'lobTrap': { const go = anim === 'lobTrap' ? 0.6 : 0.42, back = Math.min(1, k / go), out = Math.max(0, Math.min(1, (k - go) * 6)); spine(-0.42 * back + 0.9 * out, 0.85 * back - 1.6 * out, -0.14 * back + 0.2 * out); L.up.bend(-2.7 * back + 1.5 * out, 0, (anim === 'lob' ? 0.95 : 1.12) - 0.5 * out); L.fore.bend(-0.9 * back + 0.75 * out); L.hand.bend(0.3); R.up.bend(0.4, 0, -0.5); legL.bend(-0.4); legR.bend(0.4); head.bend(-0.1, -0.6 * back + 1.1 * out, 0); jaw.bend(0.35 * out); break; }
+        case 'fling': case 'hurl': spine(-0.25 + 0.7 * e * hold, 0.75 - 1.7 * e, 0.1 - 0.25 * e); L.up.bend(0.5 - 2.1 * e, 0, 0.3); L.fore.bend(-0.3); L.hand.bend(-0.6 * e); legL.bend(-0.35); legR.bend(0.35); head.bend(-0.1, -0.35 + 1.1 * e, 0); jaw.bend(0.4 * hold); break;
+        // pulled wide, held a moment so it can be seen, then squeezed shut with his whole weight
+        case 'pump': { const c = (k * ACTS.gale.end) / STROKE, f = c % 1, p = f < 0.7 ? Math.sin((f / 0.7) * 1.571) : 1 - (f - 0.7) / 0.3, shut = 1 - p; spine(-0.08 + shut * 0.34, 0, 0); root.position.z = shut * 0.1; for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-0.85, 0, (-0.3 + 0.62 * p) * s); a.fore.bend(-0.8, 0, (-0.55 - 0.2 * p) * s); a.hand.bend(0.1); } boards.forEach((b, i) => b.bend((i ? -1 : 1) * (0.05 + 0.55 * p))); puff.scale.y = 0.5 + 1.5 * p; legL.bend(-0.55); legR.bend(0.45); head.bend(-0.1 - 0.15 * p); jaw.bend(0.1 + 0.35 * shut);
+          // held level whatever his back is doing, so that it points at what it is blowing on
+          root.updateMatrixWorld(true); bellows.quaternion.copy(ribs.getWorldQuaternion(QA)).invert().multiply(root.getWorldQuaternion(QB)); bellows.rotateX(-0.12); break; }
         case 'tantrum': { const q = Math.sin(t * 34); root.position.y = Math.abs(q) * 0.16; legL.bend(-0.5 * Math.max(0, q)); legR.bend(-0.5 * Math.max(0, -q)); spine(-0.1, q * 0.2, q * 0.12); L.up.bend(-2.4 + q * 0.6, 0, 0.95); R.up.bend(-2.4 - q * 0.6, 0, -0.95); L.fore.bend(-0.7); R.fore.bend(-0.7); head.bend(-0.35, 0, -q * 0.2); jaw.bend(0.6); earL.bend(0, 0, (0.35) * STIFF); earR.bend(0, 0, (-0.35) * STIFF); break; }
         case 'guard': spine(0.3, -0.4, 0.06); L.up.bend(-1.5, -0.2, -0.1); L.fore.bend(-0.4); L.hand.bend(1.35); R.up.bend(0.5, 0, -0.5); R.hand.bend(-0.2); head.bend(0.1, 0.2, 0); earL.bend(0, 0, (-0.4) * STIFF); earR.bend(0, 0, (0.4) * STIFF); legL.bend(-0.8); legR.bend(0.35); kneeL = 1; kneeR = 0.6; break;
         case 'cast': spine(0.2 - 0.62 * e, 0.45, -0.12 * e); L.up.bend(-2.4 * e, 0, -0.1); L.fore.bend(-0.2); L.hand.bend(2.1 * e); R.up.bend(0.4, 0, -0.6); R.hand.bend(-0.2); head.bend(-0.15, -0.2, 0); jaw.bend(0.35 * e); break;
         // both arms back over his head and into the sack, then the whole of him forward
         case 'haul': { const back = Math.min(1, k * 2.4), out = Math.max(0, Math.min(1, (k - 0.5) * 7)); spine(-0.42 * back + 1.05 * out, 0, Math.sin(t * 40) * 0.03 * (1 - out)); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-3.0 * back + 1.9 * out, 0, (0.9 - 0.3 * out) * s); a.fore.bend(-0.95 * back + 0.85 * out); a.hand.bend(0.2); } legL.bend(-0.5); legR.bend(0.45); head.bend(-0.1 * out, 0, 0); jaw.bend(0.5 * back); root.position.z = 0.2 * out; earL.bend(0, 0, (-0.5 * back + 0.9 * out) * STIFF); earR.bend(0, 0, (0.5 * back - 0.9 * out) * STIFF); break; }
-        case 'hone': { const q = Math.sin(t * 19); spine(0.22, 0.1, 0); R.up.bend(-0.9, 0, 0.35); R.fore.bend(-0.9, 0, 0.5); R.hand.bend(-0.4); L.up.bend(-1 + q * 0.16, 0, -0.3); L.fore.bend(-0.85 - q * 0.3, 0, -0.45); L.hand.bend(0.3); head.bend(0.3, q * 0.05, 0.12); jaw.bend(0.12); break; }
+        case 'hone': { const q = Math.sin(t * 19); spine(0.02, -0.25, 0); R.up.bend(-1.2, 0, 0.02); R.fore.bend(-0.5, 0, 0.2); R.hand.bend(-0.35); L.up.bend(-1.35 + q * 0.2, 0, -0.25); L.fore.bend(-0.55 - q * 0.3, 0, -0.4); L.hand.bend(0.3); head.bend(0.15, q * 0.05, 0.12); jaw.bend(0.12); break; }
         // sat on the end of the jetty, feet over the water, in no hurry
         case 'fish': case 'hook': {
           const pull = anim === 'hook' ? Math.sin(Math.min(1, k * 1.6) * Math.PI) : 0, nib = anim === 'fish' ? Math.max(0, (k - 0.86) / 0.14) * Math.sin(t * 30) * 0.05 : 0;
@@ -288,7 +298,9 @@ export function merchant(): Model {
           if (anim === 'dig') { L.up.bend(-0.85 - 1.7 * q, 0, -0.25 + 0.75 * q); L.fore.bend(-0.4 - 0.5 * q, 0, -0.2); L.hand.bend(0.4); } else { L.up.bend(-0.7, 0, -0.1); L.fore.bend(-0.7, 0, -0.2); L.hand.bend(0.2); }
           head.bend(-0.18 * (1 - q) + 0.1 * q + jolt * 0.1, 0, 0); jaw.bend(0.12 + q * 0.25); earL.bend(0, 0, (-0.25 * q + jolt * 0.35) * STIFF); earR.bend(0, 0, (0.25 * q - jolt * 0.35) * STIFF); break;
         }
-        case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); spine(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;
+        // in at the patch, and out at arm's length until the thread is tight
+        case 'mend': { const f = (k * 3.6) % 1, p = f < 0.3 ? 1 - f / 0.3 : Math.sin(Math.min(1, (f - 0.3) / 0.45) * 1.571); spine(-0.12 * p, 0.1 - 0.25 * p, 0); R.up.bend(-0.75 - 1.2 * p, 0, 0.3 - 0.4 * p); R.fore.bend(-1.35 + 1.15 * p, 0, 0.35 - 0.3 * p); R.hand.bend(0.4 + 0.75 * p); L.up.bend(-0.55, 0, -0.2); L.fore.bend(-1.2, 0, -0.5); L.hand.bend(0.4); head.bend(0.28 - 0.3 * p, -0.1 * p, 0.08); jaw.bend(0.1 + 0.15 * p);
+          root.updateMatrixWorld(true); const to = thread.position.clone(); ribs.worldToLocal(needle.getWorldPosition(at)); thread.scale.z = Math.max(0.05, at.distanceTo(to)); thread.quaternion.setFromUnitVectors(FWD, at.sub(to).normalize()); break; }
         case 'hurt': spine(-0.6 * hold, 0.45 * hold, 0.25 * hold); head.bend(-0.3, 0, 0.3); L.up.bend(-1.3, 0, 0.9); R.up.bend(-1.1, 0, -1); root.position.z = -0.14 * hold; jaw.bend(0.5); earL.bend(0, 0, (-0.5) * STIFF); earR.bend(0, 0, (0.5) * STIFF); break;
         case 'down': { const f = Math.min(1, k * 5); root.rotation.x = 1.3 * f; root.position.set(0, 0.2 * f, -0.75 * f); L.up.bend(-2.0, 0, 1.25); L.fore.bend(-0.3); R.up.bend(-1.9, 0, -1.25); R.fore.bend(-0.2); neck.bend(-0.4 * f); break; }
       }

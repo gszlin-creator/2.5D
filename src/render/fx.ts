@@ -181,6 +181,8 @@ export class Fx {
     for (let i = 0; i < n; i++) { const q = (i / n) * 6.283 + Math.random() * 0.5, k = speed * (0.6 + Math.random() * 0.6), up = i % 4 === 0, o = 0.3 + size * 1.5, a = v(p.x + Math.cos(q) * o, p.y + size * 0.4, p.z + Math.sin(q) * o); this.puff(a, Math.cos(q) * k * (up ? 0.35 : 1), up ? k * 0.55 : 0.15, Math.sin(q) * k * (up ? 0.35 : 1), size * (0.7 + Math.random() * 0.7), life * (0.7 + Math.random() * 0.6), c, Math.random() * 0.05); }
   }
   flame(p: P, size: number, life: number, wait = 0, rise = 0.6, c?: THREE.Color) { this.mote(2, p, (Math.random() - 0.5) * 0.3, rise, 0, size, life, c ?? HOT, 1, { seed: c ? 1.5 + Math.random() * 0.5 : Math.random() * 0.99, g: 0.4, wait }); }
+  /** A flame being blown somewhere. */
+  lick(p: P, x: number, y: number, z: number, size: number, life: number, wait = 0) { this.mote(2, p, x, y, z, size, life, HOT, 1, { seed: Math.random() * 0.99, g: 0.2, wait }); }
   /** Fire that has got hold of something: flames over a patch, their smoke, and what they throw off. */
   blaze(p: P, r: number, n: number, time: number, size = 0.42) {
     for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, w = Math.random() * time, a = v(p.x + Math.cos(q) * d, p.y + size * 0.55, p.z + Math.sin(q) * d), s = size * (1.7 - (d / r) * 1.1) * (0.7 + Math.random() * 0.6); this.flame(a, s, 0.35 + Math.random() * 0.3, w); if (i % 4 === 0) { a.y += s; this.puff(a, 0, 0.9, 0, s * 0.6, 0.9 + Math.random() * 0.5, SMOKE, w + 0.15, 0.6); } if (i % 2) this.mote(0, a, (Math.random() - 0.5) * 1.2, 1 + Math.random() * 2, (Math.random() - 0.5) * 1.2, 0.02, 0.5 + Math.random() * 0.6, HOT, 1.6, { g: -0.6, wait: w }); }
@@ -192,7 +194,7 @@ export class Fx {
   shards(p: P, n: number, speed: number, size: number, c: THREE.Color, o: { up?: number; g?: number; glow?: boolean; boost?: number; life?: number; dir?: THREE.Vector2 } = {}) {
     for (let i = 0; i < n; i++) { const q = Math.random() * 6.283, k = speed * (0.4 + Math.random() * 0.8); this.mote(5, p, Math.cos(q) * k + (o.dir?.x ?? 0), (o.up ?? 0.7) * k * (0.3 + Math.random()), Math.sin(q) * k + (o.dir?.y ?? 0), size * (0.6 + Math.random() * 0.8), (o.life ?? 0.7) * (0.6 + Math.random() * 0.7), c, o.boost ?? 1, { g: o.g ?? 10, seed: o.glow ? 0.2 : 0.8 }); }
   }
-  ember(p: P, x: number, y: number, z: number, c: THREE.Color, boost: number, life: number, g: number, size = 0.022) { this.mote(0, p, x, y, z, size, life, c, boost, { g }); }
+  ember(p: P, x: number, y: number, z: number, c: THREE.Color, boost: number, life: number, g = -0.5, size = 0.022) { this.mote(0, p, x, y, z, size, life, c, boost, { g }); }
   /** A blow landing: one hard flash, and sparks that fall. */
   burst(p: P, col: THREE.Color, n: number, r: number, _w = 0.06, time = 0.35) {
     this.star(p, Math.min(1.5, 0.22 + r * 0.34), col, 0.12 + time * 0.14);

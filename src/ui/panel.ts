@@ -231,15 +231,17 @@ export class Panel {
     });
   }
 
+  private foeMax = 1;
   /** Per-frame readouts: text and widths only. */
-  frame() {
-    const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s);
+  /** owed: damage and healing the rules have settled but the eye has not seen land yet. */
+  frame(owed = { foe: 0, hero: 0 }) {
+    const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s), life = Math.max(0, f.hp - owed.hero);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
     const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; };
     // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
-    const share = String(Math.max(0, Math.ceil((f.hp / full) * 40) / 40)), hp = $('hp');
+    const share = String(Math.max(0, Math.min(1, Math.ceil((life / full) * 40) / 40))), hp = $('hp');
     if (hp.dataset.frac !== share) { hp.dataset.frac = share; cut(hp); }
-    txt('hpNow', short(Math.max(0, Math.ceil(f.hp)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? placeName(s.mile) : JOBS[jobOf(s)].place);
+    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? placeName(s.mile) : JOBS[jobOf(s)].place);
     const pips = `${s.mile}:${s.kills}:${s.bossReady}`;
     if ($('pips').dataset.k !== pips) {
       $('pips').dataset.k = pips;
@@ -249,10 +251,10 @@ export class Panel {
     for (const id of ['mile', 'pips']) $(id).hidden = !$('boss').hidden;
     if (s.bossReady) $('boss').ariaLabel = `Challenge ${FOES[bossFor(s.mile)].name.replace('The ', 'the ')}`;
 
-    $('foe').hidden = !e;
+    $('foe').hidden = !e && !owed.foe; if (e) this.foeMax = e.maxHp; else if (owed.foe) w('foeHp', owed.foe / this.foeMax);
     if (e) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
-      txt('foeName', spec.name); w('foeHp', e.hp / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
+      txt('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
       $('foe').classList.toggle('long', spec.name.length > 13);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = heavy ? 'guard' : 'sand';
