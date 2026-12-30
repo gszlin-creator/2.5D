@@ -4,7 +4,8 @@ import { bottle, jar, skull, trap } from './props';
 import { hide } from './hide';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
-import { BAGS, CLOTHES, HATS, type Outfit, WEAPONS } from './goblin-gear';
+import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
+import { rack } from './arms';
 import { poser, type Kit } from './goblin-moves';
 import { Joint, mat, type Model } from './rig';
 
@@ -119,9 +120,9 @@ const FIRST: Required<Outfit> = { weapon: 'cleaver', bag: 'sack', clothes: 'rag'
 
 /** bare: nothing on him at all, for looking at. */
 export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit } {
-  const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
+  const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [], hold: Model['hold'];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
-  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; WEAPONS[g.weapon](blade); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = BAGS[g.bag](b); }
+  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; const arms = rack(blade); hold = arms.hold; hold(g.weapon); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms.bars]; }
   const kit = { ...tools(b, blade), bulk }; b.root.scale.setScalar(SIZE);
-  return { root: b.root, w: 3.3, h: 2.95, foe: true, bones: b, kit, pose: poser(b, kit) };
+  return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, bones: b, kit, pose: poser(b, kit) };
 }

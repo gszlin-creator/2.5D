@@ -4,7 +4,7 @@ import type { SkillId } from '../sim/data';
    is a small act of its own: the tool comes out and is held up, it is used, and only then does the result land on the foe.
    Nothing here changes when a skill is ready or what it does. */
 
-export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard';
+export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp';
 /** pose: what he does, from when to when. hit: when the result shows. end: when he is free for the next. All in seconds. */
 export interface Act { pose: readonly (readonly [Move, number, number])[]; hit: number; end: number }
 export const ACTS: Record<SkillId | 'core', Act> = {
@@ -21,6 +21,9 @@ export const ACTS: Record<SkillId | 'core', Act> = {
   sharpen: { pose: [['hone', 0, 1.15]], hit: 1, end: 1.15 },
   snack: { pose: [['mend', 0, 1.2]], hit: 0.9, end: 1.2 },
   frenzy: { pose: [['tantrum', 0, 1.15]], hit: 0.4, end: 1.15 },
+  grave: { pose: [['cut', 0.1, 0.42], ['cut', 0.45, 0.77], ['cut', 0.8, 1.1]], hit: 1.02, end: 1.3 },
+  reel: { pose: [['charge', 0, 0.35], ['cut', 0.35, 0.6], ['cutUp', 0.6, 1.05]], hit: 0.5, end: 1.1 },
+  change: { pose: [['tantrum', 0, 0.6], ['cut', 0.6, 0.95]], hit: 0.72, end: 1.05 },
   // answers to a foe's big move cannot wait
   sand: { pose: [['fling', 0, 0.5]], hit: 0.2, end: 0.5 },
   guard: { pose: [['guard', 0, 0.9]], hit: 0, end: 0.9 },

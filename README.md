@@ -13,7 +13,7 @@ npm run build   # one self-contained dist/index.html
 
 ## How a fight works
 
-- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack.
+- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack, and the player picks what.
 - He carries up to four skills, each resting on its own clock. There is no queue and no order to set (`FIRST` settles ties). Each has a rule: as soon as ready, when the foe casts, while it burns, staggers or is trapped, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
@@ -42,9 +42,25 @@ Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit B
 
 Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). There are ten tally marks per skill, from 20 uses to 23,000, and each takes 2% off its rest. The third mark offers two twists: one at a time, free to change, chosen in the Skills screen. A twist must change what the skill does for the others or when it is worth using. A bigger number alone does not qualify.
 
+## The sack
+
+Gold and scrap improve four slots, never the thing in them: Grip, Throwing Arm, Patchwork Coat and Borrowed Lantern (`GEAR`). A new find is therefore as strong as the old one at once, and swapping is free. Two slots hold things: his hand, and the top of the sack, which is what Paid in Full throws. Generic trash is always there to throw and hits hardest; a weapon hits less hard and does something (`WEAPONS` in `src/sim/data.ts`). One weapon cannot be in both places.
+
+| Weapon | From | Held | Thrown |
+| --- | --- | --- | --- |
+| Notched Cleaver | the start | Swings hit a sixth harder | Three times as hard on a staggered foe |
+| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Paid in Full hits twice as hard) | Traps the foe for 6 seconds |
+| Boat Hook | The Undertow | Skill: Reel In (brings the next big move on once his answer is rested) | Goes through shells, 5 seconds off every rest |
+| Sock of Pennies | The Takings | Skill: Loose Change (harder for every swing since the last) | Refills a third of the lantern |
+| Nailed Branch | The Old Growth | Swings keep a burn going | Sets the foe alight for 8 seconds |
+| Miner's Pick | 45 hauls digging | Swings hit twice as hard on a trapped foe | Staggers the foe for 2.5 seconds |
+| Large Dead Pike | 45 hauls foraging | Swings heal a little | Softens the foe's next two hits |
+
+A skill that belongs to a weapon (`arm` in `SKILLS`) leaves its slot when the weapon is put away, and whatever was there before comes back. To add a weapon: an entry in `WEAPONS`, a shape in `src/render/arms.ts` (drawn once, used in his hand and, five times the size, for the throw), a glyph in `kit.ts`, and its effects in `land` or the swing in `engine.ts`. Held and thrown must each give some skill a new partner.
+
 ## Four jobs
 
-He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same gear levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same slot levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
 
 ## Interface
 
