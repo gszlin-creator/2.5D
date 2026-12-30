@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Clay, stuff } from './clay';
-import { bottle, jar, skull, trap } from './props';
+import { bellows as pair, bottle, hammer as sledge, jar, lamp as light, lid as cover, pick as mattock, scrap as patch, skull, stone as whet, trap } from './props';
 import { hide } from './hide';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
@@ -9,7 +9,7 @@ import { rack, WHET } from './arms';
 import type { WeaponId } from '../sim/data';
 import type { Ink } from './ink';
 import { EDGE, type Kit, poser, STONE } from './goblin-moves';
-import { Joint, mat, type Model } from './rig';
+import { Joint, mat, type Model, shapes } from './rig';
 
 /* The Merchant, second make. One skin over a full skeleton, and nothing he owns is part of him: whatever he wears or
    carries hangs from a named place in `slots`, so it can be swapped without touching a pose. Faces +z. */
@@ -101,32 +101,31 @@ function flesh(b: Bones) {
 
 /** The tools of his trades. They live in the sack and come out for one job each, sized to be told apart at sprite size. */
 function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
-  const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), wood = mat('4c3626', 3), rust = mat('8a5a40', 4), gold = mat('d8a848', 4), glow = mat('ffb850', 5), red = mat('7c2c24', 3), ivory = mat('e8dcc0'), pine = mat('b88c54');
+  const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), brass = mat('c8923c', 4), wood = mat('6a4a30', 9), rag = mat('9a8c6c', 3), ivory = mat('e8dcc0');
   const left = (at: [number, number, number], size = 1) => { const j = b.L.hand.joint(at); j.scale.setScalar(size * U); return j; }, right = (size = 1) => { const j = slots.gripR.joint([0, 0, 0]); j.scale.setScalar(size * U); return j; };
   const flask = bottle(left([0, -0.12, 0.08], 1.15)), jaws = left([0, -0.24, 0.1], 0.95); trap(jaws);
   const pot = jar(left([0, -0.26, 0.08], 0.95)), bonce = skull(left([0, -0.2, 0.08], 0.95));
-  const stone = b.root.joint([0, 0, 0]).box([0, 0, 0], [0.12, STONE * 2, 0.3], mat('8f9aa0', 4));
-  const lamp = left([0, -0.12, 0.05]); lamp.bar([0, 0.02, 0], [0, -0.06, 0], 0.012, 0.012, iron).bar([0, -0.14, 0], [0, -0.05, 0], 0.14, 0.03, iron, 1, 6).bar([0, -0.4, 0], [0, -0.14, 0], 0.105, 0.105, glow, 1, 6).bar([0, -0.44, 0], [0, -0.39, 0], 0.14, 0.14, iron, 1, 6);
-  const lid = left([0, -0.08, 0.06], 1.3); lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
-  const rod = slots.gripR.joint([0, 0, 0]).limb([[0, -0.01, -0.24], [0, 0.02, 0.3], [0, 0.03, 0.56], [0, -0.005, 0.84], [0, -0.07, 1.04]], [0.028, 0.024, 0.017, 0.011, 0.007], wood).ball([0.04, 0, 0.06], [0.026, 0.055, 0.055], iron);
+  const stone = whet(b.root.joint([0, 0, 0]), STONE);
+  const lamp = light(left([0, -0.12, 0.05])), lid = cover(left([0, -0.08, 0.06], 1.3));
+  const rod = slots.gripR.joint([0, 0, 0]).limb([[0, -0.01, -0.24], [0, 0.02, 0.3], [0, 0.03, 0.56], [0, -0.005, 0.84], [0, -0.07, 1.04]], [0.028, 0.024, 0.017, 0.011, 0.007], wood).limb([[0, -0.005, -0.12], [0, 0.003, 0.04]], [0.035, 0.033], rag);
+  // a cotton reel, a bent nail to turn it with, and three rings for the line, none of them round
+  rod.bar([0.018, 0.012, 0.13], [0.062, 0.012, 0.13], 0.028, 0.028, rag, 1, 8).bar([0.012, 0.012, 0.13], [0.022, 0.012, 0.13], 0.046, 0.046, brass, 1, 9).bar([0.058, 0.012, 0.13], [0.068, 0.012, 0.13], 0.046, 0.046, brass, 1, 9).limb([[0.066, 0.012, 0.13], [0.078, -0.022, 0.13], [0.092, -0.024, 0.13]], [0.008, 0.008, 0.013], iron);
+  for (const [y, z] of [[0.012, 0.4], [0.008, 0.66], [-0.04, 0.88]]) rod.limb([[0, y, z - 0.02], [0, y - 0.045, z], [0, y, z + 0.02]], [0.006, 0.007, 0.006], brass);
   // the fishing line looks for this by name
   rod.joint([0, -0.07, 1.04]).name = 'tip';
-  const pick = right(); pick.bar([0, 0, -0.32], [0, 0, 0.82], 0.034, 0.04, wood).limb([[0, 0.42, 0.62], [0, 0.18, 0.77], [0, 0, 0.8], [0, -0.18, 0.77], [0, -0.42, 0.62]], [0.012, 0.045, 0.06, 0.045, 0.012], iron);
-  const hammer = right().bar([0, 0, -0.12], [0, 0, 0.46], 0.03, 0.03, wood).box([0, 0, 0.5], [0.15, 0.34, 0.16], iron);
+  const pick = mattock(right()), hammer = sledge(right());
   const needle = right(1.05).bar([0, 0, -0.08], [0, 0, 0.36], 0.024, 0.008, ivory);
   const tongs = b.L.hand.joint([0, -0.12, 0.03]); for (const x of [-1, 1]) tongs.limb([[0.035 * x, 0, -0.16], [0.022 * x, 0, 0.1], [-0.02 * x, 0, 0.26], [-0.012 * x, 0, 0.44]], [0.014, 0.014, 0.016, 0.012], iron);
-  const scrap = b.L.hand.joint([0, -0.13, 0.06]); scrap.scale.setScalar(U); scrap.box([0, 0, 0], [0.32, 0.28, 0.05], red); for (const [x, y] of [[-0.16, 0.08], [-0.16, -0.06], [0.16, 0.08], [0.16, -0.06], [-0.06, 0.14], [0.07, 0.14]]) scrap.bar([x - 0.035, y, 0.03], [x + 0.035, y, 0.03], 0.014, 0.014, ivory);
+  const scrap = b.L.hand.joint([0, -0.13, 0.06]); scrap.scale.setScalar(U); patch(scrap);
   const thread = b.root.joint([0, 0, 0]).bar([0, 0, 0], [0, 0, 1], 0.015, 0.015, mat('d8504a'));
-  const bellows = b.root.joint([0, 0.6, 0.86]), puff = bellows.joint([0, 0, 0]); bellows.scale.setScalar(1.05 * U); bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
-  puff.ball([0, 0, 0.08], [0.17, 0.13, 0.24], red).box([0.1, 0.03, 0.02], [0.13, 0.13, 0.16], red);
-  const boards = [1, -1].map((s) => bellows.joint([0, 0.1 * s, 0.26]).box([0, 0, -0.24], [0.34, 0.05, 0.46], pine).bar([0, 0, -0.46], [0, 0, -0.6], 0.035, 0.035, pine));
+  const bellows = b.root.joint([0, 0.6, 0.86]); bellows.scale.setScalar(1.05 * U); const { puff, boards } = pair(bellows);
   return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, tongs, needle, scrap, thread, bellows, puff, boards };
 }
 
 /** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
 function edge(blade: Joint) {
   const low = new Array<number>(EDGE).fill(0), a = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const g of blade.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); for (let k = 0; k <= 24; k++) { const z = a.z + ((c.z - a.z) * k) / 24, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / 24); } } }
+  for (const g of shapes(blade)) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); const S = Math.ceil(Math.abs(c.z - a.z) / 0.012) || 1; for (let k = 0; k <= S; k++) { const z = a.z + ((c.z - a.z) * k) / S, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / S); } } }
   return low;
 }
 

@@ -145,6 +145,9 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
 - `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
+- `tools/things.html` lays out everything he throws or holds. To add something for the sack: a line in `SMALL` in `src/render/props.ts` and its name in `JUNK`; for the lantern, `BIG` and `STOCK`. Shape it in clay and it gets the paint, the outline and the pixels by itself.
+- Effects are sparks and motes, never drawn lines: use `trail` in `fx.ts` for light running from one place to another.
+- Creeps get their outline in `solid.ts`, thinner than his. A model can set its own with `root.userData.ink`.
 - `test/goblin.test.ts` fails if any part of him, or anything he holds, passes through another part of him in any move, or if a tool reaches past the edge of his sprite.
 - `ink.ts` draws the dark lines round him and between his parts. Any model can have them: set `root.userData.ink = { wide, clear, colour, not }` and `bake` in `rig.ts` adds them.
 - A move that strikes something sets `hit`, which puts the working end of the tool on its spot in `TOUCH`. `test/goblin-work.test.ts` checks that the pick and hammer land there, that his body swings more than his wrists, and that the whetstone stays out of the blade.

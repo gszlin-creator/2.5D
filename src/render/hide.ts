@@ -80,14 +80,15 @@ export function solidHide(u: Tints) {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvK=kind;vP=position;vU=mat3(modelMatrix)*objectNormal;vW=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vK;varying vec3 vP,vW,vU;uniform float uFlash,uGone,uGlow;uniform vec3 uTint;vec3 hBump;float hGloss,hLit;${SURFACE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        hLit=step(4.5,vK.x)*step(vK.x,5.5);hBump=vec3(0.);hGloss=0.;
+        // at the very edge of a shape the colour can run past the end of its scale and come back as a stray bright dot
+        diffuseColor.rgb=max(diffuseColor.rgb,vec3(.003));hLit=step(4.5,vK.x)*step(vK.x,5.5);hBump=vec3(0.);hGloss=0.;
         if(uGone>0.&&h1(floor(vP*16.))*.7+.3*clamp(vW.y/5.,0.,1.)<uGone)discard;
         if(hLit<.5)surface(vP,normalize(vU).y,vK.x,vK.y,1.,diffuseColor.rgb,hBump,hGloss);if(vK.x>16.5&&vK.x<17.5&&!gl_FrontFacing)diffuseColor.rgb*=.3;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(vK.x>9.5&&vK.x<10.5&&!gl_FrontFacing)normal=-normal;normal=normalize(normal+hBump);`)
       .replace('#include <opaque_fragment>', `
         // light falls in flat steps, cool where it is dark and warm where it is bright
-        if(hLit<.5){vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.0005));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.95+.5),Q=exp2(s*.95);
+        if(hLit<.5){vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.95+.5),Q=exp2(s*.95);
           outgoingLight=diffuseColor.rgb*li*(Q/L)*mix(vec3(.84,.92,1.26),vec3(1.1,1.,.86),clamp((s+2.)*.33,0.,1.))+totalEmissiveRadiance;}
         #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `

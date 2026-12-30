@@ -52,6 +52,7 @@ function shape(tool: Joint) {
       const p = g.attributes.position, n = g.index ? g.index.count : p.count, at = (i: number) => new THREE.Vector3().fromBufferAttribute(p, g.index ? g.index.getX(i) : i);
       for (let i = 0; i + 2 < n; i += 3) { const [a, b, c] = [at(i), at(i + 1), at(i + 2)], m = Math.min(12, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.04)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) pts.push(a.clone().multiplyScalar(1 - (u + v) / m).addScaledVector(b, u / m).addScaledVector(c, v / m)); }
     }
+    if (o instanceof THREE.SkinnedMesh) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) pts.push(new THREE.Vector3().fromBufferAttribute(p, i)); }
     if (pts.length) out.push([o, pts]);
   });
   return out;

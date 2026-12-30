@@ -4,34 +4,11 @@ import { Glints } from './glints';
 
 /* Effects are drawn the way he is: in hard-edged pixels the size of his own, a few tones to a colour, at the pace of
    hand-made animation. Dust and smoke take the light of the place. Only the heart of a fire is ever white.
-   Motes: anything small that flies, billows or burns. Streaks: thin light along a curve. Seals: marks on the ground. */
+   Motes: anything small that flies, billows or burns. Trails: sparks strung along a curve, never a drawn line. Seals: marks on the ground. */
 
 type P = THREE.Vector3;
 const HOT = new THREE.Color(1, 0.5, 0.14), SMOKE = new THREE.Color(0.075, 0.06, 0.07);
-const MAX = 420, SEG = 10;
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-
-const STREAK_VERT = /* glsl */ `
-attribute vec3 a,b,c,tint;attribute vec4 t;attribute float mode;
-uniform float now;varying float s,e,fade;varying vec3 col;
-vec3 at(float u){float k=1.-u;return a*k*k+c*2.*u*k+b*u*u;}
-void main(){
-  float age=(now-t.x)/t.y;s=position.x;e=position.y;col=tint;fade=1.;
-  float len=t.z,head,u;
-  if(mode>.5){u=s*min(1.,age*6.);fade=(1.-age)*(.75+.25*sin(now*70.+a.x*9.));}
-  else{float run=age*(1.+len);head=min(run,1.);float tail=clamp(run-len,0.,1.);u=mix(tail,head,s);}
-  if(age<0.||age>1.){gl_Position=vec4(2.,2.,2.,0.);return;}
-  vec3 p=at(u),q=at(u+.02),dir=normalize(q-p+vec3(1e-5));
-  vec3 side=normalize(cross(dir,cameraPosition-p));
-  float w=t.w*(mode>.5?(.7+.3*sin(s*40.+now*50.)):s*.92+.08);
-  gl_Position=projectionMatrix*viewMatrix*vec4(p+side*e*w,1.);
-}`;
-const STREAK_FRAG = /* glsl */ `
-varying float s,e,fade;varying vec3 col;
-void main(){
-  float r=abs(e),cut=floor(s*22.)/22.;if(r>.34+.3*cut||fade<.05)discard;float core=step(r,.2)*step(.55,cut);
-  gl_FragColor=vec4(mix(col*(.35+.9*cut),vec3(max(col.r,max(col.g,col.b)))*1.5,core*.5)*fade,1.);
-}`;
 
 const SEAL_FRAG = /* glsl */ `
 varying vec2 v;uniform sampler2D map;uniform vec3 col;uniform float k,hot,scar;
@@ -84,7 +61,7 @@ void main(){
   vec3 p=at+vel*drag;p.y+=(kind==1||kind==2?o.y*run*run*.5:-o.y*run*run*.5);
   sz=t.z*(kind==1?1.+o.w*(1.-exp(-run*5.)):1.);
   vec4 m=viewMatrix*vec4(p,1.);vec2 e=position.xy;float a=o.z;
-  if(kind==5||kind==0){vec3 d=mat3(viewMatrix)*(vel-vec3(0.,o.y*run,0.));a=atan(d.y,d.x);e.x*=kind==5?1.:clamp(length(d.xy)*.45,1.,3.);}
+  if(kind==5||kind==0||kind==7){vec3 d=mat3(viewMatrix)*(vel-vec3(0.,o.y*run,0.));a=atan(d.y,d.x);e.x*=kind>=5?1.:clamp(length(d.xy)*.45,1.,3.);}
   if(kind==2)e.y*=1.35;
   q=position.xy;float s=sin(a),k=cos(a);m.xy+=vec2(e.x*k-e.y*s,e.x*s+e.y*k)*sz;
   m.xyz*=1.-min(.5,sz*.5)/-m.z;gl_Position=projectionMatrix*m;
@@ -115,6 +92,8 @@ void main(){
   if(kind==4){
     float a=atan(p.y,p.x)+seed*6.,s=pow(abs(cos(a*2.5+sin(a*2.)*.6)),9.),l=mix(.2,.95,s*(.55+.45*h(vec2(floor(a*1.6),seed*9.))));float e=min(1.,age*5.+.45),hole=max(0.,age*1.5-.4);if(r>l*e||r<l*hole)discard;
     gl_FragColor=vec4(r<l*e*.55&&age<.5?vec3(2.1,2.,1.7):c*mix(1.7,.6,age),1.);return;}
+  if(kind==7){
+    float half_=(.5-p.x*.5)*.27*(1.-.3*p.x),w=abs(p.y);if(w>half_)discard;gl_FragColor=vec4(c*(p.x>.55?1.7:p.y<-half_*.35?.38:p.x<-.55?.6:1.1),1.);return;}
   float w=abs(p.y)*2.6+abs(p.x);if(w>1.)discard;gl_FragColor=vec4(c*(p.y>0.?1.5:.65)*mix(vec3(1.),lit,step(.5,seed)),1.);
 }`;
 
@@ -123,8 +102,7 @@ export class Fx {
   /** Read by the stage each frame. zoom: rush lines. dim: how far the world steps back. */
   zoom = 0; dim = 0;
   private want = 0; private hold = 0;
-  private now = { value: 0 }; private n = 0; private geo = new THREE.InstancedBufferGeometry();
-  private at: Record<'a' | 'b' | 'c' | 'tint' | 't' | 'mode', THREE.InstancedBufferAttribute>;
+  private now = { value: 0 };
   private seals: { m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; from: number; life: number; spin: number }[] = [];
   private art = { toll: sealTex('toll'), ward: sealTex('ward'), crack: sealTex('crack') };
   private motes: { geo: THREE.InstancedBufferGeometry; n: number; at: Record<'at' | 'vel' | 'tint' | 't' | 'o', THREE.InstancedBufferAttribute>; dirty: boolean };
@@ -134,18 +112,6 @@ export class Fx {
   readonly glints = new Glints(this.now);
 
   constructor() {
-    const p: number[] = [], idx: number[] = [];
-    for (let i = 0; i <= SEG; i++) p.push(i / SEG, -1, 0, i / SEG, 1, 0);
-    for (let i = 0; i < SEG; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    this.geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); this.geo.setIndex(idx);
-    const mk = (k: number) => new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
-    this.at = { a: mk(3), b: mk(3), c: mk(3), tint: mk(3), t: mk(4), mode: mk(1) };
-    for (let i = 0; i < MAX; i++) this.at.t.setXYZW(i, -99, 1, 0, 0);
-    for (const [k, x] of Object.entries(this.at)) this.geo.setAttribute(k, x);
-    this.geo.instanceCount = MAX;
-    const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide } as const;
-    const mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ ...add, uniforms: { now: this.now }, vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG }));
-    mesh.frustumCulled = false; this.group.add(mesh);
     const sq = new THREE.InstancedBufferGeometry(); sq.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); sq.setIndex([0, 1, 2, 0, 2, 3]); sq.instanceCount = MOTES;
     const mm = (k: number) => new THREE.InstancedBufferAttribute(new Float32Array(MOTES * k), k).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     this.motes = { geo: sq, n: 0, at: { at: mm(3), vel: mm(3), tint: mm(3), t: mm(4), o: mm(4) }, dirty: false }; for (let i = 0; i < MOTES; i++) this.motes.at.t.setXYZW(i, -99, 1, 0, 0); for (const [k, x] of Object.entries(this.motes.at)) sq.setAttribute(k, x);
@@ -158,13 +124,17 @@ export class Fx {
   }
 
   after(t: number, f: () => void) { this.queue.push({ t: this.now.value + t, f }); }
-  /** Light running from a to b, bent towards c. len is how much of the path the tail covers. */
-  streak(a: P, b: P, col: THREE.Color, o: { c?: P; time?: number; len?: number; w?: number; wait?: number; bolt?: boolean } = {}) {
-    const i = this.n = (this.n + 1) % MAX, c = o.c ?? a.clone().add(b).multiplyScalar(0.5), g = this.at;
-    g.a.setXYZ(i, a.x, a.y, a.z); g.b.setXYZ(i, b.x, b.y, b.z); g.c.setXYZ(i, c.x, c.y, c.z); g.tint.setXYZ(i, col.r, col.g, col.b);
-    g.t.setXYZW(i, this.now.value + (o.wait ?? 0), o.time ?? 0.35, o.len ?? 0.4, o.w ?? 0.06); g.mode.setX(i, o.bolt ? 1 : 0);
-    for (const x of Object.values(g)) x.needsUpdate = true;
+  /** Light running from a to b, bent towards c: sparks that catch one after another and hang for a moment. */
+  trail(a: P, b: P, col: THREE.Color, o: { c?: P; time?: number; wait?: number; fat?: boolean } = {}) {
+    const c = o.c ?? a.clone().add(b).multiplyScalar(0.5), time = o.time ?? 0.35, n = Math.max(4, Math.round(a.distanceTo(b) * 9)), at = new THREE.Vector3(), way = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const u = (i + Math.random() * 0.8) / n, k = 1 - u, loose = 0.07 * Math.sin(u * 3.1416); at.set(0, 0, 0).addScaledVector(a, k * k).addScaledVector(c, 2 * u * k).addScaledVector(b, u * u); way.copy(c).sub(a).multiplyScalar(k).addScaledVector(b, u).addScaledVector(c, -u).normalize();
+      at.x += (Math.random() - 0.5) * loose; at.y += (Math.random() - 0.5) * loose; at.z += (Math.random() - 0.5) * loose;
+      this.glints.add(at, way.x * 0.9, way.y * 0.9, way.z * 0.9, col, { life: time * (0.3 + Math.random() * 0.35), wait: (o.wait ?? 0) + u * time * 0.7, boost: 3 + u * 3, swirl: 0.05, drag: 2, size: o.fat && i % 3 === 0 ? 2 : 1 });
+    }
   }
+  /** One tooth, point first. */
+  fang(p: P, y: number, size: number, life: number, c: THREE.Color) { this.mote(7, p, 0, y, 0, size, life, c); }
   seal(kind: 'toll' | 'ward' | 'crack', at: P, size: number, col: THREE.Color, life: number, hot = 1.6, spin = 0.25) {
     // a mark for protection or mending is a circle of small lights that catch one after another and lift off the floor
     if (kind === 'ward') { this.halo(at, size * 0.5, col, life); return; }
@@ -178,7 +148,7 @@ export class Fx {
   gather(to: P, col: THREE.Color, time: number, n = 12, r = 2.6) {
     for (let i = 0; i < n; i++) {
       const q = Math.random() * 6.28, up = Math.random() * 1.9 - 0.3, a = v(to.x + Math.cos(q) * r, to.y + up, to.z + Math.sin(q) * r), side = v(to.x + Math.cos(q + 1.1) * r * 0.7, to.y + up + 0.6, to.z + Math.sin(q + 1.1) * r * 0.7);
-      this.streak(a, to, col, { c: side, time: time * (0.5 + Math.random() * 0.35), len: 0.35, w: 0.018 + Math.random() * 0.014, wait: Math.random() * time * 0.45 });
+      this.trail(a, to, col, { c: side, time: time * (0.6 + Math.random() * 0.35), wait: Math.random() * time * 0.4 });
     }
   }
   private mote(kind: number, p: P, x: number, y: number, z: number, size: number, life: number, c: THREE.Color, boost = 1, o: { seed?: number; g?: number; turn?: number; grow?: number; wait?: number } = {}) {
@@ -250,7 +220,7 @@ export class Fx {
     for (let a = 0; a < arms; a++) for (let i = 0; i < 4; i++) {
       const q = (a / arms) * 6.28 + i * 1.3, at = (k: number, m = 1) => v(p.x + Math.cos(k) * r * m, 0, p.z + Math.sin(k) * r * m), A = at(q), B = at(q + 1.3), C = at(q + 0.65, 1.3);
       A.y = p.y + (i / 4) * h; B.y = p.y + ((i + 1) / 4) * h; C.y = (A.y + B.y) / 2;
-      this.streak(A, B, col, { c: C, time: time * 0.4, len: 0.7, w: 0.03, wait: (i * time) / 5 });
+      this.trail(A, B, col, { c: C, time: time * 0.4, wait: (i * time) / 5 });
     }
   }
   punch(zoom: number, dim = 0, hold = 0) { this.zoom = Math.max(this.zoom, zoom); if (dim) { this.want = dim; this.hold = hold; } }

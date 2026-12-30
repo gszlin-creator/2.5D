@@ -8,7 +8,7 @@ import { Fx } from './fx';
 import { goblin } from './goblin';
 import { Figure } from './daub';
 import { type Air as Haze, type Burning, Lens, type View } from './lens';
-import { type Heavy, heavy, JUNK, prop, type Prop, STOCK } from './props';
+import { type Heavy, heavy, JUNK, prop, type Prop, STOCK, Thing } from './props';
 import { ARMS, heavyArm, pit } from './arms';
 import { type Light, LOOKS } from './regions';
 import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
@@ -154,7 +154,7 @@ export class Stage {
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
-  private hero = new Figure(goblin()); private catchOf: Figure | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
+  private him = goblin(); private hero = new Figure(this.him); private catchOf: Thing | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
   private solids = new Map<FoeId, Solid>();
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
@@ -175,7 +175,7 @@ export class Stage {
   private loose = new Loose((x, z) => (this.site ? this.site.spot.y : height(x, z) + (this.ringX !== null && Math.abs(x - this.ringX) < 4.3 ? 0.12 : 0.02)));
   private receipt = new Receipt((k) => { this.shake = Math.max(this.shake, k); this.stop = 0.06; });
   /** Something enormous on its way down. t runs from leaving the sack; land is when it arrives. */
-  private drop: { a: Figure; t: number; land: number } | null = null; private heavies = new Map<Heavy | WeaponId, Figure>(); private used = 0; private flat = 0;
+  private drop: { a: Thing; t: number; land: number } | null = null; private heavies = new Map<Heavy | WeaponId, Thing>(); private used = 0; private flat = 0;
   /** ink: the picture as a woodcut. stop: time held still on a blow. snuff: the lamps go out for a boss. close: seconds the camera stays in tight. */
   private ink = 0; private inkHold = 0; private dye = new THREE.Color(); private stop = 0; private snuff = 0; private close = 0;
   private phase = 0.37;
@@ -267,7 +267,7 @@ export class Stage {
   }
   /** Changes over between the road's own light and a place that brings all of its own. */
   private dress(v: View | undefined) {
-    this.stale = true; this.slow = 0; for (const o of [this.sun, this.amb, this.lamp, ...this.posts, this.sky, this.motes, this.shafts]) o.visible = !v; if (this.catchOf) this.catchOf.group.visible = false;
+    this.stale = true; this.slow = 0; for (const o of [this.sun, this.amb, this.lamp, ...this.posts, this.sky, this.motes, this.shafts]) o.visible = !v; if (this.catchOf) this.catchOf.mesh.visible = false;
     this.scene.fog = v ? v.fog : this.haze; this.scene.background = v ? v.back : null;
   }
   /** How far along the work is, 0..1 to the next haul. */
@@ -408,7 +408,7 @@ export class Stage {
       case 'foeSwing': this.struck(e.amount, false, e.blocked); break;
       case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { this.omen(e.kind); break; }
-      case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.streak(a, b, VIOLET, { c, time: 0.55, len: 0.5, w: 0.06, wait: i * 0.06 }); } this.hero.flash(0xc070ff, 0.45); this.number(e.amount, 'drain', h, 1.9); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
+      case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.trail(a, b, VIOLET, { c, time: 0.55, wait: i * 0.06, fat: true }); } this.hero.flash(0xc070ff, 0.45); this.number(e.amount, 'drain', h, 1.9); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
       case 'broken': { const p = this.foeAt; this.number('Broken!', 'block', p, 2.2); { const m = p.clone(); m.y += 1; this.art.burst(m, VIOLET, 16, 2.6, 0.07); this.art.punch(0.5); } this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
       case 'stagger': if (this.foe) { this.number('Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall), e.perfect ? { over: 'Perfect!' } : {}); this.shake = Math.max(this.shake, e.perfect ? 0.5 : 0.35);
         // guard gone, and everything it was holding with it
@@ -461,7 +461,7 @@ export class Stage {
       // one at a time, so they can be counted
       case 'skulls': for (const i of [0, 1, 2]) { at(0.2 + i * 0.28, () => this.toss('skull', 0.32 * pace, 0.45 + i * 0.25, i)); if (i < 2) at(0.52 + i * 0.28, () => { if (!this.foe) return; const m = this.mark; m.y += Math.min(1.1, this.foe.tall * 0.45); this.sting(m, BONE); this.art.shards(m, 6, 3, 0.045, BONE, { life: 0.7 }); this.pulse(m, 0xffe0a0, 9); this.foe.flash(0xd8d0c0, 0.2); }); } break;
       // sparks off the edge, once a stroke
-      case 'sharpen': for (const w of [0.2, 0.45, 0.7, 0.92]) at(w, () => { const q = chest(); q.y += 0.25; this.art.star(q, 0.4, GOLD, 0.1); for (let i = 0; i < 16; i++) this.sparks.add(q.x, q.y + 0.1, q.z + 0.2, this.dir.x * (1 + Math.random() * 3) + Math.random() - 0.5, 1 + Math.random() * 2.4, this.dir.y * 3 * Math.random(), GOLD, 3, 0.07, 0.45, 8); }); break;
+      case 'sharpen': for (const w of [0.2, 0.45, 0.7, 0.92]) at(w, () => { const q = this.him.kit.stone.getWorldPosition(new THREE.Vector3()); this.art.star(q, 0.4, GOLD, 0.1); for (let i = 0; i < 16; i++) this.sparks.add(q.x, q.y + 0.05, q.z + 0.05, this.dir.x * (1 + Math.random() * 3) + Math.random() - 0.5, 1 + Math.random() * 2.4, this.dir.y * 3 * Math.random(), GOLD, 3, 0.07, 0.45, 8); }); break;
       // out it all comes
       case 'rummage': for (let i = 0; i < 5; i++) at(0.2 + i * 0.17, () => { const q = this.heroAt, a = (i * 2.4) % 6.28; this.toss(JUNK[i % JUNK.length], 0.6, 1.7, 0, new THREE.Vector3(q.x + Math.cos(a) * 1.8, q.y + 0.1, q.z + Math.sin(a) * 1.2)); this.spray(5, q.x, q.y + 1.9, q.z, DUST, 0.6, 2.2, 0.09, 0.5); }); break;
       case 'bite': for (const w of [0.05, 0.22, 0.38]) at(w, paw); at(act.hit - 0.15, () => { this.lunge = 1; this.leap = 1; }); break;
@@ -474,11 +474,13 @@ export class Stage {
   }
   /** One stroke of the bellows: wind you can see leaving the nozzle, and what it does to whatever is in front of it. */
   private gust(n: number, lit: boolean) {
-    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1, tall = Math.min(2.6, foe?.tall ?? 1.4); a.x += this.dir.x * 1.4; a.z += this.dir.y * 1.4; a.y += 0.68;
+    const foe = this.foe, a = this.heroAt, p = this.mark, k = 1 + n * 0.35, big = foe?.giant ? 1.7 : 1; a.x += this.dir.x * 1.4; a.z += this.dir.y * 1.4; a.y += 0.68;
     const sx = -this.dir.y, sz = this.dir.x; this.art.star(a, 0.2 + n * 0.06, STEAM, 0.1);
-    for (let i = 0; i < 9 + n * 2; i++) {
-      // a cone of long pale strokes, curling over at the far end
-      const w = (Math.random() - 0.5) * 1.5 * big, y = Math.random() * tall * 0.85, b = p.clone(); b.x += sx * w + this.dir.x * 0.9; b.z += sz * w + this.dir.y * 0.9; b.y += y; const c = a.clone().lerp(b, 0.55); c.y += (Math.random() - 0.3) * 0.5; this.art.streak(a, b, BREATH, { c, time: 0.3 + Math.random() * 0.14, len: 0.5, w: 0.016 + Math.random() * 0.022, wait: Math.random() * 0.1 });
+    // it leaves the nozzle turning, and the turn opens out until it is as wide as whatever is in the way
+    const far = Math.max(1.2, Math.hypot(p.x - a.x, p.z - a.z) + 0.7);
+    for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 30; i++) {
+      const u = i / 30, q = arm * 2.094 + u * 10 + n, r = 0.08 + u * 0.62 * Math.min(1.3, big), w = Math.cos(q) * r, m = a.clone(); m.x += this.dir.x * far * u + sx * w; m.z += this.dir.y * far * u + sz * w; m.y += Math.sin(q) * r - u * 0.25;
+      this.art.glints.add(m, this.dir.x * 2.6, 0, this.dir.y * 2.6, BREATH, { life: 0.24 + Math.random() * 0.18, wait: u * 0.24, boost: 6 - u * 2, drag: 2, size: i % 3 ? 1 : 2 });
     }
     for (let i = 0; i < 7; i++) { const v = 5 + Math.random() * 4, w = (Math.random() - 0.5) * 2.4; this.art.puff(a, this.dir.x * v + sx * w, (Math.random() - 0.5) * 1.2, this.dir.y * v + sz * w, 0.07 + Math.random() * 0.08, 0.35 + Math.random() * 0.2, STEAM, i * 0.012); }
     { const g = this.heroAt; g.x += this.dir.x * 1.2; g.z += this.dir.y * 1.2; g.y += 0.08; for (let i = 0; i < 5; i++) { const v = 3 + Math.random() * 3; this.art.puff(g, this.dir.x * v + sx * (Math.random() - 0.5) * 2, 0.3, this.dir.y * v + sz * (Math.random() - 0.5) * 2, 0.1, 0.5, DIRT, i * 0.02); } }
@@ -498,28 +500,30 @@ export class Stage {
   /** Drag something enormous out of the sack, so that it lands as the blow does. */
   private heave(land: number, id: Heavy | WeaponId = STOCK[this.used++ % STOCK.length]) {
     let a = this.heavies.get(id);
-    if (!a) { this.heavies.set(id, a = new Figure(id in ARMS ? heavyArm(id as WeaponId) : heavy(id as Heavy))); this.scene.add(a.mesh); }
+    if (!a) { this.heavies.set(id, a = new Thing(id in ARMS ? heavyArm(id as WeaponId) : heavy(id as Heavy))); this.scene.add(a.mesh); }
     if (this.drop) this.drop.a.mesh.visible = false;
     a.u.gone.value = 0; a.u.glow.value = 1; this.drop = { a, t: 0, land };
   }
   private heaved(dt: number) {
     const d = this.drop; if (!d) return;
-    const k = (d.t += dt) / d.land, m = d.a.mesh, h = this.heroAt, p = this.landed ?? this.mark, high = 2.3, after = d.t - d.land;
+    const k = (d.t += dt) / d.land, m = d.a.mesh, h = this.heroAt, p = (this.landed ?? this.mark).clone(), after = d.t - d.land;
+    // against something enormous it has to be bigger, start higher and come down on the side you can see
+    const vast = this.foe?.giant ? 1 : 0, size = 0.8 + vast * 0.5, high = vast ? Math.min(5, this.foe!.tall + 0.7) : 2.3, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); p.x += sx * 1.3 * vast; p.z += sz * 1.3 * vast; const rx = vast ? sx * 0.9 - this.dir.x * 0.5 : this.dir.x, rz = vast ? sz * 0.9 - this.dir.y * 0.5 : this.dir.y;
     m.visible = true;
     if (k < 1) {
       // out of the mouth of the sack, up, a moment to be appreciated, and down
       const up = Math.min(1, k / 0.55), e = 1 - (1 - up) ** 3, fall = Math.max(0, (k - 0.8) / 0.2) ** 2, s = 0.25 + 0.75 * e;
-      m.scale.setScalar(s * 0.8); m.position.set(h.x + (p.x - h.x) * e, h.y + 1.6 + (high - 1.6) * e - (high - this.top) * fall, h.z + (p.z - h.z) * e - 0.2);
+      m.scale.setScalar(s * size); m.position.set(h.x + (p.x - h.x) * e, h.y + 1.6 + (high - 1.6) * e - (high - this.top) * fall, h.z + (p.z - h.z) * e - 0.2);
     } else {
       const roll = Math.min(1, Math.max(0, after - 0.3) / 0.45), y = this.top * (1 - roll * roll);
-      m.scale.setScalar(0.8); m.position.set(p.x + this.dir.x * roll * 1.1, p.y + y + (roll < 1 ? 0 : Math.abs(Math.sin((after - 0.75) * 9)) * 0.12 * Math.max(0, 1.1 - after)), p.z + this.dir.y * roll * 1.1 - 0.1 - roll * 0.4);
+      m.scale.setScalar(size); m.position.set(p.x + rx * roll * 1.1, p.y + y + (roll < 1 ? 0 : Math.abs(Math.sin((after - 0.75) * 9)) * 0.12 * Math.max(0, 1.1 - after)), p.z + rz * roll * 1.1 - 0.1 - roll * 0.4);
       d.a.u.gone.value = Math.max(0, (after - 0.95) * 1.8);
       if (after > 1.6) { m.visible = false; this.drop = null; this.landed = null; }
     }
     d.a.pose(this.yaw + 0.35, { t: this.t, anim: 'idle', k: k < 1 ? 0 : Math.min(1, Math.max(0, after - 0.3) / 0.45), walk: 0, windup: 0, stun: 0, attack: 0 });
   }
   private honed = false;
-  private hand: WeaponId = 'cleaver'; private load: LoadId = 'junk'; private dug = false; private jawed = false; private hole: Figure | null = null;
+  private hand: WeaponId = 'cleaver'; private load: LoadId = 'junk'; private dug = false; private jawed = false; private hole: Thing | null = null;
   /** What he holds and what he means to throw. Safe to call every frame. */
   arm(hand: WeaponId, load: LoadId) { this.load = load; if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
@@ -530,17 +534,17 @@ export class Stage {
   }
   private item(id: Prop, n: number) {
     const k = id + n; let a = this.items.get(k);
-    if (!a) { this.items.set(k, a = new Figure(prop(id))); a.mesh.visible = false; this.scene.add(a.mesh); }
+    if (!a) { this.items.set(k, a = new Thing(prop(id))); a.mesh.visible = false; this.scene.add(a.mesh); }
     return a;
   }
-  private items = new Map<string, Figure>();
-  private flights: { a: Figure; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number; hot?: boolean }[] = [];
+  private items = new Map<string, Thing>();
+  private flights: { a: Thing; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number; hot?: boolean }[] = [];
   private leap = 0; private blow = 0; private shut = 0;
   /** The catch on its way from the water to the sack. */
   private landing: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
   private haulIn(dt: number) {
-    const f = this.landing; if (!f) return; if (!this.catchOf) this.scene.add((this.catchOf = new Figure(prop('fish'))).group);
-    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.group; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
+    const f = this.landing; if (!f) return; if (!this.catchOf) this.scene.add((this.catchOf = new Thing(prop('fish'))).mesh);
+    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.mesh; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
   }
   private things(dt: number, draw: boolean) {
     this.haulIn(dt);
@@ -550,7 +554,7 @@ export class Stage {
       f.a.pose(this.turn, pose); f.a.mesh.visible = k < 1; if (f.hot) { this.art.flame(f.a.mesh.position, 0.18, 0.28); this.art.ember(f.a.mesh.position, 0, 0.5, 0, EMBER, 1.8, 0.4); }
     }
     this.flights = this.flights.filter((f) => f.t < f.time);
-    if (this.dug && !this.hole) { this.hole = new Figure(pit()); this.scene.add(this.hole.mesh); this.hole.pose(0.3, pose); }
+    if (this.dug && !this.hole) { this.hole = new Thing(pit()); this.scene.add(this.hole.mesh); this.hole.pose(0.3, pose); }
     if (this.hole) { const m = this.hole.mesh, p = this.foeAt, big = this.foe?.giant ? 1.7 : 1; m.visible = this.dug; m.scale.setScalar(big); m.position.set(p.x + Math.sin(this.yaw) * 0.3, p.y - 0.02, p.z + Math.cos(this.yaw) * 0.3); }
     // The trap stays shut on the foe's foot for as long as the rules say the foe is slowed.
     const a = this.items.get('trap0'); if (!a || this.flights.some((f) => f.a === a)) return;
@@ -595,9 +599,9 @@ export class Stage {
     if (id === 'bite') {
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid; const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       // two rows of teeth come together, bigger than his own
-      for (let i = 0; i < 7; i++) for (const u of [1, -1]) { const x = (i - 3) * 0.23, a = m.clone().addScaledVector(side, x), b = a.clone(); a.y += u * (1.15 - Math.abs(x) * 0.6); b.y += u * 0.03; this.art.streak(a, b, BONE, { time: 0.38, len: 0.8, w: 0.17 }); }
+      for (let i = 0; i < 7; i++) for (const u of [1, -1]) { const x = (i - 3) * 0.23, a = m.clone().addScaledVector(side, x); a.y += u * (1.05 - Math.abs(x) * 0.5); this.art.fang(a, -u * 4.2, 0.44 - Math.abs(x) * 0.14, 0.24, BONE); }
       // and what he took runs back to him
-      for (let i = 0; i < 5; i++) { const b = h.clone(); b.y += 0.7 + Math.random() * 0.4; const c = m.clone().lerp(b, 0.5); c.y += 0.6 + Math.random() * 0.6; this.art.streak(m, b, flare ? EMBER : MINT, { c, time: 0.45, len: 0.4, w: 0.05, wait: 0.16 + i * 0.05 }); }
+      for (let i = 0; i < 5; i++) { const b = h.clone(); b.y += 0.7 + Math.random() * 0.4; const c = m.clone().lerp(b, 0.5); c.y += 0.6 + Math.random() * 0.6; this.art.trail(m, b, flare ? EMBER : MINT, { c, time: 0.45, wait: 0.16 + i * 0.05, fat: true }); }
       this.later(0.07, () => { this.art.star(m, 0.5, WAX, 0.12); this.art.shards(m, 14, 3, 0.04, BLOOD, { life: 0.6 }); }); this.shake = Math.max(this.shake, 0.26); this.art.punch(0.1);
     }
     if (id === 'anchor') {
@@ -640,7 +644,7 @@ export class Stage {
     if (id === 'grave') { const m = p.clone(); m.y += 0.3; this.art.dust(p, 18, 2.6, 0.24, DIRT, 1); this.loose.spill('rock', m, 14, 3.4, 0, 1.2); this.art.star(m, 0.8, STEEL, 0.14); this.art.punch(0.12); this.shake = Math.max(this.shake, 0.3); }
     if (id === 'reel') {
       // caught, and hauled in: the line runs from the foe to him
-      const a = p.clone(), b = h.clone(); a.y += mid; b.y += 1; this.art.star(a, 0.9, TEAL, 0.17); this.art.spit(a, -this.dir.x, -this.dir.y, 46, 5, TEAL); this.pulse(a, 0x50e8d0, 9); for (let i = 0; i < 4; i++) this.art.streak(a, b, i % 2 ? TEAL : STEEL, { time: 0.4, len: 0.5, w: 0.05, wait: i * 0.06 }); this.art.dust(p, 8, 2, 0.16, DIRT, 0.6); this.shake = Math.max(this.shake, 0.25);
+      const a = p.clone(), b = h.clone(); a.y += mid; b.y += 1; this.art.star(a, 0.9, TEAL, 0.17); this.art.spit(a, -this.dir.x, -this.dir.y, 46, 5, TEAL); this.pulse(a, 0x50e8d0, 9); for (let i = 0; i < 4; i++) this.art.trail(a, b, i % 2 ? TEAL : STEEL, { time: 0.4, wait: i * 0.06, fat: true }); this.art.dust(p, 8, 2, 0.16, DIRT, 0.6); this.shake = Math.max(this.shake, 0.25);
     }
     if (id === 'change') { const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1.2 : 0.6, GOLD, 0.17); this.art.spit(m, this.dir.x, this.dir.y, flare ? 70 : 30, 5, GOLD); this.pulse(m, 0xffd060, flare ? 14 : 7); this.loose.spill('coin', m, flare ? 9 : 3, 3, 0, 1); this.shake = Math.max(this.shake, flare ? 0.4 : 0.2); if (flare) this.stop = 0.07; }
     if (id === 'frost') { this.jawed = true; const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += 0.3; this.art.star(m, 0.62, STEEL, 0.13); this.art.seal('crack', p, 2.4, SAND, 2, 0.3); this.art.dust(p, 11, 2.4, 0.2, DIRT, 0.7); this.loose.spill('rock', m, 5, 2, 0, 0.9); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 3; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 3, Math.sin(q) * v, GOLD, 1.8, 0.4 + Math.random() * 0.3, 9); } this.art.punch(0.1); this.shake = Math.max(this.shake, 0.24); }
@@ -766,7 +770,7 @@ export class Stage {
     this.corpses = this.corpses.filter((c) => c.t <= 0.7);
     if (this.walking && Math.random() < dt * 9) this.sparks.add(at.x - rx * 0.2, at.y + 0.08, at.z + 0.1, -0.5, 0.7, 0, DUST, 0.8, 0.08, 0.5, 1);
 
-    this.things(dt, draw); this.top = foe?.giant ? 0.5 : Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt);
+    this.things(dt, draw); this.top = foe?.giant ? foe.tall * 0.42 : Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt);
     if (this.honed && Math.random() < dt * 9) this.sparks.add(at.x + this.dir.x * 0.4 + Math.random() * 0.5 - 0.25, at.y + 0.8 + Math.random() * 0.6, at.z + 0.3, 0, 0.25, 0, GOLD, 4, 0.1, 0.35, 0);
     this.papers.update(dt); this.loose.update(dt, this.sackAt);
 

@@ -4,10 +4,10 @@ import * as THREE from 'three';
    slightly larger skin, seen only from behind, shows wherever one part stands clear of the next. */
 
 /** wide: the width of the line. clear: how far one part must stand in front of another before there is one. Both in world units.
-    colour: near black unless told otherwise. not: joints that get none, such as the pieces of a face. */
-export interface Ink { wide?: number; clear?: number; colour?: string; not?: Set<THREE.Object3D> }
-const line = ({ wide = 0.036, clear = 0.01, colour = '#0c0a14' }: Ink) => new THREE.ShaderMaterial({
-  side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wide: { value: wide }, clear: { value: clear }, c: { value: new THREE.Color(colour) } },
+    colour: near black unless told otherwise. not: joints that get none, such as the pieces of a face. gone: while this is above nothing, the figure is coming apart and the line has already left. */
+export interface Ink { wide?: number; clear?: number; colour?: string; not?: Set<THREE.Object3D>; gone?: { value: number } }
+const line = ({ wide = 0.036, clear = 0.01, colour = '#0c0a14', gone = { value: 0 } }: Ink) => new THREE.ShaderMaterial({
+  side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wide: { value: wide }, clear: { value: clear }, c: { value: new THREE.Color(colour) }, gone },
   vertexShader: /* glsl */ `
     uniform float wide,clear;
     #include <common>
@@ -21,7 +21,7 @@ const line = ({ wide = 0.036, clear = 0.01, colour = '#0c0a14' }: Ink) => new TH
       vec4 e=modelViewMatrix*vec4(transformed,1.);vec2 n=(normalMatrix*objectNormal).xy;
       e.xy+=n/max(length(n),.0001)*wide;e.z-=clear;gl_Position=projectionMatrix*e;}`,
   // the alpha is a mark: neither the sprite's own edge nor the lens paints over it
-  fragmentShader: 'uniform vec3 c;void main(){gl_FragColor=vec4(c,.7);}',
+  fragmentShader: 'uniform vec3 c;uniform float gone;void main(){if(gone>.01)discard;gl_FragColor=vec4(c,.7);}',
 });
 /** Lines round everything on a model that has been baked. Set root.userData.ink and `bake` does it. */
 export function ink(root: THREE.Object3D, how: Ink) {

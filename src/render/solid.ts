@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Ink } from './ink';
 import { solidHide } from './hide';
 import { bake, FOOT, type Model, type Pose } from './rig';
 
@@ -12,8 +13,10 @@ export class Solid {
     this.tall = big ? model.h * size : (model.h - FOOT) * 0.85;
     // a mark by which the lens knows to be gentle with it
     const paint = this.hide.onBeforeCompile; this.hide.onBeforeCompile = (s, gl) => { paint.call(this.hide, s, gl); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n        gl_FragColor.a=.5;'); }; this.hide.blending = THREE.NoBlending;
+    // a line round it and between its parts: thinner than the Merchant's and never quite black, because he comes first
+    model.root.userData.ink = { wide: big ? 0.045 : 0.03, clear: big ? 0.04 : 0.014, colour: '#150f1a', gone: this.u.gone, ...model.root.userData.ink } satisfies Ink;
     this.mesh.scale.setScalar(size); bake(model.root, this.hide, big ? 0.12 : 0.06); this.mesh.add(model.root);
-    this.mesh.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = true; } });
+    this.mesh.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; } });
   }
   show(dir: number, pose: Pose) { this.mesh.rotation.y = dir; this.model.pose(pose); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }

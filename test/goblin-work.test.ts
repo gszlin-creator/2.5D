@@ -4,7 +4,7 @@ import { goblin } from '../src/render/goblin';
 import { EDGE, STONE, TOUCH } from '../src/render/goblin-moves';
 import { SIZE } from '../src/render/goblin-bones';
 import { WEAPON_IDS } from '../src/sim/data';
-import type { Joint } from '../src/render/rig';
+import { type Joint, shapes } from '../src/render/rig';
 
 /* Work looks right when the tool lands on the work, squarely, and when his back and shoulders do the swinging. */
 const pose = (m: ReturnType<typeof goblin>, anim: string, k: number, t = k * 1.3) => { m.pose({ t, anim, k, walk: 0, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true); };
@@ -34,7 +34,7 @@ export function swing(anim: string) {
 }
 for (const a of ['dig', 'hammer']) test(`${a}: his body swings the tool, not his wrists`, () => { const { wrist, body } = swing(a); expect(body).toBeGreaterThan(50); expect(wrist).toBeLessThan(55); });
 
-const points = (j: Joint) => { const out: THREE.Vector3[] = []; for (const g of j.parts) { const p = g.attributes.position; for (let i = 0; i + 2 < p.count; i += 3) { const v = [0, 1, 2].map((n) => new THREE.Vector3().fromBufferAttribute(p, i + n)); for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8 - a; b++) out.push(v[0].clone().multiplyScalar(1 - (a + b) / 8).addScaledVector(v[1], a / 8).addScaledVector(v[2], b / 8)); } } return out; };
+const points = (j: Joint) => { const out: THREE.Vector3[] = []; for (const g of shapes(j)) { const p = g.attributes.position; for (let i = 0; i + 2 < p.count; i += 3) { const v = [0, 1, 2].map((n) => new THREE.Vector3().fromBufferAttribute(p, i + n)); for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8 - a; b++) out.push(v[0].clone().multiplyScalar(1 - (a + b) / 8).addScaledVector(v[1], a / 8).addScaledVector(v[2], b / 8)); } } return out; };
 for (const weapon of WEAPON_IDS) test(`the whetstone runs along the ${weapon} and never through it`, () => {
   const m = goblin({ weapon }), { stone, blade } = m.kit, held = blade.children.find((c) => c.visible) as Joint, pts = points(held); expect(m.kit.edge.length).toBe(EDGE); let deep = 0, gap = 0; const run: number[] = [];
   for (let i = 0; i < 30; i++) {
