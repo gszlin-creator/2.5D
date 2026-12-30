@@ -1,6 +1,6 @@
 # Underdeep
 
-A semi-idle RPG in an HD-2.5D pixel style. The Merchant, a small squat goblin from Underdeep with a sack bigger than himself, walks an endless toll road and fights on his own. You never steer him: you decide the order and the rules of his skill rotation, and in a fight you can tap a ready skill to bring it forward.
+A semi-idle RPG in an HD-2.5D pixel style. The Merchant, a small squat goblin from Underdeep with a sack bigger than himself, works his way down through the rooms beneath the world and fights on his own. You never steer him: you decide the order and the rules of his skill rotation, and in a fight you can tap a ready skill to bring it forward.
 
 ```bash
 npm install
@@ -23,6 +23,19 @@ npm run build   # one self-contained dist/index.html
 
 The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that take turns between cleaver, fist, boot and whatever is in the sack), tinkers (Patched Bellows, Quick Stitches, Pot Lid) and throws things (Lit Bottle, Jaw Trap, Pocket Sand). Test for a new one: if a knight would do it the same way, it is not goblin yet. Skill ids in the code are older than the names and stay, so saves keep working.
 
+## Relics
+
+Bigger skills, each won the first time its owner is beaten (`relic` in `SKILLS`, `src/sim/data.ts`). They share the four slots with the basic skills.
+
+| Relic | From | Skill |
+| --- | --- | --- |
+| Ember Jar | Cutpurse | Firebrand: a blast, then a hot burn |
+| Lich Skull | Knucklebone | Bone Rush: three skeletons run in |
+| Coffin Bell | The Watchman | Death Knell: doubles the next damaging skill, softens the foe's next hit |
+| Leeching Idol | Leechling | Blood Tithe: tears health out and keeps half |
+| Rusted Anchor | Mire Crab | Undertow: ignores shells, delays the next big move |
+| Ferryman's Lantern | The Ferryman | Soulwake: the next two damaging skills hit harder |
+
 ## Layout
 
 | Path | Holds |
@@ -43,15 +56,22 @@ Font: Jersey 15, SIL Open Font License.
 
 ## The underground
 
-The road never comes up for air: no sky, sun or horizon. Time is kept by the road's lamps, which are lit, turned down, put out and lit again.
+It never comes up for air: no sky, sun or horizon. Time is kept by the lamps, which are lit, turned down, put out and lit again.
 
-A region lasts five miles and ends with a boss; after the last one the list starts again. To add one, give it an id, name and quip in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`): light, ground, what grows, what stands, what hangs, how wet it is. New ground is laid beyond the next bend, so one region runs into the next without a cut.
+A region is five rooms. Each of the first four opens with a new foe and mixes in the ones already met; the boss waits in the fifth. Beating the Watchman gets the Vestry Key, which opens the Undercroft. After the last region the list starts again a floor further down, and harder.
 
-Before adding one, answer: what was it built for, who still works there, what is the toll, what lights it, what is it made of, and what can the Merchant sell from it?
+| Region | Foes | Boss |
+| --- | --- | --- |
+| Tithe Chapel | Cutpurse, Spindle, Phial, Knucklebone | The Watchman (block) |
+| Drowned Undercroft | Leechling, Drowned Hound, Mire Crab, Lantern Wisp | The Ferryman (break, then block) |
+| Penny Pit | Knucklebone, Gibbet Crow, Bone Bailiff, Spindle | The Toll Toad |
+| Rootvault | Phial, Cemetery Tortoise, Gibbet Crow, Lantern Wisp | The Lamplighter Moth |
+
+To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 
 ## The big moments
 
-The road stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
+The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
 
 ## Screens
 

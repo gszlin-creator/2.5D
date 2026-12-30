@@ -1,7 +1,7 @@
 import { Joint, mat, type Model } from './rig';
 
 /* Things that come out of the sack and leave it at speed. */
-export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish';
+export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'jar';
 /** What he throws when nothing better is to hand. */
 export const JUNK: Prop[] = ['boot', 'skull', 'pan', 'fish'];
 
@@ -37,6 +37,7 @@ export function prop(id: Prop): Model {
   }
   switch (id) {
     case 'bottle': bottle(root); break;
+    case 'jar': root.ball([0, 0, 0], [0.24, 0.22, 0.24], iron).bar([0, 0.16, 0], [0, 0.28, 0], 0.15, 0.19, rust, 1, 9).ball([0.12, 0.02, 0.17], [0.07, 0.1, 0.06], flame).ball([-0.13, -0.03, 0.17], [0.05, 0.09, 0.05], flame).ball([0, 0.34, 0], [0.13, 0.17, 0.13], flame).ball([0, 0.02, -0.2], [0.09, 0.1, 0.05], flame); break;
     case 'boot': root.bar([0, 0.2, -0.05], [0, -0.08, -0.05], 0.1, 0.09, leather).limb([[0, -0.1, -0.04], [0, -0.12, 0.16]], [0.1, 0.075], leather).box([0, -0.2, 0.05], [0.17, 0.05, 0.36], black).bar([0, 0.2, -0.05], [0, 0.24, -0.05], 0.115, 0.115, rag); break;
     case 'skull': root.ball([0, 0.04, 0], [0.16, 0.16, 0.18], bone).box([0, -0.12, 0.08], [0.17, 0.1, 0.14], bone).ball([0.065, 0.02, 0.155], 0.045, black).ball([-0.065, 0.02, 0.155], 0.045, black); break;
     case 'pan': root.bar([0, 0, -0.03], [0, 0, 0.03], 0.2, 0.22, iron, 1, 10).bar([0, 0, 0.032], [0, 0, 0.036], 0.17, 0.17, black, 1, 10).bar([0, -0.2, 0], [0, -0.48, 0], 0.03, 0.035, iron); break;
@@ -46,7 +47,7 @@ export function prop(id: Prop): Model {
 }
 
 /** What he drags out when the lantern is full. All of it larger than the sack, which he does not discuss. */
-export type Heavy = 'bell' | 'safe' | 'anvil' | 'bath';
+export type Heavy = 'bell' | 'safe' | 'anvil' | 'bath' | 'anchor';
 export const STOCK: Heavy[] = ['bell', 'safe', 'anvil', 'bath'];
 
 export function heavy(id: Heavy): Model {
@@ -60,11 +61,15 @@ export function heavy(id: Heavy): Model {
       for (const x of [-0.7, 0.7]) for (const y of [0.28, 1.62]) root.ball([x, y, 0.82], 0.07, worn); break;
     case 'anvil':
       root.box([0, 0.2, 0], [1.5, 0.42, 1.0], iron).box([0, 0.65, 0], [0.8, 0.6, 0.6], soot).box([0, 1.2, 0], [1.8, 0.55, 0.85], iron).limb([[0.8, 1.22, 0], [1.35, 1.26, 0], [1.75, 1.38, 0]], [0.28, 0.17, 0.03], iron).box([0, 1.49, 0], [1.8, 0.06, 0.85], mat('8c949c', 4)); break;
+    case 'anchor':
+      root.limb([[0, 0.2, 0], [0, 2.3, 0]], [0.2, 0.15], rust).bar([-0.62, 1.95, 0], [0.62, 1.95, 0], 0.11, 0.11, iron); for (const s of [1, -1]) root.limb([[0, 0.18, 0], [0.62 * s, 0.32, 0], [1.02 * s, 0.86, 0]], [0.22, 0.18, 0.12], rust).plate([[0.7 * s, 0.75], [1.3 * s, 0.7], [1.12 * s, 1.35]], 0.2, iron);
+      for (let i = 0; i < 10; i++) { const q = i * 0.628; root.bar([Math.cos(q) * 0.27, 2.62 + Math.sin(q) * 0.27, 0], [Math.cos(q + 0.628) * 0.27, 2.62 + Math.sin(q + 0.628) * 0.27, 0], 0.07, 0.07, iron); }
+      for (const [x, y] of [[0.12, 1.2], [-0.4, 0.3], [0.5, 1.9]]) root.limb([[x, y, 0.15], [x * 1.1, y - 0.5, 0.2]], [0.1, 0.01], mat('3c6448', 1), 0.5); break;
     case 'bath':
       root.ball([0, 0.95, 0], [1.6, 0.72, 0.85], enamel).box([0, 1.35, 0], [2.7, 0.42, 1.4], enamel).bar([-1.4, 1.55, 0.72], [1.4, 1.55, 0.72], 0.08, 0.08, worn).bar([-1.4, 1.55, -0.72], [1.4, 1.55, -0.72], 0.08, 0.08, worn).limb([[1.35, 1.4, 0], [1.6, 1.9, 0], [1.3, 2.1, 0]], [0.08, 0.08, 0.06], worn);
       for (const [x, z] of [[-0.9, 0.45], [0.9, 0.45], [-0.9, -0.45], [0.9, -0.45]]) root.limb([[x, 0.5, z], [x * 1.12, 0.2, z * 1.2], [x * 1.15, 0.02, z * 1.35]], [0.12, 0.09, 0.13], worn);
       root.limb([[-0.5, 1.6, 0.76], [-0.45, 1.25, 0.86], [-0.55, 1.0, 0.86]], [0.18, 0.14, 0.06], red).bar([0.5, 1.55, 0], [0.62, 2.1, 0.1], 0.04, 0.05, wood); break;
   }
   // k is how far it has toppled
-  return { root, w: 4.2, h: 3.4, pose({ k }) { root.rotation.set(0, 0.45, -k * 1.1); root.position.y = 0.05 + Math.sin(Math.min(1, k) * 1.6) * 0.55; } };
+  return { root, w: 4.2, h: 3.4, pose({ k }) { root.rotation.set(0, 0.45, -k * 1.1); root.position.y = 0.05 + Math.abs(Math.sin(Math.min(1, k) * 1.6)) * 0.55; } };
 }

@@ -140,10 +140,3 @@ export function banner() {
   for (let x = 10; x < 19; x++) dot(x, 28);
   return tex(s.canvas());
 }
-
-export function tollSign() {
-  const s = new Paint(36, 20), r = rng(3), glyph: Record<string, string> = { T: '111010010010010', O: '111101101101111', L: '100100100100111' };
-  for (let y = 0; y < 20; y++) for (let x = 0; x < 36; x++) { const k = (y % 7 === 6 ? 0.5 : 1) * (0.8 + r() * 0.3); s.set(x, y, [92 * k, 66 * k, 46 * k]); }
-  [...'TOLL'].forEach((c, n) => { for (let i = 0; i < 15; i++) if (glyph[c][i] === '1') for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) s.set(3 + n * 8 + (i % 3) * 2 + a, 4 + Math.floor(i / 3) * 2 + b, [214, 190, 140]); });
-  return tex(s.canvas());
-}

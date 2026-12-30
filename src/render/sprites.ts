@@ -21,6 +21,9 @@ const icon = (f: (s: Paint) => void, bg: Ramp) => {
   top.d.forEach((c, i) => { if (c && s.d[i]) s.d[i] = c; });
   return s;
 };
+const BONE = ramp('6c5c48', 'a8946c', 'dcc898', 'fff4d0');
+const TEAL = ramp('186068', '30a0a0', '78e8d8', 'e0fff8');
+const RUST = ramp('4c2820', '844430', 'b46c40', 'dc9c60');
 const DARK = ramp('14141f', '1c2030', '262c40', '303a50');
 
 export const SKILL_ART: Record<SkillId | 'core', Paint> = {
@@ -33,6 +36,12 @@ export const SKILL_ART: Record<SkillId | 'core', Paint> = {
   frenzy: icon((s) => s.poly([5, 9, 18, 8, 19, 17, 15, 21, 8, 21, 5, 16], SKIN, 0.8, 0.1).line(9, 8, 9, 13, 1, IRON, 0.1).line(12, 8, 12, 13, 1, IRON, 0.1).line(15, 8, 15, 13, 1, IRON, 0.1).line(5, 15, 12, 15, 3, SKIN, 0.9).line(4, 5, 2, 2, 2, GLOW).line(12, 5, 12, 1, 2, GLOW).line(20, 5, 22, 2, 2, GLOW), ramp('3c1014', '581820', '78242c', '94383c')),
   core: icon((s) => { for (let i = 0; i < 8; i++) { const q = (i * Math.PI) / 4, r = i % 2 ? 7 : 10; s.line(12, 12, 12 + Math.cos(q) * r, 12 + Math.sin(q) * r, 2, GLOW, 0.6); } s.ell(12, 12, 4.4, 4.4, GLOW.slice(2)); }, VIOLET.slice(0, 2)),
   frost: icon((s) => { s.line(2, 18, 22, 18, 2, IRON, 0.8); for (const q of [1, -1]) { s.line(12 + 9 * q, 17, 12 + 8 * q, 9, 2, STEEL, 0.6).line(12 + 8 * q, 9, 12 + 3 * q, 5, 2, STEEL, 0.8); for (const [x, y] of [[7, 14], [6, 11], [4, 8]]) s.line(12 + x * q, y, 12 + (x - 3) * q, y + 1, 1, BELLY, 1); } s.ell(12, 17, 3, 2, SCARF); }, ramp('1c1c24', '2a2c38', '3a3e4c', '4c5262')),
+  jar: icon((s) => s.poly([12, 1, 16, 7, 14, 10, 10, 10, 8, 6], ramp('b83420', 'f0662c', 'ffa038'), 0.9, 0.1).ell(12, 7, 1.6, 2.2, GLOW).ell(12, 16, 6.4, 5.6, IRON).line(8, 11, 16, 11, 2, IRON, 1).poly([8, 14, 11, 13, 10, 18], GLOW, 1, 0.3).poly([13, 13, 17, 14, 15, 19], GLOW, 1, 0.3), ramp('301008', '541c0c', '742c10', '94441c')),
+  skull: icon((s) => s.ell(12, 11, 7, 6.6, BONE).line(9, 18, 15, 18, 4, BONE, 0.6).ell(9, 12, 2, 2.2, IRON.slice(0, 2)).ell(15, 12, 2, 2.2, IRON.slice(0, 2)).set(9, 12, TEAL[3]).set(15, 12, TEAL[3]).line(12, 14, 12, 15, 1, IRON, 0).line(10, 18, 10, 20, 1, IRON, 0).line(12, 18, 12, 20, 1, IRON, 0).line(14, 18, 14, 20, 1, IRON, 0).poly([6, 6, 6, 1, 9, 4, 12, 0, 15, 4, 18, 1, 18, 6], SCARF, 0.9, 0.2), ramp('0c1c24', '143038', '1c444c', '285c60')),
+  bell: icon((s) => s.poly([12, 3, 16, 6, 17, 14, 20, 18, 4, 18, 7, 14, 8, 6], SCARF, 0.8, 0.2).line(5, 18, 19, 18, 2, SCARF, 1).ell(12, 20, 2, 2, IRON).line(12, 1, 12, 4, 2, IRON, 1).line(2, 7, 1, 11, 1, VIOLET, 1).line(22, 7, 23, 11, 1, VIOLET, 1), ramp('1c1430', '2c2048', '3c2c60', '504080')),
+  idol: icon((s) => s.poly([7, 4, 17, 4, 19, 12, 16, 21, 8, 21, 5, 12], IRON, 0.9, 0.2).ell(12, 12, 5, 5.4, ROSE).ell(12, 12, 2.4, 2.8, IRON.slice(0, 2)).set(12, 8, BONE[3]).set(8, 11, BONE[3]).set(16, 11, BONE[3]).set(9, 15, BONE[3]).set(15, 15, BONE[3]).set(12, 17, BONE[3]).ell(8, 5, 1.2, 1.2, GLOW).ell(16, 5, 1.2, 1.2, GLOW), ramp('300c14', '4c1420', '681c2c', '842c3c')),
+  anchor: icon((s) => s.ell(12, 4, 3, 3, RUST).ell(12, 4, 1.2, 1.2, IRON.slice(0, 2)).line(12, 7, 12, 20, 3, RUST, 0.8).line(7, 9, 17, 9, 2, RUST, 1).line(3, 13, 6, 18, 3, RUST, 0.7).line(6, 18, 12, 21, 3, RUST, 0.5).line(21, 13, 18, 18, 3, RUST, 0.7).line(18, 18, 12, 21, 3, RUST, 0.5).poly([1, 15, 3, 10, 6, 14], RUST, 1, 0.3).poly([23, 15, 21, 10, 18, 14], RUST, 1, 0.3), ramp('0c2030', '143448', '1c4860', '2c607c')),
+  soul: icon((s) => s.line(8, 4, 16, 4, 1, IRON, 1).line(8, 4, 7, 8, 1, IRON, 1).line(16, 4, 17, 8, 1, IRON, 1).poly([6, 9, 18, 9, 16, 6, 8, 6], IRON, 1, 0.3).poly([7, 10, 17, 10, 16, 19, 8, 19], TEAL, 1, 0.4).ell(12, 14, 2.6, 3, TEAL.slice(2)).set(11, 14, IRON[0]).set(13, 14, IRON[0]).line(7, 20, 17, 20, 2, IRON, 1), ramp('081c24', '0c3038', '14444c', '1c5c60')),
 };
 
 export const PASSIVE_ART: Record<PassiveId, Paint> = {

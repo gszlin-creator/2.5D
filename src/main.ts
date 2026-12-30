@@ -1,6 +1,6 @@
 import './ui/style.css';
 import { TICK } from './sim/data';
-import { type State, catchUp, newGame, step } from './sim/engine';
+import { type State, catchUp, newGame, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { layoutFor } from './ui/layout';
@@ -19,6 +19,7 @@ function save() {
 }
 
 const saved = load();
+if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 
 const pops = document.getElementById('pops')!;
@@ -61,7 +62,7 @@ function frame(now: number) {
     const ev = step(state);
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
-  stage.setFight(state.enemy);
+  stage.setFight(state.enemy, state.party[0]);
   stage.frame(dt);
   panel.frame();
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }

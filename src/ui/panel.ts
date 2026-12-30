@@ -1,7 +1,7 @@
 import {
-  CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, ROAD_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
+  CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type PassiveId, type Rule, type SkillId,
-  regionAt,
+  placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, maxHp, passiveOpen, setRule, slotOpen, tap, togglePassive, unlocked } from '../sim/engine';
 import { PASSIVE_ART, SKILL_ART } from '../render/sprites';
@@ -70,6 +70,10 @@ export class Panel {
 
   hint(text: string, seconds = 6) { $('hint').textContent = text; $('hint').style.opacity = text ? '1' : '0'; this.hintUntil = performance.now() + seconds * 1000; }
 
+  /** Said when whatever is being said has finished. */
+  private queue(text: string, seconds: number) { if (performance.now() > this.hintUntil) this.hint(text, seconds); else this.waiting = [...this.waiting.slice(-2), [text, seconds]]; }
+  private waiting: [string, number][] = [];
+
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'rotation';
     this.tab = t;
@@ -89,9 +93,10 @@ export class Panel {
           if (PASSIVE_IDS.some((k) => PASSIVES[k].unlock === e.level)) this.seen.add('tricks');
         } else if (SLOT_LEVELS.includes(e.level) || PASSIVE_LEVELS.includes(e.level)) this.hint(`Level ${e.level}. A new slot is open.`, 6);
         this.draw(); break;
-      case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the road. Challenge it when you are ready.`, 8); break;
+      case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Challenge it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROAD_NOTES[e.mile] ?? ''; if (note && performance.now() > this.hintUntil) this.hint(note, 5); break; }
+      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); break; }
+      case 'relic': { const k = SKILLS[e.id]; this.queue(`${k.relic!.name}. “${k.relic!.said}” New skill: ${k.name}.`, 7); this.seen.add('rotation'); this.draw(); break; }
     }
   }
 
@@ -107,9 +112,9 @@ export class Panel {
   away(a: Away) {
     const d = $<HTMLDialogElement>('away'), h = Math.floor(a.seconds / 3600), m = Math.floor((a.seconds % 3600) / 60);
     const dl = el('dl');
-    for (const [k, v] of [['Foes beaten', short(a.kills)], ['Gold', short(a.gold)], ['Levels', `+${a.levels}`], ['Miles', `+${a.miles}`]]) dl.append(el('dt', '', k), el('dd', '', v));
-    const b = el('button', 'go', 'Back to the road') as HTMLButtonElement; b.onclick = () => d.close();
-    d.replaceChildren(el('h2', '', 'While you were away'), el('p', '', `The Merchant kept walking for ${h ? `${h} h ` : ''}${m} min.`), dl, el('p', 'quip', 'You were gone. I invoiced the road.'), b);
+    for (const [k, v] of [['Foes beaten', short(a.kills)], ['Gold', short(a.gold)], ['Levels', `+${a.levels}`], ['Rooms', `+${a.miles}`]]) dl.append(el('dt', '', k), el('dd', '', v));
+    const b = el('button', 'go', 'Back to business') as HTMLButtonElement; b.onclick = () => d.close();
+    d.replaceChildren(el('h2', '', 'While you were away'), el('p', '', `The Merchant kept working for ${h ? `${h} h ` : ''}${m} min.`), dl, el('p', 'quip', 'You were gone. I kept a tab.'), b);
     if (!d.open) d.showModal();
     this.draw();
   }
@@ -155,13 +160,13 @@ export class Panel {
       for (const id of SKILL_IDS) {
         const open = unlocked(s, id), on = f.slots.some((x, i) => x?.skill === id && slotOpen(s, i)), ic = el('div', 'icon');
         ic.append(art(SKILL_ART[id]));
-        const b = el('button', open ? '' : 'shut', ic, open ? SKILLS[id].name : `Level ${SKILLS[id].unlock}`) as HTMLButtonElement;
+        const b = el('button', open ? '' : 'shut', ic, open ? SKILLS[id].name : SKILLS[id].relic ? (s.beaten?.[SKILLS[id].relic.from] || regionAt(s.mile).foes.includes(SKILLS[id].relic.from) || regionAt(s.mile).boss === SKILLS[id].relic.from ? `Beat ${FOES[SKILLS[id].relic.from].name.replace('The ', '')}` : 'Relic') : `Level ${SKILLS[id].unlock}`) as HTMLButtonElement;
         b.setAttribute('aria-pressed', String(on));
         b.onclick = () => { this.info = id; this.act(open && equip(s, this.slot, id)); };
         grid.append(b);
       }
       sheet.append(el('h2', '', `Put in slot ${this.slot + 1}`), grid,
-        el('p', 'info', el('b', '', k.name), ' ', el('span', 'tag', k.tag), ` · ${k.cd} s cooldown`, document.createElement('br'), k.text), el('p', 'quip', k.quip));
+        el('p', 'info', el('b', '', k.name), ' ', el('span', 'tag', k.tag), ` · ${k.cd} s cooldown${k.relic ? ` · ${k.relic.name}` : ''}`, document.createElement('br'), k.text), el('p', 'quip', k.quip));
     } else if (this.tab === 'tricks') {
       const open = PASSIVE_LEVELS.filter((_, i) => passiveOpen(s, i)).length;
       sheet.append(el('h2', '', 'Tricks of the trade'), el('p', '', open ? `Always on. You can use ${open === 1 ? 'one' : 'two'} at a time${open === 1 ? `, and two from level ${PASSIVE_LEVELS[1]}` : ''}.` : `Always on. The first opens at level ${PASSIVE_LEVELS[0]}.`));
@@ -175,7 +180,7 @@ export class Panel {
         sheet.append(row);
       }
     } else {
-      sheet.append(el('h2', '', 'Gear'), el('p', '', 'Gold makes the road easier. A better rotation makes it shorter.'));
+      sheet.append(el('h2', '', 'Gear'), el('p', '', 'Gold makes it easier. A better rotation makes it shorter.'));
       const now: Record<GearId, string> = { blade: `${bladePower(s).toFixed(0)} blade power`, coat: `${maxHp(s)} health`, lantern: `${lanternPower(s).toFixed(0)} lantern power` };
       for (const id of Object.keys(GEAR) as GearId[]) {
         const cost = gearCost(s.gear[id]), b = el('button', 'go', `${short(cost)} gold`) as HTMLButtonElement;
@@ -192,7 +197,7 @@ export class Panel {
     const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
     const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; };
-    w('hp', f.hp / full); txt('hpText', `${Math.ceil(f.hp)} / ${full}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', `Mile ${s.mile}`);
+    w('hp', f.hp / full); txt('hpText', `${Math.ceil(f.hp)} / ${full}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', placeName(s.mile));
     const pips = `${s.mile}:${s.kills}:${s.bossReady}`;
     if ($('pips').dataset.k !== pips) {
       $('pips').dataset.k = pips;
@@ -233,6 +238,6 @@ export class Panel {
     for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford : this.seen.has(b.dataset.tab as Tab)));
     if (this.tab === 'gear' && this.lastGold !== s.gold) this.draw();
     this.lastGold = s.gold;
-    if (this.hintUntil && performance.now() > this.hintUntil) { $('hint').style.opacity = '0'; this.hintUntil = 0; }
+    if (this.hintUntil && performance.now() > this.hintUntil) { const n = this.waiting.shift(); if (n) this.hint(...n); else { $('hint').style.opacity = '0'; this.hintUntil = 0; } }
   }
 }

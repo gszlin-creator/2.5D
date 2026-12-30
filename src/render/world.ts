@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { RegionId } from '../sim/data';
 import { LOOKS } from './regions';
-import { banner, flagstones, leafCard, noiseTile, plantAtlas, rng, roofTile, softGlow, tollSign, wall } from './textures';
+import { banner, flagstones, leafCard, noiseTile, plantAtlas, rng, roofTile, softGlow, wall } from './textures';
 
 /* The underworld is one endless road along +x, built from recycled chunks. The same height and road
    formulas exist twice, in TypeScript for placement and in GLSL for the pixel ground. */
@@ -40,13 +40,13 @@ const glint = { value: new THREE.Color() };
 
 const CHUNK = 14, COUNT = 7, PLANTS = 6200;
 
-function groundMaterial(tone: Record<'uDirtA' | 'uDirtB' | 'uMossA' | 'uMossB' | 'uRock', { value: THREE.Color }>) {
+function groundMaterial(tone: Record<'uDirtA' | 'uDirtB' | 'uMossA' | 'uMossB' | 'uRock', { value: THREE.Color }> & { uPave: { value: number } }) {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, tone);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform vec3 uDirtA,uDirtB,uMossA,uMossB,uRock;\n${GLSL_LAND}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform vec3 uDirtA,uDirtB,uMossA,uMossB,uRock;uniform float uPave;\n${GLSL_LAND}`)
       .replace('#include <color_fragment>', /* glsl */ `
         vec2 q=floor(vW.xz*13.)/13.;
         float n=noise(q*.55)*.6+noise(q*1.7+9.)*.4, h=hash(q*13.), h2=hash(floor(q*vec2(4.,9.)));
@@ -56,12 +56,12 @@ function groundMaterial(tone: Record<'uDirtA' | 'uDirtB' | 'uMossA' | 'uMossB' |
         vec3 d=mix(uDirtA,uDirtB,noise(q*vec2(1.2,3.)))*(.8+.35*floor(h2*4.)/3.);
         d=mix(d,vec3(.30,.28,.26),step(.965,h));
         vec2 cb=vec2(vW.x+step(.5,fract(vW.z*1.1))*.42,vW.z*2.2);vec2 cf=fract(cb*vec2(1.2,1.));float slab=hash(floor(cb*vec2(1.2,1.)));
-        d=mix(d,uRock*2.*(.75+.6*slab)*(.85+.3*h)*(1.-.55*max(step(cf.x,.09),step(cf.y,.13))),step(.42,slab));
+        d=mix(d,uRock*2.*(.75+.6*slab)*(.85+.3*h)*(1.-.55*max(step(cf.x,.09),step(cf.y,.13))),step(.42-.36*uPave,slab));
         float edge=abs(q.y-roadZ(q.x))+(noise(q*1.9)-.5)*1.1+(h-.5)*.5;
-        float road=1.-step(1.28,edge);
+        float road=1.-step(1.28+1.5*uPave,edge);
         float bank=1.-smoothstep(-.75,-.05,vW.y+(h-.5)*.3);
         diffuseColor.rgb=mix(g,d,max(road,step(.5,bank)));
-        diffuseColor.rgb*=1.-.3*step(edge,1.42)*step(1.28,edge);
+        diffuseColor.rgb*=1.-.3*step(edge,1.42+1.5*uPave)*step(1.28+1.5*uPave,edge);
         // bare rock on the cavern wall, in worn courses
         float cy=vW.y*1.6+noise(vW.xz*.35)*1.4,lay=fract(cy);vec3 rk=uRock*(.55+.75*hash(vec2(floor(cy),floor(vW.x*.7+floor(cy)*.5))))*(.8+.4*h)*(1.-.5*step(lay,.12));
         diffuseColor.rgb=mix(diffuseColor.rgb,rk,smoothstep(1.3,1.9,vW.y+(h-.5)*.6));`);
@@ -163,7 +163,7 @@ interface Chunk { i: number; region: RegionId; group: THREE.Group; fill(i: numbe
 
 export class World {
   /** The region new ground is laid in. Ground already in sight stays what it was. */
-  region: RegionId = 'ossuary';
+  region: RegionId = 'chapel';
   /** 0..1, how lit the road's lamps are. */
   lampsLit = 1;
   readonly group = new THREE.Group();
@@ -218,7 +218,14 @@ export class World {
     const wick = mergeGeometries([[0, 0, 0.3], [0.13, 0.06, 0.2], [-0.1, 0.09, 0.14], [0.03, -0.12, 0.1]].map(([x, z, h]) => new THREE.ConeGeometry(0.03, 0.11, 5).translate(x, h + 0.06, z)));
     const shroom = mergeGeometries([[0, 0, 0.3, 0.14], [0.17, 0.06, 0.19, 0.1], [-0.13, 0.1, 0.14, 0.08]].flatMap(([x, z, h, c]) => [new THREE.CylinderGeometry(0.018, 0.028, h, 5).translate(x, h / 2, z), new THREE.SphereGeometry(c, 7, 4, 0, 6.3, 0, 1.5).scale(1, 0.75, 1).translate(x, h - 0.02, z)]));
     const near = [arch(2.3, 1.9, 0.42), arch(2.3, 1.9, 0.42, 0.55)], arcade = mergeGeometries([-1, 0, 1].map((i) => arch(3.4, 4.2 + i * 0.3, 0.6, i === 1 ? 0.6 : 1).translate(i * 3.4, 0, 0)));
-    const cloth = new THREE.MeshLambertMaterial({ map: banner(), alphaTest: 0.5, side: THREE.DoubleSide }), board = new THREE.MeshLambertMaterial({ map: tollSign() });
+    const cloth = new THREE.MeshLambertMaterial({ map: banner(), alphaTest: 0.5, side: THREE.DoubleSide });
+    // Shelves of skulls, filed. The gold leaf under each row says who, and how much.
+    const rows = [0.35, 1.02, 1.69, 2.36], heads = rows.flatMap((y, i) => [0, 1, 2, 3, 4, 5].filter((k) => (k * 5 + i * 3) % 11 !== 4).map((k) => [-0.88 + k * 0.35, y + 0.2, ((k * 7 + i * 5) % 5) * 0.02, (((k * 3 + i) % 5) - 2) * 0.16]));
+    const shelving = mergeGeometries([box(2.5, 3.1, 0.16, 0, 1.45, -0.3), box(0.22, 3.2, 0.62, -1.2, 1.5, 0), box(0.22, 3.2, 0.62, 1.2, 1.5, 0), box(2.85, 0.2, 0.74, 0, 3.12, 0), box(1.5, 0.3, 0.5, 0, 3.32, 0), ...rows.map((y) => box(2.3, 0.1, 0.56, 0, y, 0))]);
+    const tenants = mergeGeometries(heads.flatMap(([x, y, z, t]) => [new THREE.SphereGeometry(0.14, 7, 6).scale(1, 1, 1.1).rotateY(t).translate(x, y, z), box(0.15, 0.1, 0.13, 0, -0.12, 0.08).rotateY(t).translate(x, y, z)]));
+    const sockets = mergeGeometries(heads.flatMap(([x, y, z, t]) => [-1, 1].map((q) => box(0.06, 0.07, 0.04, q * 0.055, 0, 0.14).rotateY(t).translate(x, y, z))));
+    const leafing = mergeGeometries(heads.filter((_, i) => i % 5 !== 3).map(([x, y]) => box(0.2, 0.035, 0.02, x, y - 0.25, 0.285)));
+    const boneMat = new THREE.MeshLambertMaterial({ color: 0xb8a47c }), gilt = new THREE.MeshLambertMaterial({ color: 0xd8a03c, emissive: 0x402808 });
     const pole = mergeGeometries([box(0.1, 3, 0.1, 0, 1.3, 0), box(0.95, 0.07, 0.07, 0, 2.62, 0)]);
     const post = mergeGeometries([box(0.12, 2, 0.12, 0, 0.9, 0), box(0.55, 0.09, 0.09, 0.2, 1.85, 0)]);
 
@@ -236,7 +243,7 @@ export class World {
     for (let n = 0; n < COUNT; n++) {
       const group = new THREE.Group();
       const land = new THREE.PlaneGeometry(CHUNK, 50, 28, 100).rotateX(-Math.PI / 2).translate(CHUNK / 2, 0, -7);
-      const tone = { uDirtA: { value: new THREE.Color() }, uDirtB: { value: new THREE.Color() }, uMossA: { value: new THREE.Color() }, uMossB: { value: new THREE.Color() }, uRock: { value: new THREE.Color() } };
+      const tone = { uDirtA: { value: new THREE.Color() }, uDirtB: { value: new THREE.Color() }, uMossA: { value: new THREE.Color() }, uMossB: { value: new THREE.Color() }, uRock: { value: new THREE.Color() }, uPave: { value: 0 } };
       const floor = new THREE.Mesh(land, groundMaterial(tone));
       floor.receiveShadow = true;
       group.add(floor);
@@ -252,15 +259,15 @@ export class World {
       const pillars = inst(pillar, railStone, 20, true, group), chains = inst(chain, railIron, 20, true, group);
       const graves = stones.map((g) => inst(g, rockMat, 14, true, group));
       const candles = inst(candle, wax, 16, false, group), wicks = inst(wick, this.flame, 16, false, group), shrooms = inst(shroom, this.spore, 14, false, group);
-      const flag = new THREE.Group(), sign = new THREE.Group(), ruin = new THREE.Group();
+      const flag = new THREE.Group(), shelf = new THREE.Group(), ruin = new THREE.Group();
       const drape = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.7).translate(0, -0.85, 0.06), cloth); drape.position.y = 2.6; flag.add(new THREE.Mesh(pole, wood), drape);
-      sign.add(new THREE.Mesh(box(0.1, 1.5, 0.1, 0, 0.5, 0), wood), new THREE.Mesh(box(0.95, 0.5, 0.08, 0, 1.15, 0.06), board)); sign.rotation.z = -0.06;
+shelf.add(new THREE.Mesh(shelving, rockMat), new THREE.Mesh(tenants, boneMat), new THREE.Mesh(sockets, new THREE.MeshBasicMaterial({ color: 0x080608 })), new THREE.Mesh(leafing, gilt));
       const whole = new THREE.Mesh(near[0], rockMat), broken = new THREE.Mesh(near[1], rockMat), hung = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.9).translate(0, -0.95, 0.3), cloth); hung.position.y = 3.3;
       broken.position.x = 2.9; ruin.add(whole, broken, hung);
       const beyond = new THREE.Mesh(arcade, rockMat);
-      for (const g of [flag, sign, ruin]) for (const m of g.children) m.castShadow = m.receiveShadow = true;
-      group.add(flag, sign, ruin, beyond);
-      this.props.push(flag, sign);
+      for (const g of [flag, shelf, ruin]) for (const m of g.children) m.castShadow = m.receiveShadow = true;
+      group.add(flag, shelf, ruin, beyond);
+      this.props.push(flag);
       const lampPost = new THREE.Mesh(post, iron); lampPost.castShadow = true;
       const lamp = new THREE.Mesh(box(0.2, 0.28, 0.2, 0.42, 1.6, 0), this.lampMat);
       const halo = new THREE.Sprite(this.halo); halo.position.set(0.42, 1.6, 0.1); halo.scale.setScalar(2.4);
@@ -279,11 +286,11 @@ export class World {
       const at = new THREE.Vector3(); this.lamps.push(at); this.posts.push(lampPost);
 
       this.chunks.push({
-        i: NaN, region: 'ossuary', group,
+        i: NaN, region: 'chapel', group,
         fill(i) {
           this.i = i; this.region = world.region;
           const look = LOOKS[this.region];
-          tone.uDirtA.value.copy(rgb(look.dirt[0])); tone.uDirtB.value.copy(rgb(look.dirt[1])); tone.uMossA.value.copy(rgb(look.moss[0])); tone.uMossB.value.copy(rgb(look.moss[1])); tone.uRock.value.copy(rgb(look.rock));
+          tone.uDirtA.value.copy(rgb(look.dirt[0])); tone.uDirtB.value.copy(rgb(look.dirt[1])); tone.uMossA.value.copy(rgb(look.moss[0])); tone.uMossB.value.copy(rgb(look.moss[1])); tone.uRock.value.copy(rgb(look.rock)); tone.uPave.value = +look.shelves;
           const x0 = i * CHUNK, r = rng(i * 7919 + 17), p = land.attributes.position;
           group.position.x = x0;
           for (let k = 0; k < p.count; k++) p.setY(k, height(p.getX(k) + x0, p.getZ(k)));
@@ -355,7 +362,7 @@ export class World {
           for (let k = 0; k < look.fungus; k++) { const x = r() * CHUNK, z = k % 3 < 2 ? -3 - r() * 5 : 2.8 + r() * 3; if (clear(x, z)) put(shrooms, x, height(x + x0, z), z, 0.6 + r() * 0.6, r() * 6.28); }
           const set = (o: THREE.Object3D, x: number, z: number, turn: number) => { o.position.set(x, height(x + x0, z) - 0.05, z); o.rotation.y = turn; };
           const bx = 1.2 + r() * 2.5; set(flag, bx, roadZ(bx + x0) - 2.7, 0.15);
-          const tx = 6.5 + r() * 2.5; set(sign, tx, roadZ(tx + x0) - 1.8, 0.1);
+          const tx = 6.5 + r() * 2.5; set(shelf, tx, roadZ(tx + x0) - 3.1, (r() - 0.5) * 0.3); shelf.visible = look.shelves; if (shelf.visible) { lit(tx - 1.3, roadZ(tx + x0) - 2.7); lit(tx + 1.35, roadZ(tx + x0) - 2.6); }
           ruin.visible = look.ruins && !hasHouse; set(ruin, hx, -4.7, (r() - 0.5) * 0.4); if (ruin.visible) { lit(hx - 0.8, -4.1); lit(hx + 0.9, -4.0); lit(hx + 2.2, -4.2); }
           beyond.visible = look.ruins && r() < 0.8; set(beyond, 4 + r() * 6, -14.6 - r() * 1.5, (r() - 0.5) * 0.3); beyond.position.y -= 0.6;
           const lx = 10.6 + r() * 2, lz = roadZ(lx + x0) - 1.75;
