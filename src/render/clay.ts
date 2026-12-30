@@ -109,6 +109,16 @@ export class Clay {
     return this.add(j, m, { k: 0.045, firm: true, ...o }, A.clone().min(B).subScalar(big), A.clone().max(B).addScalar(big), (p) => { const [X, Y, Z] = loc(p), rag = (o.snap ?? 0) * (hash(Math.floor((X / w) * 2.5), Math.floor((Y / h) * 2.5), s) * 0.8 + (X / w) * 0.3), worn = 0.88 + noise(Z * 3, X * 2, s * 7) * 0.24, dx = Math.abs(X) - w * worn + 0.02, dy = Math.abs(Y) - h * worn + 0.02, dz = Math.max(-Z, Z - len + rag); return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - 0.02; }, (p) => { const [X, Y, Z] = loc(p); return [Z, Math.abs(Y / h) > Math.abs(X / w) ? X : Y + 3, w]; });
   }
 
+  /** Sheet metal cut to an outline of [z, y], lying in the plane of x, `half` thick either side. Corners stay corners; as a cut it takes out a bite. */
+  plate(j: Joint, m: Stuff, outline: [number, number][], half: number, o: How = {}) {
+    const M = this.place(j).clone(), I = M.clone().invert(), box = new THREE.Box3(), q = new THREE.Vector3(), n = outline.length; for (const [z, y] of outline) for (const x of [-half, half]) box.expandByPoint(q.set(x, y, z).applyMatrix4(M));
+    return this.add(j, m, { k: 0.003, firm: true, ...o }, box.min.clone(), box.max.clone(), (p) => {
+      q.copy(p).applyMatrix4(I); let d = 1e9, inside = false;
+      for (let i = 0, l = n - 1; i < n; l = i++) { const [az, ay] = outline[i], [bz, by] = outline[l], ez = bz - az, ey = by - ay, wz = q.z - az, wy = q.y - ay, t = Math.min(1, Math.max(0, (wz * ez + wy * ey) / (ez * ez + ey * ey))); d = Math.min(d, Math.hypot(wz - ez * t, wy - ey * t)); if (ay > q.y !== by > q.y && q.z < az + (ez * (q.y - ay)) / ey) inside = !inside; }
+      const a = inside ? -d : d, b = Math.abs(q.x) - half; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0);
+    }, (p) => { q.copy(p).applyMatrix4(I); return [q.z, q.y, half]; });
+  }
+
   private field(p: THREE.Vector3) { let d = 1e3; for (const v of this.all) { if (p.x < v.lo.x || p.y < v.lo.y || p.z < v.lo.z || p.x > v.hi.x || p.y > v.hi.y || p.z > v.hi.z) continue; const e = v.d(p); d = v.add ? smin(d, e, v.k) : -smin(-d, e, v.k); } return d; }
 
   /** How each material is worked: height above the plain form, and how light or dark that leaves it. */
@@ -128,7 +138,7 @@ export class Clay {
       }
       case 'wood': { const g = noise(q * 22, s * 1.6, 3) * 0.6 + noise(q * 48, s * 3, 7) * 0.4, split = step(0.09, 0, Math.abs(noise(q * 9, s * 0.8, 11) - 0.5)); return [((g - 0.5) * 0.03 - split * 0.035) * A, (g - 0.5) * 0.9 - split * 0.6]; }
       case 'horn': { const ring = Math.sin(s * 46 + noise(q * 8, s * 4, 1) * 3) * step(0.45, 0, s), g = noise(q * 30, s * 2.4, 5); return [(ring * 0.006 + (g - 0.5) * 0.008) * A, ring * 0.12 + (g - 0.5) * 0.4 + step(0, 0.7, s) * 0.3]; }
-      case 'metal': { const g = noise(p.x * 6, p.y * 6, p.z * 6); return [(g - 0.5) * 0.012 * A, (g - 0.5) * 0.6]; }
+      case 'metal': { if (!A) return [0, 0]; /* polished: one clean tone */ const g = noise(p.x * 6, p.y * 6, p.z * 6); return [(g - 0.5) * 0.012 * A, (g - 0.5) * 0.6]; }
       case 'lit': return [0, 0.6];
       // young and tight: only the broadest change of tone
       case 'skin': return [0, (noise(p.x * 1.7, p.y * 1.7, p.z * 1.7) - 0.5) * 0.3 + n.y * 0.08];
