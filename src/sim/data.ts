@@ -29,14 +29,14 @@ export interface Skill {
 }
 
 export const SKILLS: Record<SkillId, Skill> = {
-  bonk: { id: 'bonk', name: 'Final Notice', unlock: 1, cd: 7, cast: 0.8, power: 'blade', tag: 'Damage', rules: ['ready', 'stagger'], text: 'One slow, heavy swing. Hits twice as hard on a staggered foe.', quip: 'Delivered by hand.' },
-  kindle: { id: 'kindle', name: 'Votive Flame', unlock: 1, cd: 9, cast: 0.4, power: 'lantern', tag: 'Burn', rules: ['ready', 'stagger'], text: 'Sets the foe burning for 6 seconds.', quip: 'The saint was not using it.' },
+  bonk: { id: 'bonk', name: 'Headbutt', unlock: 1, cd: 7, cast: 0.8, power: 'blade', tag: 'Damage', rules: ['ready', 'stagger'], text: 'A run-up and a forehead. Hits twice as hard on a staggered foe.', quip: 'Mine is thicker. We checked.' },
+  kindle: { id: 'kindle', name: 'Lit Bottle', unlock: 1, cd: 9, cast: 0.4, power: 'lantern', tag: 'Burn', rules: ['ready', 'stagger'], text: 'Throws burning lamp oil. The foe burns for 6 seconds.', quip: 'Waste of a good bottle.' },
   guard: { id: 'guard', name: 'Pot Lid', unlock: 2, cd: 8, cast: 0, power: 'none', tag: 'Counter', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.', quip: 'Dented by experts.' },
-  gale: { id: 'gale', name: 'Crypt Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', tag: 'Damage', rules: ['burning', 'ready', 'stagger'], text: 'A gust that bursts any burn into one big flare.', quip: 'Last breath, resold.' },
-  snack: { id: 'snack', name: 'Grave Toadstool', unlock: 4, cd: 17, cast: 0.6, power: 'lantern', tag: 'Heal', rules: ['hurt', 'ready'], text: 'Heals a quarter of your health.', quip: 'Tastes of uncle. Nobody’s in particular.' },
+  gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', tag: 'Damage', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
+  snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', tag: 'Heal', rules: ['hurt', 'ready'], text: 'Heals a quarter of your health.', quip: 'Most of me is original.' },
   sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', tag: 'Counter', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe.', quip: 'Locally sourced.' },
-  frost: { id: 'frost', name: 'Cold Shoulder', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', tag: 'Slow', rules: ['ready', 'counter', 'stagger'], text: 'Slows everything the foe does by 40% for 5 seconds.', quip: 'Learned from family.' },
-  frenzy: { id: 'frenzy', name: 'Closing Time', unlock: 9, cd: 22, cast: 0.3, power: 'none', tag: 'Haste', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Everything must go. Including you.' },
+  frost: { id: 'frost', name: 'Jaw Trap', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', tag: 'Slow', rules: ['ready', 'counter', 'stagger'], text: 'Throws a trap that slows everything the foe does by 40% for 5 seconds.', quip: 'Came with a foot. Kept the foot.' },
+  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 9, cd: 22, cast: 0.3, power: 'none', tag: 'Haste', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -86,9 +86,9 @@ export const FOES: Record<FoeId, Foe> = {
 
 export type GearId = 'blade' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string; quip: string }> = {
-  blade: { name: 'Notched Cleaver', text: 'Swings and Final Notice', quip: 'One previous owner. Briefly.' },
+  blade: { name: 'Notched Cleaver', text: 'Swings, Headbutt and Pocket Sand', quip: 'One previous owner. Briefly.' },
   coat: { name: 'Patchwork Coat', text: 'Health', quip: 'Nine coats, in a sense.' },
-  lantern: { name: 'Borrowed Lantern', text: 'Fire, frost, healing and Lampburst', quip: 'Borrowed. The owner has stopped asking.' },
+  lantern: { name: 'Borrowed Lantern', text: 'Bottle, bellows, trap and Lampburst', quip: 'Borrowed. The owner has stopped asking.' },
 };
 
 export const xpFor = (level: number) => Math.round(26 * 1.3 ** (level - 1));
@@ -108,3 +108,16 @@ export const NOTES: Record<FoeId, [string, string]> = {
   moth: ['Eats lamps. I have a lamp.', 'It only wanted to be warm.'],
 };
 export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have reached terms.', 'Resting my face.'];
+
+/** Said on reaching a mile. Places and people are Underdeep's. That this road leads to Gloomreach is a proposal, so it is said only here. */
+export const ROAD_NOTES: Record<number, string> = {
+  2: 'Gloomreach, that way. The sign wants a penny.',
+  3: 'The dead here still work. Admirable. Suspicious.',
+  4: 'Smells of Tallow Quay. Or of me.',
+  5: 'Toll ahead. I have a button.',
+  6: 'Nell Wick is cooking somewhere. I walk faster.',
+  7: 'Penny Pit, left. Bring your own pennies.',
+  8: 'An old debt passed me, going the other way.',
+  9: 'The lamps stop here. Mine does not.',
+  10: 'Something ahead is putting out the lights.',
+};

@@ -1,5 +1,5 @@
 import {
-  CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
+  CORE, DOWN_NOTES, FOES, GEAR, NOTES, PASSIVES, PASSIVE_IDS, PASSIVE_LEVELS, ROAD_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type PassiveId, type Rule, type SkillId,
 } from '../sim/data';
 import { type Event, type State, type Away, bladePower, buyGear, challenge, equip, lanternPower, maxHp, passiveOpen, setRule, slotOpen, tap, togglePassive, unlocked } from '../sim/engine';
@@ -90,7 +90,7 @@ export class Panel {
         this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the road. Challenge it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': if ((e.mile - 1) % 5 === 0) this.hint('The road is open again.', 5); break;
+      case 'mile': { const note = ROAD_NOTES[e.mile] ?? ((e.mile - 1) % 5 === 0 ? 'The road is open again.' : ''); if (note && performance.now() > this.hintUntil) this.hint(note, 5); break; }
     }
   }
 

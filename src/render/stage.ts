@@ -5,11 +5,14 @@ import { BEASTS } from './beasts';
 import { Fx } from './fx';
 import { merchant } from './merchant';
 import { Post } from './post';
+import { JUNK, prop, type Prop } from './props';
 import { FOOT, Puppet, still } from './rig';
 import { crescent, ringTex, softGlow } from './textures';
 import { World, height, roadDir, roadZ } from './world';
 
-type HeroAnim = 'idle' | 'walk' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down';
+type HeroAnim = 'idle' | 'walk' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobTrap' | 'fling' | 'pump' | 'tantrum';
+/** How he passes the time between skills. */
+const BRAWL: HeroAnim[] = ['cut', 'jab', 'cutUp', 'kick', 'cut', 'fling', 'jab'];
 const SPEED = 2.5;
 const DAY_S = 260;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,6 +58,9 @@ const SHOTS = {
   fight: [[-0.6, 0.44, -0.8], [0.55, 0.3, 0.95], [-0.95, 0.46, -0.5], [0.8, 0.4, 1.1], [0.1, 0.32, -0.1], [-0.7, 0.34, -0.9], [0.4, 0.48, 0.6]],
   boss: [[-0.75, 0.42, -0.9], [0.45, 0.3, 0.6], [-0.45, 0.3, -0.6]],
 } as const;
+
+/** How each skill is prepared, and the shortest time that takes on screen. */
+const MOVES: Record<SkillId | 'core', [HeroAnim, number]> = { core: ['cast', 0.15], bonk: ['charge', 0.15], kindle: ['lob', 0.3], frost: ['lobTrap', 0.3], sand: ['fling', 0.15], gale: ['pump', 0.6], snack: ['mend', 0.15], guard: ['guard', 0.9], frenzy: ['tantrum', 0.2] };
 
 const MAX = 700;
 /** Square pixels with simple physics. */
@@ -128,13 +134,12 @@ export class Stage {
   private corpses: { a: Actor; t: number }[] = [];
   private slash: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private ringFx: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private spikes: THREE.InstancedMesh;
   private motes: THREE.Points;
   private shafts = new THREE.Group();
   private timers: { t: number; f: () => void }[] = [];
   private anim: { name: HeroAnim; from: number; until: number } = { name: 'idle', from: 0, until: 0 };
   private x = 0; private look = new THREE.Vector3(); private zoom = 1; private t = 0; private shake = 0; private hurtFx = 0;
-  private fx = { slash: 9, ring: 9, spikes: 9 };
+  private fx = { slash: 9, ring: 9 };
   private lunge = 0; private foeLunge = 0; private windup = 0; private walking = true; private ringX: number | null = null;
   /** Where the camera sits, where it is going, and which way the Merchant and his foe face. */
   private yaw = -0.6; private pitch = 0.36; private shot: readonly [number, number, number] = SHOTS.walk[0]; private shotAt = -9; private shotN = 0;
@@ -165,8 +170,7 @@ export class Stage {
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
     this.slash = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: crescent(), ...add }));
     this.ringFx = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ringTex(), ...add }));
-    this.spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 1.3, 5).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0x9fe4ff, emissive: 0x2c86c8, emissiveIntensity: 0.9, flatShading: true }), 9);
-    this.spikes.castShadow = true; this.spikes.frustumCulled = false; this.spikes.visible = this.slash.visible = this.ringFx.visible = false;
+    this.slash.visible = this.ringFx.visible = false;
     const glow = softGlow(), mp = new Float32Array(70 * 3);
     for (let i = 0; i < mp.length; i++) mp[i] = Math.random();
     this.motes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: glow, size: 0.24, ...add, color: 0xffe8b0 }));
@@ -176,7 +180,7 @@ export class Stage {
       m.position.set(-7 + i * 4.6, 4, -4.5 - (i % 2) * 2); m.rotation.z = -0.62; this.shafts.add(m);
     }
     this.scene.fog = new THREE.Fog(0xffffff, 17, 52);
-    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.slash, this.ringFx, this.spikes, this.motes, this.shafts);
+    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.slash, this.ringFx, this.motes, this.shafts);
   }
 
   /** Takes effect with the next frame, so the picture never blinks while a phone is being folded. */
@@ -236,7 +240,7 @@ export class Stage {
     this.drawn = -1; this.wound = this.dazed = 0;
     this.scene.add(this.foe.mesh);
     this.burning = this.stunned = false; this.windup = 0;
-    if (FOES[id].boss) this.later(0.42, () => { this.shake = 0.5; const p = this.foeAt; this.spray(40, p.x, p.y + 0.1, p.z + 0.4, DUST, 1, 4.5, 0.12, 0.8); });
+    if (FOES[id].boss) this.later(0.42, () => { this.shake = 0.5; const p = this.foeAt; this.spray(40, p.x, p.y + 0.1, p.z + 0.4, DUST, 0.45, 4.5, 0.12, 0.8); });
     else { const p = this.foeAt; this.spray(16, p.x, p.y + 0.2, p.z, DUST, 0.7, 3, 0.1, 0.7); }
   }
 
@@ -244,10 +248,17 @@ export class Stage {
     for (const e of evs) switch (e.t) {
       case 'walk': this.later(0.35, () => { this.walking = true; this.ringX = null; this.cut('walk'); }); break;
       case 'spawn': this.walking = false; this.spawn(e.id); break;
-      case 'swing': this.play(Math.random() > 0.5 ? 'cut' : 'cutUp', 0.26); this.hit('swing', e.amount, false); break;
+      case 'swing': {
+        // cleaver, fist, boot, and now and then whatever comes out of the sack first
+        const move = BRAWL[this.blow++ % BRAWL.length];
+        if (move !== 'fling') { this.play(move, 0.26); this.hit('swing', e.amount, false, move); }
+        else if (evs.some((x) => x.t === 'kill')) { this.play('cut', 0.26); this.hit('swing', e.amount, false, 'cut'); }
+        else { this.play('fling', 0.3); this.toss(JUNK[Math.floor(Math.random() * JUNK.length)], 0.17, 0.5); this.later(0.17, () => this.hit('swing', e.amount, false, 'fling')); }
+        break;
+      }
       case 'cast': {
         const name = e.id === 'core' ? CORE.name : SKILLS[e.id].name;
-        this.play(e.id === 'bonk' ? 'ready' : e.id === 'snack' ? 'mend' : e.id === 'guard' ? 'guard' : e.id === 'gale' ? 'ready' : 'cast', Math.max(e.time, e.id === 'guard' ? 0.9 : 0.15));
+        const [move, least] = MOVES[e.id]; this.play(move, Math.max(e.time, least));
         this.wind(e.id, e.time);
         const p = this.heroAt; p.x -= 0.2; this.number(name, e.id === 'core' ? 'call core' : 'call', p, 2.55);
         break;
@@ -278,12 +289,39 @@ export class Stage {
   private wind(id: SkillId | 'core', time: number) {
     const lamp = this.heroAt; lamp.y += 2.1; const p = this.foeAt, hand = this.heroAt; hand.y += 1;
     if (id === 'core') { this.art.gather(lamp, GOLD, 0.55, 18, 3); this.art.seal('toll', p, 4.6, GOLD, 2.2, 1.7); this.art.punch(0, 0.75, 0.6); }
-    else if (id === 'kindle') this.art.gather(lamp, EMBER, Math.max(0.4, time), 10, 1.9);
-    else if (id === 'frost') this.art.gather(lamp, ICE, Math.max(0.4, time), 12, 2);
-    else if (id === 'bonk') this.art.gather(hand, WAX, Math.max(0.5, time), 10, 1.8);
-    else if (id === 'gale') this.art.gather(hand, TEAL, Math.max(0.4, time), 10, 2);
-    else if (id === 'snack') this.art.gather(hand, MINT, Math.max(0.4, time), 7, 1.4);
+    // thrown things leave the hand in time to arrive as the blow lands
+    else if (id === 'kindle') { const fly = Math.min(0.26, time * 0.58); this.later(time - fly, () => this.toss('bottle', fly, 0.9)); }
+    else if (id === 'frost') { const fly = Math.min(0.26, time * 0.4); this.later(time - fly, () => this.toss('trap', fly, 0.7)); }
+    else if (id === 'bonk') for (let i = 0; i < 4; i++) this.later(i * time * 0.22, () => { const p = this.heroAt; this.spray(4, p.x - this.dir.x * 0.4, p.y + 0.1, p.z - this.dir.y * 0.4, DUST, 0.45, 2, 0.1, 0.45); });
+    else if (id === 'snack') for (let i = 0; i < 4; i++) { const a = hand.clone(), b = hand.clone(); a.x += Math.random() * 0.8 - 0.4; b.x += Math.random() * 0.8 - 0.4; b.y += 0.5; const c = a.clone(); c.y += 1; c.x += 0.7; this.art.streak(a, b, WAX, { c, time: 0.3, len: 0.6, w: 0.03, wait: i * 0.12 }); }
     else if (id === 'guard') { hand.x += this.dir.x * 0.5; hand.z += this.dir.y * 0.5; this.art.gather(hand, ICE, 0.25, 8, 1.2); this.art.seal('ward', this.heroAt, 2.1, ICE, 0.9, 1.1); }
+  }
+  /** Throw something from the sack at the foe. */
+  private toss(id: Prop, time: number, arc: number) {
+    const from = this.heroAt, to = this.foeAt; from.y += 1.4; to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
+    const a = this.item(id); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: Math.max(0.05, time), arc }); a.mesh.visible = true;
+  }
+  private item(id: Prop) {
+    let a = this.items.get(id);
+    if (!a) { this.items.set(id, a = new Actor(new Puppet(prop(id)))); a.mesh.visible = false; this.scene.add(a.mesh); }
+    return a;
+  }
+  private items = new Map<Prop, Actor>();
+  private flights: { a: Actor; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number }[] = [];
+  private leap = 0; private blow = 0; private shut = 0;
+  private things(dt: number, sun: number, draw: boolean) {
+    const pose = { t: this.t, anim: 'fly', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
+    for (const f of this.flights) {
+      const k = Math.min(1, (f.t += dt) / f.time); f.a.mesh.position.lerpVectors(f.from, f.to, k); f.a.mesh.position.y += Math.sin(k * Math.PI) * f.arc;
+      f.a.face(this.yaw, sun); f.a.puppet.draw(this.gl, this.turn - this.yaw, pose); f.a.mesh.visible = k < 1;
+    }
+    this.flights = this.flights.filter((f) => f.t < f.time);
+    // The trap stays shut on the foe's foot for as long as the rules say the foe is slowed.
+    const a = this.items.get('trap'); if (!a || this.flights.some((f) => f.a === a)) return;
+    a.mesh.visible = this.slowed && !!this.foe; this.shut = a.mesh.visible ? Math.min(1, this.shut + dt * 9) : 0;
+    if (!a.mesh.visible) return;
+    const p = this.foeAt; a.mesh.position.set(p.x - this.dir.x * 0.35 + Math.sin(this.yaw) * 0.45, p.y + 0.05, p.z - this.dir.y * 0.35 + Math.cos(this.yaw) * 0.45); a.face(this.yaw, sun);
+    if (draw) a.puppet.draw(this.gl, this.turn - this.yaw, { ...pose, anim: 'shut', k: this.shut });
   }
   /** A foe's big move is marked where it will land: red under the Merchant, violet under the foe. */
   private omen(kind: 'heavy' | 'channel') {
@@ -292,38 +330,53 @@ export class Stage {
     else { this.art.seal('ward', this.foeAt, boss ? 5.5 : 3.2, VIOLET, boss ? 4 : 2.6, 1.3); this.art.gather(from, VIOLET, 1.6, 22, 3); }
   }
   private ripple(p: THREE.Vector3, c: THREE.Color, k: number) { this.ringFx.position.copy(p).add(new THREE.Vector3(0, 0.12, 0)); this.ringFx.material.color.copy(c).multiplyScalar(2.2); this.ringFx.userData.k = k; this.fx.ring = 0; }
-  private hit(id: SkillId | 'core' | 'swing', amount: number, flare: boolean) {
+  private hit(id: SkillId | 'core' | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut') {
     const foe = this.foe, p = this.foeAt, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
     if (id === 'guard' || id === 'snack') return;
-    if (id === 'frenzy') { this.art.seal('ward', h, 2.8, WAX, 1.5, 1.8); this.art.coil(h, EMBER, 0.7, 2.4, 0.6, 6); this.art.punch(0.45); this.spray(26, h.x, h.y + 0.6, h.z, EMBER, 3, 4, 0.1, 0.7, 2); this.hero.flash(0xff6030, 0.6); return; }
-    if (id === 'swing' || id === 'bonk' || id === 'gale') {
-      const heavy = id === 'bonk';
-      if (id !== 'swing') this.play(id === 'gale' ? 'cutUp' : 'cut', 0.3);
-      this.lunge = 1; this.fx.slash = 0;
-      this.slash.position.set(h.x * 0.3 + p.x * 0.7 + Math.sin(this.yaw) * 0.9, h.y + 1, h.z * 0.3 + p.z * 0.7 + Math.cos(this.yaw) * 0.9);
-      this.slash.scale.setScalar(heavy ? 1.5 : id === 'swing' ? 0.8 : 1.1); this.slash.rotation.z = heavy ? -0.9 : id === 'gale' ? 0.8 : (Math.random() - 0.5) * 0.9;
-      this.slash.material.color.set(id === 'gale' ? 0x7cf0b0 : heavy ? 0xffd890 : 0xcfeeff).multiplyScalar(id === 'swing' ? 0.9 : 1.7);
-      if (id === 'gale') { this.art.coil(p, TEAL, 1.1, 2.4, 0.55, 5); this.art.punch(0.35); }
-      if (heavy) {
-        // the seal comes down like a rubber stamp on somebody's house
-        const top = p.clone(); top.y += 5; this.art.streak(top, p, WAX, { time: 0.22, len: 0.9, w: 0.5 }); this.art.seal('toll', p, 3.4, WAX, 1.7, 2.2, 0); this.art.seal('crack', p, 4.2, EMBER, 1.2, 1.4);
-        const m = p.clone(); m.y += 0.3; this.art.burst(m, EMBER, 14, 2.6, 0.08); this.art.punch(0.8); this.pulse(p, 0xff5030, 30); this.shake = Math.max(this.shake, 0.38); this.spray(14, p.x, p.y + 0.1, p.z + 0.4, DUST, 1, 3.4, 0.1, 0.5); }
+    if (id === 'frenzy') {
+      this.play('tantrum', 0.7); this.hero.flash(0xff6030, 0.5); this.art.seal('crack', h, 3, EMBER, 1.2, 1.2); this.art.punch(0.3); this.shake = Math.max(this.shake, 0.25);
+      this.spray(26, h.x, h.y + 0.1, h.z, DUST, 0.45, 3.6, 0.12, 0.7, 3);
+      // steam, both ears
+      for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, a = h.clone(); a.y += 1.5; const b = a.clone(); b.x += s * Math.cos(this.yaw) * (0.8 + Math.random() * 0.6); b.z -= s * Math.sin(this.yaw) * (0.8 + Math.random() * 0.6); b.y += 0.3 + Math.random() * 0.6; this.art.streak(a, b, WHITE, { time: 0.3, len: 0.6, w: 0.09, wait: i * 0.05 }); }
+      return;
+    }
+    if (id === 'swing') {
+      this.lunge = move === 'fling' ? 0 : 1;
+      if (move === 'cut' || move === 'cutUp') {
+        this.fx.slash = 0; this.slash.position.set(h.x * 0.3 + p.x * 0.7 + Math.sin(this.yaw) * 0.9, h.y + 1, h.z * 0.3 + p.z * 0.7 + Math.cos(this.yaw) * 0.9);
+        this.slash.scale.setScalar(0.8); this.slash.rotation.z = (Math.random() - 0.5) * 0.9; this.slash.material.color.set(0xcfeeff).multiplyScalar(0.9);
+      } else { const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += move === 'kick' ? 0.5 : mid; this.art.burst(m, SAND, 7, 0.9, 0.05, 0.2); this.spray(6, m.x, m.y, m.z + 0.2, DUST, 0.45, 2.6, 0.08, 0.4); }
+    }
+    if (id === 'bonk') {
+      // skull first, at a run
+      this.play('butt', 0.42); this.lunge = 1; this.leap = 1;
+      const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid;
+      this.art.burst(m, GOLD, 20, 2.3, 0.08, 0.4); this.art.burst(m, WHITE, 8, 1.2, 0.12, 0.2); this.art.seal('crack', p, 4.2, SAND, 1.2, 1); this.ripple(p, SAND, 0.8); this.art.punch(0.7); this.pulse(m, 0xffd080, 14); this.shake = Math.max(this.shake, 0.45);
+      this.spray(22, p.x, p.y + 0.1, p.z + 0.4, DUST, 0.45, 3.8, 0.12, 0.6);
+      for (let i = 0; i < 9; i++) { const q = (i / 9) * 6.28; this.sparks.add(m.x, m.y + 0.4, m.z + 0.2, Math.cos(q) * 1.6, 2 + Math.random(), Math.sin(q) * 1.6, GOLD, 2.6, 0.13, 0.8, 5); }
+    }
+    if (id === 'gale') {
+      const a = h.clone(); a.y += 0.9; a.x += this.dir.x * 0.8; a.z += this.dir.y * 0.8;
+      for (let i = 0; i < 12; i++) { const b = p.clone(); b.y += 0.2 + Math.random() * 1.8; b.x += this.dir.x * 1.5 - this.dir.y * (Math.random() * 2.4 - 1.2); b.z += this.dir.y * 1.5 + this.dir.x * (Math.random() * 2.4 - 1.2); const c = a.clone().lerp(b, 0.5); c.y += Math.random() * 0.8 - 0.2; this.art.streak(a, b, i % 3 ? SAND : WHITE, { c, time: 0.32, len: 0.5, w: 0.04 + Math.random() * 0.05, wait: i * 0.018 }); }
+      for (let i = 0; i < 16; i++) { const v = 4 + Math.random() * 4; this.sparks.add(a.x, a.y, a.z, this.dir.x * v, Math.random() * 1.6 - 0.2, this.dir.y * v, i % 2 ? DUST : EMBER, i % 2 ? 0.45 : 2, 0.09, 0.45, 1); }
+      this.art.punch(0.25);
     }
     if (id === 'kindle') {
-      const a = h.clone(), m = p.clone(); a.y += 1.7; m.y += mid;
-      for (let i = 0; i < 7; i++) { const c = a.clone().lerp(m, 0.5); c.y += 0.6 + Math.random() * 1.2; c.z += Math.random() * 1.6 - 0.8; this.art.streak(a, m, EMBER, { c, time: 0.3, len: 0.45, w: 0.05 + Math.random() * 0.09, wait: i * 0.025 }); }
-      this.art.after(0.2, () => { this.art.seal('ward', p, 2.6, EMBER, 2.2, 1.5); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, r = Math.random() * 0.8, b = new THREE.Vector3(p.x + Math.cos(q) * r, p.y, p.z + Math.sin(q) * r), e = b.clone(); e.y += 1.6 + Math.random() * 2; e.x += Math.random() * 0.8 - 0.4; this.art.streak(b, e, EMBER, { time: 0.45 + Math.random() * 0.3, len: 0.6, w: 0.12, wait: Math.random() * 0.3 }); } });
+      // glass, then oil, then regret
+      const m = p.clone(); m.y += mid; this.art.burst(m, EMBER, 16, 2.1, 0.08, 0.4); this.art.seal('crack', p, 3.2, EMBER, 2.2, 1.6);
+      for (let i = 0; i < 14; i++) { const q = Math.random() * 6.28, v = 2 + Math.random() * 2.5; this.sparks.add(m.x, m.y, m.z + 0.2, Math.cos(q) * v, 1 + Math.random() * 2.5, Math.sin(q) * v, i % 2 ? TEAL : EMBER, 1.3, 0.08, 0.6, 8); }
+      for (let i = 0; i < 14; i++) { const q = Math.random() * 6.28, r = Math.random() * 0.9, b = new THREE.Vector3(p.x + Math.cos(q) * r, p.y, p.z + Math.sin(q) * r), e = b.clone(); e.y += 1.3 + Math.random() * 1.7; e.x += Math.random() * 0.8 - 0.4; this.art.streak(b, e, EMBER, { time: 0.4 + Math.random() * 0.3, len: 0.6, w: 0.11, wait: Math.random() * 0.3 }); }
       this.pulse(p, 0xff7020, 30); this.art.punch(0.3);
     }
-    if (id === 'sand') { this.play('cutUp', 0.3); for (let i = 0; i < 34; i++) { const v = 4 + Math.random() * 5; this.sparks.add(h.x + this.dir.x * 0.6, h.y + 0.9, h.z + this.dir.y * 0.6 + 0.2, this.dir.x * v, 0.5 + Math.random() * 2.4, this.dir.y * v + (Math.random() - 0.5) * 1.5, SAND, 1.5, 0.09, 0.5, 5); } }
+    if (id === 'sand') { this.play('fling', 0.3); for (let i = 0; i < 34; i++) { const v = 4 + Math.random() * 5; this.sparks.add(h.x + this.dir.x * 0.6, h.y + 0.9, h.z + this.dir.y * 0.6 + 0.2, this.dir.x * v, 0.5 + Math.random() * 2.4, this.dir.y * v + (Math.random() - 0.5) * 1.5, SAND, 0.5, 0.07, 0.5, 5); } }
     if (flare) { { const m = p.clone(); m.y += mid; this.art.burst(m, EMBER, 20, 3.4, 0.08, 0.5); this.art.seal('crack', p, 5, EMBER, 1.6, 2.2); this.art.punch(0.6, 0.5, 0.25); } this.spray(46, p.x, p.y + mid, p.z + 0.3, EMBER, 3.4, 6, 0.14, 0.7, 2); this.ripple(p, EMBER, 1); this.pulse(p, 0xff7020, 28); this.shake = Math.max(this.shake, 0.2); }
-    if (id === 'frost') { this.fx.spikes = 0; this.art.seal('ward', p, 3, ICE, 1.6, 1.4); this.art.seal('crack', p, 4, ICE, 1.4, 1); { const a = h.clone(), b = p.clone(); a.y += 0.15; b.y += 0.15; b.lerp(a, -0.35); this.art.streak(a, b, ICE, { time: 0.3, len: 0.9, w: 0.22 }); const m = p.clone(); m.y += 0.5; this.art.burst(m, ICE, 14, 2.2, 0.06); } this.art.punch(0.3); this.pulse(p, 0x70d0ff, 22); this.spray(18, p.x, p.y + 0.4, p.z + 0.5, ICE, 2, 3.4, 0.09, 0.8); }
+    if (id === 'frost') { const m = p.clone(); m.y += 0.3; this.art.burst(m, WHITE, 12, 1.5, 0.07, 0.25); this.art.seal('crack', p, 3, SAND, 1.1, 0.9); this.art.punch(0.35); this.shake = Math.max(this.shake, 0.28); this.spray(18, p.x, p.y + 0.2, p.z + 0.5, GOLD, 2.2, 3.6, 0.07, 0.5, 7); this.spray(10, p.x, p.y + 0.1, p.z + 0.4, DUST, 0.45, 2.6, 0.11, 0.5); }
     if (id === 'core') {
       // Lampburst: the lantern pays the whole bill at once, in coin, from a height
       this.art.hail(p, GOLD, 18, 0.5); this.art.punch(0.4, 0.85, 0.75); this.pulse(p, 0xffb040, 16);
       this.art.after(0.62, () => { const m = p.clone(); m.y += 0.4; this.art.burst(m, GOLD, 26, 4.4, 0.07, 0.55); this.art.seal('crack', p, 5.5, GOLD, 1.8, 1.4); this.art.punch(0.45); this.spray(60, p.x, p.y + mid, p.z + 0.4, GOLD, 3.4, 6.5, 0.1, 1.1, 6); this.pulse(p, 0xffa030, 30); this.shake = Math.max(this.shake, 0.55); this.foe?.flash(0xffe0a0, 0.6); });
     }
-    if (foe) { foe.flash(id === 'frost' ? 0x80c8e8 : 0xd8d0c0, id === 'swing' ? 0.3 : 0.5); this.spray(6, p.x - 0.3, p.y + mid, p.z + 0.3, WHITE, 1.8, 3, 0.07, 0.35); this.number(`${amount}`, id === 'bonk' || id === 'core' || flare ? 'big' : 'hit', p, mid + 0.7); }
+    if (foe) { foe.flash(0xd8d0c0, id === 'swing' ? 0.3 : 0.5); this.spray(6, p.x - 0.3, p.y + mid, p.z + 0.3, WHITE, 1.8, 3, 0.07, 0.35); this.number(`${amount}`, id === 'bonk' || id === 'core' || flare ? 'big' : 'hit', p, mid + 0.7); }
   }
   private pulse(p: THREE.Vector3, c: number, k: number) { this.burst.position.set(p.x, p.y + 1.3, p.z + 1.2); this.burst.color.set(c); this.burst.intensity = k; }
   private struck(amount: number, heavy: boolean, blocked: boolean) {
@@ -354,8 +407,8 @@ export class Stage {
     const swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
     const [rx, rz] = roadDir(this.x), sun = Math.atan2(this.sun.position.x - this.sun.target.position.x, this.sun.position.z - this.sun.target.position.z);
     this.turn = swing(this.turn, foe ? Math.atan2(this.dir.x, this.dir.y) : Math.atan2(rx, rz), 1 - Math.exp(-dt * 9));
-    this.lunge = Math.max(0, this.lunge - dt * 5); hero.u.flash.value = Math.max(0, hero.u.flash.value - dt * 5);
-    const reach = Math.sin(this.lunge * Math.PI) * 0.45;
+    this.lunge = Math.max(0, this.lunge - dt * (this.leap ? 2.6 : 5)); hero.u.flash.value = Math.max(0, hero.u.flash.value - dt * 5);
+    const reach = Math.sin(this.lunge * Math.PI) * (this.leap ? 1.15 : 0.45); if (!this.lunge) this.leap = 0;
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
     hero.face(this.yaw, sun);
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
@@ -376,23 +429,18 @@ export class Stage {
       if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.05 + 0.04 * Math.sin(t * 16)); }
       if (this.channel && w && Math.random() < dt * 40) { const q = Math.random() * 6.28; this.sparks.add(p.x + Math.cos(q) * 2, p.y + 1.5 + Math.sin(q) * 2, p.z + 0.3, -Math.cos(q) * 3, -Math.sin(q) * 3, 0, VIOLET, 3, 0.1, 0.6, 0); }
       if (this.burning && Math.random() < dt * 46) this.sparks.add(p.x + (Math.random() - 0.5) * tall * 0.8, p.y + Math.random() * tall * 0.7, p.z + 0.35, (Math.random() - 0.5) * 0.5, 1.4 + Math.random() * 1.6, 0, EMBER, 3, 0.13, 0.6, -1.5);
-      if (!w && this.slowed && foe.u.flash.value < 0.2) { foe.u.tint.value.setRGB(0.25, 0.6, 1); foe.u.flash.value = 0.2; }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
     }
     for (const c of this.corpses) { c.t += dt; c.a.u.gone.value = c.t * 1.7; c.a.u.flash.value = Math.max(0, 0.5 - c.t); c.a.face(this.yaw, sun); if (c.t > 0.7) { this.scene.remove(c.a.mesh); c.a.dispose(); } }
     this.corpses = this.corpses.filter((c) => c.t <= 0.7);
     if (this.walking && Math.random() < dt * 9) this.sparks.add(at.x - rx * 0.2, at.y + 0.08, at.z + 0.1, -0.5, 0.7, 0, DUST, 0.8, 0.08, 0.5, 1);
 
+    this.things(dt, sun, draw);
+
     // one-shot effects
-    const fx = this.fx; fx.slash += dt / 0.22; fx.ring += dt / 0.55; fx.spikes += dt / 0.9;
+    const fx = this.fx; fx.slash += dt / 0.22; fx.ring += dt / 0.55;
     this.slash.rotation.y = this.yaw; this.slash.visible = fx.slash < 1; this.slash.material.opacity = 1 - fx.slash;
     this.ringFx.visible = fx.ring < 1; this.ringFx.material.opacity = 1 - fx.ring; this.ringFx.scale.setScalar(0.6 + (1 - (1 - fx.ring) ** 2) * 4.6 * (this.ringFx.userData.k ?? 1));
-    this.spikes.visible = fx.spikes < 1;
-    if (this.spikes.visible) {
-      const M = new THREE.Matrix4(), f = this.foeAt;
-      for (let i = 0; i < 9; i++) { const k = i / 8, up = Math.min(1, Math.max(0, fx.spikes * 5 - k * 1.4)) * Math.min(1, (1 - fx.spikes) * 5), q = 0.36 + k * 0.84; M.makeRotationZ(-0.25 + 0.5 * ((i * 7) % 5) / 5); M.scale(new THREE.Vector3(0.7 + k, Math.max(0.01, up * (0.5 + k * 0.9)), 0.7 + k)); M.setPosition(at.x + (f.x - at.x) * q, at.y - 0.1, at.z + (f.z - at.z) * q + 0.45 + ((i * 3) % 4) * 0.1); this.spikes.setMatrixAt(i, M); }
-      this.spikes.instanceMatrix.needsUpdate = true;
-    }
     this.sparks.update(dt); this.art.update(dt);
 
     // camera

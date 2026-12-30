@@ -1,3 +1,4 @@
+import { bottle, trap } from './props';
 import { Joint, mat, type Model, type Pose } from './rig';
 
 /* The Merchant. Faces +z. Three heads tall and nearly as wide: a low, heavy little trader who is hard to knock over. */
@@ -114,12 +115,20 @@ export function merchant(): Model {
   const lid = L.hand.joint([0.02, 0.02, 0.08]);
   lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
 
+  // tools of the trade, each out of the sack only while it is wanted
+  const flask = bottle(L.hand.joint([0, -0.1, 0.08])), jaws = L.hand.joint([0, -0.16, 0.1], [1.2, 0, 0]); trap(jaws); jaws.scale.setScalar(0.85);
+  const needle = R.hand.joint([0, -0.08, 0.08]); needle.bar([0, 0, 0], [0, 0, 0.3], 0.018, 0.005, iron).limb([[0, 0, 0], [0.08, -0.1, -0.02], [0.02, -0.22, 0.03]], [0.014, 0.014, 0.01], red);
+  const bellows = body.joint([0, 0.26, 0.5]), puff = bellows.joint([0, 0, 0]);
+  bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
+  puff.ball([0, 0, 0.08], [0.17, 0.13, 0.24], leather).box([0.1, 0.03, 0.02], [0.13, 0.13, 0.16], red);
+  const boards = [1, -1].map((s) => bellows.joint([0, 0.13 * s, 0.26]).box([0, 0, -0.24], [0.32, 0.04, 0.46], wood).bar([0, 0, -0.46], [0, 0, -0.62], 0.035, 0.035, wood));
+
   return {
     root, w: 3.2, h: 2.95,
     pose({ t, anim, k, walk }: Pose) {
       // He trudges: short flat steps, the weight rolling from side to side, the load swinging a beat late.
       const s = Math.sin(walk), c = Math.cos(walk), on = anim === 'walk' ? 1 : 0, br = Math.sin(t * 1.9), look = Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6;
-      lid.visible = anim === 'guard'; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
+      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; blade.visible = !needle.visible && !bellows.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
       root.position.set(0, on ? Math.abs(s) * 0.025 - 0.02 : 0, 0); root.rotation.set(0, 0, 0);
       legL.bend(on ? s * 0.62 - 0.05 : -0.12); legR.bend(on ? -s * 0.44 + 0.06 : 0.14);
       hips.shift(0, on ? 0 : br * 0.008); hips.bend(0, 0, on * s * 0.05);
@@ -139,6 +148,15 @@ export function merchant(): Model {
         case 'ready': body.bend(-0.3 * e, -0.6 * e, 0); R.up.bend(-2.9 * e, 0, -0.3); R.fore.bend(-0.7); R.hand.bend(-0.6); head.bend(0.1, 0.5 * e, 0); legL.bend(-0.45); legR.bend(0.4); jaw.bend(0.2 * e); break;
         case 'cut': lunge(0.26); body.bend(0.3 * hold, 0.65 * e * hold, 0); R.up.bend(-2.6 + 1.6 * e, 0, 0.25 * e); R.fore.bend(-0.2); R.hand.bend(-1.1 + 0.8 * e); head.bend(-0.3 * hold, -0.45 * hold, 0); jaw.bend(0.4 * hold); earL.bend(0, 0, 0.3); earR.bend(0, 0, -0.3); break;
         case 'cutUp': lunge(0.2); body.bend(0.05, 0.7 - 1.35 * e, 0); R.up.bend(-0.6 - 1.5 * e, 0, 0.5 - 1.1 * e); R.fore.bend(-0.2); R.hand.bend(-0.9); head.bend(-0.1, -0.2 + 0.5 * e, 0); jaw.bend(0.3); break;
+        case 'jab': lunge(0.3); body.bend(0.2, -0.75 * e * hold, 0); L.up.bend(-1.5 * e * hold, 0, -0.1); L.fore.bend(-0.15 - 1.3 * (1 - e)); L.hand.bend(-0.2); R.up.bend(0.5, 0, -0.4); R.fore.bend(-1.2); head.bend(-0.15, 0.6 * e * hold, 0); jaw.bend(0.3 * hold); break;
+        case 'kick': root.position.z = 0.22 * e * hold; body.bend(-0.4 * e * hold, 0.3, 0); legR.bend(-1.75 * e * hold); legL.bend(0.12); L.up.bend(-0.5, 0, 0.9); R.up.bend(0.4, 0, -0.9); head.bend(0.2, -0.2, 0); jaw.bend(0.3 * hold); break;
+        // chin down, one foot pawing the road
+        case 'charge': body.bend(0.55 * e + Math.sin(t * 30) * 0.02, 0, 0); head.bend(0.45 * e); legR.bend(0.35 + Math.sin(t * 22) * 0.4); legL.bend(-0.3); L.up.bend(0.9, 0, 0.5); R.up.bend(0.9, 0, -0.5); L.fore.bend(-0.4); R.fore.bend(-0.4); root.position.z = -0.25 * e; earL.bend(0, 0, -0.5); earR.bend(0, 0, 0.5); break;
+        case 'butt': { const up = Math.sin(Math.min(1, k * 1.9) * Math.PI); root.position.set(0, 0.42 * up, 0.35 * hold); body.bend(0.95 * hold, 0, 0); head.bend(0.35 * hold); legL.bend(0.8 * up); legR.bend(1.0 * up); L.up.bend(1.3 * hold, 0, 0.5); R.up.bend(1.3 * hold, 0, -0.5); L.fore.bend(-0.2); R.fore.bend(-0.2); earL.bend(0, 0, -0.6 * hold); earR.bend(0, 0, 0.6 * hold); break; }
+        case 'lob': case 'lobTrap': { const go = anim === 'lob' ? 0.42 : 0.6, back = Math.min(1, k / go), out = Math.max(0, Math.min(1, (k - go) * 6)); body.bend(-0.3 * back + 0.6 * out, 0.6 * back - 1.1 * out, 0); L.up.bend(-2.7 * back + 1.5 * out, 0, 0.15); L.fore.bend(-0.9 * back + 0.75 * out); L.hand.bend(0.3); R.up.bend(0.4, 0, -0.5); legL.bend(-0.4); legR.bend(0.4); head.bend(-0.1, -0.4 * back + 0.7 * out, 0); jaw.bend(0.35 * out); break; }
+        case 'fling': body.bend(0.25 * hold, 0.5 - 1.2 * e, 0); L.up.bend(0.5 - 2.1 * e, 0, 0.3); L.fore.bend(-0.3); L.hand.bend(-0.6 * e); legL.bend(-0.35); legR.bend(0.35); head.bend(-0.1, 0.4 * e, 0); jaw.bend(0.4 * hold); break;
+        case 'pump': { const p = Math.sin(t * 24) * 0.5 + 0.5; body.bend(0.12 + p * 0.1); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-0.75, 0, -0.3 * s); a.fore.bend(-0.75 - 0.25 * p, 0, -0.55 * s); a.hand.bend(0.1); } boards.forEach((b, i) => b.bend((i ? -1 : 1) * (0.08 + 0.4 * p))); puff.scale.y = 0.6 + 0.9 * p; legL.bend(-0.35); legR.bend(0.35); jaw.bend(0.15); break; }
+        case 'tantrum': { const q = Math.sin(t * 34); root.position.y = Math.abs(q) * 0.16; legL.bend(-0.5 * Math.max(0, q)); legR.bend(-0.5 * Math.max(0, -q)); body.bend(-0.1, q * 0.2, q * 0.12); L.up.bend(-2.4 + q * 0.7, 0, 0.5); R.up.bend(-2.4 - q * 0.7, 0, -0.5); L.fore.bend(-0.7); R.fore.bend(-0.7); head.bend(-0.35, 0, -q * 0.2); jaw.bend(0.6); earL.bend(0, 0, 0.35); earR.bend(0, 0, -0.35); break; }
         case 'guard': body.bend(0.18, -0.3, 0); L.up.bend(-1.5, -0.2, -0.1); L.fore.bend(-0.4); L.hand.bend(1.35); R.up.bend(0.5, 0, -0.5); R.hand.bend(-0.2); head.bend(0.1, 0.2, 0); earL.bend(0, 0, -0.4); earR.bend(0, 0, 0.4); legL.bend(-0.5); legR.bend(0.45); root.position.y = -0.06; break;
         case 'cast': body.bend(-0.32 * e, 0.35, 0); L.up.bend(-2.4 * e, 0, -0.1); L.fore.bend(-0.2); L.hand.bend(2.1 * e); R.up.bend(0.4, 0, -0.6); R.hand.bend(-0.2); head.bend(-0.15, -0.2, 0); jaw.bend(0.35 * e); break;
         case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); body.bend(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;

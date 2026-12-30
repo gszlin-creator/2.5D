@@ -146,7 +146,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
     case 'counter': {
       const c = foeCast(e);
       if (!c || !e.cast) return false;
-      // Pot lid is short, so it waits for the blow. Sand only answers a channel.
+      // Pot Lid is short, so it waits for the blow. Sand only answers a channel.
       if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7;
       if (skill === 'sand') return c.kind === 'channel';
       return true;

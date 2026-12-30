@@ -19,12 +19,16 @@ npm run build   # one self-contained dist/index.html
 - Bosses wait until challenged. Each asks for a different answer, so the rotation that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
 - Time away is played out by the same rules, up to eight hours, and never starts a boss fight.
 
+## The skills
+
+The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that take turns between cleaver, fist, boot and whatever is in the sack), tinkers (Patched Bellows, Quick Stitches, Pot Lid) and throws things (Lit Bottle, Jaw Trap, Pocket Sand). Test for a new one: if a knight would do it the same way, it is not goblin yet. Skill ids in the code are older than the names and stay, so saves keep working.
+
 ## Layout
 
 | Path | Holds |
 | --- | --- |
 | `src/sim` | The whole game: plain JSON state, `step(state)`, and the player's commands. No browser code. |
-| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `merchant`, `beasts`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
+| `src/render` | three.js world, 3D puppets drawn as pixel sprites (`rig`, `merchant`, `beasts`, `props`), staged skill effects (`fx`), moving camera, depth of field, bloom, day and night. Reads events, never changes the state. |
 | `src/ui` | Phone-first interface in plain DOM. |
 
 `State.party` is a list with one fighter in it, so companions can join later as more of the same. Foe targeting still assumes the first member.
