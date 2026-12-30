@@ -18,6 +18,24 @@ function carved(rings: [number, number, number, number][]) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
 }
 
+/** One leaf of an ear, grown along a curved spine and cupped like a hand. `from` and `to` run across it, lower edge -1 to upper edge 1. */
+function leaf(s: number, bent: number, from: number, to: number, end: number, thick: number, lift: number) {
+  const spine = new THREE.CatmullRomCurve3([[0, 0, 0], [0.13, -0.01, 0.035], [0.28, 0.025, 0.03], [0.42, 0.09 - bent * 0.02, -0.03], [0.53, 0.165 - bent * 0.09, -0.12], [0.61, 0.25 - bent * 0.25, -0.2 + bent * 0.05]].map((v) => new THREE.Vector3(...v)));
+  // broad near the head, a torn notch below, then a long taper
+  const wide = (u: number, v: number) => { const w = u < 0.26 ? 0.09 + 0.08 * Math.sin((u / 0.26) * 1.57) : 0.17 * Math.pow((1 - u) / 0.74, 1.2); return w * (v < 0 ? 1.1 - (Math.abs(u - 0.55) < 0.045 ? 0.3 : 0) : 0.82); };
+  const N = 18, M = 6, at = (i: number, j: number, back: number) => {
+    const u = (i / N) * end, v = from + ((to - from) * j) / M, c = spine.getPoint(u), t = spine.getTangent(u), l = Math.hypot(t.x, t.y) || 1, w = wide(u, v);
+    // the edges curl forward round a hollow
+    return [(c.x - (t.y / l) * w * v) * s, c.y + (t.x / l) * w * v, c.z + w * (0.75 * v * v - 0.3) + lift - back];
+  };
+  const out: number[] = [], quad = (a: number[], b: number[], c: number[], d: number[]) => { out.push(...(s > 0 ? [...a, ...b, ...c, ...a, ...c, ...d] : [...a, ...c, ...b, ...a, ...d, ...c])); };
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < M; j++) { quad(at(i, j, 0), at(i + 1, j, 0), at(i + 1, j + 1, 0), at(i, j + 1, 0)); quad(at(i, j + 1, thick), at(i + 1, j + 1, thick), at(i + 1, j, thick), at(i, j, thick)); }
+    quad(at(i, 0, thick), at(i + 1, 0, thick), at(i + 1, 0, 0), at(i, 0, 0)); quad(at(i, M, 0), at(i + 1, M, 0), at(i + 1, M, thick), at(i, M, thick));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); return g;
+}
+
 /* The Merchant. Faces +z. Three heads tall and nearly as wide: a low, heavy little trader who is hard to knock over. */
 export function merchant(): Model {
   const skin = mat('74804e'), dark = mat('4b5634'), pale = mat('97a068'), raw = mat('8c5444'), bone = mat('c8b890', 2), leather = mat('54402e', 1), hide = mat('3c3028', 1), cloth = mat('4e3a34', 3), rag = mat('847a60', 3),
@@ -92,17 +110,16 @@ export function merchant(): Model {
     head.ball([0.054 * s, 0.026, 0.116], [0.038, 0.03, 0.018], claw).ball([0.052 * s, 0.024, 0.13], [0.027, 0.021, 0.012], eye).ball([0.044 * s, 0.024, 0.142], [0.009, 0.017, 0.006], black);
     head.limb([[0.016 * s, 0.054, 0.143], [0.07 * s, 0.084 + up, 0.128], [0.136 * s, 0.116 + up, 0.076]], [0.015, 0.016, 0.006], brow).limb([[0.112 * s, -0.004, 0.078], [0.074 * s, -0.036, 0.108]], [0.02, 0.014], pale);
   }
-  head.limb([[0, 0.05, 0.12], [0, 0.03, 0.19], [0, -0.012, 0.232], [0, -0.062, 0.236]], [0.024, 0.032, 0.033, 0.014], blush).ball([0.03, -0.02, 0.185], [0.02, 0.02, 0.026], skin).ball([-0.03, -0.02, 0.185], [0.02, 0.02, 0.026], skin);
+  head.limb([[0, 0.062, 0.12], [0, 0.04, 0.185], [0, -0.005, 0.232], [0, -0.06, 0.256], [0, -0.105, 0.25]], [0.02, 0.029, 0.028, 0.016, 0.002], blush).ball([0.031, -0.022, 0.175], [0.019, 0.016, 0.028], blush).ball([-0.031, -0.022, 0.175], [0.019, 0.016, 0.028], blush);
   const jaw = head.joint([0, -0.07, 0.03]);
   jaw.put(carved([[-0.122, 0.026, 0.112, 0.045], [-0.085, 0.056, 0.124, 0.0], [-0.03, 0.09, 0.118, -0.04], [0.02, 0.098, 0.1, -0.05]]), skin).ball([0, -0.1, 0.112], [0.026, 0.018, 0.016], pale);
   // a shut mouth, pleased with itself, climbing one cheek; one fang and one gold tooth get out anyway
   jaw.limb([[-0.108, 0.024, 0.076], [-0.05, -0.014, 0.126], [0.04, -0.014, 0.131], [0.116, 0.05, 0.072]], [0.008, 0.012, 0.012, 0.009], black).bar([-0.05, -0.024, 0.136], [-0.053, 0.012, 0.143], 0.012, 0.004, bone).ball([0.046, -0.006, 0.144], [0.011, 0.012, 0.006], gold);
   const ear = (s: number) => {
-    const e = head.joint([0.128 * s, 0.05, -0.03], [0.12, 0.4 * s, 0.3 * s]);
-    const o = (a: [number, number][]) => a.map(([x, y]) => [x * s, y] as [number, number]);
-    // as long as the head is wide, broad at the root and torn along the lower edge
-    e.plate(o([[-0.01, -0.085], [0.07, -0.15], [0.18, -0.165], [0.24, -0.125], [0.3, -0.125], [0.42, -0.04], [0.62, 0.11], [0.47, 0.12], [0.33, 0.115], [0.16, 0.105], [0, 0.075]]), 0.03, skin);
-    e.plate(o([[0.02, -0.06], [0.09, -0.115], [0.18, -0.125], [0.29, -0.085], [0.4, -0.01], [0.53, 0.085], [0.36, 0.08], [0.17, 0.072], [0.03, 0.045]]), 0.016, lining, [0, 0, 0.018]);
+    const e = head.joint([0.125 * s, 0.05, -0.03], [0.1, 0.3 * s, 0.2 * s]);
+    // cupped and curling, and one tip has flopped over: never a matching pair of wings
+    const bent = s > 0 ? 1 : 0;
+    e.put(leaf(s, bent, -1, 1, 1, 0.03, 0), skin).put(leaf(s, bent, -0.74, 0.7, 0.9, 0.004, 0.013), lining);
     if (s > 0) e.ball([0.14, -0.165, 0.01], [0.024, 0.03, 0.02], gold).ball([0.19, -0.16, 0.01], [0.02, 0.025, 0.02], gold);
     return e;
   };
