@@ -625,7 +625,7 @@ export class Stage {
     if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'gold', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
-  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 1.05 : 1.2, d = hard ? 1.45 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 1.05 : 0.8, d = hard ? 1.45 : 1.2; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
   private stepped = -1; private way = 0; private wayAt = 0; private legs = 0;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;

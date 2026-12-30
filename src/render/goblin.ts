@@ -31,6 +31,7 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); return g;
 }
 
+const EYE = 0.054;
 /** Big quiet shapes; the small ones are kept for the face, the hands and the feet. */
 function flesh(b: Bones) {
   const skin = stuff('6c8a54', 'skin', { under: '8ea66c', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 }), gum = stuff('2e1412', 'hide', { amp: 0.2 });
@@ -49,22 +50,28 @@ function flesh(b: Bones) {
   // a big sloping slab of forehead, widest at the temples, over a wedge of a face and a small chin
   clay.body(head, skin, [[0, 0.2, -0.17, 0.1, 0.1], [0, 0.205, -0.11, 0.158, 0.138], [0, 0.212, 0.0, 0.196, 0.15], [0, 0.212, 0.1, 0.188, 0.128], [0, 0.206, 0.17, 0.138, 0.085]], { k: 0.05 });
   clay.body(head, skin, [[0, 0.09, -0.06, 0.125, 0.1], [0, 0.09, 0.06, 0.168, 0.1], [0, 0.085, 0.155, 0.126, 0.078]], { k: 0.07 });
-  for (const s of [1, -1]) {
-    const up = s > 0 ? 0.018 : 0;
-    clay.lump(head, skin, [0.11 * s, 0.085, 0.135], [0.058, 0.045, 0.055], { k: 0.05 });
-    clay.lump(head, skin, [0.082 * s, 0.142, 0.222], [0.055, 0.038, 0.038], { cut: true, k: 0.025, turn: [0, 0.35 * s, 0.22 * s] });
-    head.ball([0.08 * s, 0.142, 0.17], [0.044, 0.04, 0.036], mat('ffc848', 5)).ball([0.074 * s, 0.14, 0.203], [0.012, 0.024, 0.008], mat('0a080a'));
-    // a lid at half mast, and a brow that is always quoting a price
-    clay.run(head, skin, [[0.026 * s, 0.16, 0.214, 0.015], [0.08 * s, 0.188 + up, 0.206, 0.021], [0.148 * s, 0.206 + up, 0.142, 0.012]], { k: 0.018 });
+  for (const { s, look, top, low, brow } of b.eyes) {
+    // cheekbones pushed up by the grin
+    clay.lump(head, skin, [0.122 * s, 0.082, 0.142], [0.056, 0.04, 0.05], { k: 0.035 });
+    clay.lump(head, skin, [0.088 * s, 0.146, 0.222], [0.066, 0.05, 0.05], { cut: true, k: 0.02, turn: [0, 0.3 * s, 0.12 * s] });
+    look.ball([0, 0, 0], EYE, mat('ffd050', 5)).ball([0, 0, EYE - 0.004], [0.015, 0.034, 0.01], mat('0a080a'));
+    const lid = (up: number) => new THREE.SphereGeometry(EYE + 0.007, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, up, 1);
+    top.put(lid(1), mat('56703e')); low.put(lid(-1).toNonIndexed(), mat('6c8a54'));
+    brow.limb([[-0.062 * s, -0.02, 0.004], [-0.01 * s, 0.002, 0.009], [0.07 * s, 0.028, -0.044]], [0.015, 0.021, 0.008], mat('4e6a40'));
   }
   clay.run(head, snout, [[0, 0.158, 0.205, 0.018], [0, 0.12, 0.242, 0.027], [0, 0.085, 0.284, 0.03], [0, 0.066, 0.302, 0.013]], { k: 0.02 });
   for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.092, 0.262, 0.022], [0.046 * s, 0.074, 0.232, 0.019], [0.066 * s, 0.07, 0.205, 0.008]], { k: 0.014 });
   clay.body(jaw, skin, [[0, 0.03, 0.0, 0.128, 0.06], [0, 0.008, 0.09, 0.116, 0.056], [0, -0.012, 0.168, 0.07, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
   // spots from the damp, and creases from thinking about money
   const spot = mat('4c5a34'); for (const [x, y, z, w] of [[-0.09, 0.335, 0.07, 0.02], [-0.045, 0.352, 0.03, 0.013], [-0.13, 0.3, 0.02, 0.016], [0.1, 0.338, 0.0, 0.017]]) head.ball([x, y, z], [w, 0.012, w], spot);
-  // pleased with himself, up one cheek
-  clay.run(head, gum, [[-0.135, 0.05, 0.2, 0.02], [-0.08, 0.024, 0.236, 0.021], [0, 0.014, 0.256, 0.022], [0.08, 0.03, 0.24, 0.022], [0.15, 0.072, 0.196, 0.022]], { cut: true, k: 0.016 });
-  jaw.ball([-0.05, 0.008, 0.203], [0.012, 0.011, 0.006], mat('d8a848', 4)).bar([0.062, -0.006, 0.186], [0.064, 0.024, 0.194], 0.01, 0.003, mat('c8b890', 2));
+  // the grin: cheek to cheek, higher on one side, and all of it points
+  const grin = (u: number): [number, number] => [u * 0.152, 0.02 + 0.062 * u * u + 0.012 * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
+  const line = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((u) => { const [x, y] = grin(u), [px, , pz] = face(x, y); return [px, y, pz, 0.031 - 0.016 * u * u] as [number, number, number, number]; });
+  clay.run(head, gum, line, { cut: true, k: 0.008 });
+  head.limb(line.map(([x, y, z]) => [x * 0.95, y - 0.002, z - 0.042]), line.map(([, , , r]) => r * 1.0), mat('1c0a0c'));
+  const ivory = mat('f4e8c4'), old = mat('d8a848', 4), at = (u: number) => { const f = ((u + 1) / 2) * 6, i = Math.min(5, Math.floor(f)), a = line[i], c = line[i + 1], k = f - i; return a.map((v, n) => v + (c[n] - v) * k); };
+  for (let i = 0; i < 9; i++) { const u = (i - 4) / 4.7, [x, y, z, r] = at(u), long = [0.036, 0.03, 0.044, 0.03, 0.034, 0.028, 0.046, 0.03, 0.034][i]; head.bar([x, y + r + 0.004, z - 0.012], [x * 0.99, y + r - long, z - 0.004], 0.019, 0.003, i === 6 ? old : ivory, 0.7, 5); }
+  for (let i = 0; i < 8; i++) { const u = (i - 3.5) / 4.6, [x, y, z, r] = at(u), long = [0.026, 0.034, 0.024, 0.028, 0.022, 0.03, 0.036, 0.024][i]; jaw.bar([x, y - r - 0.024, z - 0.062], [x * 0.99, y - r + long - 0.02, z - 0.05], 0.018, 0.003, ivory, 0.7, 5); }
   for (const s of [1, -1]) { const e = s > 0 ? b.earL : b.earR; const cut = (g: ReturnType<typeof leaf>) => g.scale(0.88, 0.88, 0.88); e.put(cut(leaf(s, -1, 1, 1, 0.05, 0)), mat('74804e')).put(cut(leaf(s, -0.72, 0.62, 0.86, 0.004, 0.011)), mat('a8452e')); if (s > 0) for (const [x, y] of [[0.09, -0.075], [0.135, -0.075]]) e.ball([x, y, 0.02], [0.018, 0.024, 0.016], mat('d8a848', 4)); clay.lump(head, skin, [0.17 * s, 0.17, -0.02], [0.05, 0.062, 0.05], { k: 0.04 }); }
   for (const a of [b.L, b.R]) {
     const s = a.s;
@@ -92,26 +99,29 @@ function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk'> {
   const stone = left([0, -0.12, 0.08]).box([0, 0, 0.06], [0.13, 0.1, 0.4], mat('8f9aa0', 4));
   const lamp = left([0, -0.12, 0.05]); lamp.bar([0, 0.02, 0], [0, -0.06, 0], 0.012, 0.012, iron).bar([0, -0.14, 0], [0, -0.05, 0], 0.14, 0.03, iron, 1, 6).bar([0, -0.4, 0], [0, -0.14, 0], 0.105, 0.105, glow, 1, 6).bar([0, -0.44, 0], [0, -0.39, 0], 0.14, 0.14, iron, 1, 6);
   const lid = left([0, -0.08, 0.06], 1.3); lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
-  const rod = slots.gripR.joint([0, 0, 0]).limb([[0, -0.02, -0.26], [0, 0.03, 0.35], [0, 0.03, 0.7], [0, 0, 0.97]], [0.028, 0.024, 0.015, 0.008], wood).ball([0.04, 0, 0.06], [0.026, 0.055, 0.055], iron);
+  const rod = slots.gripR.joint([0, 0, 0]).limb([[0, -0.01, -0.24], [0, 0.02, 0.3], [0, 0.03, 0.56], [0, -0.005, 0.84], [0, -0.07, 1.04]], [0.028, 0.024, 0.017, 0.011, 0.007], wood).ball([0.04, 0, 0.06], [0.026, 0.055, 0.055], iron);
+  // the fishing line looks for this by name
+  rod.joint([0, -0.07, 1.04]).name = 'tip';
   const pick = right(); pick.bar([0, 0, -0.32], [0, 0, 0.82], 0.034, 0.04, wood).limb([[0, 0.42, 0.62], [0, 0.18, 0.77], [0, 0, 0.8], [0, -0.18, 0.77], [0, -0.42, 0.62]], [0.012, 0.045, 0.06, 0.045, 0.012], iron);
   const hammer = right().bar([0, 0, -0.12], [0, 0, 0.46], 0.03, 0.03, wood).box([0, 0, 0.5], [0.15, 0.34, 0.16], iron);
   const needle = right(1.05).bar([0, 0, -0.08], [0, 0, 0.36], 0.024, 0.008, ivory);
-  const scrap = b.waist.joint([0.02, 0.1, 0.19]); scrap.scale.setScalar(U); scrap.box([0, 0, 0], [0.32, 0.28, 0.05], red); for (const [x, y] of [[-0.16, 0.08], [-0.16, -0.06], [0.16, 0.08], [0.16, -0.06], [-0.06, 0.14], [0.07, 0.14]]) scrap.bar([x - 0.035, y, 0.03], [x + 0.035, y, 0.03], 0.014, 0.014, ivory);
-  const thread = b.waist.joint([0.02, 0.12, 0.23]).bar([0, 0, 0], [0, 0, 1], 0.015, 0.015, mat('d8504a'));
-  const bellows = b.root.joint([0, 0.62, 0.6]), puff = bellows.joint([0, 0, 0]); bellows.scale.setScalar(1.25 * U); bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
+  const tongs = b.L.hand.joint([0, -0.12, 0.03]); for (const x of [-1, 1]) tongs.limb([[0.035 * x, 0, -0.16], [0.022 * x, 0, 0.1], [-0.02 * x, 0, 0.26], [-0.012 * x, 0, 0.44]], [0.014, 0.014, 0.016, 0.012], iron);
+  const scrap = b.L.hand.joint([0, -0.13, 0.06]); scrap.scale.setScalar(U); scrap.box([0, 0, 0], [0.32, 0.28, 0.05], red); for (const [x, y] of [[-0.16, 0.08], [-0.16, -0.06], [0.16, 0.08], [0.16, -0.06], [-0.06, 0.14], [0.07, 0.14]]) scrap.bar([x - 0.035, y, 0.03], [x + 0.035, y, 0.03], 0.014, 0.014, ivory);
+  const thread = b.root.joint([0, 0, 0]).bar([0, 0, 0], [0, 0, 1], 0.015, 0.015, mat('d8504a'));
+  const bellows = b.root.joint([0, 0.6, 0.86]), puff = bellows.joint([0, 0, 0]); bellows.scale.setScalar(1.05 * U); bellows.bar([0, 0, 0.28], [0, 0, 0.52], 0.06, 0.03, gold);
   puff.ball([0, 0, 0.08], [0.17, 0.13, 0.24], red).box([0.1, 0.03, 0.02], [0.13, 0.13, 0.16], red);
   const boards = [1, -1].map((s) => bellows.joint([0, 0.1 * s, 0.26]).box([0, 0, -0.24], [0.34, 0.05, 0.46], pine).bar([0, 0, -0.46], [0, 0, -0.6], 0.035, 0.035, pine));
-  return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, needle, scrap, thread, bellows, puff, boards };
+  return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, tongs, needle, scrap, thread, bellows, puff, boards };
 }
 
 /** What he sets out with: a rag, more sack than goblin, a lamp and a cleaver. */
 const FIRST: Required<Outfit> = { weapon: 'cleaver', bag: 'sack', clothes: 'rag', hat: 'none' };
 
 /** bare: nothing on him at all, for looking at. */
-export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones } {
+export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit } {
   const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; WEAPONS[g.weapon](blade); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = BAGS[g.bag](b); }
   const kit = { ...tools(b, blade), bulk }; b.root.scale.setScalar(SIZE);
-  return { root: b.root, w: 3.3, h: 2.95, foe: true, bones: b, pose: poser(b, kit) };
+  return { root: b.root, w: 3.3, h: 2.95, foe: true, bones: b, kit, pose: poser(b, kit) };
 }
