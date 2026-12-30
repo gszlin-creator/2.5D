@@ -1,0 +1,5 @@
+<body style="background:#111;margin:0"><canvas id="c" style="position:absolute;left:-9999px;width:300px;height:300px"></canvas><div id="out" style="white-space:nowrap"></div><script type="module">
+const all=await (await fetch('/tools/faces.json?'+Math.random())).json(),name=new URLSearchParams(location.search).get('v');globalThis.FACE=all[name];
+const {Stage}=await import('/src/render/stage.ts');const stage=new Stage(document.getElementById('c'),()=>{});
+for(const c of [stage.face(),stage.cutout('cleaver','idle')]){c.style.cssText='width:'+c.width*4+'px;image-rendering:pixelated;vertical-align:top';document.getElementById('out').append(c)}document.title='done';
+</script>
