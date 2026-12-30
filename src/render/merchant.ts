@@ -1,10 +1,15 @@
 import { bottle, trap } from './props';
 import { Joint, mat, type Model, type Pose } from './rig';
 
+/** How far his arms reach, 1 being ordinary. Everything he does with his hands follows it. */
+const REACH = 1.13;
+/** Big hands, for lifting other people's property. */
+const HANDS = 1.2;
+
 /* The Merchant. Faces +z. Three heads tall and nearly as wide: a low, heavy little trader who is hard to knock over. */
 export function merchant(): Model {
   const skin = mat('74804e'), dark = mat('4b5634'), pale = mat('97a068'), raw = mat('8c5444'), bone = mat('c8b890', 2), leather = mat('54402e', 1), hide = mat('3c3028', 1), cloth = mat('4e3a34', 3), rag = mat('847a60', 3),
-    iron = mat('5c6068', 4), rust = mat('8c8a86', 4), wood = mat('4c3626', 3), hair = mat('35271f', 1), blush = mat('94694c'), black = mat('0a080a'), gold = mat('b8863c', 4), eye = mat('ffc848', 5), glow = mat('ffc04a', 5);
+    iron = mat('5c6068', 4), rust = mat('8c8a86', 4), wood = mat('4c3626', 3), brow = mat('39422a'), lining = mat('9c4632'), blush = mat('8c573c'), claw = mat('6e4230'), nail = mat('2c1c18'), black = mat('0a080a'), gold = mat('b8863c', 4), eye = mat('ffc848', 5), glow = mat('ffc04a', 5);
   const root = new Joint(), hips = root.joint([0, 0.46, 0]);
 
   // short bowed legs, wrapped shins, broad flat feet
@@ -12,7 +17,7 @@ export function merchant(): Model {
     const j = root.joint([0.17 * s, 0.46, -0.02]);
     j.limb([[0, 0.02, 0], [0.1 * s, -0.2, 0.08]], [0.155, 0.11], hide).ball([0.1 * s, -0.2, 0.1], 0.1, dark).limb([[0.1 * s, -0.2, 0.08], [0.05 * s, -0.4, 0]], [0.095, 0.08], skin);
     j.bar([0.09 * s, -0.24, 0.065], [0.055 * s, -0.37, 0.01], 0.108, 0.098, rag).ball([0.07 * s, -0.41, 0.07], [0.1, 0.055, 0.17], dark);
-    for (const t of [-1, 0, 1]) j.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.042, 0.01, dark);
+    for (const t of [-1, 0, 1]) j.bar([0.075 * s + t * 0.06, -0.42, 0.18], [0.075 * s + t * 0.085, -0.44, 0.3], 0.046, 0.026, claw).bar([0.075 * s + t * 0.085, -0.43, 0.29], [0.075 * s + t * 0.1, -0.455, 0.37], 0.024, 0.004, nail);
     return j;
   };
   const legL = leg(1), legR = leg(-1);
@@ -64,43 +69,40 @@ export function merchant(): Model {
   const neck = body.joint([0, 0.56, 0.07], [0.2, 0, 0]);
   neck.limb([[0, -0.08, -0.06], [0, 0.12, 0.05]], [0.19, 0.145], skin).limb([[0.08, -0.05, 0.1], [0.05, 0.08, 0.17]], [0.03, 0.025], dark).limb([[-0.08, -0.05, 0.1], [-0.05, 0.08, 0.17]], [0.03, 0.025], dark);
   const head = neck.joint([0, 0.2, 0.1], [-0.42, 0, 0]); head.scale.set(1.58, 1.38, 1.4);
-  // young and good-humoured: a broad brow, round cheeks pushed up by a crooked grin
-  head.ball([0, 0.07, -0.03], [0.132, 0.12, 0.15], skin).ball([0, 0.07, 0.045], [0.11, 0.07, 0.085], skin).ball([0, -0.03, 0.03], [0.122, 0.09, 0.105], skin);
+  // sly rather than wicked: a high bald crown, a brow that has already done the sum, a hook of a nose
+  head.ball([0, 0.085, -0.03], [0.136, 0.13, 0.152], skin).ball([0, 0.15, -0.035], [0.122, 0.115, 0.13], skin).ball([0, -0.03, 0.03], [0.122, 0.09, 0.105], skin);
+  head.ball([0.03, 0.245, 0.02], [0.038, 0.014, 0.034], pale);
+  for (const [x, y, z] of [[-0.06, 0.24, -0.02], [-0.09, 0.2, -0.06], [-0.035, 0.258, -0.06], [0.085, 0.215, -0.07]]) head.ball([x, y, z], [0.013, 0.01, 0.013], dark);
   for (const s of [1, -1]) {
-    // eyes creased by the smile; one eyebrow always a little higher, as if quoting a price
-    const up = s > 0 ? 0.012 : 0;
-    head.ball([0.054 * s, 0.026, 0.116], [0.036, 0.03, 0.018], dark).ball([0.05 * s, 0.026, 0.13], [0.025, 0.023, 0.012], eye).ball([0.045 * s, 0.026, 0.142], [0.01, 0.015, 0.006], black);
-    head.limb([[0.026 * s, 0.084, 0.128], [0.066 * s, 0.1 + up, 0.118], [0.112 * s, 0.068 + up, 0.086]], [0.009, 0.014, 0.006], hair).ball([0.078 * s, -0.024, 0.1], [0.044, 0.034, 0.04], pale);
+    // one side of the brow always a little higher, as if quoting a price
+    const up = s > 0 ? 0.02 : 0;
+    head.ball([0.054 * s, 0.026, 0.116], [0.038, 0.03, 0.018], claw).ball([0.052 * s, 0.024, 0.13], [0.027, 0.021, 0.012], eye).ball([0.044 * s, 0.024, 0.142], [0.009, 0.017, 0.006], black);
+    head.limb([[0.02 * s, 0.05, 0.142], [0.066 * s, 0.076 + up, 0.128], [0.116 * s, 0.092 + up, 0.076]], [0.016, 0.017, 0.007], brow).ball([0.08 * s, -0.026, 0.096], [0.044, 0.03, 0.04], pale);
   }
-  // a long soft nose, first thing round every corner
-  head.limb([[0, 0.045, 0.125], [0, 0.012, 0.185], [0, -0.028, 0.23]], [0.024, 0.031, 0.036], skin).ball([0, -0.036, 0.236], [0.034, 0.031, 0.031], blush).ball([0.03, -0.034, 0.2], [0.02, 0.018, 0.024], skin).ball([-0.03, -0.034, 0.2], [0.02, 0.018, 0.024], skin);
+  head.limb([[0, 0.05, 0.12], [0, 0.03, 0.19], [0, -0.012, 0.232], [0, -0.062, 0.236]], [0.024, 0.032, 0.033, 0.014], blush).ball([0.03, -0.02, 0.185], [0.02, 0.02, 0.026], skin).ball([-0.03, -0.02, 0.185], [0.02, 0.02, 0.026], skin);
   const jaw = head.joint([0, -0.07, 0.03]);
   jaw.ball([0, -0.045, 0.045], [0.096, 0.052, 0.082], skin).ball([0, -0.074, 0.1], [0.05, 0.034, 0.036], pale);
-  // the grin climbs further on one side; two small lower fangs and a gold tooth he will tell you about
-  jaw.limb([[-0.092, 0.014, 0.085], [-0.045, -0.02, 0.126], [0.04, -0.018, 0.13], [0.104, 0.034, 0.08]], [0.009, 0.022, 0.022, 0.009], black).bar([-0.042, -0.034, 0.138], [-0.044, -0.008, 0.143], 0.011, 0.005, bone).bar([0.046, -0.03, 0.137], [0.05, -0.002, 0.14], 0.011, 0.005, bone).ball([0.012, -0.013, 0.148], [0.011, 0.008, 0.006], gold);
+  // a shut mouth, pleased with itself, climbing one cheek; one fang and one gold tooth get out anyway
+  jaw.limb([[-0.108, 0.024, 0.076], [-0.05, -0.014, 0.126], [0.04, -0.014, 0.131], [0.116, 0.05, 0.072]], [0.008, 0.012, 0.012, 0.009], black).bar([-0.05, -0.024, 0.136], [-0.053, 0.012, 0.143], 0.012, 0.004, bone).ball([0.046, -0.006, 0.144], [0.011, 0.012, 0.006], gold);
   const ear = (s: number) => {
-    const e = head.joint([0.105 * s, 0.045, -0.03], [0.1, 0.55 * s, 0.62 * s]);
+    const e = head.joint([0.105 * s, 0.045, -0.03], [0.12, 0.42 * s, 0.24 * s]);
     const o = (a: [number, number][]) => a.map(([x, y]) => [x * s, y] as [number, number]);
-    e.plate(o([[0, -0.06], [0.1, -0.095], [0.2, -0.085], [0.3, -0.05], [0.44, 0.03], [0.34, 0.045], [0.31, 0.022], [0.26, 0.058], [0.12, 0.065], [0, 0.055]]), 0.03, skin);
-    e.plate(o([[0.02, -0.035], [0.11, -0.06], [0.24, -0.035], [0.34, 0.02], [0.2, 0.035], [0.03, 0.03]]), 0.016, blush, [0, 0, 0.018]);
+    e.plate(o([[0, -0.065], [0.09, -0.12], [0.2, -0.105], [0.31, -0.045], [0.47, 0.075], [0.36, 0.075], [0.325, 0.05], [0.27, 0.08], [0.12, 0.075], [0, 0.06]]), 0.03, skin);
+    e.plate(o([[0.02, -0.04], [0.1, -0.088], [0.21, -0.07], [0.31, -0.012], [0.4, 0.058], [0.26, 0.05], [0.12, 0.048], [0.03, 0.035]]), 0.016, lining, [0, 0, 0.018]);
     if (s > 0) e.ball([0.15, -0.1, 0.01], [0.024, 0.03, 0.02], gold).ball([0.19, -0.085, 0.01], [0.02, 0.025, 0.02], gold);
     return e;
   };
   const earL = ear(1), earR = ear(-1);
-  // hair cut by himself, in the dark, with the cleaver
-  for (let i = 0; i < 11; i++) { const q = (i - 5) * 0.36, x = Math.sin(q), z = Math.cos(q); head.limb([[x * 0.09, 0.165, -0.06 - z * 0.06], [x * 0.14, 0.1, -0.06 - z * 0.12], [x * 0.155, -0.01 - (i % 3) * 0.035, -0.06 - z * 0.15]], [0.045, 0.04, 0.008], hair); }
-  for (const [x, z, a, b, l] of [[-0.05, 0.01, -0.08, 0.05, 0.05], [0.0, 0.02, 0.04, 0.07, 0.07], [0.05, 0.0, 0.08, 0.03, 0.055], [-0.02, -0.02, -0.04, 0.02, 0.085], [0.03, -0.05, 0.05, -0.05, 0.075], [-0.06, -0.06, -0.06, -0.06, 0.05]]) head.limb([[x, 0.155, z - 0.03], [x + a * 0.4, 0.185, z + b * 0.3], [x + a, 0.17 + l, z + b]], [0.042, 0.03, 0.005], hair);
-
   // thick arms and hands made for lifting other people's property
   const arm = (s: number) => {
-    const up = body.joint([0.37 * s, 0.45, 0.0]);
-    up.limb([[0, 0, 0], [0.07 * s, -0.25, -0.01]], [0.115, 0.088], skin);
-    const fore = up.joint([0.07 * s, -0.25, -0.01]);
-    fore.ball([0, 0, -0.01], 0.085, dark).limb([[0, 0, 0], [0, -0.1, 0.015], [0, -0.24, 0.03]], [0.088, 0.1, 0.07], skin).bar([0, -0.11, 0.015], [0, -0.23, 0.03], 0.108, 0.088, s > 0 ? rag : leather);
-    const hand = fore.joint([0, -0.3, 0.04]);
-    hand.ball([0, 0, 0], [0.085, 0.085, 0.085], dark);
-    for (const t of [-1, 0, 1]) hand.ball([t * 0.05, -0.04, 0.05], 0.034, skin).limb([[t * 0.05, -0.04, 0.04], [t * 0.06, -0.11, 0.075], [t * 0.058, -0.16, 0.045]], [0.032, 0.028, 0.01], dark);
-    hand.limb([[-0.07 * s, 0, 0.03], [-0.11 * s, -0.06, 0.08]], [0.034, 0.014], dark);
+    const up = body.joint([0.37 * s, 0.45, 0.0]), l = REACH;
+    up.limb([[0, 0, 0], [0.07 * s, -0.25 * l, -0.01]], [0.115, 0.085], skin);
+    const fore = up.joint([0.07 * s, -0.25 * l, -0.01]);
+    fore.ball([0, 0, -0.01], 0.082, dark).limb([[0, 0, 0], [0, -0.1 * l, 0.015], [0, -0.26 * l, 0.03]], [0.085, 0.098, 0.066], skin).bar([0, -0.12 * l, 0.015], [0, -0.22 * l, 0.03], 0.105, 0.088, s > 0 ? rag : leather);
+    const hand = fore.joint([0, -0.3 * l, 0.04]), paw = hand.joint([0, 0, 0]); paw.scale.setScalar(HANDS);
+    paw.ball([0, 0, 0], [0.082, 0.08, 0.08], skin);
+    for (const t of [-1, 0, 1]) paw.ball([t * 0.05, -0.04, 0.05], 0.032, skin).limb([[t * 0.052, -0.04, 0.04], [t * 0.066, -0.115, 0.08], [t * 0.066, -0.165, 0.06]], [0.03, 0.026, 0.018], claw).bar([t * 0.066, -0.16, 0.063], [t * 0.066, -0.225, 0.03], 0.017, 0.003, nail);
+    paw.limb([[-0.07 * s, 0, 0.03], [-0.11 * s, -0.06, 0.08]], [0.034, 0.018], claw).bar([-0.108 * s, -0.056, 0.076], [-0.118 * s, -0.11, 0.09], 0.016, 0.003, nail);
     return { up, fore, hand };
   };
   const L = arm(1), R = arm(-1);
@@ -128,7 +130,7 @@ export function merchant(): Model {
     pose({ t, anim, k, walk }: Pose) {
       // He trudges: short flat steps, the weight rolling from side to side, the load swinging a beat late.
       const s = Math.sin(walk), c = Math.cos(walk), on = anim === 'walk' ? 1 : 0, br = Math.sin(t * 1.9), look = Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6;
-      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; blade.visible = !needle.visible && !bellows.visible; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
+      lid.visible = anim === 'guard'; flask.visible = anim === 'lob' && k < 0.42; jaws.visible = anim === 'lobTrap' && k < 0.6; needle.visible = anim === 'mend'; bellows.visible = anim === 'pump'; blade.visible = !needle.visible && !bellows.visible && anim !== 'haul'; lamp.visible = anim === 'cast'; hung.visible = !lamp.visible;
       root.position.set(0, on ? Math.abs(s) * 0.025 - 0.02 : 0, 0); root.rotation.set(0, 0, 0);
       legL.bend(on ? s * 0.62 - 0.05 : -0.12); legR.bend(on ? -s * 0.44 + 0.06 : 0.14);
       hips.shift(0, on ? 0 : br * 0.008); hips.bend(0, 0, on * s * 0.05);
@@ -159,6 +161,8 @@ export function merchant(): Model {
         case 'tantrum': { const q = Math.sin(t * 34); root.position.y = Math.abs(q) * 0.16; legL.bend(-0.5 * Math.max(0, q)); legR.bend(-0.5 * Math.max(0, -q)); body.bend(-0.1, q * 0.2, q * 0.12); L.up.bend(-2.4 + q * 0.7, 0, 0.5); R.up.bend(-2.4 - q * 0.7, 0, -0.5); L.fore.bend(-0.7); R.fore.bend(-0.7); head.bend(-0.35, 0, -q * 0.2); jaw.bend(0.6); earL.bend(0, 0, 0.35); earR.bend(0, 0, -0.35); break; }
         case 'guard': body.bend(0.18, -0.3, 0); L.up.bend(-1.5, -0.2, -0.1); L.fore.bend(-0.4); L.hand.bend(1.35); R.up.bend(0.5, 0, -0.5); R.hand.bend(-0.2); head.bend(0.1, 0.2, 0); earL.bend(0, 0, -0.4); earR.bend(0, 0, 0.4); legL.bend(-0.5); legR.bend(0.45); root.position.y = -0.06; break;
         case 'cast': body.bend(-0.32 * e, 0.35, 0); L.up.bend(-2.4 * e, 0, -0.1); L.fore.bend(-0.2); L.hand.bend(2.1 * e); R.up.bend(0.4, 0, -0.6); R.hand.bend(-0.2); head.bend(-0.15, -0.2, 0); jaw.bend(0.35 * e); break;
+        // both arms back over his head and into the sack, then the whole of him forward
+        case 'haul': { const back = Math.min(1, k * 2.4), out = Math.max(0, Math.min(1, (k - 0.5) * 7)); body.bend(-0.42 * back + 1.05 * out, 0, Math.sin(t * 40) * 0.03 * (1 - out)); for (const [a, s] of [[L, 1], [R, -1]] as const) { a.up.bend(-3.0 * back + 1.9 * out, 0, 0.12 * s); a.fore.bend(-1.1 * back + 1.0 * out); a.hand.bend(0.2); } legL.bend(-0.5); legR.bend(0.45); head.bend(-0.1 * out, 0, 0); jaw.bend(0.5 * back); root.position.z = 0.2 * out; earL.bend(0, 0, -0.5 * back + 0.9 * out); earR.bend(0, 0, 0.5 * back - 0.9 * out); break; }
         case 'mend': R.up.bend(-1.5, 0, 0.45); R.fore.bend(-1.7); R.hand.bend(0.6); body.bend(-0.2); head.bend(-0.1 + Math.sin(t * 16) * 0.06); jaw.bend(0.2 + Math.sin(t * 16) * 0.2); break;
         case 'hurt': body.bend(-0.5 * hold, 0.3, 0.15); head.bend(-0.3, 0, 0.3); L.up.bend(-1.3, 0, 0.9); R.up.bend(-1.1, 0, -1); root.position.z = -0.14 * hold; jaw.bend(0.5); earL.bend(0, 0, -0.5); earR.bend(0, 0, 0.5); break;
         case 'down': { const f = Math.min(1, k * 5); root.rotation.x = 1.3 * f; root.position.set(0, 0.2 * f, -0.75 * f); L.up.bend(-2.2, 0, 0.7); L.fore.bend(-0.3); R.up.bend(-2.0, 0, -0.9); R.fore.bend(-0.2); neck.bend(-0.4 * f); break; }

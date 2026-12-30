@@ -13,7 +13,7 @@ npm run build   # one self-contained dist/index.html
 
 ## How a fight works
 
-- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Lampburst** fires.
+- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack.
 - Up to four skills sit in the rotation, read from the top. Each has a cooldown and a rule: as soon as ready, when the foe casts, while it burns, while it staggers, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the rotation that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
@@ -40,6 +40,18 @@ The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
 Font: Jersey 15, SIL Open Font License.
+
+## The underground
+
+The road never comes up for air: no sky, sun or horizon. Time is kept by the road's lamps, which are lit, turned down, put out and lit again.
+
+A region lasts five miles and ends with a boss; after the last one the list starts again. To add one, give it an id, name and quip in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`): light, ground, what grows, what stands, what hangs, how wet it is. New ground is laid beyond the next bend, so one region runs into the next without a cut.
+
+Before adding one, answer: what was it built for, who still works there, what is the toll, what lights it, what is it made of, and what can the Merchant sell from it?
+
+## The big moments
+
+The road stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
 
 ## Screens
 

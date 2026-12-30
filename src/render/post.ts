@@ -40,10 +40,10 @@ export class Post {
         }`,
     });
     this.grade = new THREE.ShaderMaterial({
-      uniforms: { tC: { value: null }, night: { value: 0 }, hurt: { value: 0 }, exposure: { value: 1 }, zoom: { value: 0 }, dim: { value: 0 }, eye: { value: new THREE.Vector2(0.5, 0.5) } },
+      uniforms: { tC: { value: null }, night: { value: 0 }, hurt: { value: 0 }, exposure: { value: 1 }, zoom: { value: 0 }, dim: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } },
       vertexShader: VERT, depthTest: false, depthWrite: false,
       fragmentShader: /* glsl */ `
-        varying vec2 v;uniform sampler2D tC;uniform float night,hurt,exposure,zoom,dim;uniform vec2 eye;
+        varying vec2 v;uniform sampler2D tC;uniform float night,hurt,exposure,zoom,dim,ink;uniform vec2 eye;uniform vec3 dye;
         void main(){
           vec3 c=texture2D(tC,v).rgb;
           // rush lines: smear outwards from the blow, sharp at its centre
@@ -59,6 +59,9 @@ export class Post {
           c*=1.-smoothstep(.42,.86,r)*.5;
           c=mix(c,vec3(.6,.05,.05),hurt*smoothstep(.25,.75,r)*.6);
           c=clamp(c,0.,1.);
+          // for a beat at the height of a blow the picture becomes a woodcut in three inks
+          if(ink>.01){float q=dot(c,vec3(.3,.6,.1))+(fract((gl_FragCoord.x+gl_FragCoord.y)/7.)-.5)*.02;
+            vec3 w=q<.045?vec3(.006,.003,.006):q<.27?dye:vec3(.82,.68,.44);c=mix(c,w,ink);}
           gl_FragColor=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);
         }`,
     });
@@ -71,7 +74,7 @@ export class Post {
     this.dof.uniforms.maxR.value = Math.max(3.5, h / 105);
   }
 
-  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, focus: number, night: number, hurt: number, zoom = 0, dim = 0, eye?: THREE.Vector3) {
+  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, focus: number, night: number, hurt: number, zoom = 0, dim = 0, eye?: THREE.Vector3, ink = 0, dye?: THREE.Color) {
     const { gl } = this;
     gl.setRenderTarget(this.scene); gl.clear(); gl.render(scene, cam);
     const u = this.dof.uniforms;
@@ -80,7 +83,7 @@ export class Post {
     this.bloom.strength = 0.2 + night * 0.2;
     this.bloom.render(gl, this.scene, this.soft, 0, false);
     const g = this.grade.uniforms;
-    g.tC.value = this.soft.texture; g.night.value = night; g.hurt.value = hurt; g.zoom.value = zoom; g.dim.value = dim; if (eye) g.eye.value.set(eye.x * 0.5 + 0.5, eye.y * 0.5 + 0.5); g.exposure.value = 1.0 + night * 0.25;
+    g.tC.value = this.soft.texture; g.night.value = night; g.hurt.value = hurt; g.zoom.value = zoom; g.dim.value = dim; g.ink.value = ink; if (dye) g.dye.value.copy(dye); if (eye) g.eye.value.set(eye.x * 0.5 + 0.5, eye.y * 0.5 + 0.5); g.exposure.value = 1.0 + night * 0.25;
     this.quad.material = this.grade; gl.setRenderTarget(null); this.quad.render(gl);
   }
 }

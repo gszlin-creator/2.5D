@@ -41,7 +41,7 @@ export const SKILLS: Record<SkillId, Skill> = {
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
 /** The core skill has no cooldown. It fires whenever its energy is full. */
-export const CORE = { name: 'Lampburst', cast: 0.5, energy: 100, text: 'Fires when the lantern is full. Swings and blocks fill it faster.', quip: 'Payment in full.' };
+export const CORE = { name: 'Paid in Full', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. Swings and blocks fill it faster.', quip: 'It was getting heavy.' };
 
 export const PASSIVES: Record<PassiveId, { name: string; unlock: number; text: string; quip: string }> = {
   cinder: { name: 'Cinder Teeth', unlock: 3, text: 'Burning foes take 15% more damage.', quip: 'They were like that when I found them.' },
@@ -109,15 +109,28 @@ export const NOTES: Record<FoeId, [string, string]> = {
 };
 export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have reached terms.', 'Resting my face.'];
 
+/** The road never comes up for air. New regions go deeper or sideways: add one here and its look in src/render/regions.ts. */
+export type RegionId = 'ossuary' | 'undercroft' | 'pit' | 'rootvault';
+export const REGIONS: { id: RegionId; name: string; quip: string }[] = [
+  { id: 'ossuary', name: 'The Ossuary Road', quip: 'Quiet neighbours. Good bones.' },
+  { id: 'undercroft', name: 'The Drowned Undercroft', quip: 'Damp stock. Reduced to clear.' },
+  { id: 'pit', name: 'Penny Pit', quip: 'Everything here was dug up. Including lunch.' },
+  { id: 'rootvault', name: 'Rootvault', quip: 'Something is growing. Possibly fond of me.' },
+];
+/** Five miles each, with a boss at the end; after the last it starts again, further down. */
+export const regionAt = (mile: number) => REGIONS[Math.floor((mile - 1) / BOSS_EVERY) % REGIONS.length];
+
 /** Said on reaching a mile. Places and people are Underdeep's. That this road leads to Gloomreach is a proposal, so it is said only here. */
 export const ROAD_NOTES: Record<number, string> = {
   2: 'Gloomreach, that way. The sign wants a penny.',
   3: 'The dead here still work. Admirable. Suspicious.',
-  4: 'Smells of Tallow Quay. Or of me.',
+  4: 'Someone has turned the lamps down. Saving oil.',
   5: 'Toll ahead. I have a button.',
-  6: 'Nell Wick is cooking somewhere. I walk faster.',
-  7: 'Penny Pit, left. Bring your own pennies.',
-  8: 'An old debt passed me, going the other way.',
+  7: 'Smells of Tallow Quay. Or of me.',
+  8: 'An old debt floated past, going the other way.',
   9: 'The lamps stop here. Mine does not.',
   10: 'Something ahead is putting out the lights.',
+  12: 'Nell Wick is cooking somewhere. I walk faster.',
+  14: 'A shift bell. Nobody alive went in.',
+  17: 'The roots move when I hum.',
 };

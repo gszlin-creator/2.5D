@@ -44,3 +44,27 @@ export function prop(id: Prop): Model {
   }
   return { root, w: 1.3, h: 1.3, pose({ t }) { root.rotation.set(t * 15, 0.4, 0); } };
 }
+
+/** What he drags out when the lantern is full. All of it larger than the sack, which he does not discuss. */
+export type Heavy = 'bell' | 'safe' | 'anvil' | 'bath';
+export const STOCK: Heavy[] = ['bell', 'safe', 'anvil', 'bath'];
+
+export function heavy(id: Heavy): Model {
+  const root = new Joint([0, 0.05, 0]), bronze = mat('6c7850', 4), worn = mat('b08a48', 4), wood = mat('4c3626', 3), red = mat('7c2c24', 3), enamel = mat('b8b09c', 4), soot = mat('34363c', 4);
+  switch (id) {
+    case 'bell':
+      root.bar([0, 0, 0], [0, 0.3, 0], 1.3, 1.16, worn, 1, 16).bar([0, 0.3, 0], [0, 1.25, 0], 1.12, 0.82, bronze, 1, 16).ball([0, 1.25, 0], [0.82, 0.5, 0.82], bronze).bar([0, 0.42, 0], [0, 0.52, 0], 1.13, 1.1, worn, 1, 16).bar([0, 1.2, 0], [0, 1.3, 0], 0.88, 0.86, worn, 1, 16).bar([-0.32, 1.9, 0], [0.32, 1.9, 0], 0.12, 0.12, iron).bar([-0.3, 1.6, 0], [-0.3, 1.9, 0], 0.09, 0.09, iron).bar([0.3, 1.6, 0], [0.3, 1.9, 0], 0.09, 0.09, iron);
+      root.ball([0, 0.86, 0.9], [0.24, 0.25, 0.16], bone).box([0, 0.62, 0.98], [0.24, 0.14, 0.14], bone).ball([0.09, 0.86, 1.03], 0.065, black).ball([-0.09, 0.86, 1.03], 0.065, black); break;
+    case 'safe':
+      root.box([0, 0.95, 0], [1.9, 1.9, 1.5], soot).box([0, 0.95, 0.72], [1.6, 1.6, 0.16], iron).ball([0.3, 0.95, 0.84], [0.3, 0.3, 0.08], worn).bar([-0.42, 0.6, 0.86], [-0.42, 1.3, 0.86], 0.06, 0.06, worn).box([0, 1.92, 0], [2.0, 0.14, 1.6], worn).box([0, 0.02, 0], [2.0, 0.14, 1.6], worn);
+      for (const x of [-0.7, 0.7]) for (const y of [0.28, 1.62]) root.ball([x, y, 0.82], 0.07, worn); break;
+    case 'anvil':
+      root.box([0, 0.2, 0], [1.5, 0.42, 1.0], iron).box([0, 0.65, 0], [0.8, 0.6, 0.6], soot).box([0, 1.2, 0], [1.8, 0.55, 0.85], iron).limb([[0.8, 1.22, 0], [1.35, 1.26, 0], [1.75, 1.38, 0]], [0.28, 0.17, 0.03], iron).box([0, 1.49, 0], [1.8, 0.06, 0.85], mat('8c949c', 4)); break;
+    case 'bath':
+      root.ball([0, 0.95, 0], [1.6, 0.72, 0.85], enamel).box([0, 1.35, 0], [2.7, 0.42, 1.4], enamel).bar([-1.4, 1.55, 0.72], [1.4, 1.55, 0.72], 0.08, 0.08, worn).bar([-1.4, 1.55, -0.72], [1.4, 1.55, -0.72], 0.08, 0.08, worn).limb([[1.35, 1.4, 0], [1.6, 1.9, 0], [1.3, 2.1, 0]], [0.08, 0.08, 0.06], worn);
+      for (const [x, z] of [[-0.9, 0.45], [0.9, 0.45], [-0.9, -0.45], [0.9, -0.45]]) root.limb([[x, 0.5, z], [x * 1.12, 0.2, z * 1.2], [x * 1.15, 0.02, z * 1.35]], [0.12, 0.09, 0.13], worn);
+      root.limb([[-0.5, 1.6, 0.76], [-0.45, 1.25, 0.86], [-0.55, 1.0, 0.86]], [0.18, 0.14, 0.06], red).bar([0.5, 1.55, 0], [0.62, 2.1, 0.1], 0.04, 0.05, wood); break;
+  }
+  // k is how far it has toppled
+  return { root, w: 4.2, h: 3.4, pose({ k }) { root.rotation.set(0, 0.45, -k * 1.1); root.position.y = 0.05 + Math.sin(Math.min(1, k) * 1.6) * 0.55; } };
+}

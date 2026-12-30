@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, SKILLS } from '../src/sim/data';
+import { FOES, REGIONS, SKILLS, regionAt } from '../src/sim/data';
 import { type Event, type State, buyGear, catchUp, challenge, equip, newGame, setRule, step, tap, togglePassive } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, reach, sample, slots } from './duel';
@@ -89,4 +89,11 @@ describe('layout', () => {
     ['small bar phone', 360, 640, 'tall'], ['bar phone', 402, 874, 'tall'], ['large bar phone in a browser', 440, 760, 'tall'], ['bar phone, turned', 874, 402, 'rail'],
     ['laptop', 1280, 760, 'book'], ['desktop', 1920, 1080, 'book'],
   ])('%s', (_, w, h, want) => { expect(layoutFor(w, h)).toBe(want); });
+});
+
+describe('regions', () => {
+  it('gives each region five miles, then starts again', () => {
+    expect([1, 5, 6, 10, 11, 16, 20].map((m) => regionAt(m).id)).toEqual(['ossuary', 'ossuary', 'undercroft', 'undercroft', 'pit', 'rootvault', 'rootvault']);
+    expect(regionAt(REGIONS.length * 5 + 1).id).toBe(REGIONS[0].id);
+  });
 });
