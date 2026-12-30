@@ -389,8 +389,9 @@ export class Stage {
   }
   private emit(evs: Event[]) {
     for (const e of evs) switch (e.t) {
-      case 'walk': this.later(0.35, () => { this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break;
-      case 'spawn': this.walking = false; this.spawn(e.id); this.play('startle', 0.42); break;
+      case 'walk': { const met = this.met; this.later(0.35, () => { if (met !== this.met) return; this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break; }
+      // on slow frames the rules run ahead of the picture: the last foe falls before the next arrives, or its end is put down to the new one
+      case 'spawn': this.fell(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); break;
       case 'swing': {
         // cleaver, fist, boot, and now and then whatever comes out of the sack first
         if (this.busy()) { this.graze(e.amount, e.crit); break; }
@@ -412,7 +413,7 @@ export class Stage {
       case 'stagger': if (this.foe) { this.number('Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall), e.perfect ? { over: 'Perfect!' } : {}); this.shake = Math.max(this.shake, e.perfect ? 0.5 : 0.35);
         // guard gone, and everything it was holding with it
         const p = this.foeAt, m = p.clone(); m.y += Math.min(1.6, this.foe.tall * 0.6); this.papers.toss(m, p.y, this.foe.boss ? 26 : 16, 5); this.spray(24, m.x, m.y, m.z + 0.2, GOLD, 2, 5, 0.09, 1.1, 8); this.art.burst(m, WHITE, 14, 2.6, 0.08, 0.3); this.art.punch(0.12); this.pulse(p, 0xd0fff0, 26); this.stop = 0.1; this.woodcut(0x1c6860, e.perfect ? 0.2 : 0.12); this.close = Math.max(this.close, 0.8); } break;
-      case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.later(0.08, () => this.fell(e.gold)); break;
+      case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.later(0.08, () => this.fell()); break;
       case 'spike': { const p = this.foeAt, m = p.clone(); m.y += 1; this.foe?.flash(0xffffff, 0.5); this.number(e.amount, 'spike', p, 1.8); this.art.burst(m, GOLD, 10, 1.6, 0.06); break; }
       case 'mark': this.later(0.5, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${SKILLS[e.id].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'eat': { const p = this.heroAt; this.number(e.amount, 'heal', p, 2.2); this.spray(7, p.x + this.dir.x * 0.3, p.y + 1.35, p.z + 0.3, DUST, 1.1, 1.8, 0.07, 0.5, 6); break; }
@@ -690,8 +691,10 @@ export class Stage {
     if (blocked) { this.hero.flash(0x9fe8ff, 0.5); this.spray(heavy ? 30 : 12, h.x + this.dir.x * 0.7, h.y + 1.1, h.z + this.dir.y * 0.7 + 0.2, ICE, 2.6, heavy ? 5 : 3, 0.08, 0.45, 5); this.number(heavy ? 'Parried' : 'Blocked', 'block', h, 2.2); if (heavy) { this.shake = 0.3; const m = h.clone(); m.y += 1; m.x += this.dir.x * 0.6; m.z += this.dir.y * 0.6; this.art.burst(m, ICE, 22, 3, 0.09); this.art.seal('ward', h, 3, ICE, 1, 2); this.art.punch(0.45); } return; }
     this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); if (heavy || !this.busy()) this.play('hurt', heavy ? 0.4 : 0.22, heavy); this.number(amount, heavy ? 'slam' : 'ouch', h, 1.7); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.26 : 0.05); if (heavy) { const big = !!this.foe?.giant; this.shake = big ? 0.6 : 0.4; const m = h.clone(); m.y += 0.7; this.art.star(m, big ? 1.1 : 0.7, WAX, 0.14); this.art.seal('crack', h, big ? 4.6 : 2.8, SAND, 3, 0.25); this.ripple(h, SAND, big ? 1.8 : 0.7); this.loose.spill('rock', h, big ? 24 : 8, big ? 4.4 : 2.6, 0, 1.3); this.art.punch(0.12); } });
   }
-  private fell(gold: number) {
-    if (!this.foe) return;
+  /** The gold a foe leaves, while it is dead by the rules and has not been seen to fall. met: how many foes there have been. */
+  private dying: number | null = null; private met = 0;
+  private fell() {
+    const gold = this.dying; this.dying = null; if (gold === null || !this.foe) return;
     const p = this.foeAt, big = this.foe.boss, name = FOES[this.foe.id].name;
     this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; this.burning = false;
     this.spray(big ? 120 : 22, p.x, p.y + 0.7, p.z + 0.2, GOLD, 1.5, big ? 7 : 3.6, 0.09, big ? 1.6 : 0.9, 6);

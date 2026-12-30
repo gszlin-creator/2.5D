@@ -162,6 +162,7 @@ dialog [data-boards] { position: fixed; }
 :is([data-layout=tall], [data-layout=rail]).open :is(#foe, #castbar, #foot) { display: none; }
 [data-layout=tall].open :is(#mile, #pips, #stock) { visibility: hidden; } /* his ears stop short of the gold */ [data-layout=tall] .pose { height: 194px; bottom: 90px; clip-path: inset(-9px -9px 38px -9px); }
 [data-layout=tall].open #skills { display: none; }
+@media (max-width: 400px) { [data-layout=tall] #mile { font-size: 15px; } }
 @media (max-width: 379px), (max-height: 700px) {
   [data-layout=tall] .title h2 { font-size: 50px; } [data-layout=tall] .title.long h2 { font-size: 46px; } [data-layout=tall] .pose { height: 164px; } [data-layout=tall] .shard { height: 160px; top: -158px; width: 200px; }
   [data-layout=tall] #foe b { font-size: 36px; } [data-layout=tall] .row.sel b { font-size: 27px; } [data-layout=tall] .row { gap: 8px; } #skills { gap: 8px; } [data-layout=tall] .uses { display: none; }
