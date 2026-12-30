@@ -83,6 +83,13 @@ A region is five rooms. Each of the first four opens with a new foe and mixes in
 
 To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 
+How a region is drawn:
+
+- `src/render/surface.ts` paints every stone, plank and moss surface on the graphics chip at start-up, at 64 pixels to the unit, so that nothing beside the Merchant looks blurred. It also keeps the light map: any number of candles and lamps for the price of one lookup. Three.js lights are only for the few that must cast shadows.
+- `src/render/models.ts` holds the scenery (`SHOP`), built from the shapes in `scenery.ts`. `DRESS` in `world.ts` says where a region puts it. Each 14-unit stretch is poured into one mesh, so another prop costs triangles but no draw call.
+- Keep the camera side low, and nothing tall within 6 units of the boss ring. A person is 2.6 units tall, the Merchant 1.58.
+- With `npm run dev` running, `tools/surfaces.html?s=flag` shows a surface and `tools/scenery.html?m=post,booth&s=3` shows models.
+
 ## The big moments
 
 The world stays dark and calm so that finishers, staggers, bosses arriving and bosses falling can be loud (`src/render/spectacle.ts`). Each gets a beat as a three-ink woodcut, a pause on the blow, and paperwork. None of it touches the rules, and the woodcut and camera moves are off when the device asks for reduced motion.
