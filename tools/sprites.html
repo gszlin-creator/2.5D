@@ -8,4 +8,5 @@ const show=(y,p)=>{const c=still(gl,make(),y,p);c.style.cssText=`image-rendering
 for(const y of [.5,1.2,2.2,3.14,-1.2])show(y,{});
 if(m==='merchant')for(const a of ['walk','ready','cut','cutUp','guard','cast','mend','hurt','down'])show(1,{anim:a,walk:1.2});
 else for(const p of [{windup:1},{attack:.5}])show(-.6,p)}
+document.title="done"
 </script>
