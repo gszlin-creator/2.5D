@@ -18,7 +18,7 @@ export function snake(root: Joint, plan: SnakePlan) {
   const lean = pts.slice(1).map((p, i) => Math.atan2(p[2] - pts[i][2], p[1] - pts[i][1]));
   const loose = sinews(w.heft, [...rise.map((j, i) => [j, 22 - i * 0.7, 0.4] as [Joint, number, number]), [head, 21, 0.5], [jaw, 26, 0.5], ...trail.map((j, i) => [j, Math.max(8, 16 - i), 0.45] as [Joint, number, number])]);
   function pose(p: Pose, more?: (c: Cue) => void, after?: (c: Cue) => void) {
-    const c = motor.read(p), { t, coil: C, hit: H, heavy, chan, stun, hurt, low, fall, side } = c, slow = 1 / Math.sqrt(w.heft), quiet = (1 - C * 0.8) * (1 - H) * (1 - low) * (w.calm ?? 1), dead = fall * fall, sway = w.sway ?? 1, R = reach * (0.8 + heavy * 0.25);
+    const c = motor.read({ ...p, due: (p.due ?? 9) - 0.05 }), { t, coil: C, hit: H, heavy, chan, stun, hurt, low, fall, side } = c, slow = 1 / Math.sqrt(w.heft), quiet = (1 - C * 0.8) * (1 - H) * (1 - low) * (w.calm ?? 1), dead = fall * fall, sway = w.sway ?? 1, R = reach * (0.8 + heavy * 0.25);
     const y = -low * len * (w.lie ?? 0) + (trail.length ? -C * 0.05 * len : 0), z = (H * 0.12 - C * 0.07) * len * (trail.length ? 1 : 0.4); if (c.fresh) { Y.set(y); Z.set(z); } else { Y.to(y, 15 * slow, 0.4, c.dt); Z.to(z, 18 * slow, 0.35, c.dt); } base.shift(0, Y.x, Z.x);
     let was = 0, wy = 0, wz = 0;
     for (let i = 0; i < N; i++) {

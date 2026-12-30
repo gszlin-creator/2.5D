@@ -25,7 +25,7 @@ export const twitch = (t: number, seed: number, every = 1.7) => { const x = t / 
 
 /** The shape of one blow. due: seconds until it lands; since: seconds after. It starts down early enough to arrive on time. */
 export function stroke(due: number, since: number, heft: number): { held: number; hit: number } {
-  const lead = 0.05 + 0.045 * heft, stay = 0.12 + 0.09 * heft, back = 0.34 + 0.22 * heft;
+  const lead = 0.05 + 0.045 * heft, stay = 0.12 + 0.09 * heft, back = 0.34 + 0.22 * heft; due = Math.max(0, due - 0.025 - 0.02 * Math.sqrt(heft)); // the parts are all a little late, so it lets go a little early
   if (since < stay + back) return { held: 0, hit: 1 - ease(stay, stay + back, since) };
   if (due < lead) { const u = 1 - due / lead; return { held: 1 - u, hit: u * u }; }
   return { held: 1, hit: 0 };
@@ -61,7 +61,7 @@ export class Motor {
   read(p: Pose): Cue {
     const dt = p.t - this.last, fresh = !(dt >= 0 && dt < 0.2), h = this.heft, go = p.go ?? 0; this.last = p.t;
     const chan = p.anim === 'channel' ? p.windup : 0, rear = p.anim === 'channel' ? 0 : p.windup, heavy = rear > 0.02 || (p.after ?? 9) < 1.2 ? 1 : 0;
-    const s = heavy ? stroke(rear > 0.02 ? p.due ?? 9 : 9, p.after ?? 9, h) : stroke(p.due ?? 9, p.since ?? 9, h), hit = Math.max(s.hit, p.slam ?? 0, p.blow ?? 0);
+    const s = heavy ? stroke(rear > 0.02 ? p.due ?? 9 : 9, p.after ?? 9, h) : stroke(p.due ?? 9, p.since ?? 9, h), hit = s.hit;
     if (hit > 0.5 !== this.struck) { this.struck = !this.struck; if (!this.struck) this.side = hash(Math.floor(p.t * 7), 5) < 0.62 ? -this.side : this.side; }
     if (fresh) { this.go = go; this.v = 0; this.dist = 0; this.big = heavy; this.past = []; } else if (dt > 0) { const v = (go - this.go) / dt; this.v += (v - this.v) * (1 - Math.exp(-dt * 18)); this.dist += Math.abs(go - this.go); this.go = go; this.big += (heavy - this.big) * (1 - Math.exp(-dt * 14)); }
     const coil = Math.max(rear, (p.ready ?? 0) * 0.8) * s.held * (1 - hit), up = p.rise ?? 1; this.past.push([p.t, coil, hit]); if (this.past.length > 60) this.past.shift();
@@ -75,6 +75,11 @@ const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m0 = new THREE.M
 const basis = (u: THREE.Vector3, w: THREE.Vector3) => { X.crossVectors(u, w); return new THREE.Quaternion().setFromRotationMatrix(m0.makeBasis(u, w, X)); };
 /** The place of a joint as its root sees it. */
 export const placeOf = (root: THREE.Object3D, j: THREE.Object3D, at: V | THREE.Vector3 = [0, 0, 0]) => { j.updateWorldMatrix(true, false); inv.copy(root.matrixWorld).invert(); const p = at instanceof THREE.Vector3 ? at.clone() : new THREE.Vector3(...at); return p.applyMatrix4(j.matrixWorld).applyMatrix4(inv); };
+
+/** A body whose bones were first laid out bent. Where one of them is, seen from its root; and a joint hung on one of ours that lies the way it lay, so
+    that what was sculpted for the bent one fits. */
+export const spot = (like: THREE.Object3D, at: V = [0, 0, 0]): V => { like.updateWorldMatrix(true, false); return new THREE.Vector3(...at).applyMatrix4(like.matrixWorld).toArray() as V; };
+export const shell = (on: Joint, like: Joint) => { const e = new THREE.Euler().setFromQuaternion(like.getWorldQuaternion(new THREE.Quaternion())); return on.joint([0, 0, 0], [e.x, e.y, e.z]); };
 
 /** Where the bones of one limb lie when it is sculpted, all measured from the same place: top, middle, wrist or hock, and the point that touches. */
 export interface Limb { top: V; mid: V; end: V; tip: V; /** Thickness at each, for the plain body. */ r?: [number, number, number, number] }

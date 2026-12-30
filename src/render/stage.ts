@@ -752,14 +752,13 @@ export class Stage {
       this.wound += ((this.stunned ? 0 : w) - this.wound) * (1 - Math.exp(-dt * 8)); this.dazed += (+this.stunned - this.dazed) * (1 - Math.exp(-dt * 10));
       // everything gets up from where it was lying; the small ones then come at a run
       const rise = Math.min(1, age / (boss ? 1.25 : giant ? 0.75 : 0.4)), away = giant ? 0 : Math.max(0, 1 - age / 0.5) * 2.6;
-      const since = t - this.blowAt, after = t - this.slamAt, ease = (k: number) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
-      const blow = Math.min(since / 0.06, 1) * (1 - ease((since - 0.16) / 0.36)), slam = Math.min(after / 0.09, 1) * (1 - ease((after - 0.5) / 0.75));
-      // on a shared body the lunge is part of the blow: it starts before the blow lands, so that it is there on time
-      const heft = foe.model.heft, big = after < since || w > 0, s = heft === undefined ? null : swinging(big && !w ? 9 : this.due, big ? after : since, heft), out = s ? s.hit : Math.max(blow, slam);
+      const since = t - this.blowAt, after = t - this.slamAt;
+      // the lunge starts before the blow lands, so that it is there on time
+      const heft = foe.model.heft ?? 1, big = after < since || w > 0, out = swinging(big && !w ? 9 : this.due, big ? after : since, heft).hit;
       this.shove = Math.max(0, this.shove - dt * 3.4); const push = this.shove * (giant ? 0.05 : 0.22) + away + (this.ready * 0.16 + this.wound * 0.22) * (1 - out) - out * (giant ? 0.5 : 0.95), f = Math.min(1, this.flat * 1.6) * (giant ? 0.16 : 0.42), size = giant?.size ?? 1;
       m.position.set(p.x + this.dir.x * push, p.y, p.z + this.dir.y * push); m.scale.set(size * (1 + f * 0.6), size * (1 - f), size * (1 + f * 0.6));
-      const turn = Math.atan2(-this.dir.x, -this.dir.y), pose: Pose = { t, anim: this.channel && w ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, blow: heft === undefined ? blow : 0, slam: heft === undefined ? slam : 0, rise, due: this.due, since, after, go: -push / size, hurt: Math.max(0, this.shove) ** 2 };
-      this.stood = { turn, pose }; if (heft !== undefined || draw || giant || since < 0.07 || after < 0.09) foe.show(turn, pose);
+      const turn = Math.atan2(-this.dir.x, -this.dir.y), pose: Pose = { t, anim: this.channel && w ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, rise, due: this.due, since, after, go: -push / size, hurt: Math.max(0, this.shove) ** 2 };
+      this.stood = { turn, pose }; foe.show(turn, pose);
       foe.u.flash.value = Math.max(0, foe.u.flash.value - dt * 5.5);
       if (w && !this.stunned) { if (this.channel) foe.u.tint.value.setRGB(0.55, 0.2, 1); else foe.u.tint.value.setRGB(1, 0.16, 0.05); foe.u.flash.value = Math.max(foe.u.flash.value, 0.05 + 0.04 * Math.sin(t * 16)); }
       if (this.channel && w && Math.random() < dt * 40) { const q = Math.random() * 6.28; this.sparks.add(p.x + Math.cos(q) * 2, p.y + 1.5 + Math.sin(q) * 2, p.z + 0.3, -Math.cos(q) * 3, -Math.sin(q) * 3, 0, VIOLET, 3, 0.1, 0.6, 0); }
@@ -771,7 +770,7 @@ export class Stage {
       }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
     }
-    for (const c of this.corpses) { c.t += dt; const down = c.fell && c.a.model.heft !== undefined ? 0.3 * Math.sqrt(c.a.model.heft) : 0, over = down * 0.7; if (down) c.a.show(c.fell!.turn, { ...c.fell!.pose, t, ready: 0, windup: 0, stun: 0, due: 9, since: 9, after: 9, hurt: 0, fall: Math.min(1, c.t / down) }); c.a.u.gone.value = Math.max(0, c.t - over) * 1.7; c.a.u.flash.value = Math.max(0, 0.5 - c.t); if (c.t > over + 0.7) { this.scene.remove(c.a.mesh); c.a.dispose(); } }
+    for (const c of this.corpses) { c.t += dt; const down = c.fell ? 0.3 * Math.sqrt(c.a.model.heft ?? 1) : 0, over = down * 0.7; if (down) c.a.show(c.fell!.turn, { ...c.fell!.pose, t, ready: 0, windup: 0, stun: 0, due: 9, since: 9, after: 9, hurt: 0, fall: Math.min(1, c.t / down) }); c.a.u.gone.value = Math.max(0, c.t - over) * 1.7; c.a.u.flash.value = Math.max(0, 0.5 - c.t); if (c.t > over + 0.7) { this.scene.remove(c.a.mesh); c.a.dispose(); } }
     this.corpses = this.corpses.filter((c) => c.a.mesh.parent);
     if (this.walking && Math.random() < dt * 9) this.sparks.add(at.x - rx * 0.2, at.y + 0.08, at.z + 0.1, -0.5, 0.7, 0, DUST, 0.8, 0.08, 0.5, 1);
 

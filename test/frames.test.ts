@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import * as L from '../src/render/frames/library';
 import { Joint } from '../src/render/rig';
+import { BEASTS } from '../src/render/beasts';
+import { GIANTS } from '../src/render/giants';
 import { take } from '../tools/take';
 
 const legged = { quadruped: L.quadruped, amphibian: L.amphibian, dragon: L.dragon, wyvern: L.wyvern, bird: L.bird, small: L.smallPerson, tall: L.tallPerson, big: L.bigPerson, fat: L.fatPerson, undead: L.undead, legged: L.legged };
@@ -24,5 +26,15 @@ describe('bodies', () => {
     const b = make(new Joint()), js = all(b.root), q = js.map(() => new THREE.Quaternion()), at = js.map(() => new THREE.Vector3()); let worst = 0, when = '', moved = 0;
     for (let i = 0; i <= 60 * 10; i++) { const p = take(i / 60, b.plan.ways.heft); b.pose(p); js.forEach((j, n) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q[n].dot(j.quaternion)))); expect(Number.isFinite(j.position.lengthSq() + a)).toBe(true); if (i && a > worst) { worst = a; when = `${tell(b, j)} at ${p.t.toFixed(2)}`; } if (p.t > 1.6 && p.t < 2.4) moved = Math.max(moved, a, at[n].distanceTo(j.position)); q[n].copy(j.quaternion); at[n].copy(j.position); }); }
     expect(worst, when).toBeLessThan(0.62); expect(moved).toBeGreaterThan(0.0005);
+  });
+});
+
+describe('foes', () => {
+  const foes = { ...BEASTS, ...Object.fromEntries(Object.entries(GIANTS).map(([k, g]) => [k, g.make])) };
+  it('there are fifteen', () => expect(Object.keys(foes)).toHaveLength(15));
+  for (const [name, make] of Object.entries(foes)) it(`${name}: nothing jumps, breaks or stands still`, () => {
+    const m = make!(), js = all(m.root), q = js.map(() => new THREE.Quaternion()), at = js.map(() => new THREE.Vector3()); let worst = 0, when = '', moved = 0; expect(m.heft).toBeGreaterThan(0);
+    for (let i = 0; i <= 60 * 10; i++) { const p = take(i / 60, m.heft); m.pose(p); js.forEach((j, n) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q[n].dot(j.quaternion)))); expect(Number.isFinite(j.position.lengthSq() + a)).toBe(true); if (i && a > worst) { worst = a; when = `joint ${n} at ${j.home.toArray().map((x) => x.toFixed(2))}, ${p.t.toFixed(2)} s`; } if (p.t > 1.6 && p.t < 2.4) moved = Math.max(moved, a, at[n].distanceTo(j.position)); q[n].copy(j.quaternion); at[n].copy(j.position); }); }
+    expect(worst, when).toBeLessThan(0.7); expect(moved).toBeGreaterThan(0.0005);
   });
 });

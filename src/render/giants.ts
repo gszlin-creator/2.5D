@@ -3,9 +3,10 @@ import type { FoeId } from '../sim/data';
 import { Clay, stuff } from './clay';
 import { beast } from './frames/beast';
 import { crawler } from './frames/crawler';
-import { type Limb, twitch } from './frames/motion';
+import { type Limb, shell, spot, twitch } from './frames/motion';
+import { person } from './frames/person';
 import { limber } from './limber';
-import { Joint, mat, type Model, type Pose } from './rig';
+import { Joint, mat, type Model } from './rig';
 import { carve, coat, drape, flesh, rnd, tusk } from './sculpt';
 
 /* The big ones. Each is made out of the place it lives in, and could be mistaken for part of it until it gets up.
@@ -14,13 +15,10 @@ import { carve, coat, drape, flesh, rnd, tusk } from './sculpt';
 type V = [number, number, number];
 export const iron = mat('4a4e58', 4), rust = mat('6c3c24', 4), brass = mat('8c6c34', 4), flame = mat('ffb050', 5), wax = mat('b8a47c', 7), oak = mat('4c3828', 9), pale = mat('a89878', 8), black = mat('0c0a0e'), rope = mat('6c5c40', 3);
 
-/** What every big foe is doing, from the pose: lift 0..1 drawn back, hit 0..1 landed, up 0..1 off the ground. */
-export const doing = (p: Pose) => {
-  const chan = p.anim === 'channel' ? p.windup : 0, rear = p.anim === 'channel' ? 0 : p.windup, lift = Math.max(rear, (p.ready ?? 0) * 0.55), hit = Math.max(p.slam ?? 0, (p.blow ?? 0) * 0.62), up = p.rise ?? 1;
-  return { chan, lift, hit, up, e: up * up * (3 - 2 * up), br: Math.sin(p.t * 1.7), st: p.stun };
-};
 /** Sets a tool level with the world rather than with the hand: a planted spade, a pick on a shoulder. k: how much the tool decides, 0 leaves it to the wrist. */
 export const settle = (tool: Joint, root: Joint, x: number, y: number, z: number, k: number) => { if (k <= 0) return; root.updateMatrixWorld(true); const q = new THREE.Quaternion(), w = new THREE.Quaternion(); tool.parent!.getWorldQuaternion(q).invert().multiply(root.getWorldQuaternion(w)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z))); tool.quaternion.slerp(q, k); };
+/** What is in a hand cannot turn faster than the wrist: put says where it should be, and it gets there. */
+export const wield = (tool: Joint) => { const was = new THREE.Quaternion(); return (dt: number, put: () => void) => { put(); if (dt > 0) { const to = tool.quaternion.clone(); tool.quaternion.copy(was).rotateTowards(to, dt * 30); } was.copy(tool.quaternion); }; };
 /** Between these, smoothly from 0 to 1. */
 export const ease = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const candle = (j: Joint, x: number, y: number, z: number, h: number, r = 0.07) => { j.bar([x, y - 0.08, z], [x, y + h, z], r * 1.25, r, wax, 1, 7).bar([x, y + h, z], [x, y + h + r * 2.2, z], r * 0.55, 0.004, flame, 1, 5); for (let i = 0; i < 3; i++) { const q = i * 2.1 + x * 9; j.bar([x + Math.cos(q) * r, y + h * 0.9, z + Math.sin(q) * r], [x + Math.cos(q) * r * 1.25, y + h * (0.1 + 0.2 * i) - 0.1, z + Math.sin(q) * r * 1.25], r * 0.3, r * 0.45, wax, 1, 5); } };
@@ -31,7 +29,12 @@ export const skullAt = (j: Joint, at: V, s: number, turn: V = [0, 0, 0]) => { co
 function sexton(): Model {
   const linen = stuff('86807e', 'cloth', { under: '4a3e3a' }), over = stuff('645e6a', 'cloth', { under: '3e3638' }), worn = stuff('b0a698', 'horn', { amp: 0.8 }), pit = stuff('3c343a', 'hide', { amp: 0.4 }), slab = stuff('8c8884', 'stone', { amp: 0.4, moss: 0.25 }), turf = stuff('5c5a4c', 'stone', { moss: 0.7 }), hand = mat('a89e8e', 8), cloth = mat('7c2018', 3), lining = mat('34100f', 3);
   // he stands on his right leg with the hip pushed out over it, the ribs lean back the other way, and the head goes ahead of the lot
-  const root = new Joint(), clay = new Clay(root, 0.042, 0.05), hips = root.joint([0, 1.86, -0.08], [0.1, 0, 0]), belly = hips.joint([0, 0.3, 0], [0.16, 0, 0]), chest = belly.joint([0, 0.34, 0.0], [0.34, 0, 0]), neck = chest.joint([0, 0.74, 0.0], [0.5, 0, 0]), head = neck.joint([0, 0.34, 0.06], [-0.62, 0, 0]);
+  const root = new Joint(), clay = new Clay(root, 0.042, 0.05), h0 = new Joint().joint([0, 1.86, -0.08], [0.1, 0, 0]), b0 = h0.joint([0, 0.3, 0], [0.16, 0, 0]), c0 = b0.joint([0, 0.34, 0.0], [0.34, 0, 0]), n0 = c0.joint([0, 0.74, 0.0], [0.5, 0, 0]), k0 = n0.joint([0, 0.34, 0.06], [-0.62, 0, 0]);
+  const arm0 = [1, -1].map((s) => { const a = c0.joint([0.44 * s, 0.56, -0.02], [-0.42, 0, 0.1 * s]), f = a.joint([0.06 * s, -0.78, 0], [-0.3, 0, 0]); return [a, f, f.joint([0, -0.8, 0.02])]; }), [aL, fL, hL] = arm0[0];
+  const man = person(root, {
+    hips: spot(h0), waist: spot(b0), chest: spot(c0), neck: spot(n0), head: spot(k0), arm: { top: spot(aL), mid: spot(fL), end: spot(hL), tip: spot(hL, [0, -0.24, 0]) },
+    leg: { top: [0.17, 1.72, 0], mid: [0.19, 0.9, 0.05], end: [0.19, 0.15, 0.03], tip: [0.2, 0, 0.16] }, ways: { heft: 3, blow: ['chop', 'both'], lie: 0.62, wide: 0.3, hands: { main: [0.24, -0.4, 0.5], off: [0.12, -0.86, 0.2] } },
+  }), hips = shell(man.hips, h0), belly = shell(man.belly, b0), chest = shell(man.chest, c0), neck = shell(man.neck, n0), head = shell(man.head, k0);
   const train = root.joint([0, 1.0, -0.3]), front = root.joint([0, 1.0, 0.2]), cape = chest.joint([0, 0.3, -0.3]);
   clay.body(hips, pit, [[0, -0.2, 0, 0.3, 0.22], [0, 0.0, 0, 0.36, 0.25], [0, 0.22, 0, 0.27, 0.2]], { k: 0.1 }).body(belly, pit, [[0, -0.1, 0, 0.27, 0.2], [0, 0.3, 0, 0.3, 0.22]], { k: 0.1 }).body(chest, pit, [[0, -0.1, 0, 0.32, 0.24], [0, 0.3, -0.03, 0.45, 0.32], [0, 0.6, -0.06, 0.42, 0.27], [0, 0.74, -0.04, 0.2, 0.18]], { k: 0.1 }).run(neck, worn, [[0, -0.05, 0, 0.13], [0, 0.2, 0.02, 0.1], [0, 0.38, 0.06, 0.11]], { k: 0.06 });
   for (const x of [0.06, -0.06]) clay.run(neck, worn, [[x * 0.6, -0.06, 0.12, 0.03], [x, 0.16, 0.11, 0.035], [x * 1.5, 0.36, 0.08, 0.03]], { k: 0.03 });
@@ -39,7 +42,7 @@ function sexton(): Model {
   clay.run(head, worn, [[0, 0.3, -0.08, 0.2], [0, 0.16, 0.04, 0.22], [0, -0.04, 0.12, 0.17], [0, -0.26, 0.16, 0.115], [0, -0.36, 0.17, 0.08]], { k: 0.06, flat: [[1, 0, 0], 1.0] }).run(head, worn, [[-0.16, 0.13, 0.17, 0.035], [0, 0.11, 0.25, 0.05], [0.16, 0.12, 0.17, 0.035]], { k: 0.04 }).run(head, worn, [[0, 0.1, 0.24, 0.035], [0.012, -0.03, 0.32, 0.042], [0.012, -0.09, 0.3, 0.03]], { k: 0.03 }); for (const s of [1, -1]) clay.lump(head, worn, [0.14 * s, -0.05, 0.16], [0.055, 0.04, 0.07], { k: 0.05 }).lump(head, pit, [0.09 * s, 0.03, 0.25], [0.062, 0.05, 0.075], { cut: true, k: 0.025 }).lump(head, pit, [0.12 * s, -0.17, 0.22], [0.035, 0.09, 0.06], { cut: true, k: 0.05 }); clay.run(head, pit, [[-0.07, -0.21, 0.24, 0.012], [0.0, -0.195, 0.28, 0.017], [0.07, -0.22, 0.24, 0.012]], { cut: true, k: 0.015 });
   for (const s of [1, -1]) head.ball([0.09 * s, 0.03, 0.235], [0.03, 0.022, 0.02], flame);
   // one foot a step ahead, only the toes of it showing
-  const legs = [1, -1].map((s) => { const l = root.joint([0.17 * s, 1.72, 0]), k = l.joint([0.02 * s, -0.82, 0.05]); clay.run(l, pit, [[0, 0.05, 0, 0.18], [0.02 * s, -0.4, 0.05, 0.14], [0.02 * s, -0.82, 0.05, 0.1]], { k: 0.1 }).run(k, worn, [[0, 0, 0, 0.1], [0, -0.3, -0.03, 0.095], [0, -0.74, -0.02, 0.055]], { k: 0.06 }).run(k, worn, [[0, -0.76, -0.08, 0.07], [0.01 * s, -0.8, 0.12, 0.075], [0.03 * s, -0.84, 0.26, 0.05]], { k: 0.05 }); for (let i = 0; i < 4; i++) clay.run(k, worn, [[(0.055 - i * 0.04) * s, -0.84, 0.26, 0.032], [(0.075 - i * 0.045) * s, -0.86, 0.37 - i * 0.02, 0.022]], { k: 0.02 }); return { l, k }; });
+  const legs = man.legs.map(({ s, up: l, mid: k, end: e }) => { clay.run(l, pit, [[0, 0.05, 0, 0.18], [0.02 * s, -0.4, 0.05, 0.14], [0.02 * s, -0.82, 0.05, 0.1]], { k: 0.1 }).run(k, worn, [[0, 0, 0, 0.1], [0, -0.3, -0.03, 0.095], [0, -0.74, -0.02, 0.055]], { k: 0.06 }).run(e, worn, [[0, -0.02, -0.06, 0.07], [0.01 * s, -0.05, 0.14, 0.075], [0.03 * s, -0.09, 0.28, 0.05]], { k: 0.05 }); for (let i = 0; i < 4; i++) clay.run(e, worn, [[(0.055 - i * 0.04) * s, -0.09, 0.28, 0.032], [(0.075 - i * 0.045) * s, -0.11, 0.39 - i * 0.02, 0.022]], { k: 0.02 }); return { l, k }; });
   // the shroud, belted, hanging straight from there to the floor and lying on it behind him
   const T = Math.PI * 2;
   clay.cloth(hips, linen, { nu: 150, nv: 30, closed: true, folds: 19, deep: 0.13, seed: 3, torn: 0.1, at: (u, v) => { const q = u * T, S = Math.sin(q), C = Math.cos(q), out = v ** 1.5, floor = Math.max(0, v - 0.9) * 2.4, rx = 0.33 + 0.1 * Math.min(1, v * 5) + 0.3 * out + floor * 0.35, rz = 0.24 + 0.1 * Math.min(1, v * 5) + 0.26 * out + floor * (C < 0 ? 0.9 : 0.25); return [S * rx, 0.16 - Math.min(v, 0.95) * 1.98, C * rz - out * 0.12 + 0.02 + Math.max(0, Math.cos((u - 0.07) * T)) ** 2 * Math.sin(Math.min(1, v * 1.15) * 2.6) * 0.26]; }, bones: (u, v) => { const C = Math.cos(u * T), S = Math.sin(u * T), d = ease(0.12, 0.8, v), side = ease(-0.35, 0.35, S), lap = d * (1.15 - v * 0.55) * (C > 0 ? 1.2 : 0.7); return [[hips, 1 - d], [C > 0 ? front : train, d * Math.abs(C) * 0.55], [legs[0].l, lap * side], [legs[1].l, lap * (1 - side)]] as [Joint, number][]; } });
@@ -56,31 +59,26 @@ function sexton(): Model {
   { const cord: V[] = [[-0.42, 0.5, 0.2], [-0.2, 0.74, 0.12], [0.02, 0.92, -0.46], [0.42, 0.84, -0.62], [0.46, 0.5, -0.5], [0.4, 0.2, 0.3], [0.05, 0.06, 0.42], [-0.3, 0.2, 0.36], [-0.42, 0.5, 0.2]]; chest.limb(cord, cord.map(() => 0.03), rope); }
   for (const [x, y, z, h, r] of [[-0.38, 0.72, -0.2, 0.24, 0.055], [-0.48, 0.66, -0.14, 0.13, 0.05], [0.44, 0.68, -0.2, 0.18, 0.055]] as const) candle(chest, x, y, z, h, r);
   /** Bare from the elbow down: two long bones, a wrist, and a gravedigger's hands. */
-  const arm = (s: number) => {
-    const a = chest.joint([0.44 * s, 0.56, -0.02], [-0.42, 0, 0.1 * s]), f = a.joint([0.06 * s, -0.78, 0], [-0.3, 0, 0]), h = f.joint([0, -0.8, 0.02]);
+  const arm = (i: number) => {
+    const l = man.arms[i], s = l.s, a = shell(l.up, arm0[i][0]), f = shell(l.mid, arm0[i][1]), h = shell(l.end, arm0[i][2]);
     clay.run(a, pit, [[-0.06 * s, 0.02, 0, 0.17], [0.03 * s, -0.3, 0.01, 0.12], [0.06 * s, -0.78, 0, 0.09]], { k: 0.12 }).run(f, worn, [[0, 0.03, -0.01, 0.095], [0.01 * s, -0.2, 0.0, 0.1], [0, -0.5, 0.01, 0.062], [0, -0.8, 0.02, 0.058]], { k: 0.05 }).run(f, worn, [[0.03 * s, -0.12, 0.05, 0.03], [0.02 * s, -0.45, 0.06, 0.024], [0, -0.78, 0.06, 0.03]], { k: 0.04 });
     clay.run(h, worn, [[0, 0.02, 0, 0.06], [0, -0.14, 0.01, 0.1], [0, -0.24, 0.01, 0.085]], { k: 0.04, flat: [[1, 0, 0], 0.6] }); const grip = s < 0 ? 1 : 0.35; for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 0.066, l = [0.85, 1, 0.95, 0.75][i]; h.limb([[0, -0.2, z, ], [0.05 * s, -0.22 - 0.13 * l, z * 1.2], [(0.05 - 0.13 * grip) * s, -0.22 - 0.24 * l, z * 1.25], ...(s > 0 && i === 3 ? [] : [[(0.05 - 0.26 * grip) * s, -0.22 - (0.33 - 0.12 * grip) * l, z * 1.2]] as V[])], [0.042, 0.04, 0.034, 0.016].slice(0, s > 0 && i === 3 ? 3 : 4), hand); } h.limb([[0, -0.06, 0.08], [-0.05 * s, -0.17, 0.15], [-0.13 * s, -0.26, 0.13]], [0.044, 0.04, 0.02], hand);
     // a sleeve cut for a bigger man: tight over the shoulder, then wide, and the weight of it all hangs from the underside of the arm
     clay.cloth(a, linen, { nu: 64, nv: 24, closed: true, folds: 8, deep: 0.075, seed: 20 + s, torn: 0.16, at: (u, v) => { const q = u * T, S = Math.sin(q), C = Math.cos(q), y = 0.1 - v * 1.22, r = 0.2 - 0.03 * Math.sin(Math.min(1, v * 2) * 3.14) + 0.2 * ease(0.45, 1, v), under = Math.max(0, -C) * ease(0.4, 1, v); return [S * r * (1 - under * 0.35) + (0.02 + v * 0.05) * s, y - under * 0.42, C * r - under * 0.34]; }, bones: (u, v) => { const d = ease(0.45, 0.75, v), w = ease(0, 0.2, v), slack = Math.max(0, -Math.cos(u * T)) * ease(0.6, 1, v) * 0.35; return [[chest, 1 - w], [a, w * (1 - d * (1 - slack))], [f, w * d * (1 - slack)]]; } });
-    return { a, f, h };
+    return h;
   };
-  const L = arm(1), R = arm(-1), fist = R.h;
+  arm(0); const fist = arm(1);
   // the spade, ground thin on one side from use. it is held near the top and points away from him
   const spade = fist.joint([0.0, -0.2, 0.0]); spade.limb([[0.02, -0.42, 0], [0.03, 0.0, 0.01], [0.04, 0.7, 0.02], [-0.02, 1.2, 0], [0, 1.5, 0]], [0.05, 0.05, 0.052, 0.05, 0.06], oak).bar([-0.16, -0.44, 0], [0.18, -0.43, 0], 0.045, 0.045, oak, 1, 7);
   spade.plate([[-0.1, 1.3], [0.1, 1.3], [0.16, 1.46], [0.34, 1.5], [0.36, 1.8], [0.3, 2.06], [0.1, 2.26], [-0.14, 2.16], [-0.24, 1.9], [-0.28, 1.52], [-0.12, 1.46]], 0.05, iron, [0, 0, 0], [0, 0.2, 0]); spade.plate([[0.34, 1.52], [0.39, 1.55], [0.41, 1.8], [0.34, 2.1], [0.1, 2.33], [-0.16, 2.22], [-0.14, 2.14], [0.1, 2.24], [0.29, 2.05], [0.35, 1.8]], 0.025, mat('b0b0ac', 4), [0, 0, 0], [0, 0.2, 0]); spade.bar([0, 1.24, 0], [0, 1.5, 0], 0.08, 0.07, rust, 1, 8);
-  const loose = limber([[neck, 9, 0.5], [head, 8, 0.6], [L.a, 8, 0.6], [L.f, 7, 0.7], [L.h, 7, 0.75], [belly, 12, 0.3], [chest, 10, 0.4], [R.f, 12, 0.3], [front, 6, 0.75], [train, 4, 0.8], [cape, 5, 0.8]]);
-  return { root, w: 5, h: 4.1, foe: true, solid: true, pose(p) {
-    const { chan, lift, hit, e, br, st } = doing(p), k = lift * (1 - hit), sag = 1 - e, rest = (1 - lift) * (1 - hit) * e, sway = Math.sin(p.t * 0.8), breath = br * 0.5 + 0.5;
-    hips.shift(-0.13 * rest + sway * 0.02 + k * 0.1, -sag * 1.15 - hit * 0.36 + k * 0.05 - rest * 0.04, hit * 0.42 - k * 0.24).bend(sag * 0.35 - k * 0.12 + hit * 0.34, 0.16 * rest - k * 0.5 + hit * 0.42, 0.1 * rest + sway * 0.012);
-    belly.bend(sag * 0.5 - k * 0.2 + hit * 0.24, -0.08 * rest - k * 0.18 + hit * 0.12, -0.09 * rest); chest.bend(sag * 0.5 - k * 0.36 + hit * 0.3 + breath * 0.025 + st * 0.3 + chan * 0.12, -0.16 * rest - k * 0.3 + hit * 0.24, -0.1 * rest + st * Math.sin(p.t * 5) * 0.1);
-    neck.bend(sag * 0.5 - k * 0.1 - hit * 0.3 + st * 0.3 - chan * 0.3, 0.12 * rest + Math.sin(p.t * 0.47) * 0.22 * e * (1 - k) + k * 0.5 - hit * 0.3, 0.06 * rest); head.bend(k * 0.2 - hit * 0.1 + breath * 0.02 + st * 0.3 - chan * 0.2, Math.sin(p.t * 0.47 - 0.6) * 0.16 * e, 0.12 * rest + sway * 0.04 + st * 0.2);
+  const turn = wield(spade), loose = limber([[front, 6, 0.75], [train, 4, 0.8], [cape, 5, 0.8]]);
+  return man.model({ w: 5, h: 4.1, solid: true }, ({ t, coil: k, hit, low }) => {
+    // the skirts go where his hips go, a little after, and do not turn with them
+    const h = man.hips, [x, y, z] = h.home.toArray(), dx = h.position.x - x, dy = h.position.y - y, dz = h.position.z - z, sway = Math.sin(t * 0.8); front.shift(dx * 0.8, dy * 0.6, dz * 0.9 + hit * 0.12).bend(-hit * 0.34 + sway * 0.015, 0, -dx * 0.4 + sway * 0.02); train.shift(dx * 0.6, dy * 0.6, dz * 0.4).bend(hit * 0.14 + k * 0.06, 0, -dx * 0.5 - sway * 0.02); cape.bend(k * 0.3 - hit * 0.5 + low * 0.1, 0, sway * 0.03 - dx * 0.3); loose(t);
+  }, ({ dt, coil: k, hit, low, chan }) => {
     // resting, his weight goes down the spade; striking, all of him goes after it
-    R.a.bend(-0.24 * rest + sag * 0.3 - k * 2.5 - hit * 1.05, 0.1 * rest, -0.1 * rest - k * 0.2); R.f.bend(-0.8 * rest - k * 0.75 - hit * 0.12 + sag * 0.2, 0, 0.1 * rest); fist.bend(0.5 * rest, 0, 0); spade.rotation.set(1.6 + k * 0.7 - hit * 0.1, 0, 0);
-    const reach = Math.sin(Math.min(1, (p.rise ?? 1) * 1.6) * Math.PI); L.a.bend(0.3 * rest + sag * 0.3 - reach * 1.4 - k * 0.9 - hit * 0.5 - chan * 1.35 + sway * 0.03, 0, 0.05 * rest + k * 0.35 + chan * 0.3); L.f.bend(-0.12 * rest - reach * 0.3 - k * 0.6 - hit * 0.3 - chan * 0.2, 0, 0); L.h.bend(0.12 + chan * -0.5, 0, 0);
-    for (const [i, { l, k: n }] of legs.entries()) { const lead = i === 0; l.shift((-0.13 * rest) * 0.6, -sag * 1.0 - hit * 0.32, hit * 0.3).bend((lead ? -0.2 : 0.05) * rest - sag * 1.2 - hit * (lead ? 0.85 : -0.35) + k * (lead ? -0.35 : 0.2), 0, (lead ? 0.08 : 0.06) * rest); n.bend((lead ? 0.26 : 0.02) * rest + sag * 1.9 + hit * (lead ? 0.75 : 0.35) + k * 0.25, 0, 0); }
-    front.shift(0, -sag * 0.5, hit * 0.3 - k * 0.1).bend(-0.05 * rest - hit * 0.34 + sway * 0.015, 0, sway * 0.02); train.shift(0, -sag * 0.5, 0).bend(hit * 0.1 + k * 0.06, 0, sway * -0.02); cape.bend(k * 0.3 - hit * 0.5 + breath * 0.02, 0, sway * 0.03);
-    loose(p.t); settle(spade, root, Math.PI + 0.1, 0, 0.12, rest); settle(spade, root, 1.98, 0, 0, hit);
-  } };
+    const rest = Math.max(0, 1 - k * 2) * (1 - hit) * (1 - low * 0.6) * (1 - chan); turn(dt, () => { spade.rotation.set(1.6 + k * 0.7 - hit * 0.1, 0, 0); settle(spade, root, Math.PI + 0.1, 0, 0.12, rest); settle(spade, root, -0.85, 0, 0, ease(0.3, 0.9, k)); settle(spade, root, 1.98, 0, 0, hit); });
+  });
 }
 
 /** The Hoard: a heap of pennies with claws, until somebody comes to help himself. */
@@ -221,7 +219,7 @@ function crab(): Model {
   // it holds the big claw up in front like a door, and hits with it; the small one keeps itself busy
   return b.model({ w: 3.6, h: 1.9, solid: true }, ({ t, coil: k, hit, low, hurt, stun, heavy }) => {
     boat.bend(low * 0.12 - k * 0.05 + hit * 0.12, 0, Math.sin(t * 1.7) * 0.01 + hurt * 0.08); an.bend(k * 0.4 - hit * 0.5, 0, Math.sin(t * 1.6) * 0.14); eyes.forEach((j, i) => { const shy = Math.max(hurt, twitch(t, i * 5 + 2, 2.3)); j.bend(low * 1.3 + stun * 0.5 + shy * 0.9, 0, Math.sin(t * 1.7 + i * 2) * 0.14); });
-    const up = 0.85 + heavy * 0.35; big.a.bend(-k * 1.05 * up + hit * 0.1 + low * 0.2, hit * -0.55 + 0.15 - low * 0.5 + k * 0.25, k * 0.35); big.f.bend(-k * 0.5 * up, -hit * 0.25 - low * 0.5 + k * 0.2, 0); big.h.bend(-k * 0.4 + hit * 0.4 + Math.sin(t * 1.7) * 0.03, 0, 0); big.t.bend(-0.12 - k * 0.65 + hit * 0.2 - twitch(t, 3, 1.5) * 0.25, 0, 0); small.a.bend(-k * 0.2 + Math.sin(t * 1.7) * 0.05, -0.25 + hit * 0.5 + low * 0.5, 0); small.t.bend(-0.1 - twitch(t, 8, 0.8) * 0.4, 0, 0); small.f.bend(0, Math.sin(t * 1.2) * 0.08 + low * 0.4, 0); small.h.bend(twitch(t, 9, 1.9) * 0.3, 0, 0); loose(t);
+    const up = 0.85 + heavy * 0.2; big.a.bend(-k * 1.05 * up + hit * 0.1 + low * 0.2, hit * -0.55 + 0.15 - low * 0.5 + k * 0.25, k * 0.35); big.f.bend(-k * 0.5 * up, -hit * 0.25 - low * 0.5 + k * 0.2, 0); big.h.bend(-k * 0.4 + hit * 0.4 + Math.sin(t * 1.7) * 0.03, 0, 0); big.t.bend(-0.12 - k * 0.65 + hit * 0.2 - twitch(t, 3, 1.5) * 0.25, 0, 0); small.a.bend(-k * 0.2 + Math.sin(t * 1.7) * 0.05, -0.25 + hit * 0.5 + low * 0.5, 0); small.t.bend(-0.1 - twitch(t, 8, 0.8) * 0.4, 0, 0); small.f.bend(0, Math.sin(t * 1.2) * 0.08 + low * 0.4, 0); small.h.bend(twitch(t, 9, 1.9) * 0.3, 0, 0); loose(t);
   });
 }
 

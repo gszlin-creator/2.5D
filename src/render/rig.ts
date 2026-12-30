@@ -132,11 +132,9 @@ quad.frustumCulled = false;
 const flat = new THREE.Scene().add(quad), flatCam = new THREE.Camera();
 
 export interface Pose { t: number; anim: string; k: number; walk: number; windup: number; stun: number; attack: number;
-  /** For foes. ready: drawing back for an ordinary blow; blow and slam: an ordinary or a huge one landing, then easing off; rise: 0 still scenery, 1 up. */
-  ready?: number; blow?: number; slam?: number; rise?: number;
-  /** For foes on one of the shared bodies (frames/). due: seconds until its next blow lands; since and after: seconds since its last ordinary and last huge one;
-      go: how far it has come forward; hurt: just hit, easing off; fall: 0..1 dropping dead. */
-  due?: number; since?: number; after?: number; go?: number; hurt?: number; fall?: number }
+  /** For foes. ready: drawing back for an ordinary blow; rise: 0 still scenery, 1 up; due: seconds until its next blow lands; since and after: seconds since
+      its last ordinary and last huge one; go: how far it has come forward; hurt: just hit, easing off; fall: 0..1 dropping dead. */
+  ready?: number; rise?: number; due?: number; since?: number; after?: number; go?: number; hurt?: number; fall?: number }
 /** foe: drawn with the surfaces in hide.ts. solid: too big for a sprite, so it stands in the scene itself. */
 export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** How heavy it is, which sets the pace of everything it does. */ heft?: number; /** Put this weapon in his hand. */ hold?(id: string): void }
 
