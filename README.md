@@ -92,7 +92,7 @@ Two ways in. A room (fishing, digging) has a `View`: its own light and a camera 
 - **The rules can run on a server.** Seeded randomness, fixed 0.1 s steps and JSON state mean a backend can replay a player's commands and check the result. Saves are local for now, so the clock and the save can be tampered with.
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
-Fonts: Grenze for names and numbers, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
+Fonts: Grenze for names and numbers, Pirata One for the scroll that names a skill in a fight, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
 
 ## The underground
 
@@ -122,7 +122,7 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 
 ## What the fight says
 
-Numbers and words over a fight (`src/ui/numbers.ts`) are drawn on the picture's own pixel grid, in lettering cut by hand (`glyphs.ts`). Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam.
+Numbers and words over a fight (`src/ui/numbers.ts`) are set in Grenze, like the interface; lettering is let off the all-pixel rule. Only the flash and sparks behind a crit are drawn on the picture's own pixel grid. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll, inked in black, red and gold, and only one is ever out.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 

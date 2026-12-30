@@ -1,25 +1,27 @@
 import type { Combo, Status } from '../sim/engine';
 import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
-import { BOLD, type Bits, THIN, double, set } from './glyphs';
 
-/* Everything a fight says in numbers and words, drawn in whole pixels on the same grid as the picture.
+/* Everything a fight says in numbers and words, set in Grenze like the rest of the
+   interface (George, 30 Dec: lettering is let off the all-pixel rule). Only the flash and sparks behind it are on the picture's grid.
    What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
    What he deals flies up and away, what he takes drops, fire climbs, a drain is pulled towards the foe that drinks it.
    Only crits and finishers slam. To add a kind, add a row to KINDS; a status gets a row in SAYS. */
 
 export type Kind = 'hit' | 'blow' | 'throw' | 'fire' | 'trap' | 'sea' | 'dull' | 'spike' | 'burn' | 'hotburn' | 'core' | 'ouch' | 'slam' | 'drain' | 'heal' | 'gold' | 'block' | 'word' | 'call' | 'callcore'
   | 'good' | 'bad' | 'hot' | 'held';
-type Way = 'fly' | 'slam' | 'climb' | 'drop' | 'pull' | 'lift' | 'stamp' | 'slide';
+type Way = 'fly' | 'slam' | 'climb' | 'drop' | 'pull' | 'lift' | 'stamp' | 'unroll';
 interface Look {
-  /** 0 small change, 1 an ordinary blow, 2 a skill, 3 a crit. Words are set in 1, or in 3 where there is room. */
+  /** 0 small change, 1 an ordinary blow or a word, 2 a skill, 3 a crit. Sizes in PX. */
   size: 0 | 1 | 2 | 3;
-  /** Colours from the top of a letter to its foot, in flat bands. */
+  /** Bright, main, deep: letters are the main one, sparks and flashes use the others. */
   ink: readonly string[];
   way: Way; life: number;
-  /** A flat board behind it, instead of an outline. */
-  board?: string;
+  /** Written on a little scroll instead of outlined: the name of a skill as he uses it. grand: the finisher's. */
+  scroll?: 'plain' | 'grand';
   /** Colour of the jagged flash behind it and of the sparks it throws. */
   flash?: string;
+  /** Degrees it leans. */
+  tilt?: number;
   /** Rolls up to its value before it slams. */
   roll?: boolean;
 }
@@ -42,9 +44,9 @@ export const KINDS: Record<Kind, Look> = {
   heal: { size: 2, ink: ['#f4ffc0', '#b4cc3c', '#7c9c28'], way: 'lift', life: 1.1 },
   gold: { size: 1, ink: ['#fff0b0', '#eab042', '#b87c24'], way: 'lift', life: 1.1 },
   block: { size: 1, ink: ['#ffffff', '#c4ecf8', '#84bcd4'], way: 'stamp', life: 0.9 },
-  word: { size: 3, ink: ['#f0ffa0', '#b4cc3c', '#93ab2c'], way: 'slam', life: 1.3 },
-  call: { size: 1, ink: [SOOT], way: 'slide', life: 0.95, board: '#f1e6cc' },
-  callcore: { size: 1, ink: [SOOT], way: 'slide', life: 1.1, board: '#b4cc3c' },
+  word: { size: 3, ink: ['#f0ffa0', '#b4cc3c', '#93ab2c'], way: 'slam', life: 1.3, tilt: -6 },
+  call: { size: 1, ink: [SOOT], way: 'unroll', life: 1.05, scroll: 'plain' },
+  callcore: { size: 1, ink: [SOOT], way: 'unroll', life: 1.4, scroll: 'grand' },
   // statuses
   good: { size: 1, ink: ['#f0ffa0', '#b4cc3c'], way: 'stamp', life: 1.1 },
   bad: { size: 1, ink: ['#fff0c0', '#d9bc78'], way: 'stamp', life: 1.1 },
@@ -79,76 +81,82 @@ export const brief = (n: number) => (n < 10000 ? `${Math.round(n)}` : n < 1e6 ? 
 
 export interface Told { /** Which way the blow was going across the screen. */ dir?: number; crit?: Combo; /** A smaller line over it. */ over?: string }
 
-const face = (text: string, size: Look['size']): Bits => (size === 0 ? set(text, THIN) : size === 1 ? set(text, BOLD) : double(set(text, size === 2 ? THIN : BOLD)));
-/** The same share of a grid of sixteen is missing at each stage, so things come apart in pixels and never fade. */
+/** Height of the lettering and the width of its outline for each size, in CSS pixels. */
+const PX = [[22, 5], [27, 6], [40, 8], [54, 10]] as const;
+/** The same share of a grid of sixteen is missing at each stage, so the flash comes apart in pixels and never fades. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const PAD = 2;
 /** A darker one of the same colour, so that a number stands clear of its own flash. */
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
-class Sprite {
-  readonly w: number; readonly h: number; private frames = new Map<string, HTMLCanvasElement>();
-  constructor(private b: Bits, private k: Look) { this.w = b.w + PAD * 2 + (k.board ? 8 : 0); this.h = b.h + PAD * 2 + (k.board ? 3 : 0); }
-  /** gone: 0..15 sixteenths missing. white: the instant of the blow. */
-  get(gone = 0, white = false) {
-    const id = `${gone}${white}`; let c = this.frames.get(id); if (c) return c;
-    const { b, k, w, h } = this, ox = PAD + (k.board ? 4 : 0), oy = PAD + (k.board ? 1 : 0); c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < b.w && y < b.h && b.on[y * b.w + x] === 1, put = (x: number, y: number, col: string) => { if (gone && BAYER[(y & 3) * 4 + (x & 3)] < gone) return; g.fillStyle = col; g.fillRect(x, y, 1, 1); };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = x - ox, j = y - oy;
-      if (on(i, j)) { put(x, y, white ? '#ffffff' : k.ink[Math.min(k.ink.length - 1, Math.floor((j / b.h) * k.ink.length))]); continue; }
-      if (k.board) { const lean = Math.round((h - y) / 4), l = lean, r = w - Math.round(y / 4) - 2; if (x >= l && x < r && y < h - 1) put(x, y, white ? '#ffffff' : k.board); else if (x >= l + 1 && x < r + 1 && y > 0) put(x, y, SOOT); continue; }
-      let near = false; for (let q = -1; q <= 1 && !near; q++) for (let p = -1; p <= 1; p++) if (on(i + p, j + q)) { near = true; break; }
-      if (near || on(i, j - 2) || on(i - 1, j - 2)) put(x, y, SOOT);
-    }
-    this.frames.set(id, c); return c;
+/** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
+class Label {
+  readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private main: string;
+  constructor(host: HTMLElement, text: string, private k: Look, private cell: number) {
+    const [px, edge] = PX[k.size], { el } = this, st = el.style; this.main = k.ink[k.ink.length >> 1]; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
+    if (k.scroll) {
+      const [l, m, r, cap] = ['i', 'b', 'i', 'em'].map((t) => document.createElement(t)); el.className = `scroll ${k.scroll}`; cap.textContent = text[0]; m.append(cap, text.slice(1)); el.append(l, m, r);
+      const w = el.offsetWidth; st.setProperty('--half', `${w / 2 - 9}px`); this.w = w / cell; this.h = el.offsetHeight / cell;
+    } else { st.fontSize = `${px}px`; st.webkitTextStrokeWidth = `${edge}px`; st.color = this.main; this.set(text); }
+  }
+  set(text: string) { const [px, edge] = PX[this.k.size], { el } = this; el.textContent = text; const w = el.offsetWidth + edge; this.w = w / this.cell; this.h = (px * 0.68 + edge + (this.k.tilt ? w * 0.1 : 0)) / this.cell; }
+  /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
+  put(x: number, y: number, big = 1, show = 1, white = false) {
+    const { el, k } = this, st = el.style; st.transform = `translate(${(x * this.cell).toFixed(1)}px, ${(y * this.cell).toFixed(1)}px) scale(${big.toFixed(3)}) translate(-50%, ${k.scroll ? -50 : -55}%)${k.tilt ? ` rotate(${k.tilt}deg)` : ''}`;
+    const now = `${white}${show.toFixed(2)}`; if (now === this.was) return; this.was = now;
+    st.visibility = 'visible'; if (k.scroll) st.setProperty('--open', show.toFixed(2)); else { st.opacity = show.toFixed(2); st.color = white ? '#fff' : this.main; }
   }
 }
 
-interface Pop { text: string; k: Look; s: Sprite; over?: Sprite; x: number; y: number; t: number; dir: number; seed: number; top: number; hw: number; value?: number }
+/** These stay where they are put, so nothing may land on them until they are all but gone. */
+const FIXED: Way[] = ['slam', 'stamp', 'unroll'];
+interface Pop { text: string; k: Look; s: Label; over?: Label; x: number; y: number; t: number; nx: number; ny: number; dir: number; seed: number; top: number; hw: number; value?: number }
 interface Spark { x: number; y: number; vx: number; vy: number; t: number; life: number; c: string; big: boolean }
 
 const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Numbers {
-  private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private made = new Map<string, Sprite>(); private clean = true; private n = 0;
-  /** What to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
-  constructor(private c: HTMLCanvasElement, private roof: (x: number) => number = () => 0) { this.g = c.getContext('2d')!; }
+  private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
+  /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
+  private c = document.createElement('canvas');
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; for (const f of ['800 27px Grenze', '27px "Pirata One"']) void document.fonts.load(f); }
 
-  /** cell: the size of one of the picture's pixels, in CSS pixels, so that both are drawn on one grid.
+  /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */
   resize(w: number, h: number, cell: number, right = 0) {
     this.wide = Math.ceil((w - right) / cell);
     if (!w || !h || !cell || (w === this.box[0] && h === this.box[1] && cell === this.cell)) return;
+    if (cell !== this.cell) this.clear();
     this.box = [w, h]; this.cell = cell;
     this.w = Math.ceil(w / cell); this.h = Math.ceil(h / cell); this.c.width = this.w; this.c.height = this.h;
     this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
   }
   private box = [0, 0]; private wide = 1;
-  private sprite(text: string, k: Look) {
-    const id = `${text}|${k.size}|${k.ink[0]}${k.ink[1] ?? ''}${k.board ?? ''}`; let s = this.made.get(id); if (s) return s;
-    if (this.made.size > 160) this.made.delete(this.made.keys().next().value!);
-    this.made.set(id, s = new Sprite(face(text, k.size), k)); return s;
-  }
+  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell); }
+  private drop(p: Pop) { p.s.el.remove(); p.over?.el.remove(); }
 
   /** x, y in CSS pixels. amount: say a number instead of a text. */
   say(what: string | number, kind: Kind, x: number, y: number, o: Told = {}) {
-    let k = KINDS[kind]; const value = typeof what === 'number' ? what : undefined;
+    let k = KINDS[kind]; if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
+    const value = typeof what === 'number' ? what : undefined;
     if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? deep(k.ink[Math.min(2, k.ink.length - 1)]) };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
-    let s = this.sprite(text, k); if (value === undefined && k.size === 3 && s.w > this.wide * 0.86) s = this.sprite(text, k = { ...k, size: 1 });
-    const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.sprite(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
+    let s = this.label(text, k); for (; value === undefined && k.size > 1 && s.w > this.wide * 0.86;) { s.el.remove(); s = this.label(text, k = { ...k, size: k.size === 3 ? 2 : 1 }); }
+    const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.label(over, { ...k, size: 1, tilt: undefined }) : undefined, x: x / this.cell, y: y / this.cell, nx: 0, ny: 0, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
     const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = this.h - s.h / 2 - 1;
     p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof((p.x + hw) * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y)); p.top = top; p.hw = hw;
     // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
     const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1; let going = step;
     for (let i = 0; i < 6; i++) {
-      const hit = this.live.find((q) => q.t < q.k.life * 0.7 && Math.abs(q.x - p.x) < (Math.max(q.s.w, q.over?.w ?? 0)) / 2 + hw - 2 && p.y - top < q.y + q.s.h / 2 - 1 && p.y + s.h / 2 > q.y - q.s.h / 2 - (q.over?.h ?? 0) + 1);
+      const hit = this.live.find((q) => q.t < (FIXED.includes(q.k.way) ? q.k.life - 0.15 : q.k.life * 0.7) && Math.abs(q.nx - p.x) < (Math.max(q.s.w, q.over?.w ?? 0)) / 2 + hw - 2 && p.y - top < q.ny + q.s.h / 2 - 1 && p.y + s.h / 2 > q.ny - q.s.h / 2 - (q.over?.h ?? 0) + 1);
       if (!hit) break;
-      const to = going < 0 ? hit.y - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.y + hit.s.h / 2 + top + 1;
+      // a small step aside keeps a number by the foe it belongs to
+      const side = p.x < hit.nx ? -1 : 1, aside = hit.nx + side * (Math.max(hit.s.w, hit.over?.w ?? 0) / 2 + hw - 1);
+      if (!k.scroll && Math.abs(aside - p.x) < 32 && aside >= hw && aside <= this.wide - hw) { p.x = aside; continue; }
+      const to = going < 0 ? hit.ny - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.ny + hit.s.h / 2 + top + 1;
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
     }
-    if (this.live.length > 28) this.live.shift();
+    p.nx = p.x; p.ny = p.y;
+    if (this.live.length > 24) this.drop(this.live.shift()!);
     this.live.push(p);
     if (k.flash && !STILL && !p.value) this.burst(p);
   }
@@ -156,44 +164,40 @@ export class Numbers {
     const n = p.k.roll ? 34 : 18;
     for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + Math.random() * 0.3, v = 50 + Math.random() * 90; this.sparks.push({ x: p.x + Math.cos(a) * p.s.w * 0.4, y: p.y + Math.sin(a) * p.s.h * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 30, t: 0, life: 0.3 + Math.random() * 0.45, c: p.k.ink[i % 2], big: i % 3 === 0 }); }
   }
-  clear() { this.live = []; this.sparks = []; }
+  clear() { for (const p of this.live) this.drop(p); this.live = []; this.sparks = []; }
 
   frame(dt: number) {
     if (!this.live.length && !this.sparks.length) { if (!this.clean) { this.g.clearRect(0, 0, this.w, this.h); this.clean = true; } return; }
     const { g } = this; this.clean = false; g.clearRect(0, 0, this.w, this.h); g.imageSmoothingEnabled = false;
     for (const p of this.live) p.t += dt;
-    this.live = this.live.filter((p) => p.t < p.k.life);
-    // crits last, so that nothing small is ever drawn over one
-    for (const p of [...this.live].sort((a, b) => a.k.size - b.k.size)) this.draw(p);
+    this.live = this.live.filter((p) => { if (p.t < p.k.life) return true; this.drop(p); return false; });
+    for (const p of this.live) this.draw(p);
     for (const s of this.sparks) { s.t += dt; s.vy += 260 * dt; s.x += s.vx * dt; s.y += s.vy * dt; const n = s.big && s.t < s.life * 0.5 ? 2 : 1; g.fillStyle = s.c; g.fillRect(Math.round(s.x), Math.round(s.y), n, n); }
     this.sparks = this.sparks.filter((s) => s.t < s.life);
   }
   private draw(p: Pop): void {
-    const { t, k, dir, seed } = p; let dx = 0, dy = 0, big = 1, white = false; const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3;
+    const { t, k, dir, seed } = p; let dx = 0, dy = 0, big = 1, white = false, show = k.scroll ? 1 : Math.min(1, (k.life - t) / 0.2); const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3;
     if (!STILL) switch (k.way) {
       // thrown off by the blow: up, over, and beginning to fall
-      case 'fly': { const v = 34 + (seed * 7) % 12; dx = dir * (k.size === 2 ? 20 : 26) * t; dy = -(v + k.size * 8) * t + 62 * t * t; white = t < 0.05; if (t < 0.035 && k.size > 1) big = 2; break; }
+      case 'fly': { const v = 34 + (seed * 7) % 12; dx = dir * (k.size === 2 ? 20 : 26) * t; dy = -(v + k.size * 8) * t + 62 * t * t; white = t < 0.05; if (k.size > 1) big = 1 + 0.8 * Math.max(0, 1 - t / 0.09); break; }
       case 'climb': dy = -30 * ease(u) - 6 * t; dx = Math.sin(t * 9 + seed * 2.1) * 2.4 + ((seed % 3) - 1) * 7 * ease(u * 2); break;
       case 'drop': dx = -dir * 9 * ease(u); dy = t < 0.09 ? -46 * t : -4 + 70 * (t - 0.09) ** 2; white = t < 0.045; break;
       case 'pull': dx = dir * 44 * u * u; dy = -10 * u + Math.sin(t * 16 + seed) * 1.4; break;
       case 'lift': dy = -20 * ease(u * 1.4); break;
       // comes down out of the picture, hits, and rattles
       case 'slam': {
-        if (p.value !== undefined) { const r = 0.34; if (t < r) { this.put(this.sprite(brief(p.value * (0.08 + 0.92 * (t / r) ** 1.6)), k), p.x + ((Math.floor(t * 40) * 7) % 3) - 1, p.y, 1); return; } p.value = undefined; p.t = 0; this.burst(p); return this.draw(p); }
-        if (t < 0.075) { big = t < 0.04 ? 3 : 2; white = true; } else { const s = Math.max(0, 1 - (t - 0.075) / 0.26), f = Math.floor(t * 36); dx = [2, -2, 1, -1][f % 4] * Math.ceil(s * 1.5) * (s > 0 ? 1 : 0); dy = [1, -1, -1, 1][f % 4] * Math.ceil(s) * (s > 0 ? 1 : 0); white = t < 0.11; }
+        if (p.value !== undefined) { const r = 0.34; if (t < r) { p.s.set(brief(p.value * (0.08 + 0.92 * (t / r) ** 1.6))); p.s.put(p.x + ((Math.floor(t * 40) * 7) % 3) - 1, p.y); return; } p.s.set(p.text); p.value = undefined; p.t = 0; this.burst(p); return this.draw(p); }
+        if (t < 0.075) { big = 1 + 1.8 * (1 - t / 0.075); white = true; } else { const s = Math.max(0, 1 - (t - 0.075) / 0.26), f = Math.floor(t * 36); dx = [2, -2, 1, -1][f % 4] * Math.ceil(s * 1.5) * (s > 0 ? 1 : 0); dy = [1, -1, -1, 1][f % 4] * Math.ceil(s) * (s > 0 ? 1 : 0); white = t < 0.11; }
         if (u > 0.72) dy -= 26 * (u - 0.72) ** 2 * 10; break; }
-      case 'stamp': if (t < 0.05) { big = 2; white = true; } else dy = t < 0.1 ? 1 : 0; break;
-      case 'slide': dx = t < 0.09 ? -16 * (1 - t / 0.09) : 0; break;
+      case 'stamp': big = 1 + 0.7 * Math.max(0, 1 - t / 0.08); white = t < 0.05; break;
+      // snaps open, and rolls up again when it is done
+      case 'unroll': show = Math.min(1, ease(t / 0.16), (k.life - t) / 0.12); break;
     }
-    const left = k.life - t, gone = left < 0.2 ? Math.min(15, Math.floor((1 - left / 0.2) * 16)) : 0, x = p.x + dx, y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
+    const x = p.x + dx, y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
+    p.nx = x; p.ny = y;
     if (k.flash && !STILL && t < 0.3) this.star(x, y, p, t / 0.3);
-    this.put(p.s, x, y, big, gone, white);
-    if (p.over && (STILL || t > 0.1)) this.put(p.over, x - dir * 3, y - p.s.h / 2 - p.over.h / 2 + 1 + (t < 0.15 && !STILL ? 3 : 0), 1, gone, t < 0.15 && !STILL);
-  }
-  /** Twice or three times its size only for the instant it appears, and always by a whole number. */
-  private put(s: Sprite, x: number, y: number, big: number, gone = 0, white = false): void {
-    const w = s.w * big, h = s.h * big; if (w > this.w * 1.1 && big > 1) return this.put(s, x, y, big - 1, gone, white);
-    this.g.drawImage(s.get(gone, white), Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+    p.s.put(x, y, big, show, white);
+    if (p.over && (STILL || t > 0.1)) p.over.put(x - dir * 3, y - p.s.h / 2 - p.over.h / 2 + 1 + (t < 0.15 && !STILL ? 3 : 0), 1, show, t < 0.15 && !STILL);
   }
   private stars = new Map<string, HTMLCanvasElement>();
   /** The jagged flash behind a crit. It opens in a blink and comes apart, in eight drawings that are kept for the next one. */

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, JOBS, SKILLS, SKILL_IDS, WEAPONS } from '../src/sim/data';
+import { SKILLS, SKILL_IDS, WEAPONS } from '../src/sim/data';
 import { type Event, makeEnemy, newGame, step } from '../src/sim/engine';
-import { BOLD, THIN, double, set } from '../src/ui/glyphs';
-import { KINDS, SAYS, brief, kindOf } from '../src/ui/numbers';
+import { KINDS, kindOf } from '../src/ui/numbers';
 
 /** One skill used on one foe, in a state of our choosing, and what came of it. */
 function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {}, more: object = {}) {
@@ -14,15 +13,6 @@ function use(skill: (typeof SKILL_IDS)[number], foe: object = {}, me: object = {
 }
 
 describe('what the fight says', () => {
-  it('has a letter for everything it may have to spell', () => {
-    const words = [...Object.values(SKILLS), ...Object.values(FOES), ...Object.values(JOBS), ...Object.values(WEAPONS)].map((x) => x.name).concat(Object.values(SAYS).map((x) => x.text), 'Paid in Full', 'Critical!', 'Perfect!', 'Good as mine', '+12 gold');
-    for (const w of words) for (const c of w.toUpperCase()) if (c !== ' ') expect(BOLD.has(c), `${c} in ${w}`).toBe(true);
-    for (const c of `-+${brief(12345)}${brief(6789012)}0123456789`.toUpperCase()) { expect(THIN.has(c)).toBe(true); expect(BOLD.has(c)).toBe(true); }
-  });
-  it('is cut square, and doubles onto the same grid', () => {
-    for (const face of [BOLD, THIN]) for (const [c, g] of face) expect(new Set(g.map((r) => r.length)).size, c).toBe(1);
-    const a = set('128', BOLD), b = double(a); expect([b.w, b.h]).toEqual([a.w * 2, a.h * 2]);
-  });
   it('gives every skill a look, and dulls swings that a shell takes', () => {
     for (const k of SKILL_IDS) expect(KINDS[kindOf(k)]).toBeDefined();
     expect(kindOf('swing', 'crab')).toBe('dull'); expect(kindOf('swing', 'cutpurse')).toBe('hit');
