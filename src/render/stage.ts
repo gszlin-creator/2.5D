@@ -132,7 +132,6 @@ export class Stage {
   /** The next bit of getting the work places ready. False once there is nothing left to do. */
   private raise(ms: number) {
     const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
-    if (!this.figure) { this.solid(); return true; }
     const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) return false;
     this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
   }
