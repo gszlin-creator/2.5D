@@ -10,20 +10,26 @@ import { env } from './surface';
 
 /** A lamp as the air round it sees it. k is how thick the haze looks. */
 export interface Burning { p: THREE.Vector3; c: THREE.Color; k: number }
-export interface View {
-  /** The camera stands still. at: where his feet go in the part of the screen left free by the controls, 0..1 from the top left. */
-  eye: THREE.Vector3; aim: THREE.Vector3; fov: number; at: readonly [number, number];
-  /** How many units have to fit across and up the free part of the screen. */
-  room: readonly [number, number];
-  back: THREE.Color; fog: THREE.FogExp2; lamps: Burning[];
+export interface Air {
+  lamps: Burning[];
   /** Distance that is sharp, how far in front of and behind it stays so (as a share of it), and how wide the blur opens far off. */
   focus: number; near: number; far: number; blur: number;
   /** How thick the air is, and the cold mist lying low and far back. */
   air: number; mist: THREE.Color; mistK: number;
   exposure: number;
 }
-/** The picture's grid: canvas size in device pixels, and how many of those make one of ours. */
-export interface Grid { w: number; h: number; px: number }
+/** A room with a camera of its own, which stands still. */
+export interface View extends Air {
+  /** at: where his feet go in the part of the screen left free by the controls, 0..1 from the top left. */
+  eye: THREE.Vector3; aim: THREE.Vector3; fov: number; at: readonly [number, number];
+  /** How many units have to fit across and up the free part of the screen. */
+  room: readonly [number, number];
+  back: THREE.Color; fog: THREE.FogExp2;
+}
+/** The picture's grid: canvas size in device pixels, and how many of those make one of ours. pad: a border of spare pixels for a picture that slides. */
+export interface Grid { w: number; h: number; px: number; pad?: number }
+/** What a blow does to the picture for a moment: rush lines from a point, the world stepping back, red at the edges, and a woodcut in one ink. */
+export interface Beat { rush: number; dim: number; hurt: number; ink: number; dye: THREE.Color; eye: THREE.Vector2 }
 
 const LAMPS = 8, LEVELS = 6;
 const VERT = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -56,7 +62,7 @@ export class Lens {
         vec3 c=texture2D(tC,v).rgb;float d=dist(v);vec2 q=(v*2.-1.+eye.zw)/eye.xy;vec3 r=vec3(q,-1.);
         float close=smoothstep(focus+5.2,focus+4.2,d);
         if(close>0.){vec3 m=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;m+=log(texture2D(tC,v+vec2(cos(a),sin(a))*px*1.3).rgb+.01);}vec3 l=log(c+.01);c=max(vec3(0.),exp(l+clamp(l-m/8.,-.6,.6)*.28*close)-.01);}
-        {float s=0.,ig=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))));vec2 R=.275/d*eye.xy;
+        {float s=0.,ig=.5;vec2 R=.275/d*eye.xy;
          for(int i=0;i<16;i++){float a=(float(i)+ig)*2.39996,k=sqrt((float(i)+.5)/16.),e=d-dist(v+vec2(cos(a),sin(a))*k*R);s+=smoothstep(.03,.25,e)*(1.-smoothstep(.6,1.6,e));}
          c*=mix(vec3(1.),vec3(.22,.2,.26),clamp(s/16.*1.7,0.,1.)*.85);}
         {float lum=max(dot(c,vec3(.3,.55,.15)),1e-4),e=log2(lum),s=(floor(e/.8)+.5)*.8,w=close*(1.-smoothstep(1.2,2.4,lum));if(texture2D(tC,v).a<.75)w*=.35;c*=mix(1.,exp2(s-e),w)*mix(vec3(1.),mix(vec3(.80,.93,1.22),vec3(1.06,1.,.93),smoothstep(-5.6,-1.6,s)),w);vec3 h=c/max(lum,1e-4);c=mix(c,floor(c/max(exp2(s),1e-4)*5.+.5)/5.*exp2(s),w*.35);}
@@ -88,17 +94,22 @@ export class Lens {
       void main(){vec3 c=texture2D(b,v).rgb*4.;for(int i=0;i<8;i++){float q=float(i)*.785;c+=texture2D(b,v+vec2(cos(q),sin(q))*p*1.2).rgb;}gl_FragColor=vec4(texture2D(a,v).rgb+c/12.*.92,1.);}`);
 
     // Old glass, and film. Nothing is laid over the light after this.
-    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 } }, `
-      uniform sampler2D tC,tB,t2,t3;uniform float ex;
+    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } }, `
+      uniform sampler2D tC,tB,t2,t3;uniform float ex,rush,dim,hurt,ink;uniform vec3 dye;uniform vec2 eye;
       vec3 photo(vec2 v){vec2 q=v-.5;float r2=dot(q*vec2(.7,1.),q*vec2(.7,1.));vec2 o=q*r2*.007;
         vec3 c=vec3(texture2D(tC,v+o).r,texture2D(tC,v).g,texture2D(tC,v-o).b);
+        // rush lines: smeared outwards from the blow, sharp at its centre. Then the world steps back, and only light survives
+        if(rush>.01){vec2 d=v-eye;float m=rush*smoothstep(.06,.5,length(d));vec3 z=c;for(int i=1;i<9;i++)z+=texture2D(tC,eye+d*(1.-m*float(i)*.024)).rgb;c=z/9.;}
+        c*=mix(1.,.34+.66*smoothstep(.55,1.3,max(c.r,max(c.g,c.b))),dim);
         // a veil of light laid over a picture that is still sharp underneath
         vec3 wide=texture2D(tB,v).rgb;c+=wide*.11*vec3(1.02,.98,.92);
         // bright light goes through the film, bounces off the back and comes up again red
         vec3 hl=max(vec3(0.),texture2D(t2,v).rgb*.55+texture2D(t3,v).rgb*.45);c+=vec3(1.,.20,.05)*max(0.,max(hl.r,hl.g)-.02)*.34;
         c*=ex;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);float l=dot(c,vec3(.2,.7,.1));c*=mix(vec3(.86,1.,1.10),vec3(1.06,1.,.92),smoothstep(.02,.6,l));
         float veil=.35+.65*smoothstep(0.,.35,dot(wide,vec3(.33)));c=c*(1.-.05*veil)+vec3(.020,.034,.040)*veil;
-        return clamp(c*(1.-smoothstep(.08,.42,r2)*.55),0.,1.);}
+        c=clamp(c*(1.-smoothstep(.08,.42,r2)*.55),0.,1.);c=mix(c,vec3(.6,.05,.05),hurt*smoothstep(.06,.5,r2)*.6);
+        if(ink>.01){float q=dot(c,vec3(.3,.6,.1));c=mix(c,q<.045?vec3(.006,.003,.006):q<.27?dye:vec3(.82,.68,.44),ink);}
+        return c;}
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
       // the light itself comes in flat steps, so that glow, haze and anything far off are as clearly pixel as what is near
       uniform float step0;
@@ -107,7 +118,7 @@ export class Lens {
   }
 
   /** Size of the picture in its own pixels. */
-  get size(): [number, number] { return [Math.ceil(this.grid.w / this.grid.px), Math.ceil(this.grid.h / this.grid.px)]; }
+  get size(): [number, number] { const { w, h, px, pad = 0 } = this.grid; return [Math.ceil(w / px) + 2 * pad, Math.ceil(h / px) + 2 * pad]; }
   resize(g: Grid) {
     this.grid = g; const [w, h] = this.size; for (const t of [this.raw, this.air, this.soft, this.tmp, this.pix]) t.setSize(w, h);
     this.down.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); this.up.forEach((t, i) => t.setSize(this.down[i].width, this.down[i].height));
@@ -123,7 +134,8 @@ export class Lens {
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.gl.setRenderTarget(to); this.quad.render(this.gl); }
 
-  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, view: View) {
+  /** slide: how far the finished picture is moved, in device pixels, so that a camera that only steps by whole pixels still glides. */
+  render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, view: Air, beat?: Beat, slide: readonly [number, number] = [0, 0]) {
     const { gl, z, lit } = this, e = cam.projectionMatrix.elements;
     gl.setRenderTarget(this.raw); gl.clear(); gl.render(scene, cam);
     z.near.value = cam.near; z.far.value = cam.far; z.focus.value = view.focus; z.deadN.value = view.near; z.deadF.value = view.far; z.wide.value = view.blur;
@@ -133,8 +145,8 @@ export class Lens {
     const d = this.mDown.uniforms, u = this.mUp.uniforms; let from = this.soft;
     this.down.forEach((t, i) => { d.t.value = from.texture; d.p.value.set(1 / from.width, 1 / from.height); d.first.value = i ? 0 : 1; this.run(this.mDown, t); from = t; });
     for (let i = LEVELS - 1; i >= 0; i--) { u.a.value = this.down[i].texture; u.b.value = from.texture; u.p.value.set(1 / from.width, 1 / from.height); this.run(this.mUp, this.up[i]); from = this.up[i]; }
-    const f = this.mFilm.uniforms; f.ex.value = view.exposure; this.run(this.mFilm, this.pix);
+    const f = this.mFilm.uniforms; f.ex.value = view.exposure; f.rush.value = beat?.rush ?? 0; f.dim.value = beat?.dim ?? 0; f.hurt.value = beat?.hurt ?? 0; f.ink.value = beat?.ink ?? 0; if (beat) { f.dye.value = beat.dye; f.eye.value = beat.eye; } this.run(this.mFilm, this.pix);
     // enlarged by a whole number, from the top left corner
-    const { px, h } = this.grid, [w1, h1] = this.size; gl.setRenderTarget(null); gl.setViewport(0, h - h1 * px, w1 * px, h1 * px); this.run(this.mShow, null); gl.setViewport(0, 0, this.grid.w, h);
+    const { px, h, pad = 0 } = this.grid, [w1, h1] = this.size; gl.setRenderTarget(null); gl.setViewport(slide[0] - pad * px, h - (h1 - pad) * px + slide[1], w1 * px, h1 * px); this.run(this.mShow, null); gl.setViewport(0, 0, this.grid.w, h);
   }
 }
