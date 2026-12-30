@@ -13,6 +13,7 @@
     "@fontsource/alegreya-sans": "^6.0.1",
     "@fontsource/grenze": "^6.0.1",
     "@fontsource/jersey-15": "^6.0.0",
+    "@fontsource/pirata-one": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

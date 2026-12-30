@@ -77,7 +77,7 @@ export class Lens {
         for(int i=0;i<${LAMPS};i++){if(i>=n)break;float b=dot(P[i],u),h=sqrt(max(dot(P[i],P[i])-b*b,.03));
           float I=((atan((D-b)/h)-atan((s0-b)/h))+.5*(atan((s0-b)/h)+atan(b/h)))/h;vec3 w=(inv*vec4(u*clamp(b,0.,D),1.)).xyz;
           float cloud=.55+.9*texture2D(uCloud,w.xy*.09+vec2(w.z*.05+t*.006,t*.002)).r*texture2D(uCloud,w.xy*.21+vec2(.3-t*.009,.3)).g*2.;g+=C[i]*I*dens*cloud*smoothstep(26.,0.,h);}
-        vec3 w=(inv*vec4(r*d,1.)).xyz;float low=exp(-max(0.,w.y+.4)*.5)*smoothstep(12.,34.,d)*(.4+texture2D(uCloud,w.xz*.04+vec2(t*.004,0.)).r);
+        vec3 w=(inv*vec4(r*d,1.)).xyz;float low=exp(-max(0.,w.y+.4)*.5)*smoothstep(focus-5.,focus+17.,d)*(.4+texture2D(uCloud,w.xz*.04+vec2(t*.004,0.)).r);
         gl_FragColor=vec4(c+g+mist*mistK*low,1.);}`);
 
     // Out of focus, small bright things open into round discs. A sharp thing in front never smears over what is behind it.

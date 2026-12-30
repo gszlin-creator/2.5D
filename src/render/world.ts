@@ -336,7 +336,7 @@ export class World {
   private halos() {
     const g = new THREE.PlaneGeometry(1, 1), kind = new THREE.InstancedBufferAttribute(this.glowAt, 4); g.setAttribute('at', kind);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...env, map: { value: softGlow() } },
-      vertexShader: `attribute vec4 at;varying vec2 v;varying vec3 c;uniform vec3 uFlame,uLamp,uSpore;uniform float uT;void main(){v=uv;float k=floor(at.w),s=fract(at.w)*10.;c=k<.5?uFlame*.055:k<1.5?uLamp*.10:uSpore*.085;c*=1.+.12*sin(uT*9.+at.x*7.)*step(k,.5);vec4 p=viewMatrix*vec4(at.xyz,1.);p.xy+=position.xy*s;p.z+=.25;gl_Position=projectionMatrix*p;}`,
+      vertexShader: `attribute vec4 at;varying vec2 v;varying vec3 c;uniform vec3 uFlame,uLamp,uSpore;uniform float uT;void main(){v=uv;float k=floor(at.w),s=fract(at.w)*10.;c=k<.5?uFlame*.11:k<1.5?uLamp*.15:uSpore*.12;c*=1.+.12*sin(uT*9.+at.x*7.)*step(k,.5);vec4 p=viewMatrix*vec4(at.xyz,1.);p.xy+=position.xy*s;p.z+=.25;gl_Position=projectionMatrix*p;}`,
       fragmentShader: 'varying vec2 v;varying vec3 c;uniform sampler2D map;void main(){gl_FragColor=vec4(c*texture2D(map,v).a,1.);}' });
     this.glow = new THREE.InstancedMesh(g, m, 400); this.glow.frustumCulled = false; this.glow.count = 0; return this.glow;
   }
@@ -446,7 +446,7 @@ export class World {
     }
     if (this.glowing) this.relight();
     const here = this.regionAt(x), look = LOOKS[here], air = AIRS[here], ease = (u: { value: number }, to: number) => { u.value += (to - u.value) * 0.02; };
-    ease(this.flood, look.flood); ease(this.melt, look.melt); ease(env.uHaze, this.plot?.alone ? 0.05 : look.haze * 0.35); ease(env.uWet, look.wet);
+    ease(this.flood, look.flood); ease(this.melt, look.melt); ease(env.uHaze, this.plot?.alone ? 0.05 : look.haze); ease(env.uWet, look.wet);
     const fl = this.flood.value;
     this.river.position.set(x, -0.62 + fl * 0.36, -11 + fl * 2.5); this.river.scale.z = 1 + fl * 1.1;
     this.glint.value.copy(sun).multiplyScalar(0.10 + 0.22 * lit);

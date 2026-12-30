@@ -203,7 +203,7 @@ const MIST = /* glsl */ `
 uniform vec3 uMist;uniform float uHaze,uT;
 // low mist, drawn into the surfaces themselves so that it costs no extra layers
 vec3 misty(vec3 c,vec3 w,vec3 glow){float a=texture2D(uCloud,w.xz*.045+vec2(uT*.006,uT*.002)).r,b=texture2D(uCloud,w.xz*.10-vec2(uT*.011,-uT*.003)).g;
-  float back=smoothstep(-3.,-13.,w.z)*.75+smoothstep(3.5,8.,w.z)*.35+.10,m=clamp(a*.9+b*.7-.42,0.,1.)*exp(-max(0.,w.y+.3)*.62)*back*uHaze;
+  float back=smoothstep(-2.,-10.,w.z)*.85+smoothstep(4.5,9.,w.z)*.3,m=clamp(a*.9+b*.7-.42,0.,1.)*exp(-max(0.,w.y+.3)*.62)*back*uHaze;
   return mix(c,uMist+glow*.16,clamp(m,0.,.85));}
 `;
 export { LIGHT, MIST };

@@ -45,6 +45,7 @@ const REST: Stance = {
   handL: [0.37, 0.46, 0.2], handR: [-0.38, 0.43, 0.12], gripL: 0.35, gripR: 1.5, aim: [0.05, 0.1, 1], hold: 0, face: [0.05, 0, 0], jaw: 0.04, ears: 0, sack: [-0.28, 0, 0], lift: 0, on: 0, tip: 0, two: 0, haft: 0, slide: 0, chin: 0, hit: 0,
 };
 /** Up on his toes for a fight: one foot forward, the empty hand out in front to be hit first. */
+const ARMS_UP = new Set(['ready', 'cut', 'cutUp', 'jab', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'tantrum', 'down']);
 const FIGHT: Stance = { ...REST, hip: [0, 0.435, -0.02], lean: 0.6, footL: [0.19, 0, 0.16], footR: [-0.19, 0, -0.14], heelR: 0.35, handL: [0.3, 0.7, 0.42], gripL: 0.8, handR: [-0.41, 0.5, 0.12], aim: [0.1, 0.45, 1] };
 const F = (o: Partial<Stance>): Stance => ({ ...FIGHT, ...o });
 const KEYS = Object.keys(REST) as (keyof Stance)[];
@@ -68,8 +69,8 @@ const COCK = F({ turn: 0.5, handL: [0.36, 0.72, 0.1], gripL: 1.7, face: [0.05, -
 const PUNCH = F({ lean: 0.72, turn: -0.6, hip: [0, 0.42, 0.1], footL: [0.18, 0, 0.36], heelR: 0.7, handL: [0.1, 0.82, 0.74], gripL: 1.7, handR: [-0.46, 0.55, -0.06], face: [0, 0.35, 0], jaw: 0.3, ears: -0.08 });
 const KNEE = F({ lean: 0.34, hip: [0.07, 0.47, -0.02], footL: [0.12, 0, 0.0], footR: [-0.1, 0.24, 0.24], heelR: 0, handL: [0.48, 0.74, 0.18], handR: [-0.46, 0.66, 0.02] });
 const BOOT = F({ lean: 0.08, hip: [0.07, 0.5, 0.0], footL: [0.12, 0, 0.0], footR: [-0.09, 0.42, 0.42], heelR: -1.1, handL: [0.5, 0.8, 0.02], handR: [-0.5, 0.7, -0.06], face: [0.1, 0, 0.1], jaw: 0.3, sack: [-0.45, 0, 0.1] });
-const LOW = F({ lean: 0.98, hip: [0, 0.4, -0.18], footL: [0.18, 0, 0.12], footR: [-0.18, 0, -0.24], heelR: 0.7, handL: [0.47, 0.44, -0.16], handR: [-0.47, 0.44, -0.16], gripL: 1.6, aim: [-0.35, 0.15, -1], face: [0.4, 0, 0], ears: -0.12, sack: [-0.55, 0, 0] });
-const FLYING = F({ lean: 1.1, hip: [0, 0.46, 0], footL: [0.12, 0.12, -0.3], footR: [-0.12, 0.05, -0.38], heelL: 1.3, heelR: 1.3, handL: [0.46, 0.46, -0.26], handR: [-0.46, 0.44, -0.26], gripL: 1.6, aim: [-0.35, 0.2, -1], face: [0.55, 0, 0], ears: -0.14, jaw: 0.1, sack: [-0.75, 0, 0], lift: 0.32, on: 0.3 });
+const LOW = F({ lean: 0.98, hip: [0, 0.4, -0.18], footL: [0.18, 0, 0.12], footR: [-0.18, 0, -0.24], heelR: 0.7, handL: [0.47, 0.44, -0.16], handR: [-0.47, 0.44, -0.16], gripL: 1.6, aim: [-0.5, 0.25, 0.85], face: [0.4, 0, 0], ears: -0.12, sack: [-0.55, 0, 0] });
+const FLYING = F({ lean: 1.1, hip: [0, 0.46, 0], footL: [0.12, 0.12, -0.3], footR: [-0.12, 0.05, -0.38], heelL: 1.3, heelR: 1.3, handL: [0.46, 0.46, -0.26], handR: [-0.46, 0.44, -0.26], gripL: 1.6, aim: [-0.5, 0.25, 0.85], face: [0.55, 0, 0], ears: -0.14, jaw: 0.1, sack: [-0.75, 0, 0], lift: 0.32, on: 0.3 });
 const LANDED = F({ lean: 1.0, hip: [0, 0.36, 0], footL: [0.18, 0, 0.12], footR: [-0.18, 0, -0.1], handL: [0.44, 0.4, 0.1], handR: [-0.44, 0.38, 0.05], face: [0.35, 0, 0], on: 0.3, sack: [0, 0, 0] });
 const OVER = F({ lean: 0.26, turn: 0.75, hip: [0.02, 0.45, -0.1], handL: [0.5, 0.98, -0.04], gripL: 0.8, handR: [-0.34, 0.68, 0.4], aim: [0, 0.6, 1], face: [0, -0.45, 0], sack: [-0.2, 0, -0.1] });
 /** Whatever he is about to throw goes round his head, not through it. */
@@ -82,7 +83,7 @@ const HEAVE = F({ lean: 1.0, hip: [0, 0.38, 0.1], footL: [0.18, 0, 0.3], heelR: 
 const BRACED = F({ lean: 0.72, turn: -0.15, hip: [0, 0.37, -0.06], footR: [-0.19, 0, -0.2], heelR: 0.5, handL: [0.14, 0.66, 0.5], gripL: 1.6, handR: [-0.46, 0.45, -0.04], face: [0.12, 0.1, 0], ears: -0.1 });
 const REEL = F({ lean: -0.02, turn: 0.3, roll: 0.16, hip: [0, 0.48, -0.12], footL: [0.18, 0, 0.18], heelL: -0.4, handL: [0.5, 0.92, 0.24], gripL: 0, handR: [-0.52, 0.66, 0.06], aim: [-0.7, 0.3, 0.6], face: [-0.25, 0, 0.25], jaw: 0.5, ears: -0.14, sack: [-0.5, 0, 0], on: -0.12 });
 const SPREAD: Stance = { ...REST, lean: 0.06, hip: [0, 0.56, 0], footL: [0.14, 0, 0], footR: [-0.13, 0, 0], handL: [0.46, 0.98, 0.2], handR: [-0.46, 0.94, 0.2], gripL: 0, aim: [-0.4, 0.9, 0.1], face: [-0.35, 0.5, 0], tip: 1.36, lift: 0.2, on: -0.55, sack: [-0.05, 0, 0.1] };
-const UPRIGHT: Stance = { ...REST, lean: 0.16, hip: [0, 0.545, -0.02], footL: [0.13, 0, 0.04], footR: [-0.12, 0, -0.03], handL: [0.36, 0.52, 0.16], handR: [-0.37, 0.5, 0.14], aim: [0.1, 0.3, 1], face: [0, 0, 0], sack: [-0.12, 0, 0] };
+const UPRIGHT: Stance = { ...REST, lean: 0.16, hip: [0, 0.545, -0.02], footL: [0.13, 0, 0.04], footR: [-0.12, 0, -0.03], handL: [0.36, 0.52, 0.16], handR: [-0.37, 0.5, 0.14], aim: [0.1, 0.3, 1], face: [-0.16, 0, 0], sack: [-0.12, 0, 0] };
 const FROZEN: Stance = { ...REST, lean: 0.95, hip: [0, 0.36, -0.1], handL: [0.4, 0.34, 0.36], gripL: 0, handR: [-0.46, 0.4, 0.05], face: [-0.05, 0, 0], jaw: 0.12, ears: -0.14, sack: [-0.5, 0, 0], on: -0.06 };
 /* His trades. Worked up from Muybridge's plates of men with a pick (385) and at an anvil (376): the body goes first and
    the tool comes after it, the hands start apart and end together, and the knees take the blow. */
@@ -175,12 +176,12 @@ export function poser(b: Bones, kit?: Kit) {
         // the bolt: short legs going like mad under a sack that is trying to overtake him
         const on = 0.4, f1 = stride(u, on, 0.19, 0.17), f2 = stride(u + 0.5, on, 0.19, 0.17), beat = (u * 2 - on) * Math.PI * 2, air = Math.cos(beat);
         return { ...REST, hip: [0.025 * s, 0.475 - 0.035 * air, -0.06], lean: 0.66 + 0.05 * air, turn: 0.22 * c, roll: 0.1 * s, footL: [0.13, f1[1], f1[0] - 0.02], footR: [-0.13, f2[1], f2[0] - 0.02], heelL: f1[2] * 0.95, heelR: f2[2] * 0.95, splay: 0.3,
-          hold: 1, gripL: 1.7, handR: [-0.41, 0.47 - 0.04 * c, 0.02 + 0.13 * c], gripR: 1.6, aim: [-0.35, 0.25, -1], face: [0.02, -0.12 * c, -0.05 * s], jaw: 0.1 + 0.05 * air, ears: 0.02 + 0.05 * air, sack: [-0.3 + 0.16 * Math.cos(beat - 1), 0, 0.12 * Math.sin(walk - 0.5)] };
+          hold: 1, gripL: 1.7, handR: [-0.43, 0.56 - 0.04 * c, 0.2 + 0.1 * c], gripR: 1.6, aim: [-0.16, 0.7 + 0.12 * c, 0.75], face: [0.02, -0.12 * c, -0.05 * s], jaw: 0.1 + 0.05 * air, ears: 0.02 + 0.05 * air, sack: [-0.3 + 0.16 * Math.cos(beat - 1), 0, 0.12 * Math.sin(walk - 0.5)] };
       }
       case 'scuttle': {
         const f1 = stride(u, 0.55, 0.19, 0.085), f2 = stride(u + 0.5, 0.55, 0.19, 0.085);
         return { ...REST, hip: [0.02 * s, 0.405 + 0.014 * Math.cos(walk * 2), -0.08], lean: 0.76, turn: 0.18 * c, roll: 0.05 * s, footL: [0.14, f1[1], f1[0]], footR: [-0.14, f2[1], f2[0]], heelL: f1[2] * 0.8, heelR: f2[2] * 0.8,
-          handL: [0.24, 0.6 + 0.02 * c, 0.4 + 0.03 * c], gripL: 0.5, handR: [-0.42, 0.44 - 0.02 * c, 0.02 - 0.05 * c], gripR: 1.6, aim: [-0.35, 0.15, -1], face: [0.04, -0.1 * c + 0.3 * Math.sin(t * 2.3), 0], jaw: 0.02, ears: -0.06, sack: [-0.32 + 0.03 * Math.cos(walk * 2 - 0.6), 0, 0.06 * Math.sin(walk - 0.4)] };
+          handL: [0.24, 0.6 + 0.02 * c, 0.4 + 0.03 * c], gripL: 0.5, handR: [-0.43, 0.48 - 0.02 * c, 0.16 - 0.05 * c], gripR: 1.6, aim: [-0.16, 0.45, 0.9], face: [0.04, -0.1 * c + 0.3 * Math.sin(t * 2.3), 0], jaw: 0.02, ears: -0.06, sack: [-0.32 + 0.03 * Math.cos(walk * 2 - 0.6), 0, 0.06 * Math.sin(walk - 0.4)] };
       }
       case 'stand': return { ...UPRIGHT, lean: 0.16 + br * 0.02 };
       case 'pump': {
@@ -215,7 +216,7 @@ export function poser(b: Bones, kit?: Kit) {
     const at = (n: number) => { const r = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return r - Math.floor(r); }, n = Math.floor(t / 1.1), eyes = (at(at(n) < 0.42 ? n - 1 : n) * 2 - 1) * 0.8, sway = Math.sin(t * 0.85);
     // now and then something moves in the dark, and he is halfway to the floor before he has thought about it
     const spell = t % 7.3, fright = spell > 0.75 || t < 2 ? 0 : 1 - Math.max(0, spell - 0.45) / 0.3;
-    const o: Stance = { ...REST, hip: [0.025 * sway, 0.47 + br * 0.006, -0.05], lean: 0.52 + br * 0.02, turn: eyes * 0.3, roll: sway * 0.04, footL: [0.18, 0, 0.07], handL: [0.37, 0.46 + br * 0.01, 0.2], gripL: 0.35 + 0.12 * Math.sin(t * 6), handR: [-0.38, 0.43 + br * 0.01, 0.12], face: [0.06, eyes, eyes * 0.05], jaw: 0.03 + Math.max(0, br) * 0.03, ears: br * 0.01, sack: [-0.28 + br * 0.012, 0, -0.03 * sway] };
+    const o: Stance = { ...REST, hip: [0.025 * sway, 0.47 + br * 0.006, -0.05], lean: 0.52 + br * 0.02, turn: eyes * 0.3, roll: sway * 0.04, footL: [0.18, 0, 0.07], handL: [0.37, 0.46 + br * 0.01, 0.2], gripL: 0.35 + 0.12 * Math.sin(t * 6), handR: [-0.38, 0.43 + br * 0.01, 0.12], face: [-0.06, eyes, eyes * 0.05], jaw: 0.03 + Math.max(0, br) * 0.03, ears: br * 0.01, sack: [-0.28 + br * 0.012, 0, -0.03 * sway] };
     return fright ? mix(o, FROZEN, fright * 0.8) : o;
   }
   let pull = 0, doze = 0, rub = 0;
@@ -223,6 +224,8 @@ export function poser(b: Bones, kit?: Kit) {
   return (p: Pose) => {
     const { t, anim, k, walk } = p, dt = t - last, fresh = !(dt >= 0 && dt < 0.2); last = t;
     doze = 0; let o = stance(p);
+    // he plays to the gallery, less so while an arm is swinging past his ears
+    if (p.look) o = { ...o, face: [o.face[0], THREE.MathUtils.clamp(o.face[1] * 0.5 + p.look * (ARMS_UP.has(anim) ? 0.4 : 1), -0.85, 0.85), o.face[2]] };
     if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
     was = anim; wasK = k;
     if (off) { const a = (t - from) / 0.045, f = (1 + a) * Math.exp(-a); if (f < 0.01) off = null; else { const d = off, r = { ...o } as Record<string, unknown>; for (const n of KEYS) { const x = o[n], y = d[n]; r[n] = typeof x === 'number' ? x + (y as number) * f : x.map((v, i) => v + (y as V)[i] * f); } o = r as unknown as Stance; } }

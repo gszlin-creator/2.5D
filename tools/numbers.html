@@ -1,8 +1,10 @@
-<body style="background:#2b2620;margin:0;font:13px system-ui;color:#cdb98c"><canvas id="c" style="position:absolute;left:0;top:0;image-rendering:pixelated"></canvas><script type="module">
+<body style="background:#2b2620;margin:0;font:13px system-ui;color:#cdb98c"><div id="pops"></div><script type="module">
 // Every kind of number the fight can show, over and over. ?t=.12 holds them all still at that second. ?big=1 for crits of every kind.
+import '/src/ui/style.css';
 import {Numbers,KINDS} from '/src/ui/numbers.ts';
-const q=new URLSearchParams(location.search),n=new Numbers(document.getElementById('c')),kinds=Object.keys(KINDS),W=innerWidth,H=innerHeight,cols=Math.max(3,Math.floor(W/170));
+const q=new URLSearchParams(location.search),n=new Numbers(document.getElementById('pops')),kinds=Object.keys(KINDS),W=innerWidth,H=innerHeight,cols=Math.max(3,Math.floor(W/170));
 const TEXT={word:'Staggered!',block:'Parried',call:'Lit Bottle',callcore:'Paid in Full',good:'Sharpened',bad:'Blinded',hot:'Burning',held:'Trapped',gold:'+12 gold'};
+await Promise.all(['800 27px Grenze','500 17px "Alegreya Sans"'].map(f=>document.fonts.load(f)));
 n.resize(W,H,+(q.get('cell')||2));
 const at=i=>[(i%cols+.5)*W/cols,100+Math.floor(i/cols)*120];
 kinds.forEach((k,i)=>{const d=document.createElement('div'),[x,y]=at(i);d.textContent=k;d.style.cssText=`position:absolute;left:${x-20}px;top:${y+30}px`;document.body.append(d)});

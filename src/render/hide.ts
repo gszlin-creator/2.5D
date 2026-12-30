@@ -3,25 +3,39 @@ import * as THREE from 'three';
 /* What foes are made of. The big ones stand in the scene and are lit by it; the small ones are drawn as sprites.
    Both take their surface from here: broad flat patches of a few tones, cut square, and never per-pixel speckle. */
 
-const SURFACE = /* glsl */ `
+export const SURFACE = /* glsl */ `
   float h1(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
   // distance to the nearest seam between cells, and which cell
   vec2 cells(vec3 q){vec3 i=floor(q),f=fract(q);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=vec3(h1(i+g),h1(i+g+7.3),h1(i+g+3.1))*.8+.1;vec3 e=g+o-f;float d=dot(e,e);if(d<a){b=a;a=d;id=h1(i+g+1.7);}else if(d<b)b=d;}return vec2(sqrt(b)-sqrt(a),id);}
+  // The Merchant's own skin (18) and his sack (19), in shapes about two game pixels wide with hard edges, so that he is as clearly
+  // made of pixels as the floor he stands on.
+  vec3 worn(vec3 p,float kind,vec3 b){
+    vec3 w=floor(p*22.);float at=h1(w),g=h1(floor(p*36.)+7.);
+    // grain in single pixels over everything: he had it as a sprite and looked bare without it
+    b*=g<.3?vec3(.62,.64,.68):g>.76?vec3(1.36,1.3,1.16):vec3(1.);
+    if(kind<18.5){vec2 a=cells((w+.5)/22.*6.5+2.);return b*(a.y<.3?vec3(.6,.74,.66):a.y>.8?vec3(1.14,1.18,1.):vec3(1.))*(at<.13?vec3(.62,.72,.6):at>.94?vec3(1.35,1.25,1.):vec3(1.));}
+    // sacking: a coarse weave, folds hanging from the neck, a seam somebody else sewed, and stains
+    vec3 q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*4.5+sin(y*7.)*.9+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*4.+7.);
+    b*=mod(w.x+w.y+w.z,2.)<.5?vec3(.8,.78,.8):vec3(1.12,1.1,1.02);
+    b*=fold<.2?vec3(.4,.36,.42):fold<.42?vec3(.78,.75,.78):vec3(1.);
+    if(c.y<.24)b*=vec3(.66,.62,.62);
+    if(seam<.05)b*=.42;else if(seam<.17&&mod(w.y,3.)<.5)b=vec3(.42,.36,.24);
+    return b;
+  }
   void surface(vec3 p,float up,float kind,float moss,float fine,inout vec3 base,out vec3 bump,out float gloss){
     // Modelled in clay. moss says how hidden (0) or how worn (1) the place is. The paint is laid in whole flat shapes: creases,
     // the plain colour, and worn edges. Inside those lie
     // a few smaller shapes one step darker and cooler, or lighter and warmer. No hue is broken up and nothing is speckled, so the
-    // light, the glow and the haze lead. Everything is cut to pixels. Skin (18) is the Merchant's.
+    // light, the glow and the haze lead. Everything is cut to pixels. Skin (18) and sacking (19) are the Merchant's.
     if(kind>10.5){
       gloss=kind>14.5&&kind<16.5?.7:0.;float quiet=step(17.5,kind),cloth=step(16.5,kind)*(1.-quiet);
       vec3 q=(floor(p*34.*fine)+.5)/(34.*fine);vec2 a=cells(q*2.5*fine+3.),b=cells(q*vec3(12.,10.,12.)*fine);
       float v=moss+(a.y-.5)*.2*(1.-quiet)+(b.y-.5)*.06*(1.-quiet);
       {float m=max(max(base.r,max(base.g,base.b)),.004);base*=exp2(floor(log2(m)*1.6+.5)/1.6)/m;}
-      vec3 worn=base*vec3(1.75,1.5,1.16)+vec3(.03,.022,.01);
+      vec3 rub=base*vec3(1.75,1.5,1.16)+vec3(.03,.022,.01);
       base*=mix(vec3(1.),b.y<.24?vec3(.7,.72,.84):b.y>.8?vec3(1.3,1.22,1.06):vec3(1.),1.-quiet);
-      base=v<.33?base*vec3(.42,.36,.56):v>.7?worn:base;
-      // the Merchant's skin: blotches two pixels wide, thicker in some places than others
-      if(quiet>.5){vec3 w=floor(p*27.);float at=h1(w),thick=h1(floor(p*5.)+9.);base*=at<.1+.2*thick?vec3(.62,.74,.62):at>.95?vec3(1.3,1.24,1.05):vec3(1.);}
+      base=v<.33?base*vec3(.42,.36,.56):v>.7?rub:base;
+      if(quiet>.5)base=worn(p,kind,base);
       bump=(vec3(a.y,fract(a.y*7.3),fract(a.y*13.7))-.5)*.5*(1.-quiet)*(1.-cloth*.7);return;}
     vec3 cut=vec3(7.,9.,7.);float facet=.34,deep=.2;gloss=0.;
     if(kind>.5&&kind<1.5){cut=vec3(12.,5.,8.);}

@@ -64,9 +64,9 @@ He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.
 
 ### Everything is seen through the Lens
 
-`src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. The finished picture is cut into 18 steps of brightness (`step0`), so glow, haze and far things show clear pixel edges too. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the two rooms. A site opts in with a `view`; the rest of the game still goes through `post.ts`.
+`src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. The finished picture is cut into 18 steps of brightness (`step0`), so glow, haze and far things show clear pixel edges too. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the three rooms where he works. Haze belongs in the distance and round lamps, never as a veil over him and a foe: mist starts behind the focal plane, and `clear` (0 in rooms, 0.3 on the road) thins the veil and cools what stands behind a fight.
 
-Two ways in. A room (fishing, digging) has a `View`: its own light and a camera that stands still. The road, fights and the tinkering room use `Stage.open` and the moving camera, which steps by whole pixels while the finished picture slides by the remainder, so edges do not crawl and walking stays smooth. `Beat` carries what a blow does to the picture. All figures are solid: `Figure` for the Merchant and what he throws, `Solid` for foes. `CALM` in surface.ts is what keeps stone and ground from turning into speckle.
+Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `View`: its own light and a camera that stands still. The road and fights use `Stage.open` and the moving camera, which steps by whole pixels while the finished picture slides by the remainder, so edges do not crawl and walking stays smooth. `Beat` carries what a blow does to the picture. All figures are solid: `Figure` for the Merchant and what he throws, `Solid` for foes. `CALM` in surface.ts is what keeps stone and ground from turning into speckle.
 
 - The camera stands still, so that edges do not crawl along the grid. Shaking moves by whole pixels.
 - `Figure` marks its pixels with alpha 0.5, and the lens then softens its light steps on him.
@@ -92,7 +92,7 @@ Two ways in. A room (fishing, digging) has a `View`: its own light and a camera 
 - **The rules can run on a server.** Seeded randomness, fixed 0.1 s steps and JSON state mean a backend can replay a player's commands and check the result. Saves are local for now, so the clock and the save can be tampered with.
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
-Fonts: Grenze for names and numbers, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
+Fonts: Grenze for names and numbers, Pirata One for the scroll that names a skill in a fight, Alegreya Sans for reading, Jersey 15 for paper inside the world. All SIL Open Font License.
 
 ## The underground
 
@@ -122,7 +122,7 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 
 ## What the fight says
 
-Numbers and words over a fight (`src/ui/numbers.ts`) are drawn on the picture's own pixel grid, in lettering cut by hand (`glyphs.ts`). Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam.
+Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`; `?text=plain` in the address, or `GOTHIC` in that file, brings back Grenze. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll, inked in black, red and gold, and only one is ever out.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 
@@ -150,7 +150,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - Creeps get their outline in `solid.ts`, thinner than his. A model can set its own with `root.userData.ink`.
 - Creeps stand on a library of bodies in `src/render/frames/`: quadruped, amphibian, dragon, wyvern, bird, small, tall, big and fat person, undead, crawler, snake and slime. Pick one in `library.ts`, give it a `size`, leave off what it has not got (`tail`, `wings`, `fore`, `hind`), sculpt on its joints and return `b.model(...)`. It then walks, strikes, reels, looks about and falls with no more code. `heft` is its weight, and slows everything with its square root; odd proportions pass their own plan to `beast()`, `person()`, `crawler()`, `snake()` or `slime()`. `tools/frames.html` films the plain bodies (`?type=dragon`) or finished creeps (`?foe=hound`). `test/frames.test.ts` checks that feet hold the ground and nothing jumps.
 - `test/goblin.test.ts` fails if any part of him, or anything he holds, passes through another part of him in any move, or if a tool reaches past the edge of his sprite.
-- `ink.ts` draws the dark lines round him and between his parts. Any model can have them: set `root.userData.ink = { wide, clear, colour, not }` and `bake` in `rig.ts` adds them.
+- `ink.ts` draws the dark lines round him and between his parts. Any model can have them: set `root.userData.ink = { wide, clear, colour, not }` and `bake` in `rig.ts` adds them. With `hair` the line is exactly one pixel of the picture, near or far; that is how the Merchant is done.
 - A move that strikes something sets `hit`, which puts the working end of the tool on its spot in `TOUCH`. `test/goblin-work.test.ts` checks that the pick and hammer land there, that his body swings more than his wrists, and that the whetstone stays out of the blade.
 - For a tool held in both hands, set `two: 1` and `haft` (where along it the left hand goes). `slide` moves the right hand up it. The left hand then follows the tool by itself.
 - A build works out his skin and sack beforehand (`baking.ts`, `bake.ts`, `vite.config.ts`), so the game opens without waiting for them. Development and tests model them live. A piece added to his first outfit is packed too if its `build` is given a name.
