@@ -10,7 +10,9 @@ export const SURFACE = /* glsl */ `
   // The Merchant's own skin (18) and his sack (19), in shapes about two game pixels wide with hard edges, so that he is as clearly
   // made of pixels as the floor he stands on.
   vec3 worn(vec3 p,float kind,vec3 b){
-    vec3 w=floor(p*22.);float at=h1(w);
+    vec3 w=floor(p*22.);float at=h1(w),g=h1(floor(p*36.)+7.);
+    // grain in single pixels over everything: he had it as a sprite and looked bare without it
+    b*=g<.3?vec3(.62,.64,.68):g>.76?vec3(1.36,1.3,1.16):vec3(1.);
     if(kind<18.5){vec2 a=cells((w+.5)/22.*6.5+2.);return b*(a.y<.3?vec3(.6,.74,.66):a.y>.8?vec3(1.14,1.18,1.):vec3(1.))*(at<.13?vec3(.62,.72,.6):at>.94?vec3(1.35,1.25,1.):vec3(1.));}
     // sacking: a coarse weave, folds hanging from the neck, a seam somebody else sewed, and stains
     vec3 q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*4.5+sin(y*7.)*.9+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*4.+7.);

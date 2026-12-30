@@ -14,7 +14,7 @@ const strap = mat('54402e', 1), wood = mat('4c3626', 3), iron = mat('5a5c5e', 4)
 export const BAGS = {
   sack(b: Bones): Bar[] {
     // the sack is a skin of its own, so another can be hung in its place
-    const sack = new Joint(), clay = new Clay(sack, 0.034, 0.03), jute = stuff('665e4c', 'jute', { under: '4a3a2c', amp: 0.7 }), light = stuff('947a54', 'hide', { amp: 0.4 }), cord = rag;
+    const sack = new Joint(), clay = new Clay(sack, 0.034, 0.03), jute = stuff('5c4a36', 'jute', { under: '40301f', amp: 0.7 }), light = stuff('947a54', 'hide', { amp: 0.4 }), cord = rag;
     clay.lump(sack, jute, [0, -0.08, -0.33], [0.36, 0.36, 0.31], { k: 0.08 }).lump(sack, jute, [0.05, -0.24, -0.36], [0.37, 0.27, 0.31], { k: 0.1 });
     // what is in it is nobody's business, but some of it has corners
     clay.lump(sack, jute, [-0.22, 0.07, -0.38], [0.17, 0.16, 0.18], { k: 0.07, turn: [0.3, 0.4, 0.6] }).lump(sack, jute, [0.24, 0.02, -0.48], [0.16, 0.13, 0.17], { k: 0.06, turn: [0.2, 0, -0.5] }).lump(sack, jute, [-0.16, -0.28, -0.53], [0.16, 0.17, 0.14], { k: 0.06 });
