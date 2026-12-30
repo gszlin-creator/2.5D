@@ -19,6 +19,8 @@ export interface Site {
   clear: number;
   /** k runs 0..1 to the next haul. */
   update(t: number, k: number): void;
+  /** Something that wears away with every haul, n being hauls so far. Live, it says where the piece came off and whether that was the last one. */
+  wear?(n: number, live: boolean): { at: THREE.Vector3; through: boolean } | null;
 }
 
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0, ry = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(rz).rotateY(ry).translate(x, y, z);
@@ -75,14 +77,29 @@ function quay(): Site {
   };
 }
 
+/** Loads to a whole face of the pit. */
+const FACE = 42;
+
 function seam(): Site {
   const group = new THREE.Group(), add = adder(group), x0 = 33, z0 = roadZ(33), rock = grain(['4a3c38', '5c4a42', '6e584c', '3a2e2c'], 32, 32, 2), wood = grain(['4a3022', '60402c', '755238']), iron = grain(['3c3c44', '4c4a50', '6a4a38', '2c2c34'], 16, 16, 2), brass = new THREE.MeshLambertMaterial({ color: 0xc8922c, emissive: 0x3a2004 }), r = rng(21);
   rock.flatShading = true;
   // a wall of other people's leavings, packed so long that it thinks it is stone
-  const wall: THREE.BufferGeometry[] = []; for (let i = 0; i < 24; i++) { const a = i / 24, h = r() * 3.4; wall.push(lump(0.75 + r() * 0.75, 2.1 + r() * 1.3 + a * 0.9 + h * 0.14, h - 0.1, 0.9 - a * 5.2 + (r() - 0.5) * 0.8, i, 0.9)); } add(wall, rock);
-  const bits: THREE.BufferGeometry[] = [], gilt: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 26; i++) { const h = 0.2 + r() * 2.6, z = 0.9 - r() * 3.4, x = 1.35 + h * 0.1 + (0.9 - z) * 0.08 + r() * 0.25, turn = r() * 3; (i % 3 ? bits : gilt).push(i % 4 === 0 ? new THREE.TorusGeometry(0.2 + r() * 0.12, 0.05, 5, 10).rotateY(turn).toNonIndexed().translate(x, h, z) : i % 4 === 1 ? tube(0.05, 0.05, 0.7 + r() * 0.5, 0, 0, 0, 6).rotateZ(1 + r()).rotateY(turn).translate(x, h, z) : box(0.3, 0.2, 0.26, x, h, z, turn, r())); }
-  add(bits, iron); add(gilt, brass);
+  const wall: THREE.BufferGeometry[] = []; for (let i = 0; i < 24; i++) { const a = i / 24, h = r() * 3.4, z = 0.9 - a * 5.2 + (r() - 0.5) * 0.8, back = Math.abs(z) < 1.9 && h < 3 ? 1.15 : 0; wall.push(lump(0.75 + r() * 0.75, 2.1 + back + r() * 1.3 + a * 0.9 + h * 0.14, h - 0.1, z, i, 0.9)); } add(wall, rock);
+  // what is packed in behind the face: pipes, brass, and whoever was digging here before
+  const bits: THREE.BufferGeometry[] = [], gilt: THREE.BufferGeometry[] = [], bones: THREE.BufferGeometry[] = [], holes: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 34; i++) { const h = 0.2 + r() * 2.5, z = 1.1 - r() * 3.2, x = 1.72 + h * 0.1 + r() * 0.25, turn = r() * 3; (i % 2 ? bits : gilt).push(i % 4 === 0 ? new THREE.TorusGeometry(0.2 + r() * 0.12, 0.05, 5, 10).rotateY(turn).toNonIndexed().translate(x, h, z) : i % 4 === 1 ? tube(0.05, 0.05, 0.7 + r() * 0.5, 0, 0, 0, 6).rotateZ(1 + r()).rotateY(turn).translate(x, h, z) : box(0.3, 0.2, 0.26, x, h, z, turn, r())); }
+  for (const [h, z, q] of [[0.75, 0.1, 0.2], [1.75, -0.65, -0.3], [1.35, 0.8, 0.5]]) {
+    const put = (g: THREE.BufferGeometry) => g.rotateX(q).translate(1.62 + h * 0.1, h, z);
+    bones.push(put(new THREE.SphereGeometry(0.2, 9, 7).scale(1, 0.95, 0.9)), put(box(0.18, 0.12, 0.2, -0.06, -0.2, 0))); for (const e of [-0.075, 0.075]) holes.push(put(new THREE.SphereGeometry(0.052, 6, 5).translate(-0.18, 0, e)));
+  }
+  for (let i = 0; i < 9; i++) { const h = 0.3 + r() * 2.1, z = 0.9 - r() * 2.4, q = r() * 3; bones.push(tube(0.035, 0.035, 0.5, 0, 0, 0, 6).rotateX(q).translate(1.6 + h * 0.1, h, z)); for (const e of [-0.25, 0.25]) bones.push(new THREE.SphereGeometry(0.06, 6, 5).translate(0, e, 0).rotateX(q).translate(1.6 + h * 0.1, h, z)); }
+  add(bits, iron); add(gilt, brass); add(bones, lam(0xc8b890)); add(holes, lam(0x120c0c));
+  // the face itself: one lump comes away with every load, the ones his pick can reach going first
+  const lumps = Array.from({ length: FACE }, (_, i) => {
+    const row = Math.floor(i / 7), h = 0.22 + row * 0.44 + (r() - 0.5) * 0.12, z = -1.35 + (i % 7) * 0.42 + (row % 2) * 0.2 + (r() - 0.5) * 0.1, m = add(lump(0.37 + r() * 0.07, 0, 0, 0, i + 40, 0.86), rock);
+    const home = new THREE.Vector3(1.27 + h * 0.11 + r() * 0.1, h, z); m.position.copy(home); m.rotation.set(r() * 6, r() * 6, r() * 6); return { m, home, order: Math.hypot(h - 0.9, z) + r() * 0.35 };
+  }).sort((a, b) => a.order - b.order);
+  let gone = 0, fall = 9, clock = 0;
   // props holding up the part he has not got to yet
   add([box(0.24, 3.7, 0.24, 1.0, 1.75, -1.9, 0.1, 0.05), box(0.24, 3.7, 0.24, 3.6, 1.75, 1.5, 0, -0.04), box(4.2, 0.26, 0.28, 2.4, 3.6, -0.3, 0.9), box(0.2, 1.7, 0.2, 1.5, 2.95, -1.5, 0.9, 0.75)], wood);
   // the furnace: open, roaring, and nobody's job to put out
@@ -100,7 +117,23 @@ function seam(): Site {
   return {
     group, region: 'pit', spot: new THREE.Vector3(x0, 0.02, z0), turn: Math.PI / 2 - 0.12, shot: [-0.28, 0.27, 0.92], look: new THREE.Vector3(0.3, 1.15, -0.3), clear: 5,
     lights: [[new THREE.Vector3(x0 - 1.7, 1.5, z0 - 0.7), 0xff8838, 11], [new THREE.Vector3(x0 + 0.6, 2.7, z0 - 0.4), 0xffc890, 6]],
-    update(t) { const q = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 31) * 0.08; (mouth.material as THREE.MeshBasicMaterial).color.setRGB(4 * q, 1.5 * q, 0.35); lamp.rotation.y = 0; },
+    wear(n, live) {
+      const was = lumps[gone % FACE], left = n % FACE, through = live && left === 0;
+      // the pit fills its own holes: when he gets through, the next face comes down from above
+      if (through) fall = -1.1; else if (!live) fall = 9;
+      gone = left; lumps.forEach((l, i) => { l.m.visible = i >= gone && !through; });
+      return live ? { at: was.home.clone().add(group.position), through } : null;
+    },
+    update(t, k) {
+      const dt = Math.min(0.05, Math.max(0, t - clock)); clock = t; fall += dt;
+      const blow = (k * 3) % 1, hits = Math.floor(k * 3);
+      lumps.forEach((l, i) => {
+        if (fall < 2) { const q = fall - (l.home.y * 0.16 + (i % 5) * 0.04), d = Math.max(0, 0.42 - q) / 0.42; l.m.visible = q > 0; l.m.position.copy(l.home); l.m.position.y += (1 - (1 - d) ** 2) * 3.4; }
+        // the next to go works loose a little with each blow
+        else if (i === gone) { l.m.position.copy(l.home); l.m.position.x -= hits * 0.05; l.m.position.z += hits && blow < 0.12 ? Math.sin(t * 90) * 0.03 : 0; } else l.m.position.copy(l.home);
+      });
+      const q = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 31) * 0.08; (mouth.material as THREE.MeshBasicMaterial).color.setRGB(4 * q, 1.5 * q, 0.35); lamp.rotation.y = 0;
+    },
   };
 }
 
