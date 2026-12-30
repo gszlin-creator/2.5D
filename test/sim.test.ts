@@ -84,7 +84,7 @@ it('every counter cast has a skill that answers it', () => {
 
 describe('layout', () => {
   it.each([
-    ['Duo closed, from the home screen', 466, 678, 84, 'strip'], ['Duo closed, in Chrome', 386, 532, 0, 'tall'], ['Duo closed, in Safari', 382, 598, 0, 'tall'], ['Duo closed, turned', 594, 368, 0, 'rail'],
+    ['Duo closed, from the home screen', 382, 556, 84, 'strip'], ['the same, not magnified', 466, 678, 84, 'strip'], ['the same, magnified more', 340, 495, 61, 'strip'], ['Duo closed, in Chrome', 386, 532, 0, 'tall'], ['Duo closed, in Safari', 382, 598, 0, 'tall'], ['Duo closed, turned', 594, 368, 0, 'rail'],
     ['Duo open', 951, 669, 84, 'book'], ['Duo open, less browser bars', 867, 589, 0, 'book'], ['Duo open, upright', 669, 951, 0, 'stack'], ['half of an open Duo', 475, 669, 0, 'rail'], ['half, less a strip', 385, 585, 0, 'tall'],
     ['small bar phone', 360, 640, 0, 'tall'], ['bar phone', 402, 874, 0, 'tall'], ['large bar phone in a browser', 440, 760, 0, 'tall'], ['bar phone, turned', 874, 402, 62, 'rail'],
     ['laptop', 1280, 760, 0, 'book'], ['desktop', 1920, 1080, 0, 'book'],

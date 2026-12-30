@@ -35,6 +35,8 @@ export class Panel {
       b.onclick = () => { this.lent = false; this.open(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
     });
+    let hold = 0; const mug = $('face'), drop = () => clearTimeout(hold); mug.oncontextmenu = (ev) => ev.preventDefault();
+    mug.onpointerdown = () => { drop(); hold = window.setTimeout(() => this.report(), 700); }; for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mug.addEventListener(ev, drop);
     $('bossFace').innerHTML = glyph('boss');
     $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.work(); this.hint(''); } }); };
     for (let i = 0; i < 5; i++) {
@@ -55,13 +57,27 @@ export class Panel {
   }
   private get wide() { return roomy(this.layout); }
 
+  /** What the phone keeps back at each edge for its clock, camera and so on. */
+  private kept() { const c = getComputedStyle($('safe')), n = (v: string) => parseFloat(v) || 0; return { top: n(c.top), right: n(c.right), bottom: n(c.bottom), left: n(c.left) }; }
+
+  /** What this screen tells the game about itself, to be read off a phone that cannot be tested here. Opened by holding the portrait, or with #screen in the address. */
+  report() {
+    const k = this.kept(), alone = matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone;
+    const rows = [['Page', `${innerWidth} x ${innerHeight}`], ['Screen', `${screen.width} x ${screen.height}`], ['Window', `${outerWidth} x ${outerHeight}`], ['Pixels to a point', `${+devicePixelRatio.toFixed(3)}`], ['Zoom', `${+(visualViewport?.scale ?? 1).toFixed(3)}`], ['Kept back, top', k.top], ['Kept back, right', k.right], ['Kept back, bottom', k.bottom], ['Kept back, left', k.left], ['Opened from', alone ? 'Home screen' : 'Browser'], ['Layout', this.layout]];
+    const e = make<HTMLButtonElement>(`<button id="report"><b>This screen</b>${rows.map(([a, b]) => `<span>${a}<i>${b}</i></span>`).join('')}<small>Tap to close</small></button>`);
+    document.getElementById('report')?.remove(); e.onclick = () => e.remove(); $('game').append(e);
+  }
+
   /** Called on every resize. Folding the phone moves the furniture and touches nothing in the fight. */
   arrange() {
-    const l = layoutFor(innerWidth, innerHeight, parseFloat(getComputedStyle($('safe')).right) || 0), before = this.wide; this.layout = l; $('game').dataset.layout = l;
+    const l = layoutFor(innerWidth, innerHeight, this.kept().right), before = this.wide; this.layout = l; $('game').dataset.layout = l;
     if (this.wide && !this.tab) { this.lent = true; this.open('rotation'); }
     else if (before && !this.wide && this.lent) this.open(null);
-    this.onArrange();
+    this.fitBoss(); this.onArrange();
   }
+
+  /** The boss's name is made to fit its button, whatever the phone leaves for it. */
+  private fitBoss() { const b = $('bossName'), room = b.parentElement!.clientWidth; b.style.fontSize = ''; if (room && b.scrollWidth > room) b.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(b).fontSize) * room) / b.scrollWidth)}px`; }
 
   hint(text: string, seconds = 6) { $('hint').textContent = text; $('hint').style.opacity = text ? '1' : '0'; this.hintUntil = performance.now() + seconds * 1000; }
 
@@ -250,7 +266,7 @@ export class Panel {
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; txt('bossName', `Fight ${name.replace('The ', 'the ')}`); }
-    const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.onArrange(); }
+    const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     // the last foe keeps its name until it has been seen to fall
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
