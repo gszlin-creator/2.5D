@@ -1,15 +1,16 @@
 export type Layout = 'tall' | 'rail' | 'strip' | 'book' | 'stack';
 
 /**
- * Which arrangement suits a space of w by h CSS pixels, `side` of it down the right edge kept back by the phone.
- * Sizes to keep in mind, the Duo's measured on George's own phone: iPhone Duo closed is 466 x 678 from the home
- * screen, with a strip of about 84 for the camera, clock and battery, and 386 x 532 in Chrome (382 x 580 to 618 in
- * Safari), where the strip is not ours at all. Open it is 951 x 669. Bar phones run from 360 x 640 to 440 x 956.
+ * Which arrangement suits a page of w by h CSS pixels, `side` of it at the left and right kept back by the phone.
+ * The iPhone Duo, closed and opened from the home screen, magnifies the page: 466 x 678 points of glass are about
+ * 382 x 556 here, while the 84 it keeps back on the right is not scaled to match. So nothing may count on a Duo size:
+ * an upright page with a wide strip kept back at its side is what makes it `strip`. In Chrome it is 386 x 532 and in
+ * Safari 382 x 580 to 618, with the strip outside the page. Open it is up to 951 x 669. Bar phones: 360 x 640 to 440 x 956.
  */
 export function layoutFor(w: number, h: number, side = 0): Layout {
   if (w >= 800 && h >= 500 && w >= h) return 'book';
   if (w >= 600 && h > w) return 'stack';
-  if (h > w && h >= 600 && side >= 64) return 'strip';
+  if (h > w && side >= 40) return 'strip';
   // a column of controls beside the fight has to leave the fight room to be read
   return w > h || (w - side >= 440 && w / h >= 0.62) ? 'rail' : 'tall';
 }

@@ -6,7 +6,7 @@ import { FOOT, Joint, PX } from '../src/render/rig';
 /* His ears are long enough to cut through his own sack, shoulders and arms. Every solid he is made of is
    a simple convex lump, so "is this bit of ear inside that lump" is a check against its faces. */
 type Lump = { joint: Joint; name: string; faces: number[][]; box: THREE.Box3 };
-const ACTS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobTrap', 'fling', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
+const ACTS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'mend', 'hurt', 'down'];
 
 export function clipping() {
   const m = merchant(), ears: Joint[] = [], lumps: Lump[] = [];

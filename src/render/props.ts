@@ -11,6 +11,9 @@ export function bottle(on: Joint) {
   on.bar([0, -0.15, 0], [0, 0.06, 0], 0.1, 0.1, glass, 1, 8).bar([0, 0.06, 0], [0, 0.13, 0], 0.1, 0.035, glass, 1, 8).bar([0, 0.13, 0], [0, 0.21, 0], 0.035, 0.035, glass, 1, 6);
   return on.limb([[0, 0.2, 0], [0.03, 0.27, 0]], [0.035, 0.03], rag).ball([0.03, 0.33, 0], [0.065, 0.1, 0.065], flame);
 }
+/** An iron pot of live coals with its lid tied on. */
+export const jar = (on: Joint) => on.ball([0, 0, 0], [0.24, 0.22, 0.24], iron).bar([0, 0.16, 0], [0, 0.28, 0], 0.15, 0.19, rust, 1, 9).ball([0.12, 0.02, 0.17], [0.07, 0.1, 0.06], flame).ball([-0.13, -0.03, 0.17], [0.05, 0.09, 0.05], flame).ball([0, 0.34, 0], [0.13, 0.17, 0.13], flame).ball([0, 0.02, -0.2], [0.09, 0.1, 0.05], flame);
+export const skull = (on: Joint) => on.ball([0, 0.04, 0], [0.16, 0.16, 0.18], bone).box([0, -0.12, 0.08], [0.17, 0.1, 0.14], bone).ball([0.065, 0.02, 0.155], 0.045, black).ball([-0.065, 0.02, 0.155], 0.045, black);
 /** Two toothed jaws on a plate. Returns the jaws, so they can snap. */
 export function trap(on: Joint) {
   on.bar([0, 0, 0], [0, 0.04, 0], 0.13, 0.13, rust, 1, 8).bar([-0.4, 0.02, 0], [0.4, 0.02, 0], 0.03, 0.03, iron);
@@ -37,9 +40,9 @@ export function prop(id: Prop): Model {
   }
   switch (id) {
     case 'bottle': bottle(root); break;
-    case 'jar': root.ball([0, 0, 0], [0.24, 0.22, 0.24], iron).bar([0, 0.16, 0], [0, 0.28, 0], 0.15, 0.19, rust, 1, 9).ball([0.12, 0.02, 0.17], [0.07, 0.1, 0.06], flame).ball([-0.13, -0.03, 0.17], [0.05, 0.09, 0.05], flame).ball([0, 0.34, 0], [0.13, 0.17, 0.13], flame).ball([0, 0.02, -0.2], [0.09, 0.1, 0.05], flame); break;
+    case 'jar': jar(root); break;
     case 'boot': root.bar([0, 0.2, -0.05], [0, -0.08, -0.05], 0.1, 0.09, leather).limb([[0, -0.1, -0.04], [0, -0.12, 0.16]], [0.1, 0.075], leather).box([0, -0.2, 0.05], [0.17, 0.05, 0.36], black).bar([0, 0.2, -0.05], [0, 0.24, -0.05], 0.115, 0.115, rag); break;
-    case 'skull': root.ball([0, 0.04, 0], [0.16, 0.16, 0.18], bone).box([0, -0.12, 0.08], [0.17, 0.1, 0.14], bone).ball([0.065, 0.02, 0.155], 0.045, black).ball([-0.065, 0.02, 0.155], 0.045, black); break;
+    case 'skull': skull(root); break;
     case 'pan': root.bar([0, 0, -0.03], [0, 0, 0.03], 0.2, 0.22, iron, 1, 10).bar([0, 0, 0.032], [0, 0, 0.036], 0.17, 0.17, black, 1, 10).bar([0, -0.2, 0], [0, -0.48, 0], 0.03, 0.035, iron); break;
     case 'fish': root.ball([0, 0, 0], [0.09, 0.12, 0.26], scale).plate([[0, 0], [-0.12, 0.14], [-0.12, -0.14]], 0.03, scale, [0, 0, -0.22], [0, -Math.PI / 2, 0]).ball([0.07, 0.03, 0.17], 0.03, bone).ball([-0.07, 0.03, 0.17], 0.03, bone); break;
   }
