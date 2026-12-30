@@ -62,10 +62,13 @@ const REACH: Record<WeaponId, [a: V, b: V, r: number][]> = {
   fish: [[[0, 0, 0.05], [0, 0, 0.5], 0.08], [[0, 0.06, 0.12], [0, 0.06, 0.2], 0.05]],
 };
 
+/** Where the whetstone runs on each, from and to, in steps of 0.02 from the grip. He scales the pike with it, and buffs the pennies. */
+export const WHET: Record<WeaponId, [from: number, to: number]> = { cleaver: [9, 18], spade: [17, 24], hook: [16, 23], sock: [15, 22], club: [9, 24], pick: [14, 20.2], fish: [17, 25] };
+
 /** Every weapon hung from one grip, with only the one in use to be seen. They must all exist from the start: a model's shapes are welded once. */
 export function rack(grip: Joint, size = 1) {
   const all = (Object.keys(ARMS) as WeaponId[]).map((id) => { const on = grip.joint([0, 0, 0]); on.scale.setScalar(size); ARMS[id](on); on.visible = id === 'cleaver'; return { id, on }; });
-  return { hold(id: string) { for (const a of all) a.on.visible = a.id === id; }, bars: all.flatMap(({ id, on }) => REACH[id].map(([a, b, r]): Bar => [on, a, b, r])) };
+  return { all, hold(id: string) { for (const a of all) a.on.visible = a.id === id; }, bars: all.flatMap(({ id, on }) => REACH[id].map(([a, b, r]): Bar => [on, a, b, r])) };
 }
 
 /** The same thing coming out of the sack, business end down. k is how far it has toppled. */

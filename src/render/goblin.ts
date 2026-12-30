@@ -5,8 +5,10 @@ import { hide } from './hide';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
 import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
-import { rack } from './arms';
-import { poser, type Kit } from './goblin-moves';
+import { rack, WHET } from './arms';
+import type { WeaponId } from '../sim/data';
+import type { Ink } from './ink';
+import { EDGE, type Kit, poser, STONE } from './goblin-moves';
 import { Joint, mat, type Model } from './rig';
 
 /* The Merchant, second make. One skin over a full skeleton, and nothing he owns is part of him: whatever he wears or
@@ -32,10 +34,10 @@ function leaf(s: number, from: number, to: number, end: number, thick: number, l
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); return g;
 }
 
-const EYE = 0.054;
+const EYE = 0.058;
 /** Big quiet shapes; the small ones are kept for the face, the hands and the feet. */
 function flesh(b: Bones) {
-  const skin = stuff('6c8a54', 'skin', { under: '8ea66c', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 }), gum = stuff('2e1412', 'hide', { amp: 0.2 });
+  const skin = stuff('628a4a', 'skin', { under: '88aa5c', amp: 0.12 }), knob = stuff('5f5a38', 'skin', { amp: 0.4 }), paw = stuff('6e4230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), snout = stuff('2f5a40', 'skin', { amp: 0.4 });
   const clay = new Clay(b.root, 0.024, 0.006), { hips, waist, chest, neck, head, jaw } = b;
   // drum-tight at the waist, opening into a wide flat back
   clay.body(hips, skin, [[0, -0.07, -0.01, 0.12, 0.1], [0, 0.0, -0.005, 0.145, 0.108], [0, 0.08, 0, 0.128, 0.094]], { k: 0.06 });
@@ -55,24 +57,30 @@ function flesh(b: Bones) {
     // cheekbones pushed up by the grin
     clay.lump(head, skin, [0.122 * s, 0.082, 0.142], [0.056, 0.04, 0.05], { k: 0.035 });
     clay.lump(head, skin, [0.088 * s, 0.146, 0.222], [0.066, 0.05, 0.05], { cut: true, k: 0.02, turn: [0, 0.3 * s, 0.12 * s] });
-    look.ball([0, 0, 0], EYE, mat('ffd050', 5)).ball([0, 0, EYE - 0.004], [0.015, 0.034, 0.01], mat('0a080a'));
+    look.ball([0, 0, 0], EYE, mat('ff1428', 5));
     const lid = (up: number) => new THREE.SphereGeometry(EYE + 0.007, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, up, 1);
-    top.put(lid(1), mat('56703e')); low.put(lid(-1).toNonIndexed(), mat('6c8a54'));
+    top.put(lid(1), mat('2c4424')); low.put(lid(-1).toNonIndexed(), mat('2c4424'));
     brow.limb([[-0.062 * s, -0.02, 0.004], [-0.01 * s, 0.002, 0.009], [0.07 * s, 0.028, -0.044]], [0.015, 0.021, 0.008], mat('4e6a40'));
   }
-  clay.run(head, snout, [[0, 0.158, 0.205, 0.018], [0, 0.12, 0.242, 0.027], [0, 0.085, 0.284, 0.03], [0, 0.066, 0.302, 0.013]], { k: 0.02 });
-  for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.092, 0.262, 0.022], [0.046 * s, 0.074, 0.232, 0.019], [0.066 * s, 0.07, 0.205, 0.008]], { k: 0.014 });
   clay.body(jaw, skin, [[0, 0.03, 0.0, 0.128, 0.06], [0, 0.008, 0.09, 0.116, 0.056], [0, -0.012, 0.168, 0.07, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
   // spots from the damp, and creases from thinking about money
   const spot = mat('4c5a34'); for (const [x, y, z, w] of [[-0.09, 0.335, 0.07, 0.02], [-0.045, 0.352, 0.03, 0.013], [-0.13, 0.3, 0.02, 0.016], [0.1, 0.338, 0.0, 0.017]]) head.ball([x, y, z], [w, 0.012, w], spot);
-  // the grin: cheek to cheek, higher on one side, and all of it points
-  const grin = (u: number): [number, number] => [u * 0.152, 0.02 + 0.062 * u * u + 0.012 * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
-  const line = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((u) => { const [x, y] = grin(u), [px, , pz] = face(x, y); return [px, y, pz, 0.031 - 0.016 * u * u] as [number, number, number, number]; });
-  clay.run(head, gum, line, { cut: true, k: 0.008 });
-  head.limb(line.map(([x, y, z]) => [x * 0.95, y - 0.002, z - 0.042]), line.map(([, , , r]) => r * 1.0), mat('1c0a0c'));
-  const ivory = mat('f4e8c4'), old = mat('d8a848', 4), at = (u: number) => { const f = ((u + 1) / 2) * 6, i = Math.min(5, Math.floor(f)), a = line[i], c = line[i + 1], k = f - i; return a.map((v, n) => v + (c[n] - v) * k); };
-  for (let i = 0; i < 9; i++) { const u = (i - 4) / 4.7, [x, y, z, r] = at(u), long = [0.036, 0.03, 0.044, 0.03, 0.034, 0.028, 0.046, 0.03, 0.034][i]; head.bar([x, y + r + 0.004, z - 0.012], [x * 0.99, y + r - long, z - 0.004], 0.019, 0.003, i === 6 ? old : ivory, 0.7, 5); }
-  for (let i = 0; i < 8; i++) { const u = (i - 3.5) / 4.6, [x, y, z, r] = at(u), long = [0.026, 0.034, 0.024, 0.028, 0.022, 0.03, 0.036, 0.024][i]; jaw.bar([x, y - r - 0.024, z - 0.062], [x * 0.99, y - r + long - 0.02, z - 0.05], 0.018, 0.003, ivory, 0.7, 5); }
+  // the grin: cheek to cheek and higher on one side. Drawn for sixty pixels: one pale band with five big points, black round it
+  const grin = (u: number): [number, number] => [u * 0.165, -0.018 + 0.102 * u * u + 0.016 * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
+  const N = 20, M = 6, tall = (u: number) => 0.062 * (1 - 0.4 * u * u), spots = new Map<string, number[]>();
+  const spot3 = (u: number, k: number) => { const id = `${u.toFixed(3)} ${k.toFixed(3)}`, [x, y] = grin(u); let p = spots.get(id); if (!p) spots.set(id, (p = face(x, y + tall(u) * (1 - 2 * k)))); return p; };
+  const band = (rows: (i: number) => [number, number], out: number, c: THREE.Color) => {
+    const v: number[] = [], at = (i: number, m: number) => { const [a, d] = rows(i), [x, y, z] = spot3((i / N) * 2 - 1, a + ((d - a) * m) / M), r = 1 + out / Math.hypot(x, z); return [x * r, y, z * r]; };
+    for (let i = 0; i < N; i++) for (let m = 0; m < M; m++) { const p = at(i, m), q = at(i, m + 1), r = at(i + 1, m), w = at(i + 1, m + 1); v.push(...p, ...q, ...r, ...r, ...q, ...w); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    // it faces the light whatever way he holds his head, so the teeth never go grey
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => [0, 0.6, 0.8][i % 3]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(v.map((_, i) => c.toArray()[i % 3]), 3)); return g;
+  };
+  const saw = (i: number) => Math.abs(((i / 4) % 1) * 2 - 1);
+  b.mouth.put(band(() => [-0.12, 1.12], 0.036, new THREE.Color('#0c0406')), mat('0c0406', 10)).put(band((i) => [0.06, 0.16 + 0.8 * (1 - saw(i))], 0.046, new THREE.Color('#fff0cc').multiplyScalar(1.35)), mat('fff0cc', 10));
+  // the nose goes on after the mouth, or the mouth would be drawn over it
+  clay.run(head, snout, [[0, 0.158, 0.205, 0.018], [0, 0.128, 0.242, 0.026], [0, 0.1, 0.28, 0.029], [0, 0.085, 0.3, 0.013]], { k: 0.02 });
+  for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.106, 0.258, 0.021], [0.046 * s, 0.092, 0.23, 0.019], [0.064 * s, 0.09, 0.205, 0.008]], { k: 0.014 });
   for (const s of [1, -1]) { const e = s > 0 ? b.earL : b.earR; const cut = (g: ReturnType<typeof leaf>) => g.scale(0.88, 0.88, 0.88); e.put(cut(leaf(s, -1, 1, 1, 0.05, 0)), mat('74804e')).put(cut(leaf(s, -0.72, 0.62, 0.86, 0.004, 0.011)), mat('a8452e')); if (s > 0) for (const [x, y] of [[0.09, -0.075], [0.135, -0.075]]) e.ball([x, y, 0.02], [0.018, 0.024, 0.016], mat('d8a848', 4)); clay.lump(head, skin, [0.17 * s, 0.17, -0.02], [0.05, 0.062, 0.05], { k: 0.04 }); }
   for (const a of [b.L, b.R]) {
     const s = a.s;
@@ -92,12 +100,12 @@ function flesh(b: Bones) {
 }
 
 /** The tools of his trades. They live in the sack and come out for one job each, sized to be told apart at sprite size. */
-function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk'> {
+function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
   const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), wood = mat('4c3626', 3), rust = mat('8a5a40', 4), gold = mat('d8a848', 4), glow = mat('ffb850', 5), red = mat('7c2c24', 3), ivory = mat('e8dcc0'), pine = mat('b88c54');
   const left = (at: [number, number, number], size = 1) => { const j = b.L.hand.joint(at); j.scale.setScalar(size * U); return j; }, right = (size = 1) => { const j = slots.gripR.joint([0, 0, 0]); j.scale.setScalar(size * U); return j; };
   const flask = bottle(left([0, -0.12, 0.08], 1.15)), jaws = left([0, -0.24, 0.1], 0.95); trap(jaws);
   const pot = jar(left([0, -0.26, 0.08], 0.95)), bonce = skull(left([0, -0.2, 0.08], 0.95));
-  const stone = left([0, -0.12, 0.08]).box([0, 0, 0.06], [0.13, 0.1, 0.4], mat('8f9aa0', 4));
+  const stone = b.root.joint([0, 0, 0]).box([0, 0, 0], [0.12, STONE * 2, 0.3], mat('8f9aa0', 4));
   const lamp = left([0, -0.12, 0.05]); lamp.bar([0, 0.02, 0], [0, -0.06, 0], 0.012, 0.012, iron).bar([0, -0.14, 0], [0, -0.05, 0], 0.14, 0.03, iron, 1, 6).bar([0, -0.4, 0], [0, -0.14, 0], 0.105, 0.105, glow, 1, 6).bar([0, -0.44, 0], [0, -0.39, 0], 0.14, 0.14, iron, 1, 6);
   const lid = left([0, -0.08, 0.06], 1.3); lid.bar([0, 0, 0], [0, 0, 0.05], 0.34, 0.32, iron, 1, 12).bar([0, 0, 0.05], [0, 0, 0.1], 0.27, 0.11, rust, 1, 12).ball([0, 0, 0.13], 0.055, wood);
   const rod = slots.gripR.joint([0, 0, 0]).limb([[0, -0.01, -0.24], [0, 0.02, 0.3], [0, 0.03, 0.56], [0, -0.005, 0.84], [0, -0.07, 1.04]], [0.028, 0.024, 0.017, 0.011, 0.007], wood).ball([0.04, 0, 0.06], [0.026, 0.055, 0.055], iron);
@@ -115,14 +123,25 @@ function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk'> {
   return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, tongs, needle, scrap, thread, bellows, puff, boards };
 }
 
+/** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
+function edge(blade: Joint) {
+  const low = new Array<number>(EDGE).fill(0), a = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const g of blade.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); for (let k = 0; k <= 24; k++) { const z = a.z + ((c.z - a.z) * k) / 24, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / 24); } } }
+  return low;
+}
+
 /** What he sets out with: a rag, more sack than goblin, a lamp and a cleaver. */
 const FIRST: Required<Outfit> = { weapon: 'cleaver', bag: 'sack', clothes: 'rag', hat: 'none' };
 
 /** bare: nothing on him at all, for looking at. */
 export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit } {
-  const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [], hold: Model['hold'];
+  const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
-  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; const arms = rack(blade); hold = arms.hold; hold(g.weapon); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms.bars]; }
-  const kit = { ...tools(b, blade), bulk }; b.root.scale.setScalar(SIZE);
+  // black lines between his parts, but none inside his face
+  b.root.userData.ink = { not: new Set([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]) } satisfies Ink;
+  const arms = wearing === 'bare' ? null : rack(blade); let first: WeaponId = 'cleaver';
+  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
+  const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
+  const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as WeaponId] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
   return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, bones: b, kit, pose: poser(b, kit) };
 }

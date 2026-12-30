@@ -226,6 +226,9 @@ const TAIL = /* glsl */ `
   outgoingLight=misty(lit+totalEmissiveRadiance*0.,vW,small);
 `;
 
+/** Quiets the pattern of a surface, so that shape and light do the work, and lays what is left in a few flat tones. Joints, boards and books keep more of theirs. */
+const CALM = (kind: string, at: string, c: string, slope: string) => `{float kd=${kind},calm=kd<.5||kd>3.5&&kd<5.5||kd>12.5&&kd<13.5||kd>14.5?.42:.68;
+          ${c}=mix(${c},textureLod(uSkin,${at},5.),calm);${slope}=mix(${slope},vec4(.5,.5,${slope}.z,.83),calm*.75);float m0=max(${c}.r,max(${c}.g,${c}.b));${c}.rgb*=mix(1.,(floor(m0*9.)+.5)/9./max(m0,.02),.8);}`;
 /** For scenery built by scenery.ts: each corner says which surface it wears, what it burns with and how it hangs. */
 export function sceneryMaterial(o: { local?: boolean } = {}) {
   const m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide, fog: true });
@@ -240,6 +243,7 @@ export function sceneryMaterial(o: { local?: boolean } = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `${HEAD}varying vec3 vTint,vWN;varying vec2 vT;flat varying vec2 vSkin;uniform float uGloss[${SKINS.length}];`)
       .replace('#include <color_fragment>', `vec4 skinC=texture(uSkin,vec3(vT,vSkin.x)),slope=texture(uSlope,vec3(vT,vSkin.x));
         // moss and dust settle on whatever lies flat
+        ${o.local ? '' : CALM('vSkin.x', 'vec3(vT,vSkin.x)', 'skinC', 'slope')}
         vec3 alb=skinC.rgb*skinC.rgb*2.6*vTint;diffuseColor.rgb=alb;`)
       .replace('#include <normal_fragment_maps>', `vec2 bump=slope.xy*2.-1.;
         {vec3 q0=dFdx(vW),q1=dFdy(vW);vec2 s0=dFdx(vT),s1=dFdy(vT);vec3 N=normalize(vWN)*faceDirection,a=cross(q1,N),b=cross(N,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));
@@ -255,4 +259,4 @@ export function sceneryMaterial(o: { local?: boolean } = {}) {
 }
 /** The one the whole world wears. */
 export const scenery = sceneryMaterial();
-export { HEAD, TAIL };
+export { CALM, HEAD, TAIL };

@@ -21,7 +21,7 @@ export function skeleton() {
   };
   const L = side(1), R = side(-1), ear = (s: number) => head.joint([0.165 * s, 0.17, -0.03], [0.1, 0.5 * s, 0.16 * s]), earL = ear(1), earR = ear(-1); earL.name = earR.name = 'ear';
   // each eye has two lids and a pupil of its own, since half of what he says is said with them
-  const eye = (s: number) => { const at = head.joint([0.086 * s, 0.146, 0.158], [0, 0.2 * s, 0]); return { s, at, look: at.joint([0, 0, 0]), top: at.joint([0, 0, 0]), low: at.joint([0, 0, 0]), brow: head.joint([0.09 * s, 0.206, 0.19]) }; }, eyes = [eye(1), eye(-1)];
+  const eye = (s: number) => { const at = head.joint([0.086 * s, 0.146, 0.158], [0, 0.2 * s, 0]); return { s, at, look: at.joint([0, 0, 0]), top: at.joint([0, 0, 0]), low: at.joint([0, 0, 0]), brow: head.joint([0.09 * s, 0.206, 0.19]) }; }, eyes = [eye(1), eye(-1)], mouth = head.joint([0, 0, 0]);
   const slots: Record<Slot, Joint> = {
     gripL: L.hand.joint([0, -0.1, 0.045], [0, Math.PI / 2, 0]), gripR: R.hand.joint([0, -0.1, 0.045], [0, -Math.PI / 2, 0]), hip: hips.joint([-0.18, 0, -0.02]), back: chest.joint([0, 0.08, -0.17]), bag: chest.joint([0, 0.1, -0.15]), crown: head.joint([0, 0.36, 0]), face: head.joint([0, 0.14, 0.24]),
     beltL: hips.joint([0.17, 0.02, 0.05]), beltR: hips.joint([-0.17, 0.02, 0.05]), beltF: hips.joint([0, 0.02, 0.15]), shoulderL: L.collar.joint([0.17, 0.06, 0]), shoulderR: R.collar.joint([-0.17, 0.06, 0]), wristL: L.fore.joint([0, -0.16, 0]), wristR: R.fore.joint([0, -0.16, 0]), footL: L.foot.joint([0, 0, 0]), footR: R.foot.joint([0, 0, 0]),
@@ -30,7 +30,7 @@ export function skeleton() {
   const swing = slots.bag.joint([0, 0, 0]), haul = swing.joint([0.36, 0.07, 0.1]), lamp = swing.joint([-0.3, 0.34, -0.1]);
   // hands and feet too big for him, for lifting other people's property and leaving with it
   for (const a of [L, R]) { a.hand.scale.setScalar(1.24); a.foot.scale.setScalar(1.14); }
-  return { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots, swing, haul, lamp, flaps: [] as Joint[] };
+  return { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, mouth, slots, swing, haul, lamp, flaps: [] as Joint[] };
 }
 export type Bones = ReturnType<typeof skeleton>;
 export type Side = Bones['L'];
