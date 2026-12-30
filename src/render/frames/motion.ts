@@ -107,7 +107,9 @@ export class Reach {
     const was = this.bent; if (dt > 0) { was.addScaledVector(n, -was.dot(n)); if (was.lengthSq() < 1e-4) was.copy(p); was.normalize(); const sure = p.length(); if (sure > 1e-3) { p.divideScalar(sure); const a = Math.atan2(X.crossVectors(was, p).dot(n), was.dot(p)), most = dt * 9 * clamp(sure * 2.5); was.applyAxisAngle(n, clamp(a * Math.min(1, dt * 40), -most, most)); } p.copy(was); } else { if (p.lengthSq() < 1e-4) p.set(0, 0, 1).addScaledVector(n, -n.z); was.copy(p.normalize()); }
     const c = clamp((this.l1 * this.l1 + d * d - this.l2 * this.l2) / (2 * this.l1 * d), -1, 1), s = Math.sqrt(1 - c * c); U.copy(n).multiplyScalar(c).addScaledVector(p, s); W.crossVectors(n, p).normalize();
     const K = H.clone().addScaledVector(U, this.l1), a = basis(U, W).multiply(this.b1).multiply(this.r1); v1.copy(H).addScaledVector(n, d).sub(K).normalize(); const b = basis(v1, W).multiply(this.b2).multiply(this.r2), e = F.multiply(this.r3);
-    this.up.quaternion.copy(Q.invert()).multiply(a); this.mid.quaternion.copy(q1.copy(a).invert()).multiply(b); this.end.quaternion.copy(q1.copy(b).invert()).multiply(e);
+    // and nothing with muscles on it turns faster than this, however late it is
+    const most = dt > 0 ? dt * 32 : 9, go = (j: Joint, to: THREE.Quaternion) => { j.quaternion.rotateTowards(to, most); };
+    go(this.up, Q.invert().multiply(a)); go(this.mid, q1.copy(a).invert().multiply(b)); go(this.end, q1.copy(b).invert().multiply(e));
     return over;
   }
 }

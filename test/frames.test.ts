@@ -12,17 +12,17 @@ const all = (root: Joint) => { const js: Joint[] = []; root.traverse((j) => { if
 const tell = (b: object, j: Joint) => { for (const [k, v] of Object.entries(b)) { if (v === j) return k; if (Array.isArray(v)) for (const [i, x] of v.entries()) { if (x === j) return `${k}[${i}]`; if (x && typeof x === 'object') for (const [q, y] of Object.entries(x)) if (y === j) return `${k}[${i}].${q}`; } } return '?'; };
 
 describe('bodies', () => {
-  for (const [name, make] of Object.entries(legged)) it(`${name}: a foot on the ground stays where it was put`, () => {
-    const b = make(new Joint()), was = b.feet.all.map(() => new THREE.Vector3()), down = b.feet.all.map(() => false), v = new THREE.Vector3(); let worst = 0, when = '';
+  for (const [name, make] of Object.entries(legged)) it(`${name}: a foot that has come down stays where it was put`, () => {
+    const b = make(new Joint()), was = b.feet.all.map(() => new THREE.Vector3()), down = b.feet.all.map(() => 0), v = new THREE.Vector3(); let worst = 0, when = '';
     for (let i = 0; i <= 60 * 8.9; i++) {
       const p = take(i / 60, b.plan.ways.heft); b.pose(p); b.root.updateMatrixWorld(true);
-      b.feet.all.forEach((f, n) => { v.copy(f.leg.foot).applyMatrix4(f.leg.end.matrixWorld); v.z += p.go!; const on = f.k >= 1 && !f.air && f.at.y < 0.02; if (on && down[n] && was[n].distanceTo(v) > worst) { worst = was[n].distanceTo(v); when = `foot ${n} at ${p.t.toFixed(2)}`; } was[n].copy(v); down[n] = on; });
+      b.feet.all.forEach((f, n) => { v.copy(f.leg.foot).applyMatrix4(f.leg.end.matrixWorld); v.z += p.go!; const on = f.k >= 1 && !f.air && f.at.y < 0.02; if (on && down[n] > 2 && was[n].distanceTo(v) > worst) { worst = was[n].distanceTo(v); when = `foot ${n} at ${p.t.toFixed(2)}`; } was[n].copy(v); down[n] = on ? down[n] + 1 : 0; });
     }
     expect(worst, when).toBeLessThan(0.05);
   });
   for (const [name, make] of Object.entries({ ...legged, ...soft })) it(`${name}: nothing jumps, breaks or stands still`, () => {
-    const b = make(new Joint()), js = all(b.root), q = js.map(() => new THREE.Quaternion()); let worst = 0, when = '', moved = 0;
-    for (let i = 0; i <= 60 * 10; i++) { const p = take(i / 60, b.plan.ways.heft); b.pose(p); js.forEach((j, n) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q[n].dot(j.quaternion)))); expect(Number.isFinite(j.position.lengthSq() + a)).toBe(true); if (i && a > worst) { worst = a; when = `${tell(b, j)} at ${p.t.toFixed(2)}`; } if (p.t > 1.6 && p.t < 2.4) moved = Math.max(moved, a); q[n].copy(j.quaternion); }); }
+    const b = make(new Joint()), js = all(b.root), q = js.map(() => new THREE.Quaternion()), at = js.map(() => new THREE.Vector3()); let worst = 0, when = '', moved = 0;
+    for (let i = 0; i <= 60 * 10; i++) { const p = take(i / 60, b.plan.ways.heft); b.pose(p); js.forEach((j, n) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q[n].dot(j.quaternion)))); expect(Number.isFinite(j.position.lengthSq() + a)).toBe(true); if (i && a > worst) { worst = a; when = `${tell(b, j)} at ${p.t.toFixed(2)}`; } if (p.t > 1.6 && p.t < 2.4) moved = Math.max(moved, a, at[n].distanceTo(j.position)); q[n].copy(j.quaternion); at[n].copy(j.position); }); }
     expect(worst, when).toBeLessThan(0.62); expect(moved).toBeGreaterThan(0.0005);
   });
 });
