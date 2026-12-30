@@ -9,7 +9,8 @@ import { Joint, type Model } from './rig';
    twice: in his hand, and five times the size when it leaves the sack. It was larger in there. He does not discuss it. */
 
 type V = [number, number, number];
-const STEEL = stuff('8c9298', 'metal'), KEEN = stuff('c8d0d4', 'metal', { amp: 0.4 }), PALE = stuff('9c7444', 'wood'), MUD = stuff('6a4a34', 'hide'), WOOL = stuff('9c4632', 'fur'), HEEL = stuff('c8b890', 'fur'), BACK = stuff('5a8a50', 'wet', { under: 'd0c890' }), FIN = stuff('a05c34', 'wet'), LEAF = stuff('6c9434', 'hide');
+const KEEN = stuff('c8d0d4', 'metal', { amp: 0.4 }), PALE = stuff('9c7444', 'wood'), MUD = stuff('6a4a34', 'hide'), WOOL = stuff('9c4632', 'fur'), HEEL = stuff('c8b890', 'fur'), BACK = stuff('5a8a50', 'wet', { under: 'd0c890' }), FIN = stuff('a05c34', 'wet'), LEAF = stuff('6c9434', 'hide');
+const BLUED = stuff('404e62', 'metal', { amp: 0 }), HONED = stuff('e2ecee', 'metal', { amp: 0 }), GOLD = stuff('d4a24c', 'metal', { amp: 0 }), OXBLOOD = stuff('8e2e26', 'hide', { amp: 0.3 });
 /** A length of handle: [y, z, thickness]. */
 const haft = (c: Clay, j: Joint, m: Stuff, pts: [number, number, number][]) => c.run(j, m, pts.map(([y, z, r]) => [0, y, z, r] as [number, number, number, number]), { k: 0.006, firm: true });
 /** Something beaten flat, on edge: [z, middle, half its depth], and how thick. */
@@ -17,10 +18,14 @@ const flat = (c: Clay, j: Joint, m: Stuff, pts: [number, number, number][], thic
 const wrap = (c: Clay, j: Joint, m: Stuff, from: number, to: number, r: number, turns: number) => { for (let i = 0; i < turns; i++) { const z = from + ((to - from) * (i + 0.5)) / turns, w = (to - from) / turns / 2; c.run(j, m, [[0, 0, z - w * 0.4, r], [0, 0, z + w * 0.4, r + 0.002]], { k: 0.004, firm: true }); } };
 
 const SHAPES: Record<WeaponId, Make> = {
-  /** A butcher's, with bites out of the edge and a hole to hang it by. */
+  /** A butcher's, and the one thing he looks after. Dark steel, an edge he hones nightly, two bites out of it that he will explain at length, and a gold eye to hang it by. */
   cleaver: (c, j) => {
-    haft(c, j, M.wood, [[0, -0.1, 0.026], [0, -0.02, 0.02], [0, 0.1, 0.022]]); wrap(c, j, M.rag, -0.06, 0.04, 0.024, 3); flat(c, j, STEEL, [[0.08, 0, 0.034], [0.14, -0.005, 0.052], [0.24, -0.018, 0.07], [0.36, -0.02, 0.078], [0.43, -0.015, 0.06]], 0.014); flat(c, j, KEEN, [[0.13, -0.05, 0.012], [0.22, -0.084, 0.013], [0.34, -0.096, 0.013], [0.42, -0.07, 0.013]], 0.011);
-    c.lump(j, M.hole, [0, 0.03, 0.385], [0.05, 0.014, 0.014], { cut: true, k: 0.003 }).lump(j, M.hole, [0, -0.115, 0.3], [0.05, 0.017, 0.016], { cut: true, k: 0.003 }).lump(j, M.hole, [0, -0.1, 0.19], [0.05, 0.014, 0.011], { cut: true, k: 0.003 }).run(j, M.rust, [[0.012, 0.03, 0.14, 0.012], [0.012, 0.035, 0.3, 0.014]], { k: 0.006, firm: true }); for (const z of [0.065, 0.095]) c.lump(j, M.brass, [0, 0, z], [0.028, 0.009, 0.009], { k: 0.003 });
+    haft(c, j, M.wood, [[0, -0.115, 0.021], [0, -0.02, 0.019], [0, 0.07, 0.022]]); wrap(c, j, OXBLOOD, -0.085, 0.05, 0.0235, 5);
+    c.lump(j, GOLD, [0, 0, -0.122], [0.029, 0.029, 0.021], { k: 0.003, firm: true }); haft(c, j, GOLD, [[0, 0.058, 0.031], [0, 0.084, 0.034]]);
+    c.plate(j, BLUED, [[0.08, 0.03], [0.125, 0.052], [0.3, 0.054], [0.41, 0.068], [0.49, 0.096], [0.478, 0.02], [0.462, -0.075], [0.36, -0.092], [0.24, -0.09], [0.13, -0.075], [0.122, -0.034], [0.08, -0.03]], 0.0145);
+    c.plate(j, HONED, [[0.128, -0.07], [0.122, -0.118], [0.2, -0.134], [0.3, -0.142], [0.4, -0.136], [0.462, -0.116], [0.49, -0.062], [0.499, 0.02], [0.505, 0.1], [0.478, 0.02], [0.456, -0.07], [0.36, -0.09], [0.24, -0.088]], 0.0105);
+    c.plate(j, HONED, [[0.278, -0.165], [0.362, -0.165], [0.328, -0.064]], 0.04, { cut: true }).plate(j, HONED, [[0.176, -0.165], [0.236, -0.165], [0.204, -0.086]], 0.04, { cut: true });
+    const eye = (r: number) => Array.from({ length: 10 }, (_, i): [number, number] => [0.416 + Math.cos(i * 0.6283) * r, 0.022 + Math.sin(i * 0.6283) * r]); c.plate(j, GOLD, eye(0.04), 0.021).plate(j, GOLD, eye(0.019), 0.06, { cut: true });
   },
   /** A gravedigger's: long blade, short step, clay still on it. */
   spade: (c, j) => {
@@ -61,7 +66,7 @@ export const ARMS = Object.fromEntries((Object.keys(SHAPES) as WeaponId[]).map((
 
 /** The rough shape of each, for his ears to keep clear of. */
 const REACH: Record<WeaponId, [a: V, b: V, r: number][]> = {
-  cleaver: [[[0, 0, 0.1], [0, -0.03, 0.42], 0.09]],
+  cleaver: [[[0, -0.02, 0.12], [0, -0.03, 0.43], 0.105]],
   spade: [[[0, 0, 0.05], [0, 0, 0.3], 0.03], [[0, 0, 0.34], [0, 0, 0.47], 0.09]],
   hook: [[[0, 0, 0.05], [0, 0, 0.56], 0.03], [[0, -0.1, 0.36], [0, -0.06, 0.44], 0.05]],
   sock: [[[0, 0, 0.05], [0, 0, 0.25], 0.04], [[0, -0.03, 0.32], [0, -0.05, 0.42], 0.09]],
