@@ -460,7 +460,7 @@ export class Stage {
     const far = Math.max(1.2, Math.hypot(p.x - a.x, p.z - a.z) + 0.7);
     for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 30; i++) {
       const u = i / 30, q = arm * 2.094 + u * 10 + n, r = 0.08 + u * 0.62 * Math.min(1.3, big), w = Math.cos(q) * r, m = a.clone(); m.x += this.dir.x * far * u + sx * w; m.z += this.dir.y * far * u + sz * w; m.y += Math.sin(q) * r - u * 0.25;
-      this.art.glints.add(m, this.dir.x * 2.6, 0, this.dir.y * 2.6, BREATH, { life: 0.16 + Math.random() * 0.14, wait: u * 0.24, boost: 3.4 - u, drag: 2, size: i % 4 ? 1 : 2 });
+      this.art.glints.add(m, this.dir.x * 2.6, 0, this.dir.y * 2.6, BREATH, { life: 0.24 + Math.random() * 0.18, wait: u * 0.24, boost: 6 - u * 2, drag: 2, size: i % 3 ? 1 : 2 });
     }
     for (let i = 0; i < 7; i++) { const v = 5 + Math.random() * 4, w = (Math.random() - 0.5) * 2.4; this.art.puff(a, this.dir.x * v + sx * w, (Math.random() - 0.5) * 1.2, this.dir.y * v + sz * w, 0.07 + Math.random() * 0.08, 0.35 + Math.random() * 0.2, STEAM, i * 0.012); }
     { const g = this.heroAt; g.x += this.dir.x * 1.2; g.z += this.dir.y * 1.2; g.y += 0.08; for (let i = 0; i < 5; i++) { const v = 3 + Math.random() * 3; this.art.puff(g, this.dir.x * v + sx * (Math.random() - 0.5) * 2, 0.3, this.dir.y * v + sz * (Math.random() - 0.5) * 2, 0.1, 0.5, DIRT, i * 0.02); } }
@@ -572,7 +572,7 @@ export class Stage {
     if (id === 'bite') {
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid; const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       // two rows of teeth come together, bigger than his own
-      for (let i = 0; i < 7; i++) for (const u of [1, -1]) { const x = (i - 3) * 0.23, a = m.clone().addScaledVector(side, x); a.y += u * (1.05 - Math.abs(x) * 0.5); this.art.fang(a, -u * 4.2, 0.42 - Math.abs(x) * 0.12, 0.2, BONE); }
+      for (let i = 0; i < 7; i++) for (const u of [1, -1]) { const x = (i - 3) * 0.23, a = m.clone().addScaledVector(side, x); a.y += u * (1.05 - Math.abs(x) * 0.5); this.art.fang(a, -u * 4.2, 0.44 - Math.abs(x) * 0.14, 0.24, BONE); }
       // and what he took runs back to him
       for (let i = 0; i < 5; i++) { const b = h.clone(); b.y += 0.7 + Math.random() * 0.4; const c = m.clone().lerp(b, 0.5); c.y += 0.6 + Math.random() * 0.6; this.art.trail(m, b, flare ? EMBER : MINT, { c, time: 0.45, wait: 0.16 + i * 0.05, fat: true }); }
       this.later(0.07, () => { this.art.star(m, 0.5, WAX, 0.12); this.art.shards(m, 14, 3, 0.04, BLOOD, { life: 0.6 }); }); this.shake = Math.max(this.shake, 0.26); this.art.punch(0.1);

@@ -93,7 +93,7 @@ void main(){
     float a=atan(p.y,p.x)+seed*6.,s=pow(abs(cos(a*2.5+sin(a*2.)*.6)),9.),l=mix(.2,.95,s*(.55+.45*h(vec2(floor(a*1.6),seed*9.))));float e=min(1.,age*5.+.45),hole=max(0.,age*1.5-.4);if(r>l*e||r<l*hole)discard;
     gl_FragColor=vec4(r<l*e*.55&&age<.5?vec3(2.1,2.,1.7):c*mix(1.7,.6,age),1.);return;}
   if(kind==7){
-    float half_=(.5-p.x*.5)*.4*(1.-.25*p.x),w=abs(p.y);if(w>half_)discard;gl_FragColor=vec4(c*(p.x>.55?1.7:w>half_*.55?.45:p.x<-.6?.6:1.15),1.);return;}
+    float half_=(.5-p.x*.5)*.27*(1.-.3*p.x),w=abs(p.y);if(w>half_)discard;gl_FragColor=vec4(c*(p.x>.55?1.7:p.y<-half_*.35?.38:p.x<-.55?.6:1.1),1.);return;}
   float w=abs(p.y)*2.6+abs(p.x);if(w>1.)discard;gl_FragColor=vec4(c*(p.y>0.?1.5:.65)*mix(vec3(1.),lit,step(.5,seed)),1.);
 }`;
 
