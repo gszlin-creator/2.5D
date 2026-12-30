@@ -751,12 +751,12 @@ export class Stage {
       const p = this.foeAt, { boss, tall, giant } = foe, age = t - foe.born, m = foe.mesh, w = this.windup;
       this.wound += ((this.stunned ? 0 : w) - this.wound) * (1 - Math.exp(-dt * 8)); this.dazed += (+this.stunned - this.dazed) * (1 - Math.exp(-dt * 10));
       // everything gets up from where it was lying; the small ones then come at a run
-      const rise = Math.min(1, age / (boss ? 1.25 : giant ? 0.75 : 0.4)), away = giant ? 0 : Math.max(0, 1 - age / 0.5) * 2.6;
+      const rise = Math.min(1, age / (boss ? 1.25 : giant ? 0.75 : 0.4)), away = giant || foe.model.rooted ? 0 : Math.max(0, 1 - age / 0.5) * 2.6;
       const since = t - this.blowAt, after = t - this.slamAt;
       // the lunge starts before the blow lands, so that it is there on time
       const heft = foe.model.heft ?? 1, big = after < since || w > 0, out = swinging(big && !w ? 9 : this.due, big ? after : since, heft).hit;
-      this.shove = Math.max(0, this.shove - dt * 3.4); const push = this.shove * (giant ? 0.05 : 0.22) + away + (this.ready * 0.16 + this.wound * 0.22) * (1 - out) - out * (giant ? 0.5 : 0.95), f = Math.min(1, this.flat * 1.6) * (giant ? 0.16 : 0.42), size = giant?.size ?? 1;
-      m.position.set(p.x + this.dir.x * push, p.y, p.z + this.dir.y * push); m.scale.set(size * (1 + f * 0.6), size * (1 - f), size * (1 + f * 0.6));
+      this.shove = Math.max(0, this.shove - dt * 3.4); const still = foe.model.rooted, push = still ? 0 : this.shove * (giant ? 0.05 : 0.22) + away + (this.ready * 0.16 + this.wound * 0.22) * (1 - out) - out * (giant ? 0.5 : 0.95), f = Math.min(1, this.flat * 1.6) * (giant ? 0.16 : 0.42), size = giant?.size ?? 1;
+      m.position.set(p.x + this.dir.x * push, p.y - (still ? (1 - rise) ** 2 * tall : 0), p.z + this.dir.y * push); m.scale.set(size * (1 + f * 0.6), size * (1 - f), size * (1 + f * 0.6));
       const turn = Math.atan2(-this.dir.x, -this.dir.y), pose: Pose = { t, anim: this.channel && w ? 'channel' : away > 0 ? 'walk' : 'idle', k: 0, walk: t * 15, windup: this.wound, stun: this.dazed, attack: 0, ready: this.ready, rise, due: this.due, since, after, go: -push / size, hurt: Math.max(0, this.shove) ** 2 };
       this.stood = { turn, pose }; foe.show(turn, pose);
       foe.u.flash.value = Math.max(0, foe.u.flash.value - dt * 5.5);
