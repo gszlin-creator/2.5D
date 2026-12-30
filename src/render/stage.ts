@@ -422,7 +422,7 @@ export class Stage {
       case 'stagger': if (this.foe) { this.number('Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall), e.perfect ? { over: 'Perfect!' } : {}); this.shake = Math.max(this.shake, e.perfect ? 0.5 : 0.35);
         // guard gone, and everything it was holding with it
         const p = this.foeAt, m = p.clone(); m.y += Math.min(1.6, this.foe.tall * 0.6); this.papers.toss(m, p.y, this.foe.boss ? 26 : 16, 5); this.spray(24, m.x, m.y, m.z + 0.2, GOLD, 2, 5, 0.09, 1.1, 8); this.art.burst(m, WHITE, 14, 2.6, 0.08, 0.3); this.art.punch(0.12); this.pulse(p, 0xd0fff0, 11); this.stop = 0.1; this.press(0x1c6860, e.perfect ? 0.2 : 0.12, p); this.close = Math.max(this.close, 0.8); } break;
-      case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.later(0.08, () => this.fell()); break;
+      case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.won = this.t; this.later(0.08, () => this.fell()); break;
       case 'spike': { const p = this.foeAt, m = p.clone(); m.y += 1; this.foe?.flash(0xffffff, 0.5); this.number(e.amount, 'spike', p, 1.8); this.art.burst(m, GOLD, 10, 1.6, 0.06); break; }
       case 'mark': this.later(0.5, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${SKILLS[e.id].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'eat': { const p = this.heroAt; this.number(e.amount, 'heal', p, 2.2); this.spray(7, p.x + this.dir.x * 0.3, p.y + 1.35, p.z + 0.3, DUST, 1.1, 1.8, 0.07, 0.5, 6); break; }
@@ -706,6 +706,7 @@ export class Stage {
   }
   /** The gold a foe leaves, while it is dead by the rules and has not been seen to fall. met: how many foes there have been. */
   private dying: number | null = null; private met = 0;
+  /** When he last saw something off, which he enjoys. */ private won = -9;
   private fell() {
     const gold = this.dying; this.dying = null; if (gold === null || !this.foe) return;
     const p = this.foeAt, big = this.foe.boss, name = FOES[this.foe.id].name;
@@ -755,7 +756,7 @@ export class Stage {
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings
-    if (step !== this.stepped) { this.stepped = step; const pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0, look: site ? 0 : Math.sin(this.yaw - this.turn) * 0.7 }; hero.pose(this.turn, pose); }
+    if (step !== this.stepped) { this.stepped = step; const glee = t - this.won < 1.6 ? 1 : 0, pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0, look: site ? 0 : Math.sin(this.yaw - this.turn) * (glee ? 1.2 : 0.7), glee }; hero.pose(this.turn, pose); }
 
     // foe
     if (foe) {

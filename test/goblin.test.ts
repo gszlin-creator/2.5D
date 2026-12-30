@@ -93,3 +93,10 @@ for (const w of WEAPON_IDS) test(`${w}: goes through nothing of his, whatever he
 for (const a of ['walk', 'scuttle']) test(`${a}: he runs with the blade ahead of his fist, not trailing behind it`, () => {
   const m = goblin(); for (let f = 0; f < 24; f++) { m.pose({ t: f * 0.04, anim: a, k: 0, walk: (f / 24) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true); const way = new THREE.Vector3(0, 0, 1).transformDirection(m.kit.blade.matrixWorld); expect(way.z).toBeGreaterThan(0.4); expect(way.y).toBeGreaterThan(0.1); }
 });
+
+test('his mouth is shut until he is up to something, and never grins through a beating', () => {
+  const m = goblin(), open = (anim: string, glee = 0) => { let any = false; for (let k = 0; k <= 1; k += 0.05) { m.pose({ t: k, anim, k, walk: 0, windup: 0, stun: 0, attack: 0, glee }); any ||= m.bones.grin.visible; expect(m.bones.mouth.visible).toBe(!m.bones.grin.visible); } return any; };
+  for (const a of ['idle', 'stand', 'walk', 'fish', 'dig', 'hammer', 'guard']) expect(open(a), a).toBe(false);
+  for (const a of ['cut', 'butt', 'lob', 'hurl', 'tantrum', 'hook']) expect(open(a), a).toBe(true);
+  expect(open('idle', 1)).toBe(true); expect(open('hurt', 1)).toBe(false);
+});
