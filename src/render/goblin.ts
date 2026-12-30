@@ -4,10 +4,12 @@ import { bellows as pair, bottle, hammer as sledge, jar, lamp as light, lid as c
 import { hide } from './hide';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
-import { BAGS, CLOTHES, HATS, type Outfit, WEAPONS } from './goblin-gear';
+import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
+import { rack, WHET } from './arms';
+import type { WeaponId } from '../sim/data';
 import type { Ink } from './ink';
 import { EDGE, type Kit, poser, STONE } from './goblin-moves';
-import { Joint, mat, type Model } from './rig';
+import { Joint, mat, type Model, shapes } from './rig';
 
 /* The Merchant, second make. One skin over a full skeleton, and nothing he owns is part of him: whatever he wears or
    carries hangs from a named place in `slots`, so it can be swapped without touching a pose. Faces +z. */
@@ -98,7 +100,7 @@ function flesh(b: Bones) {
 }
 
 /** The tools of his trades. They live in the sack and come out for one job each, sized to be told apart at sprite size. */
-function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge'> {
+function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
   const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), brass = mat('c8923c', 4), wood = mat('6a4a30', 9), rag = mat('9a8c6c', 3), ivory = mat('e8dcc0');
   const left = (at: [number, number, number], size = 1) => { const j = b.L.hand.joint(at); j.scale.setScalar(size * U); return j; }, right = (size = 1) => { const j = slots.gripR.joint([0, 0, 0]); j.scale.setScalar(size * U); return j; };
   const flask = bottle(left([0, -0.12, 0.08], 1.15)), jaws = left([0, -0.24, 0.1], 0.95); trap(jaws);
@@ -123,7 +125,7 @@ function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge'> {
 /** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
 function edge(blade: Joint) {
   const low = new Array<number>(EDGE).fill(0), a = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const g of blade.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); for (let k = 0; k <= 24; k++) { const z = a.z + ((c.z - a.z) * k) / 24, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / 24); } } }
+  for (const g of shapes(blade)) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); const S = Math.ceil(Math.abs(c.z - a.z) / 0.012) || 1; for (let k = 0; k <= S; k++) { const z = a.z + ((c.z - a.z) * k) / S, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / S); } } }
   return low;
 }
 
@@ -136,7 +138,9 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
   b.root.userData.ink = { not: new Set([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]) } satisfies Ink;
-  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; WEAPONS[g.weapon](blade); CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = BAGS[g.bag](b); }
-  const kit = { ...tools(b, blade), bulk, edge: edge(blade) }; b.root.scale.setScalar(SIZE);
-  return { root: b.root, w: 3.3, h: 2.95, foe: true, bones: b, kit, pose: poser(b, kit) };
+  const arms = wearing === 'bare' ? null : rack(blade); let first: WeaponId = 'cleaver';
+  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
+  const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
+  const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as WeaponId] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
+  return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, bones: b, kit, pose: poser(b, kit) };
 }

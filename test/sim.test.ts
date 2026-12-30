@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, SKILLS, SKILL_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, buyGear, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, REGIONS, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
+import { type Event, type State, buyGear, carry, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, reach, sample, slots } from './duel';
 
@@ -158,9 +158,9 @@ describe('practice', () => {
     expect(setTwist(s, 'bonk', 1)).toBe(true); expect(restOf(s, 'bonk')).toBeCloseTo(SKILLS.bonk.cd * 0.94);
   });
   it('every twist changes a fight', () => {
-    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], skulls: ['frost', 'skulls', 'guard'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'skulls'], rummage: ['rummage', 'bonk', 'anchor'], snack: ['snack', 'bonk'] };
+    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], skulls: ['frost', 'skulls', 'guard'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'skulls'], rummage: ['rummage', 'bonk', 'anchor'], snack: ['snack', 'bonk'], reel: ['reel', 'guard', 'bonk'], grave: ['grave', 'skulls'] };
     for (const id of SKILL_IDS) for (const which of [0, 1] as const) {
-      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
+      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); if (id === 'change') s.hand = 'sock'; if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
       expect(out({ [id]: which }), `${id} ${which}`).not.toBe(out({}));
     }
   });
@@ -185,7 +185,7 @@ describe('jobs', () => {
   });
   it('scrap becomes gear, and he goes back to fighting when it runs out', () => {
     const s = at(3); expect(setJob(s, 'tinker')).toBe(false); s.scrap = 30; setBench(s, 'coat'); expect(setJob(s, 'tinker')).toBe(true);
-    const ev = run(s, 1500); expect(s.gear).toEqual({ blade: 0, coat: 2, lantern: 0 }); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.job).toBe('fight');
+    const ev = run(s, 1500); expect(s.gear).toEqual({ blade: 0, sack: 0, coat: 2, lantern: 0 }); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.job).toBe('fight');
   });
   it('grub is eaten only when hurt, and helps against a boss', () => {
     const s = at(3); s.grub = 5; while (s.mode !== 'fight') step(s); s.enemy!.dmg = 0; run(s, 20); expect(s.grub).toBe(5);
@@ -193,6 +193,44 @@ describe('jobs', () => {
   });
   it('a boss can be challenged from any job', () => {
     const s = at(3); Object.assign(s, { mile: 5, bossReady: true }); setJob(s, 'dig'); expect(challenge(s)).toBe(true); expect(s.job).toBe('fight'); expect(run(s, 40).some((e) => e.t === 'spawn')).toBe(true);
+  });
+});
+
+describe('the sack', () => {
+  const rich = () => { const s = newGame(); Object.assign(s, { level: 16, owned: [...WEAPON_IDS] }); s.party[0].hp = maxHp(s); return s; };
+  it('puts a weapon in the hand or up to be thrown, never both, and never leaves the hand empty', () => {
+    const s = rich(); expect(carry(s, 'hand', 'junk')).toBe(false); expect(carry(s, 'sack', 'cleaver')).toBe(false);
+    expect(carry(s, 'sack', 'spade')).toBe(true); expect(carry(s, 'hand', 'spade')).toBe(true); expect([s.hand, s.load]).toEqual(['spade', 'cleaver']);
+    expect(carry(s, 'sack', 'spade')).toBe(true); expect([s.hand, s.load]).toEqual(['cleaver', 'spade']);
+    expect(carry(newGame(), 'hand', 'fish')).toBe(false);
+  });
+  it('improves the place and not the thing in it', () => {
+    const s = rich(); s.gold = 1e4; buyGear(s, 'blade'); buyGear(s, 'sack'); const { gear } = structuredClone(s); carry(s, 'hand', 'fish'); carry(s, 'sack', 'hook'); expect(s.gear).toEqual(gear);
+  });
+  it('opens a skill only while the weapon is held, and gives the slot back afterwards', () => {
+    const s = rich(); s.party[0].slots = slots('guard', 'bonk'); expect(equip(s, 1, 'grave')).toBe(false);
+    carry(s, 'hand', 'spade'); expect(equip(s, 1, 'grave')).toBe(true);
+    carry(s, 'hand', 'sock'); expect(s.party[0].slots[1]!.skill).toBe('change');
+    carry(s, 'hand', 'fish'); expect(s.party[0].slots[1]).toEqual({ skill: 'bonk', rule: 'ready' });
+  });
+  it('every weapon changes a fight, held and thrown', () => {
+    const out = (hand: State['hand'], load: State['load']) => { const s = rich(); while (s.mode !== 'fight') step(s); s.enemy = makeEnemy('watchman', 1); s.enemy.hp = s.enemy.maxHp = 1e6; s.party[0].slots = slots('guard', 'kindle', 'frost', WEAPONS[hand!].skill ?? 'bonk'); Object.assign(s, { hand, load }); run(s, 600); return JSON.stringify([s.enemy, s.party[0].hp, s.party[0].energy, s.party[0].cds]); };
+    expect(new Set(WEAPON_IDS.map((w) => out(w, 'junk'))).size).toBe(WEAPON_IDS.length);
+    expect(new Set([out('fish', 'junk'), ...WEAPON_IDS.filter((w) => w !== 'fish').map((w) => out('fish', w)), out('cleaver', 'fish')]).size).toBe(WEAPON_IDS.length + 1);
+  });
+  it('Reel In brings a big move on only when he can answer it', () => {
+    const go = (...rot: Parameters<typeof slots>) => { const s = rich(); while (s.mode !== 'fight') step(s); s.enemy = makeEnemy('watchman', 1); s.enemy.hp = s.enemy.maxHp = 1e6; s.enemy.next = [90]; s.hand = 'hook'; s.party[0].slots = slots(...rot); return run(s, 60); };
+    expect(go('reel', 'bonk').some((e) => e.t === 'foeCast')).toBe(false);
+    const ev = go('reel', 'guard'); expect(ev.some((e) => e.t === 'foeHeavy' && e.blocked)).toBe(true);
+  });
+  it('finds come from bosses and jobs, once each', () => {
+    const s = rich(); delete s.owned; s.level = 3; s.worked = { forage: 44 }; setJob(s, 'forage');
+    expect(run(s, 300).filter((e) => e.t === 'find')).toEqual([{ t: 'find', id: 'fish' }]); expect(s.fresh).toEqual(['fish']);
+  });
+  it('old saves keep their strength and get what their bosses would have left', () => {
+    const s = newGame(); Object.assign(s, { mile: 12, worked: { dig: 60 }, gear: { blade: 4, coat: 5, lantern: 6 } }); settle(s);
+    expect(s.gear).toEqual({ blade: 4, sack: 6, coat: 5, lantern: 6 }); expect(s.owned).toEqual(['cleaver', 'spade', 'hook', 'pick']); expect(s.fresh).toEqual(['spade', 'hook', 'pick']);
+    const again = structuredClone(s); settle(again); expect(again).toEqual(s);
   });
 });
 

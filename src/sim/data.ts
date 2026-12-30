@@ -1,7 +1,7 @@
 /** Static game data. No DOM and no three.js in src/sim, so a server can run the same code. */
 
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
-  | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage';
+  | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage' | 'grave' | 'reel' | 'change';
 
 /** When the Merchant may use a skill on his own. Every skill rests on its own clock. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
@@ -21,6 +21,8 @@ export interface Skill {
   unlock: number;
   from?: FoeId;
   said?: string;
+  /** He only knows it while this is in his hand. */
+  arm?: WeaponId;
   /** Seconds. */
   cd: number;
   cast: number;
@@ -50,11 +52,16 @@ export const SKILLS: Record<SkillId, Skill> = {
   bite: { id: 'bite', name: 'Bite', unlock: 0, from: 'leechling', said: 'Learnt from a professional.', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'hurt', 'stagger'], text: 'Heals half the damage it does. Heals twice as much from a burning foe.', quip: 'Better cooked.' },
   anchor: { id: 'anchor', name: 'Throw Anchor', unlock: 0, from: 'crab', said: 'Heavy. Good.', cd: 17, cast: 0.8, power: 'blade', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Goes straight through shells and holds back the foe’s next big move by 4 seconds.', quip: 'The boat was not using it.' },
   rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 21, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
+
+  // Each belongs to a weapon and is his only while he holds it.
+  grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Paid in Full hits twice as hard.', quip: 'Measured by eye.' },
+  reel: { id: 'reel', name: 'Reel In', unlock: 0, arm: 'hook', cd: 15, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'trapped'], text: 'Hits, and drags the foe’s next big move forward to right now. He waits until your answer to it is rested.', quip: 'I would like to get this over with.' },
+  change: { id: 'change', name: 'Loose Change', unlock: 0, arm: 'sock', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'Hits harder for every swing since the last time, up to six.', quip: 'It adds up.' },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
 /** The core skill has no cooldown. It fires whenever its energy is full. */
-export const CORE = { name: 'Paid in Full', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. Swings and blocks fill it faster.', quip: 'It was getting heavy.' };
+export const CORE = { name: 'Paid in Full', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
 
 /** Use it and it gets better. Uses needed for each tally mark: the first takes minutes, the last takes weeks. */
 export const MARKS = [20, 45, 100, 220, 480, 1000, 2200, 4800, 10500, 23000];
@@ -80,11 +87,14 @@ export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: st
   bite: [{ name: 'Tenderised', text: 'A staggered foe counts as cooked.' }, { name: 'Lamp Oil Finish', text: 'Used above 90% health, it fills a third of the lantern.' }],
   anchor: [{ name: 'Snagged', text: 'Also traps the foe for 4 seconds.' }, { name: 'Long Chain', text: 'Holds back the next big move by 7 seconds, not 4.' }],
   rummage: [{ name: 'Found It', text: 'The skill with the longest left to rest is ready at once.' }, { name: 'Spare Whetstone', text: 'The next skill that does damage hits twice as hard.' }],
+  grave: [{ name: 'Overtime', text: 'Digging fills a quarter of the lantern.' }, { name: 'Mind the Step', text: 'Also traps the foe for 3 seconds.' }],
+  reel: [{ name: 'Tight Line', text: 'The foe’s next hit does 60% less.' }, { name: 'Good Catch', text: 'Dragging a big move forward fills a quarter of the lantern.' }],
+  change: [{ name: 'Second Sock', text: 'Counts up to twelve swings, not six.' }, { name: 'Keep the Change', text: 'Every swing it counts also fills the lantern a little.' }],
 };
 
 /** Who goes first when several are ready at the same moment: counters, healing, set-ups, then whatever pays them off.
     He knows this himself. In simulated fights the order almost never changed who won, so the player is not asked. */
-export const FIRST: SkillId[] = ['guard', 'sand', 'snack', 'frost', 'kindle', 'coals', 'frenzy', 'sharpen', 'gale', 'skulls', 'bonk', 'anchor', 'bite', 'rummage'];
+export const FIRST: SkillId[] = ['guard', 'sand', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'sharpen', 'gale', 'skulls', 'change', 'bonk', 'anchor', 'bite', 'rummage'];
 
 /** Levels at which each skill slot opens. */
 export const SLOT_LEVELS = [1, 1, 2, 5];
@@ -139,12 +149,40 @@ export const FOES: Record<FoeId, Foe> = {
     { name: 'Timber', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
 };
 
-export type GearId = 'blade' | 'coat' | 'lantern';
+/** What gold and scrap improve is the slot, never the thing in it, so a new find is as strong as the old one at once. */
+export type GearId = 'blade' | 'sack' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string; quip: string }> = {
-  blade: { name: 'Notched Cleaver', text: 'Swings, headbutts, bites and heavy things thrown', quip: 'One previous owner. Briefly.' },
+  blade: { name: 'Grip', text: 'Swings, blows and most throws, whatever he holds', quip: 'Spit on both hands. Not mine.' },
+  sack: { name: 'Throwing Arm', text: 'Paid in Full, whatever he throws', quip: 'The other arm holds the bag.' },
   coat: { name: 'Patchwork Coat', text: '', quip: 'Nine coats, in a sense.' },
-  lantern: { name: 'Borrowed Lantern', text: 'Fire, traps and Paid in Full', quip: 'Borrowed. The owner has stopped asking.' },
+  lantern: { name: 'Borrowed Lantern', text: 'Fire and traps', quip: 'Borrowed. The owner has stopped asking.' },
 };
+
+/** One goes in his hand and one, if he likes, on top of the sack to be thrown by Paid in Full. He always goes back for it.
+    Each does one thing held and another thrown, and both should give some skill a new partner. Never a bigger number alone. */
+export type WeaponId = 'cleaver' | 'spade' | 'hook' | 'sock' | 'club' | 'pick' | 'fish';
+/** What is thrown: a weapon, or whatever is on top. */
+export type LoadId = WeaponId | 'junk';
+export interface Weapon {
+  id: WeaponId; name: string; quip: string;
+  /** Where it comes from: the first win over a boss, or enough hauls at a job. Neither means he starts with it. */
+  foe?: FoeId; job?: WorkId; hauls?: number;
+  /** Holding it either does something to his swings or teaches a skill. */
+  skill?: SkillId; held: string; thrown: string;
+}
+export const WEAPONS: Record<WeaponId, Weapon> = {
+  cleaver: { id: 'cleaver', name: 'Notched Cleaver', quip: 'One previous owner. Briefly.', held: 'Swings hit a sixth harder.', thrown: 'Hits three times as hard on a staggered foe.' },
+  spade: { id: 'spade', name: 'Sexton’s Spade', quip: 'He will not need it. He is in it.', foe: 'watchman', skill: 'grave', held: 'Digs a hole for whatever you throw next.', thrown: 'Traps the foe for 6 seconds.' },
+  hook: { id: 'hook', name: 'Boat Hook', quip: 'Reaches things that are not mine yet.', foe: 'ferryman', skill: 'reel', held: 'Makes the foe’s big move come when you are ready.', thrown: 'Goes through shells, and takes 5 seconds off every skill’s rest.' },
+  sock: { id: 'sock', name: 'Sock of Pennies', quip: 'My savings. And a sock.', foe: 'toad', skill: 'change', held: 'Saves up swings for one big hit.', thrown: 'Bursts. A third of the lantern fills again.' },
+  club: { id: 'club', name: 'Nailed Branch', quip: 'The nails were its idea.', foe: 'moth', held: 'Every swing keeps a burn going a little longer.', thrown: 'Soaked in lamp oil. The foe burns for 8 seconds.' },
+  pick: { id: 'pick', name: 'Miner’s Pick', quip: 'Pointy both ways. No wrong end.', job: 'dig', hauls: 45, held: 'Swings hit twice as hard on a trapped foe.', thrown: 'Staggers the foe for 2.5 seconds.' },
+  fish: { id: 'fish', name: 'Large Dead Pike', quip: 'Still fresher than the soup.', job: 'forage', hauls: 45, held: 'Every swing heals you a little.', thrown: 'The foe’s next two hits do 60% less.' },
+};
+export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
+export const JUNK = { name: 'Generic Trash', quip: 'Whatever is on top. I do not look.', thrown: 'No tricks, but there is a lot of it. Hits hardest.' };
+/** Paid in Full, as a multiple of his throwing power: trash, then anything with an effect of its own. */
+export const HEAVY = { junk: 3.6, weapon: 2.9 };
 
 /** One thing at a time. Fighting is the main one; the other three each make him better at it. */
 export type JobId = 'fight' | 'forage' | 'dig' | 'tinker';
@@ -167,7 +205,7 @@ export const blowsFor = (rank: number) => 10 + 2 * rank;
 export const scrapPer = (rank: number) => Math.max(1, Math.round((gearCost(rank) * 0.6) / blowsFor(rank)));
 
 export const xpFor = (level: number) => Math.round(26 * 1.3 ** (level - 1));
-export const gearCost = (rank: number) => Math.round(18 * 1.34 ** rank);
+export const gearCost = (rank: number) => Math.round(15 * 1.34 ** rank);
 export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;
 
 /** The Merchant's notes on a foe: a first impression, and a correction once he has beaten one. */

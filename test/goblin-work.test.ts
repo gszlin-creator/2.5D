@@ -3,7 +3,8 @@ import { expect, test } from 'vitest';
 import { goblin } from '../src/render/goblin';
 import { EDGE, STONE, TOUCH } from '../src/render/goblin-moves';
 import { SIZE } from '../src/render/goblin-bones';
-import type { Joint } from '../src/render/rig';
+import { WEAPON_IDS } from '../src/sim/data';
+import { type Joint, shapes } from '../src/render/rig';
 
 /* Work looks right when the tool lands on the work, squarely, and when his back and shoulders do the swinging. */
 const pose = (m: ReturnType<typeof goblin>, anim: string, k: number, t = k * 1.3) => { m.pose({ t, anim, k, walk: 0, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true); };
@@ -33,15 +34,15 @@ export function swing(anim: string) {
 }
 for (const a of ['dig', 'hammer']) test(`${a}: his body swings the tool, not his wrists`, () => { const { wrist, body } = swing(a); expect(body).toBeGreaterThan(50); expect(wrist).toBeLessThan(55); });
 
-const points = (j: Joint) => { const out: THREE.Vector3[] = []; for (const g of j.parts) { const p = g.attributes.position; for (let i = 0; i + 2 < p.count; i += 3) { const v = [0, 1, 2].map((n) => new THREE.Vector3().fromBufferAttribute(p, i + n)); for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8 - a; b++) out.push(v[0].clone().multiplyScalar(1 - (a + b) / 8).addScaledVector(v[1], a / 8).addScaledVector(v[2], b / 8)); } } return out; };
-for (const weapon of ['cleaver', 'club'] as const) test(`the whetstone runs along the ${weapon} and never through it`, () => {
-  const m = goblin({ weapon }), { stone, blade } = m.kit, pts = points(blade); expect(m.kit.edge.length).toBe(EDGE); let deep = 0, gap = 0; const run: number[] = [];
+const points = (j: Joint) => { const out: THREE.Vector3[] = []; for (const g of shapes(j)) { const p = g.attributes.position; for (let i = 0; i + 2 < p.count; i += 3) { const v = [0, 1, 2].map((n) => new THREE.Vector3().fromBufferAttribute(p, i + n)); for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8 - a; b++) out.push(v[0].clone().multiplyScalar(1 - (a + b) / 8).addScaledVector(v[1], a / 8).addScaledVector(v[2], b / 8)); } } return out; };
+for (const weapon of WEAPON_IDS) test(`the whetstone runs along the ${weapon} and never through it`, () => {
+  const m = goblin({ weapon }), { stone, blade } = m.kit, held = blade.children.find((c) => c.visible) as Joint, pts = points(held); expect(m.kit.edge.length).toBe(EDGE); let deep = 0, gap = 0; const run: number[] = [];
   for (let i = 0; i < 30; i++) {
     pose(m, 'hone', 0, i * 0.05); let close = 9; const v = new THREE.Vector3(), I = stone.matrixWorld.clone().invert().multiply(blade.matrixWorld);
     for (const p of pts) { v.copy(p).applyMatrix4(I); if (Math.abs(v.x) < 0.06 && Math.abs(v.z) < 0.15) { const d = Math.abs(v.y) - STONE; close = Math.min(close, d); deep = Math.min(deep, d); } }
     gap = Math.max(gap, close); run.push(blade.worldToLocal(stone.getWorldPosition(v)).z); expect(at(m.bones.slots.gripL, 0, 0, 0).distanceTo(at(stone, 0, -STONE - 0.02, 0))).toBeLessThan(0.07);
   }
-  expect(deep).toBeGreaterThan(-0.012); expect(gap).toBeLessThan(weapon === 'club' ? 0.08 : 0.04); // over the nails it lifts from one to the next
+  expect(deep).toBeGreaterThan(-0.012); expect(gap).toBeLessThan(weapon === 'club' || weapon === 'pick' ? 0.08 : 0.04); // over the nails it lifts from one to the next, and on the pick it rides the point
    expect(Math.max(...run) - Math.min(...run)).toBeGreaterThan(0.12);
 });
 test('the hammer never goes through the tongs', () => {

@@ -1,9 +1,10 @@
 import {
   CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, blowsFor, scrapPer, type JobId, type WorkId, MARKS, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE, TWISTS, TWIST_AT,
+  JUNK, WEAPONS, WEAPON_IDS, type LoadId, type WeaponId,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type Rule, type SkillId,
   placeName, regionAt,
 } from '../sim/data';
-import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
+import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
 import { burst, cut, cutAll, disc, edge, glyph, shard, sign, slam, tally } from './kit';
 import { type Layout, layoutFor, roomy } from './layout';
 
@@ -14,7 +15,7 @@ const short = (n: number) => (n < 10000 ? `${Math.floor(n)}` : n < 1e6 ? `${(n /
 
 export type Pose = 'idle' | 'hone' | 'swing' | 'lamp';
 type Tab = 'rotation' | 'gear' | 'jobs';
-const TABS: Record<Tab, string> = { rotation: 'Skills', gear: 'Gear', jobs: 'Jobs' };
+const TABS: Record<Tab, string> = { rotation: 'Skills', gear: 'Sack', jobs: 'Jobs' };
 
 export class Panel {
   private tab: Tab | null = null;
@@ -27,7 +28,7 @@ export class Panel {
   /** The panel is open only because there was room, not because the player asked. */
   private lent = false;
 
-  constructor(face: HTMLElement, private poses: Record<Pose, HTMLCanvasElement>, private get: () => State, onBoss: () => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
+  constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: () => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
     $('face').append(face);
     (Object.keys(TABS) as Tab[]).forEach((t, i) => {
       const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
@@ -44,7 +45,7 @@ export class Panel {
       this.discs.push({ root, num: document.createElement('em'), key: '' });
       root.onclick = () => {
         const s = get(), x = s.party[0].slots[i - 1];
-        if (i === 0) this.hint(CORE.text, 3);
+        if (i === 0) { const load = this.thing(loadOf(s)); this.hint(`${CORE.name} throws the ${load.name}. ${load.thrown}`, 5); }
         else if (!x) { if (slotOpen(s, i - 1)) { this.slot = i - 1; this.open('rotation'); } else this.hint(`This slot opens at level ${SLOT_LEVELS[i - 1]}.`, 3); }
         else if (jobOf(s) !== 'fight') return;
         else if (!tap(s, x.skill) && s.mode === 'fight') this.hint(`${SKILLS[x.skill].name} is not ready yet.`, 1.5);
@@ -88,7 +89,8 @@ export class Panel {
   get showing() { return this.tab; }
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'rotation';
-    const fresh = t !== this.tab;
+    const fresh = t !== this.tab, s = this.get();
+    if (fresh && t === 'gear') { this.newly = s.fresh ?? []; s.fresh = []; if (this.newly.length) this.pocket = 'sack'; }
     this.tab = t;
     if (t) this.seen.delete(t);
     for (const b of $('tabs').querySelectorAll('button')) {
@@ -118,6 +120,7 @@ export class Panel {
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
+      case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” Hold it or throw it, under Sack.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
     }
   }
@@ -128,22 +131,27 @@ export class Panel {
     if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
     if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it.`;
     if (!mine.includes('snack')) return `So close. More gear would help, or a ${SKILLS.snack.name}.`;
-    return 'So close. Tap a counter yourself for a longer stagger, or buy gear.';
+    return 'So close. Tap a counter yourself for a longer stagger, or throw something else.';
   }
 
   /** The top of a panel: him, the edge he leans over, the painted title and his remark. */
   private head(title: string, say: string, pose: Pose) {
     const h = make(`<header class="head">${shard()}${edge()}<div class="slab title${title.length > 9 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)" data-mend="30">${sign(title)}</div><p class="say">${say}</p></header>`);
-    const src = this.poses[pose], c = make<HTMLCanvasElement>('<canvas class="pose px" aria-hidden="true"></canvas>');
-    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0);
-    h.querySelector('.shard')!.after(c);
+    const c = make<HTMLCanvasElement>('<canvas class="pose px" aria-hidden="true"></canvas>');
+    this.paste(c, pose); h.querySelector('.shard')!.after(c);
     return h;
+  }
+  private cuts = new Map<string, HTMLCanvasElement>();
+  /** Him as he stands now, with whatever he is holding. Each picture is drawn the first time it is wanted. */
+  private paste(c: HTMLCanvasElement, pose: Pose) {
+    const hand = handOf(this.get()), key = hand + pose; let src = this.cuts.get(key); if (!src) this.cuts.set(key, src = this.cut(hand, pose));
+    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); c.dataset.pose = pose;
   }
 
   away(a: Away) {
     const d = $<HTMLDialogElement>('away'), h = Math.floor(a.seconds / 3600), m = Math.floor((a.seconds % 3600) / 60);
     const time = [h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minute${m > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
-    const body = make(`<div class="body tally">${a.gold ? `<b class="big">+${short(a.gold)}</b><span>gold in ${time || 'no time at all'}</span>` : `<b class="big">${JOBS[jobOf(this.get())].doing}</b><span>for ${time || 'no time at all'}</span>`}<ul>${([['Foes beaten', a.kills], ['Rooms cleared', a.miles], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Gear improved', a.gear]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]).map(([k, v], i) => `<li style="--n:${i + 1}">${k} <b>${v}</b></li>`).join('')}</ul></div>`);
+    const body = make(`<div class="body tally">${a.gold ? `<b class="big">+${short(a.gold)}</b><span>gold in ${time || 'no time at all'}</span>` : `<b class="big">${JOBS[jobOf(this.get())].doing}</b><span>for ${time || 'no time at all'}</span>`}<ul>${([['Foes beaten', a.kills], ['Rooms cleared', a.miles], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Gear improved', a.gear]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]).concat(a.found.map((k) => ['Found', WEAPONS[k].name])).map(([k, v], i) => `<li style="--n:${i + 1}">${k} <b>${v}</b></li>`).join('')}</ul></div>`);
     const b = make<HTMLButtonElement>('<button class="slab go main" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="14">Back to business</button>');
     b.onclick = () => slam(d.querySelector('[data-boards]')!, () => d.close());
     body.append(b);
@@ -166,7 +174,7 @@ export class Panel {
     const body = make('<div class="body"></div>');
     sheet.replaceChildren(this.tab === 'rotation' ? this.head('Skills', 'Each on its own clock. You say when.', 'hone')
       : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `In the sack: ${this.stockOf(s, 'forage')}, ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
-      : this.head('Gear', 'No refunds. No questions, either.', 'swing'), body);
+      : this.head('Sack', 'Everything in it has a use. Most have two.', 'swing'), body);
     if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
     cutAll(sheet); body.scrollTop = top; this.bought = null;
     if (fresh) this.enter(sheet);
@@ -191,10 +199,10 @@ export class Panel {
         row.onclick = () => { this.slot = i; this.draw(); };
       }
       body.append(row);
-      if (on && here) { const k = SKILLS[here.skill]; body.append(make(`<p class="info">${k.text} <span>${+restOf(s, k.id).toFixed(1)} s rest.</span> <q>${k.quip}</q></p>`)); this.drawPractice(body, s, k.id); }
+      if (on && here) { const k = SKILLS[here.skill]; body.append(make(`<p class="info">${k.text}${k.arm ? ` Only while he holds the ${WEAPONS[k.arm].name}.` : ''} <span>${+restOf(s, k.id).toFixed(1)} s rest.</span> <q>${k.quip}</q></p>`)); this.drawPractice(body, s, k.id); }
     });
     // what he knows and is not using, then what he could learn next. The rest stays a surprise.
-    const near = (id: SkillId) => { const { from, unlock } = SKILLS[id], r = regionAt(s.mile); return from ? r.foes.includes(from) || r.boss === from : unlock <= s.level + 2; };
+    const near = (id: SkillId) => { const { from, unlock, arm } = SKILLS[id], r = regionAt(s.mile); return arm ? false : from ? r.foes.includes(from) || r.boss === from : unlock <= s.level + 2; };
     const spare = SKILL_IDS.filter((id) => unlocked(s, id) && !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))), next = SKILL_IDS.filter((id) => !unlocked(s, id) && near(id));
     if (spare.length || next.length) body.append(make(`<h3>${spare.length ? here ? `Swap ${SKILLS[here.skill].name} for` : 'Pick one' : 'Still to learn'}</h3>`));
     const bag = make('<div class="bag"></div>');
@@ -237,15 +245,42 @@ export class Panel {
   }
 
   private bought: GearId | null = null;
+  /** Which of the two places a weapon can go is laid open, and what has turned up since he last looked. */
+  private pocket: 'blade' | 'sack' = 'sack';
+  private newly: WeaponId[] = [];
+  private thing(id: LoadId): { name: string; quip: string; thrown: string; held?: string } { return id === 'junk' ? JUNK : WEAPONS[id]; }
+  /** Everything he owns, and what each would do in the place that is open. */
+  private drawPocket(body: HTMLElement, s: State) {
+    const hold = this.pocket === 'blade', hand = handOf(s), load = loadOf(s), here = hold ? hand : load, say = (id: LoadId) => { const w = this.thing(id), k = id !== 'junk' && hold ? WEAPONS[id].skill : undefined; return k ? `Skill: ${SKILLS[k].name}. ${SKILLS[k].text}` : hold ? w.held! : w.thrown; };
+    body.append(make(`<p class="info">${hold ? 'What he hits with. Some teach a skill while he holds them.' : `What ${CORE.name} throws. He always goes back for it.`} <q>${this.thing(here).quip}</q></p>`));
+    const skill = hold ? WEAPONS[hand].skill : undefined;
+    if (skill && !s.party[0].slots.some((x, i) => x?.skill === skill && slotOpen(s, i))) { const b = make<HTMLButtonElement>(`<button class="slab learn" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="14">Give ${SKILLS[skill].name} a slot</button>`); b.onclick = () => this.open('rotation'); body.append(b); }
+    const all = make('<div class="twists things" role="group"></div>'); all.setAttribute('aria-label', hold ? 'In his hand' : 'To throw');
+    [...(hold ? [] : ['junk' as const]), ...ownedOf(s)].forEach((id, i) => {
+      const on = id === here, there = id === (hold ? load : hand), stuck = there && !hold && load === 'junk';
+      const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on}" ${stuck ? 'disabled' : ''} data-cut="${'ac'[i % 2]}" ${on ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${glyph(id)}${this.thing(id).name}</b><span>${say(id)}</span>${there ? `<small>${stuck ? 'In his hand' : hold ? 'On the sack now. They would trade places.' : 'In his hand now. They would trade places.'}</small>` : id !== 'junk' && this.newly.includes(id) ? '<small>New</small>' : ''}</button>`);
+      b.onclick = () => { this.act(carry(s, hold ? 'hand' : 'sack', id)); document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); };
+      all.append(b);
+    });
+    // what he could find next, and where
+    for (const id of WEAPON_IDS) {
+      const w = WEAPONS[id]; if (ownedOf(s).includes(id) || (w.job ? s.level < JOBS_LEVEL : w.foe !== regionAt(s.mile).boss)) continue;
+      all.append(make(`<div class="later">${w.foe ? `Beat ${FOES[w.foe].name.replace('The ', 'the ')} for something new` : `${JOBS[w.job!].name}: something will turn up. ${s.worked?.[w.job!] ?? 0} of ${w.hauls} hauls`}</div>`));
+    }
+    body.append(all);
+  }
   private drawGear(body: HTMLElement, s: State) {
-    const stat: Record<GearId, [string, (s: State) => number]> = { blade: ['blade power', bladePower], coat: ['health', maxHp], lantern: ['lantern power', lanternPower] };
+    const stat: Record<GearId, [string, (s: State) => number]> = { blade: ['grip', bladePower], sack: ['throw', sackPower], coat: ['health', maxHp], lantern: ['lantern power', lanternPower] };
     (Object.keys(GEAR) as GearId[]).forEach((id, i) => {
       const cost = gearCost(s.gear[id]), no = s.gold < cost, [word, of] = stat[id], then = { ...s, gear: { ...s.gear, [id]: s.gear[id] + 1 } }, blows = blowsFor(s.gear[id]), busy = jobOf(s) === 'tinker' && benchOf(s) === id;
-      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abc'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${glyph(id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div><b>${GEAR[id].name}</b><span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}${s.level < JOBS_LEVEL ? `<q>${GEAR[id].quip}</q>` : `<button class="mend" ${busy || canTinker(s, id) ? '' : 'disabled'} aria-pressed="${busy}"><i style="width:${((s.blows?.[id] ?? 0) / blows) * 100}%"></i><span>${busy ? 'Tinkering' : 'Tinker'}: ${short(scrapPer(s.gear[id]) * (blows - (s.blows?.[id] ?? 0)))} scrap</span></button>`}</div>
+      const holds: LoadId | null = id === 'blade' ? handOf(s) : id === 'sack' ? loadOf(s) : null, open = this.pocket === id;
+      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${glyph(holds ?? id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div>${holds ? `<button class="pocket" aria-expanded="${open}"><small>${id === 'blade' ? 'In his hand' : 'To throw'}</small><b>${this.thing(holds).name}</b></button>` : `<b>${GEAR[id].name}</b>`}<span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}${s.level < JOBS_LEVEL ? `<q>${GEAR[id].quip}</q>` : `<button class="mend" ${busy || canTinker(s, id) ? '' : 'disabled'} aria-pressed="${busy}"><i style="width:${((s.blows?.[id] ?? 0) / blows) * 100}%"></i><span>${busy ? 'Tinkering' : 'Tinker'}: ${short(scrapPer(s.gear[id]) * (blows - (s.blows?.[id] ?? 0)))} scrap</span></button>`}</div>
         <button class="price go${no ? ' no' : ''}" ${no ? 'disabled' : ''} aria-label="Improve ${GEAR[id].name} for ${cost} gold"><i class="coin"></i>${short(cost)}</button></div>`);
       const mend = e.querySelector<HTMLButtonElement>('.mend'); if (mend) mend.onclick = () => { if (busy) return; setBench(s, id); if (jobOf(s) === 'tinker') this.act(true); else this.put('tinker'); };
       e.querySelector<HTMLButtonElement>('.price')!.onclick = () => { const ok = buyGear(s, id); if (ok) this.bought = id; this.act(ok); };
+      const swap = e.querySelector<HTMLButtonElement>('.pocket'); if (swap) swap.onclick = () => { this.pocket = id as 'blade' | 'sack'; this.draw(); $('sheet').querySelector(`.pocket[aria-expanded=true]`)?.closest('.item')?.scrollIntoView({ block: 'start' }); };
       body.append(e);
+      if (open) this.drawPocket(body, s);
     });
   }
 
@@ -312,7 +347,7 @@ export class Panel {
 
     const afford = (Object.keys(GEAR) as GearId[]).some((g) => s.gold >= gearCost(s.gear[g]));
     const choice = f.slots.some((x, i) => x && slotOpen(s, i) && marks(s, x.skill) >= TWIST_AT && twist(s, x.skill) === undefined);
-    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : this.seen.has('rotation') || choice));
+    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford || !!s.fresh?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : this.seen.has('rotation') || choice));
     // only when something becomes affordable, or stops being
     const purse = (Object.keys(GEAR) as GearId[]).map((g) => +(s.gold >= gearCost(s.gear[g]))).join('');
     if (this.tab === 'gear' && this.lastPurse !== purse) this.draw();

@@ -135,7 +135,7 @@ export interface Pose { t: number; anim: string; k: number; walk: number; windup
   /** For foes. ready: drawing back for an ordinary blow; blow and slam: an ordinary or a huge one landing, then easing off; rise: 0 still scenery, 1 up. */
   ready?: number; blow?: number; slam?: number; rise?: number }
 /** foe: drawn with the surfaces in hide.ts. solid: too big for a sprite, so it stands in the scene itself. */
-export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean }
+export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void }
 
 /** World units to a sprite pixel, for him and every foe alike. */
 export const PX = 0.02;
@@ -144,6 +144,9 @@ const TILT = 0.34;
 export const FOOT = 0.36;
 
 /** Welds the shapes on each joint into one mesh. */
+/** Every shape on a joint that has not been baked, in its own space: the plain ones, and any worked in clay and hung there as they were made. */
+export const shapes = (j: Joint) => [...j.parts, ...j.children.flatMap((c) => c.children.filter((m): m is THREE.SkinnedMesh => m instanceof THREE.SkinnedMesh).map((m) => m.geometry.toNonIndexed()))];
+
 export function bake(root: Joint, m: THREE.Material, nook = 0.06) {
   const all: Joint[] = []; root.traverse((j) => { if (j instanceof Joint && j.parts.length) all.push(j); });
   const clay = root.userData.clay as Clay | undefined; if (clay) { for (const j of all) clay.carry(j); if (!clay.empty) clay.build(m); }
