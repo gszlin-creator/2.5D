@@ -115,7 +115,7 @@ class Label {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
       // copies, because the same name can be on its way out while it comes in again
-      const p = scroll(text, SCRIPT(host.clientWidth, k.scroll === 'grand'), dpr()), copy = (c: HTMLCanvasElement, w: number) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.style.width = `${w}px`; n.style.height = `${p.h}px`; return n; };
+      const p = scroll(text, SCRIPT(host.clientWidth, k.scroll === 'grand'), cell, dpr()), copy = (c: HTMLCanvasElement, w: number) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.style.width = `${w}px`; n.style.height = `${p.h}px`; return n; };
       el.className = 'scroll'; el.setAttribute('aria-label', text); el.append(copy(p.ends[0], p.end), copy(p.sheet, p.w), copy(p.ends[1], p.end)); st.setProperty('--end', `${p.end}px`);
       const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${(w - p.end) / 2}px`); this.w = w / cell; this.h = p.h / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
@@ -151,7 +151,7 @@ export class Numbers {
     this.box = [w, h]; this.cell = cell;
     this.w = Math.ceil(w / cell); this.h = Math.ceil(h / cell); this.c.width = this.w; this.c.height = this.h;
     this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
-    const at = `${SCRIPT(this.host.clientWidth, false)}|${dpr()}`; if (at !== this.inked) { this.inked = at; void ready([...Object.values(SKILLS).map((s): [string, number] => [s.name, SCRIPT(this.host.clientWidth, false)]), [CORE.name, SCRIPT(this.host.clientWidth, true)]], dpr()); }
+    const at = `${SCRIPT(this.host.clientWidth, false)}|${cell}|${dpr()}`; if (at !== this.inked) { this.inked = at; void ready([...Object.values(SKILLS).map((s): [string, number] => [s.name, SCRIPT(this.host.clientWidth, false)]), [CORE.name, SCRIPT(this.host.clientWidth, true)]], cell, dpr()); }
   }
   private box = [0, 0]; private wide = 1; private inked = '';
   private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell); }
