@@ -34,8 +34,8 @@ export interface View extends Air {
 }
 /** The picture's grid: canvas size in device pixels, and how many of those make one of ours. pad: a border of spare pixels for a picture that slides. */
 export interface Grid { w: number; h: number; px: number; pad?: number }
-/** What a blow does to the picture for a moment: rush lines from a point, the world stepping back, red at the edges, and a woodcut in one ink. */
-export interface Beat { rush: number; dim: number; hurt: number; ink: number; dye: THREE.Color; eye: THREE.Vector2 }
+/** What a blow does to the picture for a moment: rush lines from a point, the world stepping back, red at the edges, and the picture closing in on where it landed (`spot`). */
+export interface Beat { rush: number; dim: number; hurt: number; ink: number; dye: THREE.Color; eye: THREE.Vector2; spot: THREE.Vector2 }
 
 const LAMPS = 8, LEVELS = 6;
 const VERT = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -108,8 +108,8 @@ export class Lens {
       void main(){vec3 c=texture2D(b,v).rgb*4.;for(int i=0;i<8;i++){float q=float(i)*.785;c+=texture2D(b,v+vec2(cos(q),sin(q))*p*1.2).rgb;}gl_FragColor=vec4(texture2D(a,v).rgb+c/12.*.92,1.);}`);
 
     // Old glass, and film. Nothing is laid over the light after this.
-    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, bend: { value: 1 }, clear: { value: 0 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) } }, `
-      uniform sampler2D tC,tB,t2,t3;uniform float clear,ex,rush,dim,hurt,ink;uniform vec3 dye;uniform vec2 eye;
+    this.mFilm = pass({ tC: { value: this.soft.texture }, tB: { value: this.up[0].texture }, t2: { value: this.down[0].texture }, t3: { value: this.down[1].texture }, ex: { value: 1 }, step0: { value: 18 }, bend: { value: 1 }, clear: { value: 0 }, rush: { value: 0 }, dim: { value: 0 }, hurt: { value: 0 }, ink: { value: 0 }, dye: { value: new THREE.Color() }, eye: { value: new THREE.Vector2(0.5, 0.5) }, spot: { value: new THREE.Vector2(0.5, 0.5) }, across: { value: 1 } }, `
+      uniform sampler2D tC,tB,t2,t3;uniform float clear,ex,rush,dim,hurt,ink;uniform vec3 dye;uniform vec2 eye,spot;uniform float across;
       vec3 photo(vec2 v){vec2 q=v-.5;float r2=dot(q*vec2(.7,1.),q*vec2(.7,1.));vec2 o=q*r2*.007;
         vec3 c=vec3(texture2D(tC,v+o).r,texture2D(tC,v).g,texture2D(tC,v-o).b);
         // rush lines: smeared outwards from the blow, sharp at its centre. Then the world steps back, and only light survives
@@ -122,7 +122,10 @@ export class Lens {
         c*=ex;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);float l=dot(c,vec3(.2,.7,.1));c*=mix(vec3(.86,1.,1.10),vec3(1.06,1.,.92),smoothstep(.02,.6,l));
         float veil=(.35+.65*smoothstep(0.,.35,dot(wide,vec3(.33))))*(1.-clear*.75);c=mix(c,c*c*(3.-2.*c),clear*.28);c=max(vec3(0.),mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.+clear*.03));c=c*(1.-.05*veil)+vec3(.020,.034,.040)*veil;
         c=clamp(c*(1.-smoothstep(.08,.42,r2)*.55),0.,1.);c=mix(c,vec3(.6,.05,.05),hurt*smoothstep(.06,.5,r2)*.6);
-        if(ink>.01){float q=dot(c,vec3(.3,.6,.1));c=mix(c,q<.045?vec3(.006,.003,.006):q<.27?dye:vec3(.82,.68,.44),ink);}
+        // a great blow: everything away from it falls back into its own shadow, and what is close by stands out harder with a little of
+        // the blow's colour on it. The picture keeps all its colours, and never turns one of them from edge to edge
+        if(ink>.01){float q=dot(c,vec3(.3,.6,.1)),far=smoothstep(.16,.5,length((v-spot)*vec2(across,1.)));vec3 hit=c*mix(.6,1.22,smoothstep(.03,.2,q))*mix(1.,.8,smoothstep(.4,.8,q))+dye*.2*smoothstep(.02,.2,q);
+          c=mix(c,min(mix(hit,c*vec3(.4,.4,.46),far),vec3(1.)),ink);}
         return c;}
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
       // the light itself comes in flat steps, so that glow, haze and anything far off are as clearly pixel as what is near
@@ -162,7 +165,7 @@ export class Lens {
     const d = this.mDown.uniforms, u = this.mUp.uniforms; let from = this.soft;
     this.down.forEach((t, i) => { d.t.value = from.texture; d.p.value.set(1 / from.width, 1 / from.height); d.first.value = i ? 0 : 1; this.run(this.mDown, t); from = t; });
     for (let i = LEVELS - 1; i >= 0; i--) { u.a.value = this.down[i].texture; u.b.value = from.texture; u.p.value.set(1 / from.width, 1 / from.height); this.run(this.mUp, this.up[i]); from = this.up[i]; }
-    const f = this.mFilm.uniforms; f.ex.value = view.exposure; f.rush.value = beat?.rush ?? 0; f.dim.value = beat?.dim ?? 0; f.hurt.value = beat?.hurt ?? 0; f.ink.value = beat?.ink ?? 0; if (beat) { f.dye.value = beat.dye; f.eye.value = beat.eye; } this.run(this.mFilm, this.pix);
+    const f = this.mFilm.uniforms; f.ex.value = view.exposure; f.rush.value = beat?.rush ?? 0; f.dim.value = beat?.dim ?? 0; f.hurt.value = beat?.hurt ?? 0; f.ink.value = beat?.ink ?? 0; if (beat) { f.dye.value = beat.dye; f.eye.value = beat.eye; f.spot.value = beat.spot; } f.across.value = Math.min(1.4, this.pix.width / this.pix.height); this.run(this.mFilm, this.pix);
     // enlarged by a whole number, from the top left corner
     const { px, h, pad = 0 } = this.grid, [w1, h1] = this.size; gl.setRenderTarget(null); gl.setViewport(slide[0] - pad * px, h - (h1 - pad) * px + slide[1], w1 * px, h1 * px); this.run(this.mShow, null); gl.setViewport(0, 0, this.grid.w, h);
   }
