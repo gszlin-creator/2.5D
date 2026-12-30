@@ -4,7 +4,7 @@ import {
   placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
-import { arrow, burst, cut, cutAll, disc, edge, glyph, shard, sign, slam, tally } from './kit';
+import { burst, cut, cutAll, disc, edge, glyph, shard, sign, slam, tally } from './kit';
 import { type Layout, layoutFor, roomy } from './layout';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,7 +14,7 @@ const short = (n: number) => (n < 10000 ? `${Math.floor(n)}` : n < 1e6 ? `${(n /
 
 export type Pose = 'idle' | 'hone' | 'swing' | 'lamp';
 type Tab = 'rotation' | 'gear' | 'jobs';
-const TABS: Record<Tab, string> = { rotation: 'Rotation', gear: 'Gear', jobs: 'Jobs' };
+const TABS: Record<Tab, string> = { rotation: 'Skills', gear: 'Gear', jobs: 'Jobs' };
 
 export class Panel {
   private tab: Tab | null = null;
@@ -108,7 +108,7 @@ export class Panel {
   private advice() {
     const s = this.get(), foe = FOES[bossFor(s.mile)], mine = s.party[0].slots.filter((x, i) => x && slotOpen(s, i)).map((x) => x!.skill);
     if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
-    if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Put ${SKILLS.guard.name} in your rotation to block it.`;
+    if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it.`;
     if (!mine.includes('snack')) return `So close. More gear would help, or a ${SKILLS.snack.name}.`;
     return 'So close. Tap a counter yourself for a longer stagger, or buy gear.';
   }
@@ -146,7 +146,7 @@ export class Panel {
     const s = this.get(), sheet = $('sheet'), top = fresh ? 0 : sheet.querySelector('.body')?.scrollTop ?? 0;
     if (!this.tab) { sheet.replaceChildren(); return; }
     const body = make('<div class="body"></div>');
-    sheet.replaceChildren(this.tab === 'rotation' ? this.head('Rotation', 'Read from the top. First one ready, fires.', 'hone')
+    sheet.replaceChildren(this.tab === 'rotation' ? this.head('Skills', 'Each on its own clock. You say when.', 'hone')
       : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `In the sack: ${this.stockOf(s, 'forage')}, ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
       : this.head('Gear', 'No refunds. No questions, either.', 'swing'), body);
     if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
@@ -160,7 +160,7 @@ export class Panel {
       if (!slotOpen(s, i)) return;
       const on = i === this.slot, k = x && SKILLS[x.skill];
       const row = make(`<div class="slab row${on ? ' sel' : ''}" style="--n:${i}" ${on ? 'data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="20"' : 'data-fill="transparent" role="button" tabindex="0"'}>
-        <b class="n">${i + 1}</b>${disc(x ? x.skill : null)}<div class="what"><b>${k ? k.name : 'Empty'}</b>${x && !on ? `<small>${RULES[x.rule]}${marks(s, x.skill) >= TWIST_AT ? `<i>${twist(s, x.skill) === undefined ? 'Pick a twist' : TWISTS[x.skill][twist(s, x.skill)!].name}</i>` : ''}</small>` : k ? '' : '<small>Pick a skill below</small>'}</div></div>`);
+        ${disc(x ? x.skill : null)}<div class="what"><b>${k ? k.name : 'Empty'}</b>${x && !on ? `<small>${RULES[x.rule]}${marks(s, x.skill) >= TWIST_AT ? `<i>${twist(s, x.skill) === undefined ? 'Pick a twist' : TWISTS[x.skill][twist(s, x.skill)!].name}</i>` : ''}</small>` : k ? '' : '<small>Pick a skill below</small>'}</div></div>`);
       if (x && k && on) {
         const sel = document.createElement('select');
         sel.id = `rule${i}`; sel.setAttribute('aria-label', `When to use ${k.name}`);
@@ -168,16 +168,7 @@ export class Panel {
         sel.onchange = () => this.act(setRule(s, i, sel.value as Rule));
         row.querySelector('.what')!.append(sel);
       }
-      if (on) {
-        const nudge = make('<span class="nudge"></span>');
-        for (const d of [-1, 1]) {
-          const j = i + d, b = make<HTMLButtonElement>(`<button aria-label="Move ${d < 0 ? 'earlier' : 'later'}">${arrow(d < 0)}</button>`);
-          b.disabled = !(j in f.slots) || !slotOpen(s, j);
-          b.onclick = () => { [f.slots[i], f.slots[j]] = [f.slots[j], f.slots[i]]; this.slot = j; this.act(true); };
-          nudge.append(b);
-        }
-        row.append(nudge);
-      } else {
+      if (!on) {
         row.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); row.click(); } };
         row.onclick = () => { this.slot = i; this.draw(); };
       }
@@ -187,7 +178,7 @@ export class Panel {
     // what he knows and is not using, then what he could learn next. The rest stays a surprise.
     const near = (id: SkillId) => { const { from, unlock } = SKILLS[id], r = regionAt(s.mile); return from ? r.foes.includes(from) || r.boss === from : unlock <= s.level + 2; };
     const spare = SKILL_IDS.filter((id) => unlocked(s, id) && !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))), next = SKILL_IDS.filter((id) => !unlocked(s, id) && near(id));
-    if (spare.length || next.length) body.append(make(`<h3>${spare.length ? `Swap into ${this.slot + 1}` : 'Still to learn'}</h3>`));
+    if (spare.length || next.length) body.append(make(`<h3>${spare.length ? here ? `Swap ${SKILLS[here.skill].name} for` : 'Pick one' : 'Still to learn'}</h3>`));
     const bag = make('<div class="bag"></div>');
     for (const id of spare) { const b = make<HTMLButtonElement>(`<button data-put="${id}">${disc(id)}<span>${SKILLS[id].name}</span></button>`); b.onclick = () => this.act(equip(s, this.slot, id)); bag.append(b); }
     for (const id of next) { const { from, unlock, name } = SKILLS[id]; bag.append(make(`<div class="later">${disc(id, 'cool')}<span>${from ? `Beat ${FOES[from].name.replace('The ', '')}` : `Level ${unlock}`}</span><span class="sr">to learn ${name}</span></div>`)); }

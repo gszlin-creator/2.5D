@@ -3,7 +3,7 @@
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
   | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage';
 
-/** When the Merchant may use a skill on his own. Rules plus order are the rotation. */
+/** When the Merchant may use a skill on his own. Every skill rests on its own clock. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
 export const RULES: Record<Rule, string> = {
   ready: 'As soon as ready',
@@ -82,7 +82,11 @@ export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: st
   rummage: [{ name: 'Found It', text: 'The skill with the longest left to rest is ready at once.' }, { name: 'Spare Whetstone', text: 'The next skill that does damage hits twice as hard.' }],
 };
 
-/** Levels at which each rotation slot opens. */
+/** Who goes first when several are ready at the same moment: counters, healing, set-ups, then whatever pays them off.
+    He knows this himself. In simulated fights the order almost never changed who won, so the player is not asked. */
+export const FIRST: SkillId[] = ['guard', 'sand', 'snack', 'frost', 'kindle', 'coals', 'frenzy', 'sharpen', 'gale', 'skulls', 'bonk', 'anchor', 'bite', 'rummage'];
+
+/** Levels at which each skill slot opens. */
 export const SLOT_LEVELS = [1, 1, 2, 5];
 
 export const TICK = 0.1;

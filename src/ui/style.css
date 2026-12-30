@@ -110,12 +110,11 @@ dialog:focus { outline: none !important; }
 .body { overflow: hidden auto; overscroll-behavior: contain; padding: 8px 16px calc(100px + var(--sab)); scrollbar-width: none; }
 .body h3 { font-size: 24px; margin: 14px 0 8px; }
 
-.row { display: grid; grid-template-columns: 30px 54px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 66px; padding: 0 12px 0 calc(4px + var(--n) * 7px); cursor: pointer; }
-.row .disc { width: 50px; height: 50px; } .row b { font-size: 27px; line-height: 1; display: block; } .row .n { font-size: 40px; text-align: center; color: #6d6350; } .row small { font-size: 17px; display: block; color: var(--bone2); }
-.row.sel { gap: 8px; color: var(--soot); min-height: 80px; margin: 8px 12px 10px -4px; rotate: -1.6deg; z-index: 2; padding-right: 4px; cursor: default; } .row.sel .disc { width: 56px; height: 56px; } .row.sel b { font-size: 32px; } .row.sel .n { color: var(--soot); font-size: 50px; } .row.sel small { color: var(--soot); font-weight: 700; }
+.row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 66px; padding: 0 12px 0 calc(16px + var(--n) * 7px); cursor: pointer; }
+.row .disc { width: 50px; height: 50px; } .row b { font-size: 27px; line-height: 1; display: block; } .row small { font-size: 17px; display: block; color: var(--bone2); }
+.row.sel { gap: 14px; padding-left: 18px; color: var(--soot); min-height: 80px; margin: 8px 12px 10px -4px; rotate: -1.6deg; z-index: 2; padding-right: 4px; cursor: default; } .row.sel .disc { width: 56px; height: 56px; } .row.sel b { font-size: 32px; } .row.sel small { color: var(--soot); font-weight: 700; }
 .row select { width: 100%; min-height: 34px; font-weight: 700; font-size: 16.5px; letter-spacing: -.01em; appearance: none; color-scheme: light; text-decoration: underline 2px; text-underline-offset: 3px; }
 .row select option { background: var(--bone); color: var(--soot); }
-.nudge { display: flex; gap: 3px; } .nudge button { width: 44px; height: 46px; background: var(--soot); color: var(--bone); display: grid; place-items: center; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); } .nudge button:disabled { color: #6d6350; } .nudge svg { width: 19px; }
 .info { padding: 2px 6px 0; } .info span { color: var(--faint); } .info q { color: var(--bone2); display: block; margin-top: 3px; font-size: 18px; }
 .practice { display: flex; align-items: center; gap: 12px; padding: 10px 6px 2px; } .marks { width: 132px; height: 30px; flex: none; } .practice b { font: 800 16px/1.15 'Alegreya Sans', sans-serif; display: block; } .practice small { font-size: 15px; line-height: 1.15; color: var(--bone2); display: block; }
 .twists { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 2px; } .twist { text-align: left; padding: 10px 11px 13px 13px; color: var(--bone); min-height: 92px; display: block; } .twist b { font-size: 21px; line-height: 1; display: block; margin-bottom: 4px; } .twist span { font-size: 16px; line-height: 1.14; display: block; } .twist[aria-pressed=true] { color: var(--soot); } .twist[aria-pressed=true] span { font-weight: 700; }
@@ -171,8 +170,8 @@ dialog [data-boards] { position: fixed; }
 #game[data-layout=rail] .panel { --top: 166px; right: var(--rail); padding-right: 0; grid-template-rows: 76px minmax(0, 1fr); } [data-layout=rail] .body { padding: 6px 12px 16px; }
 #game[data-layout=rail] :is(.shard, .pose) { display: none; }
 [data-layout=rail] .title { top: -40px; } [data-layout=rail] .title h2 { font-size: 48px; } [data-layout=rail] .say { top: 46px; font-size: 17px; left: 16px; }
-[data-layout=rail] .row { min-height: 56px; gap: 8px; grid-template-columns: 24px 44px minmax(0, 1fr) auto; padding-left: calc(var(--n) * 4px); } [data-layout=rail] .row .disc { width: 42px; height: 42px; } [data-layout=rail] .row b { font-size: 23px; } [data-layout=rail] .row .n { font-size: 32px; }
-[data-layout=rail] .row.sel { min-height: 70px; margin: 7px 14px 8px -2px; } [data-layout=rail] .row.sel b { font-size: 25px; } [data-layout=rail] .row.sel .n { font-size: 40px; } [data-layout=rail] .nudge button { width: 40px; }
+[data-layout=rail] .row { min-height: 56px; gap: 8px; grid-template-columns: 44px minmax(0, 1fr); padding-left: calc(10px + var(--n) * 4px); } [data-layout=rail] .row .disc { width: 42px; height: 42px; } [data-layout=rail] .row b { font-size: 23px; }
+[data-layout=rail] .row.sel { min-height: 70px; margin: 7px 14px 8px -2px; } [data-layout=rail] .row.sel b { font-size: 25px; }
 [data-layout=rail] .item { grid-template-columns: 38px minmax(0, 1fr); gap: 9px; padding: 8px 100px 8px 12px; } [data-layout=rail] .ico { width: 38px; height: 38px; } [data-layout=rail] .item b { font-size: 22px; } [data-layout=rail] .item q { font-size: 16px; } [data-layout=rail] .price { width: 96px; font-size: 27px; }
 @media (max-height: 640px) { [data-layout=rail] .skill .disc { width: 50px; height: 50px; } [data-layout=rail] #skills { gap: 7px; } [data-layout=rail] #tabs button, [data-layout=rail] #tabs button[aria-expanded=true] { height: 44px; } }
 

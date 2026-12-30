@@ -1,10 +1,22 @@
 import { bottle, trap } from './props';
+import * as THREE from 'three';
 import { Joint, mat, type Model, type Pose } from './rig';
 
 /** How far his arms reach, 1 being ordinary. Everything he does with his hands follows it. */
 const REACH = 1.13;
 /** Big hands, for lifting other people's property. */
 const HANDS = 1.2;
+
+/** A carved solid from rings of [height, half width, front, back], bottom to top: flat planes and corners, where balls would look inflated. */
+function carved(rings: [number, number, number, number][]) {
+  // where the corners fall round a ring: broad across the front, cut at the temples
+  const round: [number, number][] = [[0, 1], [0.55, 0.94], [0.92, 0.55], [1, 0], [0.86, -0.6], [0.45, -0.96], [0, -1], [-0.45, -0.96], [-0.86, -0.6], [-1, 0], [-0.92, 0.55], [-0.55, 0.94]];
+  const at = ([y, w, f, b]: [number, number, number, number], i: number) => { const [x, z] = round[i % round.length]; return [x * w, y, (f + b) / 2 + (z * (f - b)) / 2]; };
+  const v: number[] = [];
+  for (let r = 1; r < rings.length; r++) for (let i = 0; i < round.length; i++) { const a = at(rings[r - 1], i), b = at(rings[r - 1], i + 1), c = at(rings[r], i + 1), d = at(rings[r], i); v.push(...a, ...b, ...c, ...a, ...c, ...d); }
+  for (const [k, up] of [[0, false], [rings.length - 1, true]] as const) { const [y, , f, b] = rings[k]; for (let i = 0; i < round.length; i++) { const p = at(rings[k], i), q = at(rings[k], i + 1), m = [0, y, (f + b) / 2]; v.push(...(up ? [...p, ...q, ...m] : [...q, ...p, ...m])); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
+}
 
 /* The Merchant. Faces +z. Three heads tall and nearly as wide: a low, heavy little trader who is hard to knock over. */
 export function merchant(): Model {
@@ -69,27 +81,29 @@ export function merchant(): Model {
   const neck = body.joint([0, 0.56, 0.07], [0.2, 0, 0]);
   neck.limb([[0, -0.08, -0.06], [0, 0.12, 0.05]], [0.19, 0.145], skin).limb([[0.08, -0.05, 0.1], [0.05, 0.08, 0.17]], [0.03, 0.025], dark).limb([[-0.08, -0.05, 0.1], [-0.05, 0.08, 0.17]], [0.03, 0.025], dark);
   const head = neck.joint([0, 0.2, 0.1], [-0.42, 0, 0]); head.scale.set(1.58, 1.38, 1.4);
-  // sly rather than wicked: a high bald crown, a brow that has already done the sum, a hook of a nose
-  head.ball([0, 0.085, -0.03], [0.136, 0.13, 0.152], skin).ball([0, 0.15, -0.035], [0.122, 0.115, 0.13], skin).ball([0, -0.03, 0.03], [0.122, 0.09, 0.105], skin);
-  head.ball([0.03, 0.245, 0.02], [0.038, 0.014, 0.034], pale);
-  for (const [x, y, z] of [[-0.06, 0.24, -0.02], [-0.09, 0.2, -0.06], [-0.035, 0.258, -0.06], [0.085, 0.215, -0.07]]) head.ball([x, y, z], [0.013, 0.01, 0.013], dark);
+  // sly rather than wicked: a broad flat slab of forehead, widest at the temples, running straight down to a small chin
+  head.put(carved([[-0.115, 0.062, 0.1, -0.02], [-0.055, 0.092, 0.116, -0.07], [0.005, 0.12, 0.12, -0.115], [0.06, 0.143, 0.128, -0.15], [0.125, 0.16, 0.124, -0.168], [0.196, 0.156, 0.106, -0.165], [0.228, 0.132, 0.074, -0.145], [0.24, 0.08, 0.02, -0.1]]), skin);
+  // creases from thinking about money, and some spots from the damp
+  head.bar([-0.06, 0.142, 0.117], [0.05, 0.148, 0.117], 0.007, 0.005, dark).bar([-0.035, 0.176, 0.1], [0.06, 0.178, 0.099], 0.005, 0.004, dark).ball([0.04, 0.236, 0.02], [0.034, 0.008, 0.03], pale);
+  for (const [x, y, z] of [[-0.075, 0.226, 0.01], [-0.12, 0.19, -0.03], [-0.04, 0.244, -0.05], [0.115, 0.196, -0.05]]) head.ball([x, y, z], [0.014, 0.01, 0.014], dark);
   for (const s of [1, -1]) {
     // one side of the brow always a little higher, as if quoting a price
     const up = s > 0 ? 0.02 : 0;
     head.ball([0.054 * s, 0.026, 0.116], [0.038, 0.03, 0.018], claw).ball([0.052 * s, 0.024, 0.13], [0.027, 0.021, 0.012], eye).ball([0.044 * s, 0.024, 0.142], [0.009, 0.017, 0.006], black);
-    head.limb([[0.02 * s, 0.05, 0.142], [0.066 * s, 0.076 + up, 0.128], [0.116 * s, 0.092 + up, 0.076]], [0.016, 0.017, 0.007], brow).ball([0.08 * s, -0.026, 0.096], [0.044, 0.03, 0.04], pale);
+    head.limb([[0.016 * s, 0.054, 0.143], [0.07 * s, 0.084 + up, 0.128], [0.136 * s, 0.116 + up, 0.076]], [0.015, 0.016, 0.006], brow).limb([[0.112 * s, -0.004, 0.078], [0.074 * s, -0.036, 0.108]], [0.02, 0.014], pale);
   }
   head.limb([[0, 0.05, 0.12], [0, 0.03, 0.19], [0, -0.012, 0.232], [0, -0.062, 0.236]], [0.024, 0.032, 0.033, 0.014], blush).ball([0.03, -0.02, 0.185], [0.02, 0.02, 0.026], skin).ball([-0.03, -0.02, 0.185], [0.02, 0.02, 0.026], skin);
   const jaw = head.joint([0, -0.07, 0.03]);
-  jaw.ball([0, -0.045, 0.045], [0.096, 0.052, 0.082], skin).ball([0, -0.074, 0.1], [0.05, 0.034, 0.036], pale);
+  jaw.put(carved([[-0.122, 0.026, 0.112, 0.045], [-0.085, 0.056, 0.124, 0.0], [-0.03, 0.09, 0.118, -0.04], [0.02, 0.098, 0.1, -0.05]]), skin).ball([0, -0.1, 0.112], [0.026, 0.018, 0.016], pale);
   // a shut mouth, pleased with itself, climbing one cheek; one fang and one gold tooth get out anyway
   jaw.limb([[-0.108, 0.024, 0.076], [-0.05, -0.014, 0.126], [0.04, -0.014, 0.131], [0.116, 0.05, 0.072]], [0.008, 0.012, 0.012, 0.009], black).bar([-0.05, -0.024, 0.136], [-0.053, 0.012, 0.143], 0.012, 0.004, bone).ball([0.046, -0.006, 0.144], [0.011, 0.012, 0.006], gold);
   const ear = (s: number) => {
-    const e = head.joint([0.105 * s, 0.045, -0.03], [0.12, 0.42 * s, 0.24 * s]);
+    const e = head.joint([0.128 * s, 0.05, -0.03], [0.12, 0.4 * s, 0.3 * s]);
     const o = (a: [number, number][]) => a.map(([x, y]) => [x * s, y] as [number, number]);
-    e.plate(o([[0, -0.065], [0.09, -0.12], [0.2, -0.105], [0.31, -0.045], [0.47, 0.075], [0.36, 0.075], [0.325, 0.05], [0.27, 0.08], [0.12, 0.075], [0, 0.06]]), 0.03, skin);
-    e.plate(o([[0.02, -0.04], [0.1, -0.088], [0.21, -0.07], [0.31, -0.012], [0.4, 0.058], [0.26, 0.05], [0.12, 0.048], [0.03, 0.035]]), 0.016, lining, [0, 0, 0.018]);
-    if (s > 0) e.ball([0.15, -0.1, 0.01], [0.024, 0.03, 0.02], gold).ball([0.19, -0.085, 0.01], [0.02, 0.025, 0.02], gold);
+    // as long as the head is wide, broad at the root and torn along the lower edge
+    e.plate(o([[-0.01, -0.085], [0.07, -0.15], [0.18, -0.165], [0.24, -0.125], [0.3, -0.125], [0.42, -0.04], [0.62, 0.11], [0.47, 0.12], [0.33, 0.115], [0.16, 0.105], [0, 0.075]]), 0.03, skin);
+    e.plate(o([[0.02, -0.06], [0.09, -0.115], [0.18, -0.125], [0.29, -0.085], [0.4, -0.01], [0.53, 0.085], [0.36, 0.08], [0.17, 0.072], [0.03, 0.045]]), 0.016, lining, [0, 0, 0.018]);
+    if (s > 0) e.ball([0.14, -0.165, 0.01], [0.024, 0.03, 0.02], gold).ball([0.19, -0.16, 0.01], [0.02, 0.025, 0.02], gold);
     return e;
   };
   const earL = ear(1), earR = ear(-1);

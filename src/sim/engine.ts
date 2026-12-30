@@ -1,6 +1,6 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
-  CORE, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, KILLS_PER_MILE, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
+  CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, KILLS_PER_MILE, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
   BOSS_EVERY, bossFor, regionAt, roomOf, blowsFor, gearCost, isBossMile, scrapPer, xpFor,
 } from './data';
 
@@ -14,7 +14,7 @@ export interface Fighter {
   cds: Partial<Record<SkillId, number>>;
   swing: number;
   casting: { id: SkillId | 'core'; left: number; total: number; manual: boolean } | null;
-  /** A skill the player tapped; it goes next, ahead of the rotation. */
+  /** A skill the player tapped; it goes next, ahead of the others. */
   queued: SkillId | null;
   guard: number;
   guardManual: boolean;
@@ -277,7 +277,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   // A tap goes first, then the core skill, then the rotation from the top, then a plain swing.
   let next: SkillId | 'core' | null = null, manual = false;
   if (f.queued && !((f.cds[f.queued] ?? 0) > 0)) { next = f.queued; manual = true; f.queued = null; }
-  const slots = f.slots.filter((x, i): x is Slot => !!x && slotOpen(s, i));
+  const slots = f.slots.filter((x, i): x is Slot => !!x && slotOpen(s, i)).sort((a, b) => FIRST.indexOf(a.skill) - FIRST.indexOf(b.skill));
   if (!next && f.energy >= CORE.energy) next = 'core';
   next ??= slots.find((x) => allows(s, f, e, x))?.skill ?? null;
   if (next) {
@@ -447,7 +447,7 @@ export function step(s: State): Event[] {
 
 /* ---- Player commands: the only inputs, each one checkable by a server. ---- */
 
-/** Bring a ready skill forward. It must be in the rotation; nothing is aimed or steered. */
+/** Bring a ready skill forward. It must be one of the four he carries; nothing is aimed or steered. */
 export function tap(s: State, id: SkillId): boolean {
   const f = s.party[0];
   if (s.mode !== 'fight' || (f.cds[id] ?? 0) > 0.5 || !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))) return false;

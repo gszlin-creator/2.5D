@@ -53,7 +53,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Rotation.', 9);
+if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
 stage.restore(state);
 
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;

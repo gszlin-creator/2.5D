@@ -119,11 +119,15 @@ describe('skills learnt from foes', () => {
     expect(first(ev, 'bonk') / first(fight(['bonk'], 60).ev, 'bonk')).toBeCloseTo(2, 0);
     expect(s.party[0].sharp).toBe(0);
   });
-  it('make order matter: trap then skulls, bottle then coals then bellows, burn then bite', () => {
-    expect(first(fight(['frost', 'skulls']).ev, 'skulls') / first(fight([['skulls', 'ready'], 'frost']).ev, 'skulls')).toBeCloseTo(2, 0);
+  it('set each other up: trap then skulls, bottle then coals then bellows, burn then bite', () => {
+    expect(first(fight(['frost', 'skulls']).ev, 'skulls') / first(fight([['skulls', 'ready']]).ev, 'skulls')).toBeCloseTo(2, 0);
     expect(first(fight(['kindle', 'coals', 'gale']).ev, 'gale')).toBeGreaterThan(1.5 * first(fight(['kindle', 'gale']).ev, 'gale'));
     const healed = (rot: Parameters<typeof slots>) => fight(rot, 40).ev.flatMap((e) => (e.t === 'heal' ? [e.amount] : []))[0];
     expect(healed(['kindle', ['bite', 'burning']])).toBeGreaterThan(1.8 * healed(['bite']));
+  });
+  it('give the same fight in whatever order he carries them', () => {
+    const log = (rot: Parameters<typeof slots>) => JSON.stringify(fight(rot, 400).ev);
+    expect(log(['bonk', 'kindle', 'gale', 'guard'])).toBe(log(['guard', 'gale', 'kindle', 'bonk']));
   });
   it('hurry the others along when he rummages', () => {
     const casts = (rot: Parameters<typeof slots>) => fight(rot, 600).ev.filter((e) => e.t === 'cast' && e.id === 'bonk').length;

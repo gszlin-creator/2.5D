@@ -104,7 +104,6 @@ export const edge = () => `<svg class="edge" viewBox="0 0 402 80" preserveAspect
 export const shard = () => `<svg class="shard" viewBox="0 0 240 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260L64 26L108 18L44 260Z" fill="#b4cc3c"/><path d="M50 260L112 14L240 -4V260Z" fill="#f1e6cc"/><path d="M50 260L112 14L118 13L56 260Z" fill="${SOOT}"/></svg>`;
 /** Painted letter by letter to a set beat. For names of a word or two; sentences stay level. */
 export const sign = (t: string) => `<h2 aria-label="${t}">${[...t].map((c, i) => (c === ' ' ? '<i></i>' : `<span aria-hidden="true" style="rotate:${[-3, 3, -2, 4, -4][i % 5]}deg;translate:0 ${[0, -3, 3, -2, 2][i % 5]}px${i ? '' : ';font-size:1.28em'}">${c}</span>`)).join('')}</h2>`;
-export const arrow = (up: boolean) => `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="${up ? 'M10 2l9 15H1z' : 'M10 18L1 3h18z'}"/></svg>`;
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** Boards slam across the screen, `then` happens behind them, and they drop. Kept for the big moments. */
