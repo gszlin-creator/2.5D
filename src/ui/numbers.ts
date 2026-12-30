@@ -118,7 +118,7 @@ export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
   /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
   private c = document.createElement('canvas');
-  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; for (const f of ['800 27px Grenze', '27px "Pirata One"']) void document.fonts.load(f); }
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; for (const f of ['800 27px Grenze', '27px "Pirata One"', '27px "Scroll Capital"']) void document.fonts.load(f, 'L1'); }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */
