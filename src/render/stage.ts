@@ -299,6 +299,9 @@ export class Stage {
   /** Skills being played out, in order. */
   private acts: Showing<Event>[] = [];
   private raw = { burn: false, slow: false };
+  /** Fighters stand out by brightness, fire keeps low, and lamps leave the brightest yellow to the fight. Off only to compare with the look before. */
+  stand = true;
+  private stood2 = { k: 1, a: new THREE.Vector3(), b: new THREE.Vector3() };
   private busy(waiting = false) { return this.acts.some((a) => (a.from >= 0 || waiting) && this.t < a.from + a.act.end * a.pace && !ANSWERS.includes(a.id)); }
   private begin(a: Showing<Event>, waiting: number) {
     a.from = this.t; a.pace = ANSWERS.includes(a.id) ? 1 : paceFor(waiting); this.anim.until = Math.min(this.anim.until, this.hard ? this.anim.until : this.t);
@@ -355,7 +358,7 @@ export class Stage {
   private get across() { const a = this.heroAt.project(this.cam), b = this.foeAt.project(this.cam); return Math.sign(b.x - a.x) || 1; }
   /** Name what has just taken hold, a beat after the blow so that the two are read one after the other. */
   private tell(left: Status[] = []) {
-    left.forEach((x, i) => this.later(0.32 + i * 0.22, () => { const { text, kind, on } = SAYS[x]; if (on === 'hero') this.number(text, kind, this.heroAt, 2); else if (this.foe) this.number(text, kind, this.foeAt, Math.min(1.1, this.foe.tall * 0.5)); }));
+    left.forEach((x, i) => this.later(0.32 + i * 0.22, () => { const { text, kind, on } = SAYS[x]; if (on === 'hero') this.number(text, kind, this.heroAt, 2); else if (this.foe) this.number(text, kind, this.foeAt, this.stand ? this.foe.tall + 0.75 : Math.min(1.1, this.foe.tall * 0.5)); }));
   }
   private firstBurn = 0;
 
@@ -688,7 +691,7 @@ export class Stage {
     if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'scrap', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
-  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 1.1 : 0.65, d = hard ? 1.22 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private struckWork(hard: boolean) { const p = this.heroAt, y = hard ? 0.82 : 0.65, d = hard ? 1.5 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
   private stepped = -1; private way = 0; private wayAt = 0; private legs = 0;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;
@@ -772,8 +775,12 @@ export class Stage {
       if (this.burning && Math.random() < dt * (giant ? 38 : 24)) {
         // it has caught in two or three places, and those burn as one fire before it moves on
         const seat = Math.floor(t * 0.7) * 3 + Math.floor(Math.random() * (giant ? 3 : 2)), h1 = Math.abs(Math.sin(seat * 91.7)), h2 = Math.abs(Math.sin(seat * 47.3)), w = tall * (giant ? 0.34 : 0.26), q = this.yaw + (h1 - 0.5) * 2, near = Math.random() - 0.5, sz = (giant ? 0.5 : 0.27) * (1.15 - Math.abs(near)) * (0.75 + Math.random() * 0.5);
+        if (this.stand) { // at its feet, to one side or the other
+          const side = (h1 > 0.5 ? 1 : -1) * (giant ? 0.36 : 0.3) * tall * (0.7 + h2 * 0.4) + near * 0.4, b = new THREE.Vector3(m.position.x + Math.cos(this.yaw) * side + Math.sin(this.yaw) * 0.3, p.y + sz * 0.62, m.position.z - Math.sin(this.yaw) * side + Math.cos(this.yaw) * 0.3);
+          this.art.flame(b, sz * 0.85, 0.38 + Math.random() * 0.25, 0, 0.3); this.art.embers(b, 0.25, 1, 0.1);
+        } else {
         const a = new THREE.Vector3(m.position.x + Math.sin(q) * w + Math.cos(this.yaw) * near * (giant ? 0.9 : 0.4), p.y + tall * (0.05 + h2 * 0.28) + sz * 0.5, m.position.z + Math.cos(q) * w - Math.sin(this.yaw) * near * (giant ? 0.9 : 0.4)); a.y += sz * 0.3; this.art.flame(a, sz, 0.38 + Math.random() * 0.25, 0, 0.35);
-        this.art.embers(a, 0.25, Math.random() < 0.6 ? 2 : 1, 0.1); if (Math.random() < 0.12) { a.y += 0.5; this.art.puff(a, 0, 1, 0, 0.1, 1, SOOT, 0.1, 0.6); }
+        this.art.embers(a, 0.25, Math.random() < 0.6 ? 2 : 1, 0.1); if (Math.random() < 0.12) { a.y += 0.5; this.art.puff(a, 0, 1, 0, 0.1, 1, SOOT, 0.1, 0.6); } }
       }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
     }
@@ -832,7 +839,7 @@ export class Stage {
     if (!view) this.posts.forEach((l, n) => { if (site) { const [p, c, k] = site.lights[n]; l.position.copy(p); l.color.set(c); l.intensity = k * (1 + Math.sin(t * 11 + n * 3) * 0.05); } else { l.position.copy(near[n]); l.color.set(0xff9c48); l.intensity = this.world.lampsLit * 15; } });
     this.burst.intensity *= Math.exp(-dt * 7);
     // while something burns the ground and everyone near it are lit by it, and the light is never still
-    if (this.burning) { const f = 6.5 + 1.6 * Math.sin(t * 13) + 1.1 * Math.sin(t * 29.7), p = this.foeAt; if (this.burst.intensity < f) { this.burst.position.set(p.x - this.dir.x * 0.5, p.y + 0.8, p.z + 1); this.burst.color.set(0xff7020); this.burst.intensity = f; } }
+    if (this.burning) { const f = (this.stand ? 0.55 : 1) * (6.5 + 1.6 * Math.sin(t * 13) + 1.1 * Math.sin(t * 29.7)), p = this.foeAt; if (this.burst.intensity < f) { this.burst.position.set(p.x - this.dir.x * 0.5, p.y + 0.8, p.z + 1); this.burst.color.set(0xff7020); this.burst.intensity = f; } }
 
     // motes by day, fireflies by night
     const seed = this.motes.userData.seed as Float32Array, mp = this.motes.geometry.attributes.position as THREE.BufferAttribute;
@@ -848,6 +855,8 @@ export class Stage {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); if (b.ink) { p.copy(this.inkAt).project(this.cam); b.spot.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
       if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
+      this.art.low = this.stand; (this.motes.geometry as THREE.BufferGeometry).setDrawRange(0, this.stand && foe ? mp.count >> 1 : mp.count); this.world.hush(this.stand && !!foe);
+      if (!view) { const s = this.stood2, p1 = this.foeAt; if (this.stand) { s.a.set(at.x, at.z, 2.6); s.b.set(p1.x, p1.z, foe ? 1.8 + (foe.giant ? foe.tall * 0.55 : 1.2) : 0.01); } v.stand = this.stand ? s : undefined; }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }
 

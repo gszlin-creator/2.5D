@@ -130,7 +130,7 @@ export const stone = (on: Joint, half: number) => held('stone', on, (c, j) => { 
 export const pick = (on: Joint) => held('pick', on, (c, j) => {
   c.run(j, M.wood, [[0, 0, -0.32, 0.04], [0.008, 0, 0.0, 0.032], [-0.006, 0, 0.4, 0.034], [0, 0, 0.86, 0.04]], { k: 0.01 }).run(j, M.rag, [[0, 0, -0.2, 0.046], [0.004, 0, -0.04, 0.044]], { k: 0.01 });
   // forged, and sharpened more often on one side than the other
-  for (const s of [1, -1]) c.run(j, M.iron, [[0, 0, 0.8, 0.07], [0, 0.17 * s, 0.775, 0.05], [0, 0.32 * s, 0.705, 0.032], [0, 0.42 * s, 0.62, 0.008]], { k: 0.02 }); c.beam(j, M.dark, [-0.055, 0, 0.8], [0.055, 0, 0.8], 0.07, 0.08, { seed: 2, k: 0.015 });
+  for (const s of [1, -1]) c.run(j, M.iron, [[0, 0, 0.8, 0.07], [0, 0.17 * s, 0.79, 0.05], [0, 0.32 * s, 0.745, 0.032], [0, 0.43 * s, 0.7, 0.008]], { k: 0.02 }); c.beam(j, M.dark, [-0.055, 0, 0.8], [0.055, 0, 0.8], 0.07, 0.08, { seed: 2, k: 0.015 });
 });
 export const hammer = (on: Joint) => held('hammer', on, (c, j) => {
   c.run(j, M.wood, [[0, 0, -0.14, 0.036], [0.006, 0, 0.06, 0.028], [0, 0, 0.5, 0.032]], { k: 0.01 }).run(j, M.hide, [[0, 0, -0.1, 0.04], [0.004, 0, 0.04, 0.036]], { k: 0.01 });

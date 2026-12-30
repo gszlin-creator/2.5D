@@ -225,7 +225,9 @@ export class Numbers {
       // snaps open, and rolls up again when it is done
       case 'unroll': break;
     }
-    const x = p.x + dx, y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
+    const x = p.x + dx; let y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
+    // a number on its way up stops under a word that is standing there, or neither can be read
+    if (!FIXED.includes(k.way)) for (const q of this.live) if (q !== p && q.k.way === 'stamp' && p.y > q.y - 2 && Math.abs(q.x - x) < q.s.w / 2 + p.s.w / 2) y = Math.max(y, q.y + q.s.h / 2 + p.top);
     p.nx = x; p.ny = y; if (k.scroll) p.s.tell(STILL ? 0.6 : t, k.life);
     if (k.flash && !STILL && t < 0.3) this.star(x, y, p, t / 0.3);
     p.s.put(x, y, big, show, white);

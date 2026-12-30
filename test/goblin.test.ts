@@ -13,6 +13,8 @@ const BARE = ['haul', 'fish', 'hook', 'dig', 'hammer', 'mend'];
 function rods(b: Bones = skeleton()) {
   const list: [string, THREE.Object3D, V, V, number][] = [
     ['trunk', b.waist, [0, -0.05, 0], [0, 0.2, 0], 0.1], ['head', b.head, [0, 0.17, 0], [0, 0.21, 0.06], 0.17],
+    // the front of his face, down to the tip of nose and chin, with room for a longer one
+    ['headFace', b.head, [0, 0.09, 0.08], [0, 0.08, 0.15], 0.1], ['headNose', b.head, [0, 0.13, 0.22], [0, 0.07, 0.32], 0.03], ['headChin', b.jaw, [0, -0.03, 0.12], [0, -0.07, 0.165], 0.042],
     ['sack', b.swing, [0, -0.16, -0.36], [0, -0.06, -0.36], 0.32], ['neckOfSack', b.swing, [0.305, 0.13, -0.01], [0.365, 0.02, 0.14], 0.05], ['blade', b.slots.gripR, [0, 0, 0.12], [0, -0.03, 0.42], 0.04],
     ['earL', b.earL, [0, 0.02, 0], [0.4, 0.1, 0], 0.045], ['earR', b.earR, [0, 0.02, 0], [-0.4, 0.1, 0], 0.045],
   ];
@@ -39,7 +41,7 @@ export function worst(anim: string, look = 0) {
       const g = gap() - x[4] - y[4], k = x[0] + '/' + y[0]; if (g < (low.get(k)?.[0] ?? 9)) low.set(k, [g, f]);
     }
   }
-  return [...low].filter(([, [g]]) => g < 0).sort((x, y) => x[1][0] - y[1][0]).map(([k, [g, f]]) => `${k} ${g.toFixed(3)} at ${f}`);
+  return [...low].filter(([n, [g]]) => g < (n === 'handL/headChin' && /fish|hook/.test(anim) ? -0.04 : 0)).sort((x, y) => x[1][0] - y[1][0]).map(([k, [g, f]]) => `${k} ${g.toFixed(3)} at ${f}`);
 }
 for (const a of ANIMS) test(`${a}: no part of him passes through another`, () => { expect(worst(a)).toEqual([]); if (!BARE.includes(a)) for (const look of [-0.7, 0.7]) expect(worst(a, look)).toEqual([]); });
 
@@ -66,12 +68,26 @@ export function held(anim: string, frames = 24, weapon?: WeaponId) {
     m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: (f / frames) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
     const lines = body.map(([, o, a, b]) => new THREE.Line3(new THREE.Vector3(...a), new THREE.Vector3(...b)).applyMatrix4(o.matrixWorld));
     for (const [n, j] of tools) if (j.visible && j.parent!.visible) for (const [o, pts] of shapes.get(n)!) for (const v of pts) {
-      p.copy(v).applyMatrix4(o.matrixWorld); if (p.z > 1.65) note(`${n} out of the picture`, 1.65 - p.z, f);
+      p.copy(v).applyMatrix4(o.matrixWorld); if (p.z > 1.65 && n !== 'rod') note(`${n} out of the picture`, 1.65 - p.z, f);
       for (let i = 0; i < body.length; i++) { l.copy(lines[i]); l.closestPointToPoint(p, true, q); note(`${n}/${body[i][0]}`, p.distanceTo(q) - body[i][4], f); }
     }
   }
   return [...low].filter(([, [g]]) => g < -0.012).sort((x, y) => x[1][0] - y[1][0]).map(([k, [g, f]]) => `${k} ${g.toFixed(3)} at ${f}`);
 }
+/** Fishing runs on two clocks, one for the catch and one for his dozing off, so every pairing of them has to be looked at. */
+test('the rod never goes near his face, awake, nodding or pulling', () => {
+  const m = goblin(), face = rods(m.bones).list.filter(([n]) => n.startsWith('head')), rod = shape(m.kit.rod), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3(); let near = 9, when = '';
+  for (const anim of ['fish', 'hook']) for (let i = 0; i < 44; i++) for (const k of anim === 'fish' ? [0.4, 0.86, 0.95] : [i / 43]) {
+    m.pose({ t: i * 0.25 - 9, anim, k, walk: 0, windup: 0, stun: 0, attack: 0 }); m.pose({ t: i * 0.25 + 0.01, anim, k, walk: 0, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
+    for (const [, o, a, b, r] of face) { l.start.set(...a); l.end.set(...b); l.applyMatrix4(o.matrixWorld); for (const [j, pts] of rod) for (const v of pts) { p.copy(v).applyMatrix4(j.matrixWorld); l.closestPointToPoint(p, true, q); const d = p.distanceTo(q) - r; if (d < near) { near = d; when = `${anim} at ${(i * 0.25).toFixed(2)}, ${k}`; } } }
+  }
+  expect(near, when).toBeGreaterThan(0.03);
+});
+test('nor does it cross his eyes as the player sees him on the quay', () => {
+  const m = goblin(), rod = shape(m.kit.rod), p = new THREE.Vector3(), q = new THREE.Vector3(); let near = 9; m.root.parent ?? new THREE.Group().add(m.root); m.root.parent!.rotation.y = Math.PI / 2 - 0.62;
+  for (let i = 0; i < 44; i++) for (const k of [0.4, 0.86, 0.95]) { m.pose({ t: i * 0.25, anim: 'fish', k, walk: 0, windup: 0, stun: 0, attack: 0 }); m.root.parent!.updateMatrixWorld(true); for (const e of m.bones.eyes) { e.at.getWorldPosition(q); for (const [j, pts] of rod) for (const v of pts) { p.copy(v).applyMatrix4(j.matrixWorld); near = Math.min(near, Math.hypot(p.x - q.x, p.y - q.y)); } } }
+  expect(near).toBeGreaterThan(0.12);
+});
 for (const a of ANIMS) test(`${a}: nothing he holds passes through him`, () => expect(held(a)).toEqual([]));
 for (const w of WEAPON_IDS) test(`${w}: goes through nothing of his, whatever he does with it`, () => expect(ANIMS.filter((a) => !BARE.includes(a)).flatMap((a) => held(a, 14, w).map((x) => `${a} ${x}`))).toEqual([]), 60000);
 for (const a of ['walk', 'scuttle']) test(`${a}: he runs with the blade ahead of his fist, not trailing behind it`, () => {

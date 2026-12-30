@@ -141,7 +141,7 @@ export function* seam(): Building {
   group.add(shaft('#5fc8c8', 0.55, [-8, 20, -4.6], [-2.6, 3, -4.6], 1.2, 3.4), shaft('#5fc8c8', 0.4, [-3.5, 21, -4.8], [1.5, 8, -4.8], 0.8, 2.4), motes(40, [-3, 3, 0.3, 8, -3, 4], '#ffb868', 3, r), motes(30, [-5, 4, 2, 14, -5, 0], '#90e8e0', 1.2, r));
 
   // the face itself: one lump comes away with every load, those his pick can reach going first. One in three is mostly money
-  const HIT = V(HIM.x + 1.15, 0.9, 0.45), KINDS = 3, part = Math.ceil(FACE / KINDS), shapes = Array.from({ length: KINDS }, (_, i) => {
+  const HIT = V(HIM.x + 1.15, 0.82, 0.45), KINDS = 3, part = Math.ceil(FACE / KINDS), shapes = Array.from({ length: KINDS }, (_, i) => {
     const k = new Kit(0, 0).add('rock', chip(i === 2 ? 0.27 : 0.36, 0, 0, 0, i + 40, 0.9, 5), { c: ['7a6c62', '6c6460', '6a5a4c'][i] }); if (i === 2) for (let q = 0; q < 26; q++) { const a = r() * 6.28, u = r() * 2 - 1, e = Math.sqrt(1 - u * u) * 0.3; k.add('coin', coin().translate(Math.cos(a) * e, u * 0.27, Math.sin(a) * e), { c: 'e8b050' }); }
     const g = new THREE.InstancedMesh(poured(k), daub, part); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; group.add(g); return g;
   });
@@ -151,7 +151,7 @@ export function* seam(): Building {
   }).sort((a, b) => a.order - b.order);
   let gone = 0, fall = 9, clock = 0; const M = new THREE.Matrix4(), ONE = V(1, 1, 1), NONE = V(0, 0, 0);
   return {
-    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(HIM.x + 0.27, 0, 0).add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
+    group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(HIM.x - 0.02, 0, -0.13).add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
     wear(n, live) {
       const was = lumps[gone % FACE], left = n % FACE, through = live && left === 0;
       // the pit fills its own holes: when he gets through, the next face comes down from above
