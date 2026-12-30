@@ -132,10 +132,11 @@ quad.frustumCulled = false;
 const flat = new THREE.Scene().add(quad), flatCam = new THREE.Camera();
 
 export interface Pose { t: number; anim: string; k: number; walk: number; windup: number; stun: number; attack: number;
-  /** For foes. ready: drawing back for an ordinary blow; blow and slam: an ordinary or a huge one landing, then easing off; rise: 0 still scenery, 1 up. */
-  ready?: number; blow?: number; slam?: number; rise?: number }
+  /** For foes. ready: drawing back for an ordinary blow; rise: 0 still scenery, 1 up; due: seconds until its next blow lands; since and after: seconds since
+      its last ordinary and last huge one; go: how far it has come forward; hurt: just hit, easing off; fall: 0..1 dropping dead. */
+  ready?: number; rise?: number; due?: number; since?: number; after?: number; go?: number; hurt?: number; fall?: number }
 /** foe: drawn with the surfaces in hide.ts. solid: too big for a sprite, so it stands in the scene itself. */
-export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void }
+export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** How heavy it is, which sets the pace of everything it does. */ heft?: number; /** Comes up through the floor and stays where it came. */ rooted?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void }
 
 /** World units to a sprite pixel, for him and every foe alike. */
 export const PX = 0.02;
@@ -143,11 +144,15 @@ const TILT = 0.34;
 /** Room under the feet, since a tilted view drops near things below the ground line. */
 export const FOOT = 0.36;
 
-/** Welds the shapes on each joint into one mesh. */
 /** Every shape on a joint that has not been baked, in its own space: the plain ones, and any worked in clay and hung there as they were made. */
 export const shapes = (j: Joint) => [...j.parts, ...j.children.flatMap((c) => c.children.filter((m): m is THREE.SkinnedMesh => m instanceof THREE.SkinnedMesh).map((m) => m.geometry.toNonIndexed()))];
 
+/** Welds the shapes on each joint into one mesh. */
 export function bake(root: Joint, m: THREE.Material, nook = 0.06) {
+  root.updateMatrixWorld(true);
+  // what was sculpted on a back that bends goes to whichever part of the back it sits on
+  const shared: Joint[] = []; root.traverse((j) => { if (j instanceof Joint && j.userData.spread && j.parts.length) shared.push(j); });
+  for (const j of shared) { for (const g of j.parts) { g.computeBoundingSphere(); const at = g.boundingSphere!.center.clone().applyMatrix4(j.matrixWorld), to = (j.userData.spread as (p: THREE.Vector3) => [Joint, number][])(at).sort((a, b) => b[1] - a[1])[0][0]; g.applyMatrix4(to.matrixWorld.clone().invert().multiply(j.matrixWorld)); g.boundingSphere = null; to.parts.push(g); } j.parts = []; }
   const all: Joint[] = []; root.traverse((j) => { if (j instanceof Joint && j.parts.length) all.push(j); });
   const clay = root.userData.clay as Clay | undefined; if (clay) { for (const j of all) clay.carry(j); if (!clay.empty) clay.build(m); }
   if (m !== skin) { root.updateMatrixWorld(true); crevices(all.flatMap((j) => j.parts.map((g) => ({ g, at: j.matrixWorld }))), nook); }
