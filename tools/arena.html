@@ -8,7 +8,7 @@ const stage=new Stage(c,()=>{}),s=newGame(3);Object.defineProperty(stage,'scaleK
 stage.arm(q.get('hand')||'cleaver',q.get('load')||'junk');
 const step=(t)=>{const n=Math.max(1,Math.round(t*30));for(let i=0;i<n;i++)stage.frame(1/30)};
 // ?job=forage,dig,tinker&at=.. films him at work instead; ?face=1 shows the menu cut-outs.
-if(q.get('face')){for(const c of [stage.face(),...Object.values(stage.poses())]){c.style.cssText='width:'+c.width*3+'px;image-rendering:pixelated';document.getElementById('out').append(c)}}
+if(q.get('face')){for(const c of [stage.face(),...['idle','hone','swing','lamp'].map((p)=>stage.cutout(q.get('hand')||'cleaver',p))]){c.style.cssText='width:'+c.width*3+'px;image-rendering:pixelated';document.getElementById('out').append(c)}}
 for(const job of (q.get('job')||'').split(',').filter(Boolean)){s.job=job;s.enemy=null;stage.restore(s);const row=document.createElement('div');row.style.cssText='white-space:nowrap';let was=0;for(const t of (q.get('at')||'1').split(',').map(Number)){while(was<t){stage.setWork((was/(job==='tinker'?1.2:4))%1);stage.frame(1/30);was+=1/30}const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}document.getElementById('out').append(row)}
 if(!q.get('job')&&!q.get('face'))for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
   s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;

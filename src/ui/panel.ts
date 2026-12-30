@@ -28,7 +28,7 @@ export class Panel {
   /** The panel is open only because there was room, not because the player asked. */
   private lent = false;
 
-  constructor(face: HTMLElement, private poses: Record<Pose, HTMLCanvasElement>, private get: () => State, onBoss: () => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
+  constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: () => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
     $('face').append(face);
     (Object.keys(TABS) as Tab[]).forEach((t, i) => {
       const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
@@ -137,10 +137,15 @@ export class Panel {
   /** The top of a panel: him, the edge he leans over, the painted title and his remark. */
   private head(title: string, say: string, pose: Pose) {
     const h = make(`<header class="head">${shard()}${edge()}<div class="slab title${title.length > 9 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)" data-mend="30">${sign(title)}</div><p class="say">${say}</p></header>`);
-    const src = this.poses[pose], c = make<HTMLCanvasElement>('<canvas class="pose px" aria-hidden="true"></canvas>');
-    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0);
-    h.querySelector('.shard')!.after(c);
+    const c = make<HTMLCanvasElement>('<canvas class="pose px" aria-hidden="true"></canvas>');
+    this.paste(c, pose); h.querySelector('.shard')!.after(c);
     return h;
+  }
+  private cuts = new Map<string, HTMLCanvasElement>();
+  /** Him as he stands now, with whatever he is holding. Each picture is drawn the first time it is wanted. */
+  private paste(c: HTMLCanvasElement, pose: Pose) {
+    const hand = handOf(this.get()), key = hand + pose; let src = this.cuts.get(key); if (!src) this.cuts.set(key, src = this.cut(hand, pose));
+    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); c.dataset.pose = pose;
   }
 
   away(a: Away) {
@@ -254,7 +259,7 @@ export class Panel {
     [...(hold ? [] : ['junk' as const]), ...ownedOf(s)].forEach((id, i) => {
       const on = id === here, there = id === (hold ? load : hand), stuck = there && !hold && load === 'junk';
       const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on}" ${stuck ? 'disabled' : ''} data-cut="${'ac'[i % 2]}" ${on ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${glyph(id)}${this.thing(id).name}</b><span>${say(id)}</span>${there ? `<small>${stuck ? 'In his hand' : hold ? 'On the sack now. They would trade places.' : 'In his hand now. They would trade places.'}</small>` : id !== 'junk' && this.newly.includes(id) ? '<small>New</small>' : ''}</button>`);
-      b.onclick = () => this.act(carry(s, hold ? 'hand' : 'sack', id));
+      b.onclick = () => { this.act(carry(s, hold ? 'hand' : 'sack', id)); document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); };
       all.append(b);
     });
     // what he could find next, and where

@@ -335,10 +335,10 @@ export class Stage {
   }
   /** The Merchant's portrait for the menus. */
   face() { return still(this.gl, goblin(), 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
-  /** Cut-outs of him to paste over the menus. */
-  poses(hand: WeaponId) {
-    const at = (yaw: number, pose: Parameters<typeof still>[3]) => trim(still(this.gl, goblin({ weapon: hand }), yaw, pose));
-    return { idle: at(-0.35, { anim: 'stand' }), hone: at(-0.5, { anim: 'hone', k: 0.4 }), swing: at(0.35, { anim: 'ready', k: 0.6 }), lamp: at(-0.4, { anim: 'cast', k: 0.6 }) };
+  /** A cut-out of him, holding this, to paste over the menus. */
+  cutout(hand: WeaponId, pose: 'idle' | 'hone' | 'swing' | 'lamp') {
+    const [yaw, how] = ({ idle: [-0.35, { anim: 'stand' }], hone: [-0.5, { anim: 'hone', k: 0.4 }], swing: [0.35, { anim: 'ready', k: 0.6 }], lamp: [-0.4, { anim: 'cast', k: 0.6 }] } as const)[pose];
+    return trim(still(this.gl, goblin({ weapon: hand }), yaw, how));
   }
   private number(text: string, kind: string, at: THREE.Vector3, up: number) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.5; p.project(this.cam);
