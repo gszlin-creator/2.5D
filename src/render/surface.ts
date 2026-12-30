@@ -222,7 +222,7 @@ const TAIL = /* glsl */ `
   vec3 lit=outgoingLight*occ+alb*small*(.35+.75*max(0.,dot(wn,ld)))*min(1.,occ);
   // what is wet shows the lamps again, upside down
   vec3 rf=reflect(-V,wn);float up=max(.12,rf.y);vec3 seen=burn(pow(lightAt(vW.xz+rf.xz/up*.9).rgb,vec3(1.6)));
-  float fres=.08+.92*pow(1.-max(0.,dot(V,wn)),4.);lit+=seen*shine*fres*reach*.9*step(.0,rf.y);
+  float fres=.08+.92*pow(1.-clamp(dot(V,wn),0.,1.),4.);lit+=seen*shine*fres*reach*.9*step(.0,rf.y);
   outgoingLight=misty(lit+totalEmissiveRadiance*0.,vW,small);
 `;
 

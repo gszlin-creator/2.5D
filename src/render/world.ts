@@ -390,7 +390,7 @@ export class World {
           vec3 back=reflect(-V,wn);vec2 far=back.xz/max(.16,back.y);vec3 lights=vec3(0.);
           // each lamp again, drawn out towards the eye
           for(int i=1;i<4;i++){lights+=burn(pow(lightAt(vW.xz+far*(float(i)*.8)).rgb,vec3(1.9)));}
-          lights/=1.+.9*max(lights.r,max(lights.g,lights.b));float fr=.05+.95*pow(1.-max(0.,dot(V,wn)),4.);
+          lights/=1.+.9*max(lights.r,max(lights.g,lights.b));float fr=.05+.95*pow(1.-clamp(dot(V,wn),0.,1.),4.);
           outgoingLight+=(lights*.30+uMist*.3)*fr*(1.-uMelt)+uGlint*step(.93,n1.b*.5+n2.g*.62)*(1.-uMelt);
           outgoingLight+=uFlame*mix(1.5,.012,crust)*vec3(1.,.42,.22)*uMelt*(.85+.15*sin(uT*1.3+vW.x));
           #include <opaque_fragment>`);

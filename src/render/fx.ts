@@ -50,7 +50,8 @@ void main(){
     float up=dot(p,vec2(-.45,.75))+(lump-.45)*1.5;up-=.7*step(body,thin+.13)*step(p.y,.25);float t=floor(clamp(up*.6+.42,0.,.99)*5.)/4.;gl_FragColor=vec4(c*lit*mix(vec3(.16,.15,.22),vec3(1.15,1.08,.95),t),1.);return;}
   if(kind==2){
     // a tongue of fire: broad and bright at the root, drawn up thin, its tip torn off into bits
-    float y=p.y*.5+.5,t2=beat*2.6+seed*31.;float sway=(n(vec2(y*2.2-t2,seed*50.))-.5)*.95*y;float wide=.62*pow(1.-y,.62)*smoothstep(-.12,.2,y)*(1.-age*age*.7)*clamp(.3/sz,.42,1.)+.02;
+    // max: snapping can put the top row a hair past 1, and a power of less than nothing paints that whole row on a real graphics chip
+    float y=p.y*.5+.5,t2=beat*2.6+seed*31.;float sway=(n(vec2(y*2.2-t2,seed*50.))-.5)*.95*y;float wide=.62*pow(max(0.,1.-y),.62)*smoothstep(-.12,.2,y)*(1.-age*age*.7)*clamp(.3/sz,.42,1.)+.02;
     float x=abs(p.x-sway)/wide,tear=n(vec2(p.x*5.5+seed*9.,y*4.5-t2*1.9));float f=1.-x*.8-y*.42+(tear-.5)*(.5+y*1.1)-age*age*.75;if(f<.06||y<.02)discard;
     vec3 k=f>.7?vec3(2.3,1.45,.42):f>.5?vec3(1.9,.72,.09):f>.3?vec3(1.35,.3,.035):f>.15?vec3(.72,.09,.02):vec3(.28,.025,.03);k*=mix(1.,.5,y*y);
     gl_FragColor=vec4(mix(k,(k.r*c+k.b)*.9,step(.5,seed-1.)),1.);return;}
