@@ -21,6 +21,8 @@ export interface Air {
   clear?: number;
   /** A haze lens lays a soft picture over a clear one. How much of the clear one shows through, 0..1, behind the action and in front of it. Without it, small shapes far off melt into blobs. */
   keep?: readonly [number, number];
+  /** Makes whoever is fighting stand out by brightness and not only by colour. k: how much, 0..1. a and b: where each stands (x, z) and how wide a patch of floor calms down round them. */
+  stand?: { k: number; a: THREE.Vector3; b: THREE.Vector3 };
   /** Steps of brightness from black to white. bend below 1 puts more of them in the dark, where broad flat steps pool together. */
   steps?: readonly [n: number, bend: number];
 }
@@ -62,10 +64,13 @@ export class Lens {
 
     // Shade gathers in corners, light falls into flat steps, and the haze round each lamp is worked out exactly along the
     // line of sight, cut off by whatever stands in the way.
-    this.mAir = pass({ ...z, ...lit, tC: { value: this.raw.texture }, uCloud: env.uCloud, eye: { value: new THREE.Vector4() }, inv: { value: new THREE.Matrix4() }, dens: { value: 0.02 }, mist: { value: new THREE.Color() }, mistK: { value: 0 }, clear: { value: 0 }, t: env.uT }, `${DIST}
-      uniform sampler2D tC,uCloud;uniform vec3 P[${LAMPS}],C[${LAMPS}],mist;uniform int n;uniform vec2 px;uniform vec4 eye;uniform mat4 inv;uniform float focus,dens,mistK,clear,t;
+    this.mAir = pass({ ...z, ...lit, tC: { value: this.raw.texture }, uCloud: env.uCloud, eye: { value: new THREE.Vector4() }, inv: { value: new THREE.Matrix4() }, dens: { value: 0.02 }, mist: { value: new THREE.Color() }, mistK: { value: 0 }, clear: { value: 0 }, t: env.uT, stand: { value: 0 }, sA: { value: new THREE.Vector3() }, sB: { value: new THREE.Vector3() } }, `${DIST}
+      uniform sampler2D tC,uCloud;uniform vec3 P[${LAMPS}],C[${LAMPS}],mist;uniform int n;uniform vec2 px;uniform vec4 eye;uniform mat4 inv;uniform float focus,dens,mistK,clear,t,stand;uniform vec3 sA,sB;
       void main(){
-        vec3 c=texture2D(tC,v).rgb;float d=dist(v);vec2 q=(v*2.-1.+eye.zw)/eye.xy;vec3 r=vec3(q,-1.);
+        vec4 raw=texture2D(tC,v);vec3 c=raw.rgb;float d=dist(v);vec2 q=(v*2.-1.+eye.zw)/eye.xy;vec3 r=vec3(q,-1.);
+        // the floor under a fight goes plain and a step darker, so that its joints never compete with an outline
+        float calm=0.;if(stand>0.&&raw.a>.75){vec3 g=(inv*vec4(r*d,1.)).xyz;calm=stand*smoothstep(.7,.3,g.y)*max(smoothstep(sA.z,sA.z*.4,length(g.xz-sA.xy)),smoothstep(sB.z,sB.z*.4,length(g.xz-sB.xy)));
+          if(calm>0.){vec4 m=vec4(c,1.);for(int i=0;i<16;i++){float a=float(i)*2.39996,k=sqrt((float(i)+.5)/16.)*4.5;vec4 e=texture2D(tC,v+vec2(cos(a),sin(a))*k*px);float w=step(.75,e.a);m+=vec4(min(e.rgb,vec3(2.))*w,w);}c=mix(c,m.rgb/m.a,calm*.72*(1.-smoothstep(1.,2.,max(c.r,c.g))));}}
         float close=smoothstep(focus+5.2,focus+4.2,d);
         if(close>0.){vec3 m=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;m+=log(texture2D(tC,v+vec2(cos(a),sin(a))*px*1.3).rgb+.01);}vec3 l=log(c+.01);c=max(vec3(0.),exp(l+clamp(l-m/8.,-.6,.6)*.28*close)-.01);}
         {float s=0.,ig=.5;vec2 R=.275/d*eye.xy;
@@ -77,6 +82,12 @@ export class Lens {
         {float who=step(texture2D(tC,v).a,.75);c*=mix(vec3(1.),mix(vec3(1.),vec3(.58,.74,.86),smoothstep(focus+1.6,focus+8.,d)*(1.-smoothstep(.6,1.6,max(c.r,c.g)))),clear*(1.-who));c*=1.+.10*who*clear;
           // a lamp close by never bleaches him; his own flames may burn as they like
           float l=dot(c,vec3(.3,.6,.1));c*=mix(1.,(.34+(l-.34)*.4)/max(l,.001),who*clear*step(.34,l)*(1.-smoothstep(1.3,2.,l)));}
+        if(stand>0.){c*=mix(1.,.6,calm);
+          if(raw.a>.75){ // the brightest yellow belongs to fire, blows and loot: lamps and candles behind or in front of the fight hold back
+            float l=max(c.r,max(c.g,c.b)),off=max(smoothstep(focus+1.5,focus+3.,d),smoothstep(focus-2.,focus-3.5,d));c*=mix(1.,(.6+(l-.6)*.22)/max(l,.001),stand*off*step(.6,l));}
+          else if(raw.a<.62){ // a thin line of lamplight along the upper left edge of him and of the foe, one pixel of the picture wide, and only where something further off is behind; fainter on bosses, who are hard to miss
+            float own=step(raw.a,.4),far=0.;for(int i=0;i<3;i++){vec2 o=i==0?vec2(0.,1.):i==1?vec2(-1.,.6):vec2(-.6,1.);far=max(far,dist(v+o*px*mix(2.,1.,own))-d);}
+            c*=1.+stand*mix(.06,.22,own);c=mix(c,c*1.5+vec3(.20,.19,.13),stand*smoothstep(.25,.45,far)*mix(mix(.55,.36,step(4.,sB.z)),.9,own));}}
         float L=length(r);vec3 u=r/L,g=vec3(0.);float D=min(d*L,90.),s0=min(D,focus+1.5);
         for(int i=0;i<${LAMPS};i++){if(i>=n)break;float b=dot(P[i],u),h=sqrt(max(dot(P[i],P[i])-b*b,.03));
           float I=((atan((D-b)/h)-atan((s0-b)/h))+.5*(atan((s0-b)/h)+atan(b/h)))/h;vec3 w=(inv*vec4(u*clamp(b,0.,D),1.)).xyz;
@@ -158,6 +169,7 @@ export class Lens {
     const { gl, z, lit } = this, e = cam.projectionMatrix.elements;
     gl.setRenderTarget(this.raw); gl.clear(); gl.render(scene, cam);
     z.near.value = cam.near; z.far.value = cam.far; z.focus.value = view.focus; z.deadN.value = view.near; z.deadF.value = view.far; z.wide.value = view.blur;
+    { const s = view.stand, a = this.mAir.uniforms; a.stand.value = s?.k ?? 0; if (s) { a.sA.value.copy(s.a); a.sB.value.copy(s.b); } }
     const n = lit.n.value = Math.min(LAMPS, view.lamps.length); for (let i = 0; i < n; i++) { const l = view.lamps[i]; lit.P.value[i].copy(l.p).applyMatrix4(cam.matrixWorldInverse); lit.C.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k); }
     const a = this.mAir.uniforms; a.eye.value.set(e[0], e[5], e[8], e[9]); a.inv.value = cam.matrixWorld; a.dens.value = view.air; a.mist.value = view.mist; a.mistK.value = view.mistK; a.clear.value = this.mFilm.uniforms.clear.value = view.clear ?? 0;
     [this.mEven.uniforms.keep.value, this.mEven.uniforms.keepN.value] = view.keep ?? [0, 0]; [this.mFilm.uniforms.step0.value, this.mFilm.uniforms.bend.value] = view.steps ?? [18, 1];
