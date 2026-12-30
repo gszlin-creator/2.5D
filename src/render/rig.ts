@@ -135,7 +135,7 @@ export interface Pose { t: number; anim: string; k: number; walk: number; windup
   /** For foes. ready: drawing back for an ordinary blow; blow and slam: an ordinary or a huge one landing, then easing off; rise: 0 still scenery, 1 up. */
   ready?: number; blow?: number; slam?: number; rise?: number }
 /** foe: drawn with the surfaces in hide.ts. solid: too big for a sprite, so it stands in the scene itself. */
-export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean }
+export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void }
 
 /** World units to a sprite pixel, for him and every foe alike. */
 export const PX = 0.02;

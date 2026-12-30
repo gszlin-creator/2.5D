@@ -115,7 +115,7 @@ const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], 
 
 const ONCE: Record<string, [number, Stance][]> = {
   ready: [[0, FIGHT], [0.38, WIND]],
-  cut: [[0, WIND], [0.12, F({ lean: 0.6, handR: [-0.38, 0.96, 0.46], aim: [-0.25, 0.6, 1], jaw: 0.3 })], [0.24, CUT], [0.6, { ...CUT, handR: [0.14, 0.42, 0.6] }], [1, FIGHT]],
+  cut: [[0, WIND], [0.12, F({ lean: 0.6, handR: [-0.38, 0.96, 0.46], aim: [-0.25, 0.6, 1], jaw: 0.3 })], [0.24, CUT], [0.6, { ...CUT, handR: [0.14, 0.42, 0.6] }], [0.86, F({ handR: [-0.38, 0.62, 0.3] })], [1, FIGHT]],
   cutUp: [[0, UNDER], [0.14, F({ lean: 0.56, handR: [-0.42, 0.6, 0.42], aim: [-0.35, 0.25, 1] })], [0.3, RISE], [0.6, RISE], [0.78, F({ lean: 0.5, handR: [-0.42, 0.78, 0.44], aim: [-0.3, 0.6, 1] })], [1, FIGHT]],
   jab: [[0, COCK], [0.24, PUNCH], [0.55, PUNCH], [1, FIGHT]],
   kick: [[0, FIGHT], [0.18, KNEE], [0.34, BOOT], [0.6, BOOT], [0.8, KNEE], [1, FIGHT]],
@@ -135,7 +135,7 @@ const lob = (go: number): [number, Stance][] => [[0, { ...FIGHT, handL: [0.47, 0
 ONCE.lob = ONCE.lobJar = lob(0.42); ONCE.lobTrap = lob(0.6);
 
 /** What the moves need to know of the things in his hands. */
-export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; /** What his ears must keep clear of on whatever bag he wears. */ bulk: Bar[]; /** The working side of his weapon. */ edge: number[] }
+export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number] }
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
@@ -143,7 +143,7 @@ export function poser(b: Bones, kit?: Kit) {
   const { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots } = b;
   const settle = limber([[b.swing, 17, 0.75], [b.lamp, 11, 0.9], [jaw, 34, 0.5]]);
   const arms = [L, R].flatMap((a): Bar[] => [[a.up, [0, -0.02, 0], [0, -UA, 0], 0.075], [a.fore, [0, 0, 0], [0, -FA, 0], 0.07], [a.hand, [0, 0, 0], [0, -0.16, 0.02], 0.085], [a.collar, [0.16 * a.s, 0, 0], [0.23 * a.s, 0, 0], 0.09]]);
-  const dodge = earL.parts.length ? dodger([earL, earR], kit ? [...arms, [kit.blade, [0, 0, 0.1], [0, -0.03, 0.42], 0.09], [kit.pick, [0, 0, 0], [0, 0, 0.75], 0.06], [kit.hammer, [0, -0.1, 0.44], [0, 0.1, 0.44], 0.1], [kit.lamp, [0, 0, 0], [0, -0.24, 0], 0.08], ...kit.bulk] : arms) : null;
+  const dodge = earL.parts.length ? dodger([earL, earR], kit ? [...arms, [kit.pick, [0, 0, 0], [0, 0, 0.75], 0.06], [kit.hammer, [0, -0.1, 0.44], [0, 0.1, 0.44], 0.1], [kit.lamp, [0, 0, 0], [0, -0.24, 0], 0.08], ...kit.bulk] : arms) : null;
   // the last thing he did fades out under the next, so no move starts from nowhere
   let was = '', wasK = 0, last = NaN, from = 0, prev: Stance | null = null, off: Stance | null = null;
 
@@ -295,10 +295,10 @@ export function poser(b: Bones, kit?: Kit) {
   function square(g: Kit) { if (g.pick.visible) roll(g.pick, 0, -0.3, 1); if (g.hammer.visible) roll(g.hammer, 0, -1, 0.6); }
   /** Turns the weapon edge up and lays the stone flat on it. The hand goes to the stone. */
   function hone(g: Kit) {
-    root.updateMatrixWorld(true); const E = g.edge, blade = g.blade; let last = E.length - 1; while (last > 14 && E[last] > -0.02) last--;
+    root.updateMatrixWorld(true); const E = g.edge, blade = g.blade, [from, to] = g.whet;
     roll(blade, 0.35, 1, -0.1);
     // flat on the two highest places near it
-    const n = 9 + (last - 13) * rub, y = Math.min(...Array.from({ length: 9 }, (_, i) => E[Math.min(EDGE - 1, Math.max(0, Math.round(n) - 4 + i))]));
+    const n = from + (to - from) * rub, y = Math.min(...Array.from({ length: 9 }, (_, i) => E[Math.min(EDGE - 1, Math.max(0, Math.round(n) - 4 + i))]));
     v3.set(0, y - STONE, n * 0.02); blade.localToWorld(v3); root.worldToLocal(v3); g.stone.position.copy(v3);
     blade.getWorldQuaternion(q0); root.getWorldQuaternion(q1); g.stone.quaternion.copy(q1.invert()).multiply(q0).multiply(q2.setFromAxisAngle(v0.set(0, 1, 0), 1.45));
     v0.set(0, y - STONE * 2 - 0.02, n * 0.02); blade.localToWorld(v0); root.worldToLocal(v0); v3.copy(v0); palm(L, slots.gripL, [v3.x, v3.y, v3.z], 1.0, [1, -0.1, 0.1]);

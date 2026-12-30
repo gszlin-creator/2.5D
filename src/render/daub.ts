@@ -174,6 +174,8 @@ export class Figure {
     this.tip = model.root.getObjectByName('tip');
   }
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }
+  /** Put this weapon in his hand. */
+  hold(id: string) { this.model.hold?.(id); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   /** The end of his rod, if he holds one. */
   rodEnd(v: THREE.Vector3) { if (!this.tip) return null; this.group.updateMatrixWorld(true); return this.tip.getWorldPosition(v); }

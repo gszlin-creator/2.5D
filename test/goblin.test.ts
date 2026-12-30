@@ -4,6 +4,7 @@ import { goblin } from '../src/render/goblin';
 import { type Bones, skeleton } from '../src/render/goblin-bones';
 import { poser } from '../src/render/goblin-moves';
 import type { Joint } from '../src/render/rig';
+import { type WeaponId, WEAPON_IDS } from '../src/sim/data';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
@@ -56,14 +57,14 @@ function shape(tool: Joint) {
   return out;
 }
 /** How deep the tools in his hands go into him, and how far out of the picture they reach. */
-export function held(anim: string, frames = 24) {
-  const m = goblin(), { list } = rods(m.bones), body = list.filter(([n]) => /^(trunk|head|sack|neckOf|thigh|shin|ear)/.test(n)), low = new Map<string, [number, number]>(), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3();
-  const tools = Object.entries(m.kit).filter(([n, j]) => j instanceof THREE.Object3D && !['blade', 'lid', 'hung', 'lamp', 'thread', 'puff'].includes(n)) as [string, Joint][], shapes = new Map(tools.map(([n, j]) => [n, shape(j)]));
+export function held(anim: string, frames = 24, weapon?: WeaponId) {
+  const m = goblin(weapon && { weapon }), { list } = rods(m.bones), body = list.filter(([n]) => /^(trunk|head|sack|neckOf|thigh|shin|ear)/.test(n)), low = new Map<string, [number, number]>(), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3();
+  const tools = weapon ? [['blade', m.kit.blade.children.find((j) => j.visible)] as unknown as [string, Joint]] : Object.entries(m.kit).filter(([n, j]) => j instanceof THREE.Object3D && !['blade', 'lid', 'hung', 'lamp', 'thread', 'puff'].includes(n)) as [string, Joint][], shapes = new Map(tools.map(([n, j]) => [n, shape(j)]));
   const note = (k: string, g: number, f: number) => { if (g < (low.get(k)?.[0] ?? 0)) low.set(k, [g, f]); };
   for (let f = 0; f < frames; f++) {
     m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: 0, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
     const lines = body.map(([, o, a, b]) => new THREE.Line3(new THREE.Vector3(...a), new THREE.Vector3(...b)).applyMatrix4(o.matrixWorld));
-    for (const [n, j] of tools) if (j.visible) for (const [o, pts] of shapes.get(n)!) for (const v of pts) {
+    for (const [n, j] of tools) if (j.visible && j.parent!.visible) for (const [o, pts] of shapes.get(n)!) for (const v of pts) {
       p.copy(v).applyMatrix4(o.matrixWorld); if (p.z > 1.65) note(`${n} out of the picture`, 1.65 - p.z, f);
       for (let i = 0; i < body.length; i++) { l.copy(lines[i]); l.closestPointToPoint(p, true, q); note(`${n}/${body[i][0]}`, p.distanceTo(q) - body[i][4], f); }
     }
@@ -71,3 +72,4 @@ export function held(anim: string, frames = 24) {
   return [...low].filter(([, [g]]) => g < -0.012).sort((x, y) => x[1][0] - y[1][0]).map(([k, [g, f]]) => `${k} ${g.toFixed(3)} at ${f}`);
 }
 for (const a of ANIMS) test(`${a}: nothing he holds passes through him`, () => expect(held(a)).toEqual([]));
+for (const w of WEAPON_IDS) test(`${w}: goes through nothing of his, whatever he does with it`, () => expect(ANIMS.filter((a) => !BARE.includes(a)).flatMap((a) => held(a, 14, w).map((x) => `${a} ${x}`))).toEqual([]), 60000);
