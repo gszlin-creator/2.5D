@@ -1,54 +1,24 @@
 import * as THREE from 'three';
-import { tex } from './textures';
 import { Glints } from './glints';
 
 /* Effects are drawn the way he is: in hard-edged pixels the size of his own, a few tones to a colour, at the pace of
    hand-made animation. Dust and smoke take the light of the place. Only the heart of a fire is ever white.
-   Motes: anything small that flies, billows or burns. Trails: sparks strung along a curve, never a drawn line. Seals: marks on the ground. */
+   Motes: anything small that flies, billows or burns. Trails: sparks strung along a curve, never a drawn line. Seals: marks of light on the ground.
+   Nothing bright is ever drawn as strokes lying on the floor: from this low camera they squash into rows of level dashes. */
 
 type P = THREE.Vector3;
 const HOT = new THREE.Color(1, 0.5, 0.14), SMOKE = new THREE.Color(0.075, 0.06, 0.07);
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-const SEAL_FRAG = /* glsl */ `
-varying vec2 v;uniform sampler2D map;uniform vec3 col;uniform float k,hot,scar;
+const POOL_FRAG = /* glsl */ `
+varying vec2 v;uniform vec3 col;uniform float k,hot,now;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){
-  vec2 q=v-.5;vec4 m=texture2D(map,v);if(m.a<.2)discard;m.r/=m.a;float n=h(floor(v*96.));
-  if(scar>.5){
-    // a crack opens outwards, glows down inside, and is dark long before it closes
-    if(length(q)*2.>k*14.+.12)discard;if(smoothstep(.72,1.,k)>n)discard;float deep=m.r,heat=clamp(hot*(1.-k*2.6)-length(q)*1.4,0.,1.);
-    gl_FragColor=vec4(mix(vec3(.006,.004,.006),col*1.8,floor(deep*heat*4.)/4.),1.);return;
-  }
-  float sweep=fract(atan(q.y,q.x)/6.2832+.25);if(sweep>k*5.)discard;
-  float edge=step(k*5.-.05,sweep);if(n<smoothstep(.6,1.,k))discard;
-  gl_FragColor=vec4(col*(hot*(.35+.65*m.r)+edge*2.),1.);
+  // light welling up through the floor: brightest in the middle, ragged at the rim, and it only ever adds
+  vec2 q=v-.5;float wide=mix(.45,1.,smoothstep(0.,.16,k))*(.6+.8*n2(q*6.+vec2(now*.5,-now*.3))),g=smoothstep(wide,0.,length(q)*2.);
+  gl_FragColor=vec4(col*col*hot*.16*g*g*(1.-smoothstep(.3,1.,k))*(1.+2.*smoothstep(.14,0.,k)),0.);
 }`;
-
-/** Marks, drawn finely: a toll seal with its scales, a ward of ticks and strokes, and ground that has given way. */
-function sealTex(kind: 'toll' | 'ward' | 'crack') {
-  const n = kind === 'crack' ? 192 : 256, c = n / 2, el = document.createElement('canvas'); el.width = el.height = n; const g = el.getContext('2d')!, im = g.createImageData(n, n);
-  const dot = (x: number, y: number, k = 255) => { const i = (Math.floor(y) * n + Math.floor(x)) * 4; if (x < 0 || y < 0 || x >= n || y >= n) return; im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.max(im.data[i], k); im.data[i + 3] = 255; };
-  const fat = (x: number, y: number, k = 255) => { for (const a of [0, 1]) for (const b of [0, 1]) dot(x + a, y + b, k); };
-  const line = (x0: number, y0: number, x1: number, y1: number, k = 255) => { const m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.6); for (let i = 0; i <= m; i++) (kind === 'crack' ? dot : fat)(x0 + ((x1 - x0) * i) / m, y0 + ((y1 - y0) * i) / m, k); };
-  const ring = (r: number, k = 255, gap = 0) => { const m = Math.ceil(r * 9); for (let i = 0; i < m; i++) if (!gap || (i / m) * 48 % 1 > gap) fat(c + Math.cos((i / m) * 6.2832) * r, c + Math.sin((i / m) * 6.2832) * r, k); }, at = (q: number, r: number): [number, number] => [c + Math.cos(q) * r, c + Math.sin(q) * r];
-  const f = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
-  if (kind === 'crack') {
-    // forks, wide at the middle and running out to nothing
-    const run = (x: number, y: number, q: number, w: number, left: number, id: number) => { for (let i = 0; i < left; i++) { const l = 3 + f(id, i) * 7, nx = x + Math.cos(q) * l, ny = y + Math.sin(q) * l, k = w * (1 - i / left); for (let a = -k; a <= k; a += 0.5) line(x - Math.sin(q) * a, y + Math.cos(q) * a, nx - Math.sin(q) * a * 0.9, ny + Math.cos(q) * a * 0.9, 255 * (1 - Math.abs(a) / (k + 0.6))); x = nx; y = ny; q += (f(id, i + 20) - 0.5) * 1.1; if (f(id, i + 40) > 0.72 && left > 5) run(x, y, q + (f(id, i + 60) > 0.5 ? 0.8 : -0.8), k * 0.6, Math.floor((left - i) * 0.6), id * 7 + i); } };
-    for (let i = 0; i < 9; i++) run(c + Math.cos(i * 0.7) * 3, c + Math.sin(i * 0.7) * 3, i * 0.7 + f(i, 3) * 0.5, 2.6 + f(i, 5) * 1.4, 9 + Math.floor(f(i, 4) * 7), i + 1);
-  } else {
-    ring(124, 150); ring(120); ring(97, 190); ring(94, 90); ring(66); ring(62, 90, 0.4);
-    // a line of the small print
-    for (let i = 0; i < 56; i++) { const q = i * 0.1122, id = Math.floor(f(i, 1) * 6); if (i % 9 === 8) continue; for (let k = 0; k < 3; k++) { const a = q + (f(i, k + 2) - 0.5) * 0.06, b = q + (f(i, k + 8) - 0.5) * 0.06, r0 = 101 + f(id, k) * 14, r1 = 101 + f(id, k + 4) * 14; line(...at(a, r0), ...at(b, r1), 170); } }
-    for (let i = 0; i < 48; i++) line(...at(i * 0.1309, 69), ...at(i * 0.1309, i % 4 ? 73 : 91), i % 4 ? 120 : 200);
-    if (kind === 'toll') {
-      for (const w of [-1, 0, 1]) line(c + w, c - 46, c + w, c + 38); line(c - 14, c + 39, c + 14, c + 39); line(c - 9, c + 36, c + 9, c + 36); line(c - 42, c - 28, c + 42, c - 34); line(c - 42, c - 27, c + 42, c - 33); ring(5);
-      for (const [x, y] of [[c - 42, c - 28], [c + 42, c - 34]]) { line(x, y, x - 15, y + 34, 170); line(x, y, x + 15, y + 34, 170); for (let i = 0; i <= 9; i++) line(x - 17 + (i * i) / 9, y + 35 + i, x + 17 - (i * i) / 9, y + 35 + i, i ? 130 : 255); }
-    } else { for (const [m, o, k] of [[7, 3, 255], [7, 2, 110]]) for (let i = 0; i < m; i++) line(...at((i / m) * 6.2832, 62), ...at(((i + o) / m) * 6.2832, 62), k); ring(19, 200); for (let i = 0; i < 12; i++) line(...at(i * 0.5236, 8), ...at(i * 0.5236, 16), 160); }
-  }
-  g.putImageData(im, 0, 0); const t = tex(el); if (kind !== 'crack') { t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; } return t;
-}
 
 const MOTES = 520;
 /** 0 ember, 1 dust or smoke, 2 flame, 3 a blade's path, 4 the flash of an impact, 5 a splinter or drop, 6 dust from under something flat. */
@@ -103,8 +73,7 @@ export class Fx {
   zoom = 0; dim = 0;
   private want = 0; private hold = 0;
   private now = { value: 0 };
-  private seals: { m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; from: number; life: number; spin: number }[] = [];
-  private art = { toll: sealTex('toll'), ward: sealTex('ward'), crack: sealTex('crack') };
+  private seals: { m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; from: number; life: number }[] = [];
   private motes: { geo: THREE.InstancedBufferGeometry; n: number; at: Record<'at' | 'vel' | 'tint' | 't' | 'o', THREE.InstancedBufferAttribute>; dirty: boolean };
   /** The light dust hangs in, set by the stage as the lamps change. */
   readonly lit = { value: new THREE.Color(1, 1, 1) };
@@ -118,8 +87,8 @@ export class Fx {
     // solid pixels, written to depth, so the shallow focus treats them as things and not as haze
     const many = new THREE.Mesh(sq, new THREE.ShaderMaterial({ uniforms: { now: this.now, lit: this.lit }, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG })); many.frustumCulled = false; this.group.add(many, this.glints.points);
     for (let i = 0; i < 10; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { map: { value: null }, col: { value: new THREE.Color() }, k: { value: 0 }, hot: { value: 1 }, scar: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: SEAL_FRAG }));
-      m.visible = false; m.renderOrder = 1; this.group.add(m); this.seals.push({ m, from: 0, life: 1, spin: 0 });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { now: this.now, col: { value: new THREE.Color() }, k: { value: 0 }, hot: { value: 1 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: POOL_FRAG }));
+      m.visible = false; m.renderOrder = 1; this.group.add(m); this.seals.push({ m, from: 0, life: 1 });
     }
   }
 
@@ -135,14 +104,15 @@ export class Fx {
   }
   /** One tooth, point first. */
   fang(p: P, y: number, size: number, life: number, c: THREE.Color) { this.mote(7, p, 0, y, 0, size, life, c); }
-  seal(kind: 'toll' | 'ward' | 'crack', at: P, size: number, col: THREE.Color, life: number, hot = 1.6, spin = 0.25) {
+  seal(kind: 'toll' | 'ward' | 'crack', at: P, size: number, col: THREE.Color, life: number, hot = 1.6) {
     // a mark for protection or mending is a circle of small lights that catch one after another and lift off the floor
     if (kind === 'ward') { this.halo(at, size * 0.5, col, life); return; }
-    // only something enormous breaks the ground; anything less throws grit and sparks out of it
-    if (kind === 'crack' && size < 4.2) { this.ring(at, col, Math.round(10 + size * 9), size * 1.7, 0.42); this.smoulder(at, size * 0.45, Math.round(size * 9), 0.9, col); return; }
-    const s = this.seals.reduce((p, q) => (q.from + q.life < p.from + p.life ? q : p));
-    s.m.position.copy(at); s.m.position.y += kind === 'crack' ? 0.1 : 0.13; s.m.scale.setScalar(size); s.m.rotation.y = kind === 'toll' ? 0.35 : Math.random() * 6; s.from = this.now.value; s.life = life; s.spin = kind === 'crack' ? 0 : spin;
-    const u = s.m.material.uniforms; u.map.value = this.art[kind]; u.col.value.copy(col); u.hot.value = hot; u.scar.value = kind === 'crack' ? 1 : 0;
+    // a blow that breaks the ground throws grit and sparks out of it
+    if (kind === 'crack') { this.ring(at, col, Math.round(10 + size * 9), size * 1.7, 0.42); this.smoulder(at, size * 0.45, Math.round(size * 9), 0.9, col); if (size < 4.2) return; life = 1; }
+    // his finisher, a new level, a boss walking in: light wells up out of the floor and stands round the edge in a crown
+    else this.crown(at, size * 0.5, col, life);
+    const s = this.seals.reduce((p, q) => (q.from + q.life < p.from + p.life ? q : p)), u = s.m.material.uniforms;
+    s.m.position.copy(at); s.m.position.y += 0.13; s.m.scale.setScalar(size); s.from = this.now.value; s.life = life; u.col.value.copy(col); u.hot.value = hot;
   }
   /** Light drawn in from all round towards a point. */
   gather(to: P, col: THREE.Color, time: number, n = 12, r = 2.6) {
@@ -185,9 +155,18 @@ export class Fx {
   halo(p: P, r: number, c: THREE.Color, life: number) {
     const n = Math.round(26 + r * 18), turn = Math.random() * 6.28;
     for (let i = 0; i < n; i++) {
-      const k = i / n, q = turn + k * 6.283, a = v(p.x + Math.cos(q) * r, p.y + 0.15, p.z + Math.sin(q) * r), w = k * 0.22; this.glints.add(a, 0, 0, 0, c, { life: life * (0.75 + Math.random() * 0.25), boost: 4, wait: w, size: i % 4 ? 1 : 2 });
+      const k = i / n, q = turn + k * 6.283, a = v(p.x + Math.cos(q) * r, p.y + 0.12 + Math.random() * 0.32, p.z + Math.sin(q) * r), w = k * 0.22; this.glints.add(a, 0, 0.12 + Math.random() * 0.2, 0, c, { life: life * (0.75 + Math.random() * 0.25), boost: 4, wait: w, size: i % 4 ? 1 : 2 });
       if (i % 2) this.glints.add(a, 0, 0.7 + Math.random() * 1.5, 0, c, { life: 0.5 + Math.random() * 0.7, boost: 5, wait: w + Math.random() * 0.25, swirl: 0.05, tail: 2 });
       if (i % 9 === 0) this.glints.glint(a, 4, c, 0.3, 5, w);
+    }
+  }
+  /** A standing crown of sparks: loose columns round an edge, taller here and shorter there, climbing for as long as it lasts. */
+  private crown(p: P, r: number, c: THREE.Color, life: number) {
+    const n = Math.round(12 + r * 5), turn = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const k = i / n, q = turn + (k + (Math.random() - 0.5) / n) * 6.283, d = r * (0.92 + Math.random() * 0.12), x = p.x + Math.cos(q) * d, z = p.z + Math.sin(q) * d, tall = 0.6 + Math.random() * 1.3, m = Math.round(5 + life * 5);
+      for (let j = 0; j < m; j++) this.glints.add(v(x + (Math.random() - 0.5) * 0.1, p.y + 0.1 + Math.random() * 0.35 * tall, z + (Math.random() - 0.5) * 0.1), 0, tall * (0.5 + Math.random() * 0.9), 0, c, { life: 0.5 + Math.random() * 0.6, wait: k * 0.3 + Math.random() * Math.max(0.1, life - 0.7), boost: 5, swirl: 0.04, drag: 0.8, size: j % 5 ? 1 : 2, tail: j % 2 });
+      if (i % 4 === 0) this.glints.glint(v(x, p.y + 0.3, z), 5, c, 0.35, 5, k * 0.3);
     }
   }
   /** Sparks off a hit, more of them on the way it was going. */
@@ -196,7 +175,7 @@ export class Fx {
   }
   /** Sparks thrown out flat, a hand above the ground, in a ring. */
   ring(p: P, c: THREE.Color, n: number, speed: number, life = 0.5) {
-    for (let i = 0; i < n; i++) { const q = (i / n) * 6.283 + Math.random() * 0.1, k = speed * (0.9 + Math.random() * 0.2); this.glints.add(v(p.x, p.y + 0.16, p.z), Math.cos(q) * k, 0.1, Math.sin(q) * k, c, { life: life * (0.75 + Math.random() * 0.5), drag: 3.2, boost: 6, tail: 2 }); }
+    for (let i = 0; i < n; i++) { const q = (i / n) * 6.283 + Math.random() * 0.1, k = speed * (0.9 + Math.random() * 0.2); this.glints.add(v(p.x, p.y + 0.12 + Math.random() * 0.15, p.z), Math.cos(q) * k, 0.1 + Math.random() * 0.9, Math.sin(q) * k, c, { life: life * (0.75 + Math.random() * 0.5), drag: 3.2, boost: 6, tail: 2 }); }
   }
   /** The path of an edge through the air. */
   slash(p: P, size: number, turn: number, c: THREE.Color, life = 0.2) { this.mote(3, p, 0, 0, 0, size, life, c, 1, { turn }); }
@@ -230,7 +209,7 @@ export class Fx {
     for (const k of this.queue.filter((k) => k.t <= t)) k.f();
     this.queue = this.queue.filter((k) => k.t > t);
     if (this.motes.dirty) { for (const x of Object.values(this.motes.at)) x.needsUpdate = true; this.motes.dirty = false; }
-    for (const s of this.seals) { const k = (t - s.from) / s.life; s.m.visible = k >= 0 && k < 1 && s.from > 0; if (!s.m.visible) continue; s.m.material.uniforms.k.value = k; s.m.rotation.y += s.spin * dt; }
+    for (const s of this.seals) { const k = (t - s.from) / s.life; s.m.visible = k >= 0 && k < 1 && s.from > 0; if (!s.m.visible) continue; s.m.material.uniforms.k.value = k; }
     this.zoom = Math.max(0, this.zoom - dt * 3.2);
     if ((this.hold -= dt) < 0) this.want = 0;
     this.glints.update(); this.dim += (this.want - this.dim) * (1 - Math.exp(-dt * (this.want ? 9 : 4)));

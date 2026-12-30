@@ -68,7 +68,7 @@ class Sparks {
     geo.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(this.c, 3)); geo.setAttribute('size', new THREE.BufferAttribute(this.s, 1));
     const m = new THREE.ShaderMaterial({
       uniforms: { k: this.scale },
-      vertexShader: 'attribute float size;attribute vec3 color;varying vec3 c;uniform float k;void main(){c=color;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=size*k/-m.z;gl_Position=projectionMatrix*m;}',
+      vertexShader: 'attribute float size;attribute vec3 color;varying vec3 c;uniform float k;void main(){c=color;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=size*k/-m.z;gl_Position=size>0.?projectionMatrix*m:vec4(2.,2.,2.,1.);}', // a point of no size would still be drawn as one pixel
       fragmentShader: 'varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}',
     });
     this.points = new THREE.Points(geo, m); this.points.frustumCulled = false;

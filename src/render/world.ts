@@ -335,9 +335,9 @@ export class World {
   private glow!: THREE.InstancedMesh; private glowing = false; private glowAt = new Float32Array(400 * 4);
   private halos() {
     const g = new THREE.PlaneGeometry(1, 1), kind = new THREE.InstancedBufferAttribute(this.glowAt, 4); g.setAttribute('at', kind);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...env, map: { value: softGlow() } },
-      vertexShader: `attribute vec4 at;varying vec2 v;varying vec3 c;uniform vec3 uFlame,uLamp,uSpore;uniform float uT;void main(){v=uv;float k=floor(at.w),s=fract(at.w)*10.;c=k<.5?uFlame*.11:k<1.5?uLamp*.15:uSpore*.12;c*=1.+.12*sin(uT*9.+at.x*7.)*step(k,.5);vec4 p=viewMatrix*vec4(at.xyz,1.);p.xy+=position.xy*s;p.z+=.25;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: 'varying vec2 v;varying vec3 c;uniform sampler2D map;void main(){gl_FragColor=vec4(c*texture2D(map,v).a,1.);}' });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { ...env, map: { value: softGlow() } },
+      vertexShader: `attribute vec4 at;varying vec2 v;varying vec3 c;uniform vec3 uFlame,uLamp,uSpore;uniform float uT;void main(){v=uv;float k=floor(at.w),s=fract(at.w)*10.;c=k<.5?uFlame*.11:k<1.5?uLamp*.15:uSpore*.12;c*=1.+.12*sin(uT*9.+at.x*7.)*step(k,.5);vec4 p=viewMatrix*vec4(at.xyz,1.);p.xy+=position.xy*s;p.z+=.25;gl_Position=projectionMatrix*p;p.z+=s*.6;vec4 d=projectionMatrix*p;gl_Position.z=d.z/d.w*gl_Position.w;}`, // tested as if it hung nearer, or the floor would cut it off along a level line
+      fragmentShader: 'varying vec2 v;varying vec3 c;uniform sampler2D map;void main(){gl_FragColor=vec4(c*texture2D(map,v).a,0.);}' }); // alpha belongs to the lens: it marks who is a figure
     this.glow = new THREE.InstancedMesh(g, m, 400); this.glow.frustumCulled = false; this.glow.count = 0; return this.glow;
   }
   private relight() {
