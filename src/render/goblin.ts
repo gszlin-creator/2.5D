@@ -65,19 +65,19 @@ function flesh(b: Bones) {
   clay.body(jaw, skin, [[0, 0.03, 0.0, 0.128, 0.06], [0, 0.008, 0.09, 0.116, 0.056], [0, -0.012, 0.168, 0.07, 0.042]], { k: 0.05 }).lump(jaw, skin, [0, -0.04, 0.18], [0.04, 0.03, 0.03], { k: 0.028 });
   // spots from the damp, and creases from thinking about money
   const spot = mat('4c5a34'); for (const [x, y, z, w] of [[-0.09, 0.335, 0.07, 0.02], [-0.045, 0.352, 0.03, 0.013], [-0.13, 0.3, 0.02, 0.016], [0.1, 0.338, 0.0, 0.017]]) head.ball([x, y, z], [w, 0.012, w], spot);
-  // the grin: cheek to cheek and higher on one side. Drawn for sixty pixels: one pale band with five big points, black round it
-  const grin = (u: number): [number, number] => [u * 0.165, -0.018 + 0.102 * u * u + 0.016 * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
-  const N = 20, M = 6, tall = (u: number) => 0.062 * (1 - 0.4 * u * u), spots = new Map<string, number[]>();
+  // the smirk: a dark slit hooked up into one cheek, and two long eye teeth inside it, so that there is dark all round them. Single teeth in a row turn to noise at sixty pixels
+  const grin = (u: number): [number, number] => [u * 0.18, 0.03 + 0.1 * u * u + 0.022 * u], face = (x: number, y: number) => { const a = new THREE.Vector3(x * 1.25, y, 0.5), c = new THREE.Vector3(x * 0.7, y, 0); b.root.updateMatrixWorld(true); return head.worldToLocal(new THREE.Vector3(...clay.meet(head.localToWorld(a).toArray(), head.localToWorld(c).toArray()))).toArray(); };
+  const N = 40, M = 6, tall = (u: number) => 0.011 + 0.016 * (1 - u * u), spots = new Map<string, number[]>();
   const spot3 = (u: number, k: number) => { const id = `${u.toFixed(3)} ${k.toFixed(3)}`, [x, y] = grin(u); let p = spots.get(id); if (!p) spots.set(id, (p = face(x, y + tall(u) * (1 - 2 * k)))); return p; };
-  const band = (rows: (i: number) => [number, number], out: number, c: THREE.Color) => {
+  const band = (rows: (i: number) => [number, number], out: number, c: THREE.Color, up = 1) => {
     const v: number[] = [], at = (i: number, m: number) => { const [a, d] = rows(i), [x, y, z] = spot3((i / N) * 2 - 1, a + ((d - a) * m) / M), r = 1 + out / Math.hypot(x, z); return [x * r, y, z * r]; };
     for (let i = 0; i < N; i++) for (let m = 0; m < M; m++) { const p = at(i, m), q = at(i, m + 1), r = at(i + 1, m), w = at(i + 1, m + 1); v.push(...p, ...q, ...r, ...r, ...q, ...w); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
     // it faces the light whatever way he holds his head, so the teeth never go grey
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => [0, 0.6, 0.8][i % 3]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(v.map((_, i) => c.toArray()[i % 3]), 3)); return g;
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => [0, 0.6 * up, 0.8 * up][i % 3]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(v.map((_, i) => c.toArray()[i % 3]), 3)); return g;
   };
-  const saw = (i: number) => Math.abs(((i / 4) % 1) * 2 - 1);
-  b.mouth.put(band(() => [-0.12, 1.12], 0.036, new THREE.Color('#0c0406')), mat('0c0406', 10)).put(band((i) => [0.06, 0.16 + 0.8 * (1 - saw(i))], 0.046, new THREE.Color('#fff0cc').multiplyScalar(1.35)), mat('fff0cc', 10));
+  const fang = (i: number) => { const u = (i / N) * 2 - 1; return Math.max(0, 1 - Math.abs(u - 0.33) / 0.17, 1 - Math.abs(u + 0.29) / 0.15); };
+  b.mouth.put(band(() => [0, 1], 0.036, new THREE.Color('#0c0406'), -1), mat('14060a', 10)).put(band((i) => [0.06, 0.06 + 1.5 * fang(i)], 0.046, new THREE.Color('#f2dca4').multiplyScalar(1.05)), mat('f2dca4', 10));
   // the nose goes on after the mouth, or the mouth would be drawn over it
   clay.run(head, snout, [[0, 0.158, 0.205, 0.018], [0, 0.128, 0.242, 0.026], [0, 0.1, 0.28, 0.029], [0, 0.085, 0.3, 0.013]], { k: 0.02 });
   for (const s of [1, -1]) clay.run(head, snout, [[0.012 * s, 0.106, 0.258, 0.021], [0.046 * s, 0.092, 0.23, 0.019], [0.064 * s, 0.09, 0.205, 0.008]], { k: 0.014 });
@@ -137,7 +137,7 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
-  b.root.userData.ink = { not: new Set([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]) } satisfies Ink;
+  b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, ...b.eyes.flatMap((e) => [e.look, e.top, e.low])]) } satisfies Ink;
   const arms = wearing === 'bare' ? null : rack(blade); let first: WeaponId = 'cleaver';
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
   const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };

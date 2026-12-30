@@ -8,7 +8,7 @@ import type { Joint, Mat } from './rig';
    The surface is then worked by hand, following the form, in the way each material wears. */
 
 type V = [number, number, number];
-export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit' | 'cloth' | 'skin';
+export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit' | 'cloth' | 'skin' | 'jute';
 /** c is the middle tone. under: what it turns to on the belly side. amp: how deeply it is worked, 1 by default. */
 export interface Stuff { c: THREE.Color; under?: THREE.Color; over?: THREE.Color; moss?: number; work: Work; amp: number }
 export const stuff = (hex: string, work: Work, o: { under?: string; moss?: number; amp?: number } = {}): Stuff => ({ c: new THREE.Color('#' + hex), under: o.under ? new THREE.Color('#' + o.under) : undefined, moss: o.moss, work, amp: o.amp ?? 1 });
@@ -204,7 +204,7 @@ export class Clay {
     for (let z = 1; z < nz - 1; z++, yield) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
       const i = id(x, y, z), a = D[i] < 0; if (a !== D[i + 1] < 0) quad(own[id(x, y - 1, z - 1)], own[id(x, y, z - 1)], own[id(x, y - 1, z)], own[i], !a); if (a !== D[i + nx] < 0) quad(own[id(x - 1, y, z - 1)], own[id(x - 1, y, z)], own[id(x, y, z - 1)], own[i], !a); if (a !== D[i + nx * ny] < 0) quad(own[id(x - 1, y - 1, z)], own[id(x, y - 1, z)], own[id(x - 1, y, z)], own[i], !a);
     }
-    const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5, cloth: 17, skin: 18 };
+    const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5, cloth: 17, skin: 18, jute: 19 };
     for (let i = 0; i < N; i++) {
       if (i % 50 === 0) yield; p.fromArray(pos, i * 3);
       n.set(at(q.copy(p).setX(p.x + H)) - at(q.copy(p).setX(p.x - H)), at(q.copy(p).setY(p.y + H)) - at(q.copy(p).setY(p.y - H)), at(q.copy(p).setZ(p.z + H)) - at(q.copy(p).setZ(p.z - H))); if (n.lengthSq() < 1e-9) n.set(0, 1, 0); n.normalize();

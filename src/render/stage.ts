@@ -744,7 +744,7 @@ export class Stage {
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings
-    if (step !== this.stepped) { this.stepped = step; const pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0 }; hero.pose(this.turn, pose); }
+    if (step !== this.stepped) { this.stepped = step; const pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0, look: site ? 0 : Math.sin(this.yaw - this.turn) * 0.7 }; hero.pose(this.turn, pose); }
 
     // foe
     if (foe) {
