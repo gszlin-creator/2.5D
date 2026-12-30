@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import baked from 'virtual:skins';
+import { unpack } from './bake';
 import type { Joint, Mat } from './rig';
 
 /* How foes are modelled. Volumes are worked into one another like clay, then covered with a single skin that bends at
@@ -6,7 +8,7 @@ import type { Joint, Mat } from './rig';
    The surface is then worked by hand, following the form, in the way each material wears. */
 
 type V = [number, number, number];
-export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit' | 'cloth';
+export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit' | 'cloth' | 'skin';
 /** c is the middle tone. under: what it turns to on the belly side. amp: how deeply it is worked, 1 by default. */
 export interface Stuff { c: THREE.Color; under?: THREE.Color; over?: THREE.Color; moss?: number; work: Work; amp: number }
 export const stuff = (hex: string, work: Work, o: { under?: string; moss?: number; amp?: number } = {}): Stuff => ({ c: new THREE.Color('#' + hex), under: o.under ? new THREE.Color('#' + o.under) : undefined, moss: o.moss, work, amp: o.amp ?? 1 });
@@ -20,9 +22,11 @@ const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.m
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
 /** Distance to a volume, and where on it: along its length, round its girth, and how thick it is there. */
-interface Volume { on: number; add: boolean; k: number; m: Stuff; firm: boolean; lo: THREE.Vector3; hi: THREE.Vector3; d(p: THREE.Vector3): number; map(p: THREE.Vector3): [number, number, number] }
-interface How { /** How softly it runs into what is there. */ k?: number; /** Does not bend: stone, timber, bone. */ firm?: boolean; /** Squeeze across this axis. */ flat?: [V, number]; cut?: boolean }
+interface Volume { on: number; add: boolean; k: number; m: Stuff; firm: boolean; bend: number; lo: THREE.Vector3; hi: THREE.Vector3; d(p: THREE.Vector3): number; map(p: THREE.Vector3): [number, number, number] }
+interface How { /** How softly it runs into what is there. */ k?: number; /** Does not bend: stone, timber, bone. */ firm?: boolean; /** How far a neighbouring joint pulls on it. Small for fingers. */ bend?: number; /** Squeeze across this axis. */ flat?: [V, number]; cut?: boolean }
 
+/** Skins already worked out, by name, for anyone who is drawn up more than once. A build of the game brings the Merchant's with it: see bake.ts. */
+export const KEPT = new Map<string, THREE.BufferGeometry>(Object.entries(baked).map(([n, s]) => [n, unpack(s)]));
 /** Cloth hung from something. u runs across it and v down it, both 0..1, in the space of the joint it hangs from. */
 export interface Hang {
   at(u: number, v: number): V;
@@ -67,7 +71,7 @@ export class Clay {
 
   private add(j: Joint, m: Stuff, o: How, lo: THREE.Vector3, hi: THREE.Vector3, d: Volume['d'], map: Volume['map']) {
     let on = this.joints.indexOf(j); if (on < 0) on = this.joints.push(j) - 1;
-    const k = o.k ?? 0.12; this.all.push({ on, add: !o.cut, k, m, firm: !!o.firm, lo: lo.subScalar(k + 0.04), hi: hi.addScalar(k + 0.04), d, map }); return this;
+    const k = o.k ?? 0.12; this.all.push({ on, add: !o.cut, k, m, firm: !!o.firm, bend: o.bend ?? 0.07, lo: lo.subScalar(k + 0.04), hi: hi.addScalar(k + 0.04), d, map }); return this;
   }
   private place(j: Joint) { this.root.updateMatrixWorld(true); return j.matrixWorld; }
 
@@ -126,6 +130,8 @@ export class Clay {
       case 'horn': { const ring = Math.sin(s * 46 + noise(q * 8, s * 4, 1) * 3) * step(0.45, 0, s), g = noise(q * 30, s * 2.4, 5); return [(ring * 0.006 + (g - 0.5) * 0.008) * A, ring * 0.12 + (g - 0.5) * 0.4 + step(0, 0.7, s) * 0.3]; }
       case 'metal': { const g = noise(p.x * 6, p.y * 6, p.z * 6); return [(g - 0.5) * 0.012 * A, (g - 0.5) * 0.6]; }
       case 'lit': return [0, 0.6];
+      // young and tight: only the broadest change of tone
+      case 'skin': return [0, (noise(p.x * 1.7, p.y * 1.7, p.z * 1.7) - 0.5) * 0.3 + n.y * 0.08];
       default: {
         // skin: slack folds across the limb, pores where it is thick
         const w = noise(p.x * 1.7, p.y * 1.7, p.z * 1.7), fold = Math.sin(s * 26 + noise(q * 4, s * 2, 9) * 5) * step(0.35, 0.75, noise(p.x * 2.3 + 5, p.y * 2.3, p.z * 2.3)), pore = noise(p.x * 9, p.y * 9, p.z * 9);
@@ -167,8 +173,9 @@ export class Clay {
   /** Anything stuck on has to lean with the body it is stuck to. */
   carry(j: Joint) { if (!this.warp) return; j.updateWorldMatrix(true, false); const I = j.matrixWorld.clone().invert(), p = new THREE.Vector3(); for (const g of j.parts) { const c = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere!), a = c.center.clone().applyMatrix4(j.matrixWorld), d = this.bent(p.copy(a)).sub(a).add(new THREE.Vector3().setFromMatrixPosition(j.matrixWorld)).applyMatrix4(I); g.translate(d.x, d.y, d.z); } }
   get empty() { return !this.all.some((v) => v.add); }
-  build(material: THREE.Material) {
-    this.ahead(1e9); this.root.updateMatrixWorld(true); const mesh = new THREE.SkinnedMesh(this.made!, material); mesh.frustumCulled = false; this.root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.joints as unknown as THREE.Bone[])); return mesh;
+  build(material: THREE.Material, same?: string) {
+    if (same) this.made ??= KEPT.get(same) ?? null;
+    this.ahead(1e9); if (same) KEPT.set(same, this.made!); this.root.updateMatrixWorld(true); const mesh = new THREE.SkinnedMesh(this.made!, material); mesh.frustumCulled = false; this.root.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.joints as unknown as THREE.Bone[])); return mesh;
   }
   private *shape(): Generator<void, THREE.BufferGeometry> {
     const { cell: C, all } = this, box = new THREE.Box3(); for (const v of all) if (v.add) box.expandByPoint(v.lo).expandByPoint(v.hi);
@@ -197,14 +204,14 @@ export class Clay {
     for (let z = 1; z < nz - 1; z++, yield) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
       const i = id(x, y, z), a = D[i] < 0; if (a !== D[i + 1] < 0) quad(own[id(x, y - 1, z - 1)], own[id(x, y, z - 1)], own[id(x, y - 1, z)], own[i], !a); if (a !== D[i + nx] < 0) quad(own[id(x - 1, y, z - 1)], own[id(x - 1, y, z)], own[id(x, y, z - 1)], own[i], !a); if (a !== D[i + nx * ny] < 0) quad(own[id(x - 1, y - 1, z)], own[id(x, y - 1, z)], own[id(x - 1, y, z)], own[i], !a);
     }
-    const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5, cloth: 17 };
+    const N = pos.length / 3, col = new Float32Array(N * 3), kind = new Float32Array(N * 2), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color(), H = C * 0.9, WORK: Record<Work, number> = { hide: 11, fur: 12, wet: 15, stone: 13, wood: 14, horn: 11, metal: 16, lit: 5, cloth: 17, skin: 18 };
     for (let i = 0; i < N; i++) {
       if (i % 50 === 0) yield; p.fromArray(pos, i * 3);
       n.set(at(q.copy(p).setX(p.x + H)) - at(q.copy(p).setX(p.x - H)), at(q.copy(p).setY(p.y + H)) - at(q.copy(p).setY(p.y - H)), at(q.copy(p).setZ(p.z + H)) - at(q.copy(p).setZ(p.z - H))); if (n.lengthSq() < 1e-9) n.set(0, 1, 0); n.normalize();
       // whose surface is this, and which bones carry it
       let first: Volume | null = null, best = 1e9; const near: [Volume, number][] = []; for (const v of all) { if (!v.add || p.x < v.lo.x || p.y < v.lo.y || p.z < v.lo.z || p.x > v.hi.x || p.y > v.hi.y || p.z > v.hi.z) continue; const e = v.d(p); near.push([v, e]); if (e < best) { best = e; first = v; } }
       if (!first) continue; const m = first.m, map = first.map(p), [h, tone] = this.worked(m, map, p, n);
-      const bones = new Map<number, number>(); if (first.firm) bones.set(first.on, 1); else for (const [v, e] of near) if (!v.firm) { const w = Math.exp(-(e - best) / 0.07); if (w > 0.02) bones.set(v.on, Math.max(bones.get(v.on) ?? 0, w)); }
+      const bones = new Map<number, number>(); if (first.firm) bones.set(first.on, 1); else for (const [v, e] of near) if (!v.firm) { const w = Math.exp(-(e - best) / first.bend); if (w > 0.02) bones.set(v.on, Math.max(bones.get(v.on) ?? 0, w)); }
       const list = [...bones].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = list.reduce((a, b) => a + b[1], 0); list.forEach(([b, w], k) => { si[i * 4 + k] = b; sw[i * 4 + k] = w / sum; });
       // light gathers on worn edges and leaves the places nothing touches
       let open = 0; for (const e of [2, 4.5, 8]) open += Math.min(1, Math.max(0, at(q.copy(p).addScaledVector(n, e * C)) / (e * C))); open /= 3;

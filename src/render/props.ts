@@ -1,33 +1,13 @@
 import * as THREE from 'three';
 import { Clay, stuff } from './clay';
+import { hide } from './hide';
 import { Joint, mat, type Model, type Pose } from './rig';
 import { Solid } from './solid';
 
-/* Things that come out of the sack and leave it at speed. What he holds is drawn with him; what he has let go of is
+/* Things that come out of the sack and leave it at speed. All of it is
    modelled in clay and painted like the foes, so it is made of the same pixels as whatever it hits. */
 
-const iron = mat('5c6068', 4), rust = mat('8a5a40', 4), bone = mat('c8b890', 2), black = mat('0a080a'), glass = mat('4c7a5c', 4), rag = mat('9a8c6c', 3), flame = mat('ffa838', 5);
-
-export function bottle(on: Joint) {
-  on.bar([0, -0.15, 0], [0, 0.06, 0], 0.1, 0.1, glass, 1, 8).bar([0, 0.06, 0], [0, 0.13, 0], 0.1, 0.035, glass, 1, 8).bar([0, 0.13, 0], [0, 0.21, 0], 0.035, 0.035, glass, 1, 6);
-  return on.limb([[0, 0.2, 0], [0.03, 0.27, 0]], [0.035, 0.03], rag).ball([0.03, 0.33, 0], [0.065, 0.1, 0.065], flame);
-}
-/** An iron pot of live coals with its lid tied on. */
-export const jar = (on: Joint) => on.ball([0, 0, 0], [0.24, 0.22, 0.24], iron).bar([0, 0.16, 0], [0, 0.28, 0], 0.15, 0.19, rust, 1, 9).ball([0.12, 0.02, 0.17], [0.07, 0.1, 0.06], flame).ball([-0.13, -0.03, 0.17], [0.05, 0.09, 0.05], flame).ball([0, 0.34, 0], [0.13, 0.17, 0.13], flame).ball([0, 0.02, -0.2], [0.09, 0.1, 0.05], flame);
-export const skull = (on: Joint) => on.ball([0, 0.04, 0], [0.16, 0.16, 0.18], bone).box([0, -0.12, 0.08], [0.17, 0.1, 0.14], bone).ball([0.065, 0.02, 0.155], 0.045, black).ball([-0.065, 0.02, 0.155], 0.045, black);
-/** Two toothed jaws on a plate. Returns the jaws, so they can snap. */
-export function trap(on: Joint) {
-  on.bar([0, 0, 0], [0, 0.04, 0], 0.13, 0.13, rust, 1, 8).bar([-0.4, 0.02, 0], [0.4, 0.02, 0], 0.03, 0.03, iron);
-  for (let i = 0; i < 4; i++) on.ball([0.46 + i * 0.07, 0.03, i % 2 ? 0.03 : -0.02], 0.04, iron);
-  return [1, -1].map((s) => {
-    const jaw = on.joint([0, 0.03, 0]);
-    for (let i = 0; i < 8; i++) {
-      const p = (k: number): [number, number, number] => { const q = (k / 8) * Math.PI; return [Math.cos(q) * 0.36, 0, Math.sin(q) * 0.36 * s]; }, a = p(i), b = p(i + 1), m = p(i + 0.5);
-      jaw.bar(a, b, 0.034, 0.034, iron).bar(m, [m[0] * 0.95, 0.13, m[2] * 0.95], 0.032, 0.002, bone);
-    }
-    return { jaw, s };
-  });
-}
+const flame = mat('ffa838', 5);
 
 /** Something thrown. Anything given to this gets the paint, and the light of the place it is in. */
 export class Thing {
@@ -60,11 +40,15 @@ export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'jar'
 /** What he throws when nothing better is to hand. */
 export const JUNK: Prop[] = ['boot', 'skull', 'pan', 'fish', 'kettle', 'lute'];
 
+/** A trap's plate and its chain. */
+const plate = (c: Clay, j: Joint) => { round(c, j, M.rust, [[-0.02, 0.16], [0.06, 0.14]]); c.run(j, M.iron, [[-0.44, 0.02, 0, 0.045], [0.44, 0.02, 0, 0.045]], { k: 0.01, firm: true }); for (let i = 0; i < 4; i++) c.lump(j, M.iron, [0.5 + i * 0.085, 0.03, i % 2 ? 0.03 : -0.03], [0.055, 0.035, 0.035], { k: 0.005 }); };
+/** One toothed jaw, lifted that far. */
+const bow = (c: Clay, j: Joint, s: number, up: number) => { const at = (k: number, y = 0, r = 0.38): V => { const q = k * Math.PI, z = Math.sin(q) * r; return [Math.cos(q) * r, y * Math.cos(up) + z * Math.sin(up), (z * Math.cos(up) - y * Math.sin(up)) * s]; }; c.run(j, M.iron, Array.from({ length: 9 }, (_, i) => [...at(i / 8), 0.036] as [number, number, number, number]), { k: 0.01 }); for (let i = 0; i < 7; i++) c.run(j, M.bone, [[...at((i + 0.5) / 7), 0.034], [...at((i + 0.5) / 7, 0.17, 0.35), 0.008]], { k: 0.01 }); };
+
 export function prop(id: Prop): Model {
   const root = new Joint([0, 0.35, 0]), c = new Clay(root, id === 'trap' ? 0.024 : 0.022, 0.015);
   if (id === 'trap') {
-    round(c, root, M.rust, [[-0.02, 0.16], [0.06, 0.14]]); c.run(root, M.iron, [[-0.44, 0.02, 0, 0.045], [0.44, 0.02, 0, 0.045]], { k: 0.01, firm: true }); for (let i = 0; i < 4; i++) c.lump(root, M.iron, [0.5 + i * 0.085, 0.03, i % 2 ? 0.03 : -0.03], [0.055, 0.035, 0.035], { k: 0.005 });
-    const jaws = [1, -1].map((s) => { const jaw = root.joint([0, 0.03, 0]), at = (k: number, y = 0, r = 0.38): V => { const q = k * Math.PI; return [Math.cos(q) * r, y, Math.sin(q) * r * s]; }; c.run(jaw, M.iron, Array.from({ length: 9 }, (_, i) => [...at(i / 8), 0.036] as [number, number, number, number]), { k: 0.01 }); for (let i = 0; i < 7; i++) c.run(jaw, M.bone, [[...at((i + 0.5) / 7), 0.034], [...at((i + 0.5) / 7, 0.17, 0.35), 0.008]], { k: 0.01 }); return { jaw, s }; });
+    plate(c, root); const jaws = [1, -1].map((s) => { const jaw = root.joint([0, 0.03, 0]); bow(c, jaw, s, 0); return { jaw, s }; });
     // k is how far it has shut
     return { root, w: 1.5, h: 1.2, foe: true, pose({ t, anim, k }) {
       const fly = anim === 'fly'; root.position.y = fly ? 0.35 : 0.02; root.rotation.set(fly ? 0.5 : 0, fly ? t * 16 : 0.5, 0);
@@ -115,4 +99,58 @@ export function heavy(id: Heavy): Model {
   const root = new Joint([0, 0.05, 0]); BIG[id](new Clay(root, 0.05, 0.05), root);
   // k is how far it has toppled
   return { root, w: 4.2, h: 3.4, foe: true, pose({ k }) { root.rotation.set(0, 0.45, -k * 1.1); root.position.y = 0.05 + Math.abs(Math.sin(Math.min(1, k) * 1.6)) * 0.55; } };
+}
+
+/* What he holds. Each of these is worked in clay like the rest and hung on the joint it is given: handle at the middle,
+   business end along z. Named skins come ready made with a build, so none of it costs anything as the game opens. */
+const held = (name: string, on: Joint, make: Make, cell = 0.02) => { const j = new Joint(), c = new Clay(j, cell, 0.008); make(c, j); c.build(hide, name); j.userData.clay = undefined; on.add(j); return on; };
+/** The same things he throws, a little smaller. */
+export const bottle = (on: Joint) => held('bottle', on, SMALL.bottle), jar = (on: Joint) => held('jar', on, SMALL.jar), skull = (on: Joint) => held('skull', on, SMALL.skull);
+export function trap(on: Joint) { held('trap', on, (c, j) => { plate(c, j); for (const s of [1, -1]) bow(c, j, s, 0.35); }); }
+
+/** The lid of a cooking pot, dented by a career it was not meant for. Faces z. */
+export const lid = (on: Joint) => held('lid', on, (c, j) => {
+  round(c, j, M.iron, [[-0.01, 0.33], [0.025, 0.35], [0.05, 0.31], [0.1, 0.2], [0.13, 0.08]], TIP); round(c, j, M.hole, [[-0.1, 0.31], [0.02, 0.28], [0.07, 0.17]], TIP, { cut: true, k: 0.01 });
+  round(c, j, M.dark, [[0.0, 0.335], [0.02, 0.365], [0.045, 0.335]], TIP); round(c, j, M.rust, [[0.06, 0.255], [0.09, 0.25], [0.1, 0.225]], TIP);
+  c.lump(j, M.hole, [0.2, 0.16, 0.13], [0.1, 0.07, 0.055], { cut: true, k: 0.03, turn: [0, 0, 0.7] }).run(j, M.hole, [[-0.3, -0.12, 0.05, 0.02], [-0.16, -0.05, 0.12, 0.012]], { cut: true, k: 0.01 });
+  c.run(j, M.brass, [[-0.075, 0, 0.12, 0.022], [-0.07, 0, 0.19, 0.024], [0.07, 0, 0.19, 0.024], [0.075, 0, 0.12, 0.022]], { k: 0.01 }).run(j, M.rag, [[-0.045, 0, 0.19, 0.036], [0.045, 0, 0.19, 0.036]], { k: 0.01 });
+  for (let i = 0; i < 6; i++) { const q = i * 1.047 + 0.3; c.lump(j, M.brass, [Math.cos(q) * 0.3, Math.sin(q) * 0.3, 0.06], 0.022, { k: 0.005 }); }
+}, 0.022);
+/** Hangs from the hand by its ring. */
+export const lamp = (on: Joint) => {
+  held('lamp', on, (c, j) => {
+    c.run(j, M.dark, [[-0.06, -0.05, 0, 0.012], [-0.05, 0.02, 0, 0.012], [0.05, 0.02, 0, 0.012], [0.06, -0.05, 0, 0.012]], { k: 0.005 }); round(c, j, M.dark, [[-0.14, 0.145], [-0.11, 0.12], [-0.07, 0.06], [-0.04, 0.03]]); round(c, j, M.brass, [[-0.45, 0.13], [-0.42, 0.145], [-0.385, 0.12]]);
+    for (let i = 0; i < 4; i++) { const q = i * 1.571 + 0.78, x = Math.cos(q) * 0.115, z = Math.sin(q) * 0.115; c.run(j, M.dark, [[x, -0.4, z, 0.013], [x * 1.08, -0.27, z * 1.08, 0.013], [x, -0.13, z, 0.013]], { k: 0.005 }); }
+  });
+  return on.bar([0, -0.39, 0], [0, -0.14, 0], 0.085, 0.085, mat('ffb850', 5), 1, 8);
+};
+/** A bar of grey slate, hollowed by years of the same stroke. */
+export const stone = (on: Joint, half: number) => held('stone', on, (c, j) => { c.beam(j, stuff('8f9aa0', 'stone', { amp: 0.4 }), [0, 0, -0.16], [0, 0, 0.16], 0.062, half + 0.004, { seed: 3, k: 0.012 }); }, 0.014);
+export const pick = (on: Joint) => held('pick', on, (c, j) => {
+  c.run(j, M.wood, [[0, 0, -0.32, 0.04], [0.008, 0, 0.0, 0.032], [-0.006, 0, 0.4, 0.034], [0, 0, 0.86, 0.04]], { k: 0.01 }).run(j, M.rag, [[0, 0, -0.2, 0.046], [0.004, 0, -0.04, 0.044]], { k: 0.01 });
+  // forged, and sharpened more often on one side than the other
+  for (const s of [1, -1]) c.run(j, M.iron, [[0, 0, 0.8, 0.07], [0, 0.17 * s, 0.775, 0.05], [0, 0.32 * s, 0.705, 0.032], [0, 0.42 * s, 0.62, 0.008]], { k: 0.02 }); c.beam(j, M.dark, [-0.055, 0, 0.8], [0.055, 0, 0.8], 0.07, 0.08, { seed: 2, k: 0.015 });
+});
+export const hammer = (on: Joint) => held('hammer', on, (c, j) => {
+  c.run(j, M.wood, [[0, 0, -0.14, 0.036], [0.006, 0, 0.06, 0.028], [0, 0, 0.5, 0.032]], { k: 0.01 }).run(j, M.hide, [[0, 0, -0.1, 0.04], [0.004, 0, 0.04, 0.036]], { k: 0.01 });
+  c.beam(j, M.dark, [0, -0.12, 0.5], [0, 0.12, 0.5], 0.062, 0.068, { seed: 1, k: 0.03 }); for (const s of [1, -1]) c.beam(j, M.iron, [0, 0.105 * s, 0.5], [0, 0.17 * s, 0.5], 0.08, 0.084, { seed: 2 + s, k: 0.015 }); c.lump(j, M.brass, [0, 0, 0.58], [0.03, 0.04, 0.025], { k: 0.01 });
+});
+/** A square of somebody's coat, already sewn on once before. */
+export const scrap = (on: Joint) => held('scrap', on, (c, j) => {
+  c.beam(j, M.cloth, [0, -0.14, 0], [0, 0.14, 0], 0.16, 0.026, { seed: 8, k: 0.02 }).beam(j, stuff('5a7458', 'hide'), [0.06, -0.09, 0.012], [0.05, 0.05, 0.012], 0.07, 0.026, { seed: 3, k: 0.008 });
+  for (const [x, y, u, w] of [[-0.16, 0.08, 1, 0], [-0.16, -0.06, 1, 0], [0.16, 0.08, 1, 0], [0.16, -0.06, 1, 0], [-0.06, 0.14, 0, 1], [0.07, 0.14, 0, 1], [-0.012, -0.02, 1, 0], [0.13, -0.02, 1, 0]]) c.run(j, M.enamel, [[x - 0.03 * u, y - 0.03 * w, 0.03, 0.01], [x + 0.03 * u, y + 0.03 * w, 0.03, 0.01]], { k: 0.003 });
+}, 0.016);
+/** A blacksmith's bellows, nozzle along z. The leather swells (`puff`, scaled in y) as the two boards part. */
+export function bellows(on: Joint): { puff: Joint; boards: Joint[] } {
+  held('nozzle', on, (c, j) => { c.run(j, M.brass, [[0, 0, 0.24, 0.075], [0, 0, 0.36, 0.045], [0, 0, 0.5, 0.034], [0, 0, 0.53, 0.042]], { k: 0.01 }).run(j, M.dark, [[0, 0, 0.27, 0.08], [0, 0, 0.3, 0.074]], { k: 0.01 }).lump(j, M.hole, [0, 0, 0.57], [0.022, 0.022, 0.05], { cut: true, k: 0.005 }); });
+  const puff = held('puff', on.joint([0, 0, 0]), (c, j) => {
+    // pleats: each fold of leather stands out past the crease beside it
+    for (let i = 0; i < 4; i++) { const y = (i - 1.5) * 0.058, w = 0.155 + (i % 2) * 0.014; c.body(j, i % 2 ? M.cloth : stuff('7a2820', 'hide'), [[0, y, 0.25, 0.04, 0.03], [0, y, 0.12, w * 0.72, 0.034], [0, y, -0.03, w, 0.036], [0, y, -0.15, w * 0.7, 0.03]], { k: 0.012 }); }
+  });
+  const boards = [1, -1].map((s) => held(s > 0 ? 'board' : 'board2', on.joint([0, 0.1 * s, 0.26]), (c, j) => {
+    c.body(j, M.wood, [[0, 0, 0.0, 0.06, 0.028], [0, 0, -0.12, 0.13, 0.028], [0, 0, -0.27, 0.18, 0.028], [0, 0, -0.42, 0.13, 0.028], [0, 0, -0.48, 0.045, 0.03]], { k: 0.01, firm: true }).run(j, M.wood, [[0, 0, -0.46, 0.036], [0, 0, -0.54, 0.032], [0, 0, -0.62, 0.042]], { k: 0.015 });
+    c.run(j, M.hole, [[0.07, 0.03 * s, -0.1, 0.008], [0.075, 0.03 * s, -0.4, 0.008]], { cut: true, k: 0.004 }).run(j, M.hole, [[-0.06, 0.03 * s, -0.14, 0.008], [-0.065, 0.03 * s, -0.38, 0.008]], { cut: true, k: 0.004 });
+    for (const [x, z] of [[0.07, -0.06], [-0.07, -0.06], [0.155, -0.26], [-0.155, -0.26], [0.1, -0.42], [-0.1, -0.42]]) c.lump(j, M.brass, [x, 0.027 * s, z], [0.02, 0.014, 0.02], { k: 0.004 });
+  }));
+  return { puff, boards };
 }

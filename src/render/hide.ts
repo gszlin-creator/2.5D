@@ -11,7 +11,7 @@ const SURFACE = /* glsl */ `
     // Modelled in clay. moss says how hidden (0) or how worn (1) the place is. The paint is laid in whole flat shapes: creases,
     // the plain colour, and worn edges. Inside those lie
     // a few smaller shapes one step darker and cooler, or lighter and warmer. No hue is broken up and nothing is speckled, so the
-    // light, the glow and the haze lead. Everything is cut to pixels. Skin (18) is left quiet.
+    // light, the glow and the haze lead. Everything is cut to pixels. Skin (18) is the Merchant's.
     if(kind>10.5){
       gloss=kind>14.5&&kind<16.5?.7:0.;float quiet=step(17.5,kind),cloth=step(16.5,kind)*(1.-quiet);
       vec3 q=(floor(p*34.*fine)+.5)/(34.*fine);vec2 a=cells(q*2.5*fine+3.),b=cells(q*vec3(12.,10.,12.)*fine);
@@ -20,6 +20,8 @@ const SURFACE = /* glsl */ `
       vec3 worn=base*vec3(1.75,1.5,1.16)+vec3(.03,.022,.01);
       base*=mix(vec3(1.),b.y<.24?vec3(.7,.72,.84):b.y>.8?vec3(1.3,1.22,1.06):vec3(1.),1.-quiet);
       base=v<.33?base*vec3(.42,.36,.56):v>.7?worn:base;
+      // the Merchant's skin: blotches two pixels wide, thicker in some places than others
+      if(quiet>.5){vec3 w=floor(p*27.);float at=h1(w),thick=h1(floor(p*5.)+9.);base*=at<.1+.2*thick?vec3(.62,.74,.62):at>.95?vec3(1.3,1.24,1.05):vec3(1.);}
       bump=(vec3(a.y,fract(a.y*7.3),fract(a.y*13.7))-.5)*.5*(1.-quiet)*(1.-cloth*.7);return;}
     vec3 cut=vec3(7.,9.,7.);float facet=.34,deep=.2;gloss=0.;
     if(kind>.5&&kind<1.5){cut=vec3(12.,5.,8.);}
