@@ -17,9 +17,10 @@ export function skins(live = true): Plugin {
   };
 }
 
+// `vite build --mode cabinet` makes the trial copy of the filing cabinet alone.
 // One self-contained index.html: the same file can be hosted, or wrapped in an iOS web view.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [skins(), viteSingleFile()],
-  build: { target: 'es2022', assetsInlineLimit: 1e8 },
-});
+  build: { target: 'es2022', assetsInlineLimit: 1e8, ...(mode === 'cabinet' && { outDir: 'dist-cabinet', copyPublicDir: false, rollupOptions: { input: 'cabinet.html' } }) },
+}));
