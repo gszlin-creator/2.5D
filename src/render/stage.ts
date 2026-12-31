@@ -299,8 +299,8 @@ export class Stage {
   /** Skills being played out, in order. */
   private acts: Showing<Event>[] = [];
   private raw = { burn: false, slow: false };
-  /** MOCK-UP, off by default: three clear layers of distance, with the haze only in the last. */
-  layered = false;
+  /** Three clear layers of distance: the fight, a plainer darker middle, and a pale far one that keeps all the haze. Off only to compare with the look before. */
+  layered = true;
   /** Fighters stand out by brightness, fire keeps low, and lamps leave the brightest yellow to the fight. Off only to compare with the look before. */
   stand = true;
   private stood2 = { k: 1, a: new THREE.Vector3(), b: new THREE.Vector3() };

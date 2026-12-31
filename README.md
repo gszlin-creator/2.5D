@@ -62,6 +62,17 @@ A skill that belongs to a weapon (`arm` in `SKILLS`) leaves its slot when the we
 
 He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same slot levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
 
+### The clarity rule
+
+Every new place is held to this before it goes live.
+
+1. No haze in front of the fight or level with it. Haze belongs to the far distance and close round a lamp.
+2. The fight, the middle and the far distance differ in brightness, not only in softness. The middle is sharp but plainer, darker and cooler; the far is pale and simple. They still come apart with the colour taken out.
+3. Every stone, crate and pillar reads as one shape, and nothing slides over the ground as he walks. Mess is welcome: paint wear, dirt and broken joints onto the ground so they hold still, and never let light cut the pattern. A road is always clearly a road.
+4. Judge every place moving, not only as a still.
+
+In code: `layered` in `stage.ts` (off only to compare), `Air.layers` in `lens.ts` for where the middle and far begin, measured from the focal plane, and `uClear` in `world.ts`, which takes light and tone once for each paving stone, at its centre. Ground marks alpha 0.9 so the lens does not cut its light into steps a second time. The three job rooms bring their own view and are not touched by it.
+
 ### Everything is seen through the Lens
 
 `src/render/lens.ts` draws the whole scene, the Merchant included, on one coarse grid, about 40 pixels to the unit, so he is always about sixty tall. Haze round lamps, shade, focus, glow and film colour all happen on that grid. Shade near him leans cool and what is lit leans warm, in flat steps; nothing is speckled, because that muddies the light. The finished picture is cut into 18 steps of brightness (`step0`), so glow, haze and far things show clear pixel edges too. Only whole pixels are enlarged. `daub.ts` holds what such a scene is made of (rock, leaves, water, solid figures), `painted.ts` the three rooms where he works. Haze belongs in the distance and round lamps, never as a veil over him and a foe: mist starts behind the focal plane, and `clear` (0 in rooms, 0.3 on the road) thins the veil and cools what stands behind a fight.
