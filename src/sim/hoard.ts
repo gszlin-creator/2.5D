@@ -1,4 +1,4 @@
-import type { JobId, FoeId, RegionId, SkillId, WeaponId } from './data';
+import { type JobId, type FoeId, REGIONS, type RegionId, type SkillId, type WeaponId } from './data';
 
 /* Everything he can wear or pack. It is a collection: one of each, no levels, nothing to sell.
    Each thing gives him exactly one skill or one effect, only while it is on him, and none of them changes a learnt skill. */
@@ -18,7 +18,7 @@ export const USES: Record<Use, string> = { save: 'Saves my skin', stop: 'Stops t
 export type ItemId =
   | 'cleaver' | 'sock' | 'club' | 'jotunn' | 'spade' | 'hook' | 'pick' | 'fish' | 'duster' | 'wraps'
   | 'merchant' | 'watchman' | 'nothing' | 'knight' | 'cook' | 'smoke'
-  | 'orb' | 'tin' | 'string' | 'candle' | 'tooth' | 'bell' | 'ladle';
+  | 'orb' | 'anchor' | 'skulls' | 'tin' | 'string' | 'candle' | 'tooth' | 'bell' | 'ladle';
 
 export interface Item {
   id: ItemId; name: string; place: Place; grip?: Grip; use: Use;
@@ -29,7 +29,7 @@ export interface Item {
   /** Which move it borrows until it has one of its own, and which weapon it is drawn as. */
   like?: SkillId; shape?: WeaponId;
   /** Where he finds it: a region's foes, the first win over a boss, or enough hauls at a job. None means he starts with it. */
-  land?: RegionId; foe?: FoeId; job?: Exclude<JobId, 'fight' | 'tinker'>;
+  land?: RegionId; foe?: FoeId; /** How many of that foe it takes, when one is not enough. */ wins?: number; job?: Exclude<JobId, 'fight' | 'tinker'>;
 }
 
 /* Settled by George: the Merchant's and Watchman's sets, Jotunn Smash, and the orb. The rest are stand-ins until he has worked them out. */
@@ -51,6 +51,8 @@ export const ITEMS: Record<ItemId, Item> = {
   cook: { id: 'cook', name: 'Cook’s Set', place: 'wear', use: 'save', gives: 'Leftovers', says: 'A few mouthfuls after every fight heal him.', land: 'rootvault' },
   smoke: { id: 'smoke', name: 'Alchemist’s Set', place: 'wear', use: 'hit', gives: 'Long Look', says: 'His next five swings hit four times as hard.', rest: 60, like: 'sharpen', land: 'pit' },
   orb: { id: 'orb', name: 'Scrying Orb of Kerash', place: 'sack', use: 'save', gives: 'Seen It Coming', says: 'The foe’s next 2 attacks are sure to miss.', rest: 75, like: 'sand', land: 'undercroft' },
+  anchor: { id: 'anchor', name: 'Ferry Anchor', place: 'sack', use: 'stop', gives: 'Throw Anchor', says: 'Goes straight through shells, and holds back the foe’s next big move by 6 seconds.', rest: 60, like: 'anchor', foe: 'crab', wins: 300 },
+  skulls: { id: 'skulls', name: 'Bag of Skulls', place: 'sack', use: 'hit', gives: 'Skull Toss', says: 'Throws three skulls. Hits twice as hard on a trapped foe.', rest: 45, like: 'skulls', foe: 'knucklebone', wins: 40 },
   tin: { id: 'tin', name: 'Tin of Nails', place: 'sack', use: 'set', gives: 'Underfoot', says: 'A foe winding up a big move steps on a nail.', land: 'chapel' },
   string: { id: 'string', name: 'Good String', place: 'sack', use: 'save', gives: 'Held Together', says: 'Once each fight, a killing blow leaves him standing.', land: 'undercroft' },
   candle: { id: 'candle', name: 'Chapel Candle', place: 'sack', use: 'hit', gives: 'A Few Words', says: 'Sets the foe alight, and it burns hard for 10 seconds.', rest: 90, like: 'kindle', land: 'chapel' },
@@ -79,3 +81,13 @@ export function putOn(kit: Kit, spot: Spot, id: ItemId | null): Kit {
 
 /** What a skill waits for, so that it is not thrown away. */
 export const STOPS: ItemId[] = ['jotunn', 'spade', 'duster', 'bell'];
+
+/** Old learnt skills that come out of the sack now. */
+export const FROM_SACK = ['anchor', 'skulls'] as const satisfies ItemId[];
+
+/** What it costs from somebody who sells it: more for a skill than an effect, and more the deeper its region lies. */
+export const priceOfItem = (id: ItemId) => {
+  if (FIRST_THINGS.includes(id)) return 0;
+  const k = ITEMS[id], n = Math.max(0, REGIONS.findIndex((r) => r.id === k.land || (k.foe && (r.boss === k.foe || r.foes.includes(k.foe)))));
+  return Math.round((k.rest ? 400 : 250) * 1.9 ** n / 10) * 10;
+};

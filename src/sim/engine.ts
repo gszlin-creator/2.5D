@@ -5,7 +5,7 @@ import {
   BOSS_EVERY, bossFor, lookOf, regionAt, roomOf, gearCost, isBossMile, xpFor,
 } from './data';
 import { type PairId, type PersonId, PEOPLE, atHome, before, bossDown, chain, hauled, lodgers } from './people';
-import { type Grip, type ItemId, type Kit, type Spot, EMPTY_PAYS, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
+import { FROM_SACK, type Grip, type ItemId, type Kit, type Spot, EMPTY_PAYS, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { type TemperId, type TemperRule, KNOTS, TEMPERS, follow, gain, has } from './roots';
 
 /** was: what a weapon's skill took the place of, for when that weapon is put away. */
@@ -203,7 +203,11 @@ export function newGame(seed = 7): State {
 }
 
 const base = (s: State) => 10 * (1 + 0.1 * (s.level - 1));
-export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * RANK ** s.gear.coat * (1 + 0.03 * plain(s, 'shored')) * gain(s, 'health') * (has(s, 'hide5r') ? 0.5 : 1));
+export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * RANK ** (s.kit ? grown(s) : s.gear.coat) * (1 + 0.03 * plain(s, 'shored')) * gain(s, 'health') * (has(s, 'hide5r') ? 0.5 : 1));
+/** How far his level alone has brought him. With the collection there is nothing to buy a rank of, so his swings, health and gear skills grow like this. */
+export const grown = (s: State) => 0.56 * Math.min(18, s.level) + 0.32 * Math.max(0, s.level - 18);
+/** What his swings and his gear hit with. His learnt skills go by the three below. */
+export const might = (s: State) => base(s) * RANK ** (s.kit ? grown(s) : s.gear.blade);
 export const bladePower = (s: State) => base(s) * RANK ** s.gear.blade;
 export const lanternPower = (s: State) => base(s) * RANK ** s.gear.lantern;
 export const sackPower = (s: State) => base(s) * RANK ** s.gear.sack * (1 + 0.04 * (plain(s, 'gravel') + plain(s, 'straps')));
@@ -509,7 +513,7 @@ function nextGift(s: State, f: Fighter, e: Enemy): { id: ItemId; manual: boolean
 }
 /** What each gear skill does when it lands. */
 function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev: Event[]) {
-  const blade = bladePower(s), big = sackPower(s), lamp = lanternPower(s), left: Status[] = [], like = ITEMS[item].like!; let amount = 0, flare = false;
+  const blade = might(s), big = blade, lamp = blade, left: Status[] = [], like = ITEMS[item].like!; let amount = 0, flare = false;
   const stop = (seconds: number, as: Status) => { e.stagger = Math.max(e.stagger, seconds + (manual ? 0.5 : 0)); e.cast = null; left.push(as); };
   switch (item) {
     case 'sock': { const n = Math.min(40, f.coins ?? 0); flare = n >= 30; amount = hurt(e, blade * (4 + 0.6 * n), 'blade'); f.coins = 0; break; }
@@ -521,6 +525,8 @@ function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev:
     case 'smoke': f.keen = 5; left.push('sharpened'); break;
     case 'orb': e.miss = 2; left.push('fooled'); break;
     case 'candle': amount = hurt(e, big * 6, 'lantern'); e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, lamp * 1.6); e.burn = Math.max(e.burn, 10); left.push('burning'); break;
+    case 'anchor': amount = hurt(e, blade * 14, 'crush'); e.next = e.next.map((n) => n + 6); left.push('delayed'); break;
+    case 'skulls': flare = e.slow > 0; amount = hurt(e, blade * (flare ? 22 : 11), 'blade'); break;
     case 'bell': amount = hurt(e, big * 8, 'crush'); if (e.hp > 0) stop(4, 'staggered'); break;
   }
   ev.push({ t: 'land', id: like, amount, flare, gift: item, ...(e.hp > 0 && left.length && { left }) });
@@ -584,11 +590,11 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     if (hand === 'club' && e.burn > 0) e.burn = Math.max(e.burn, Math.min(10, e.burn + 0.6));
     if (hand === 'fish') f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * 0.003);
     const crit: Combo | undefined = f.keen ? 'sharp' : hand === 'pick' && e.slow > 0 ? 'held' : undefined; if (f.keen) f.keen--;
-    const amount = hurt(e, bladePower(s) * k * root, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) });
+    const amount = hurt(e, might(s) * k * root, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) });
     if (has(s, 'hide5r')) leech(s, f, amount, ev);
     if (s.kit) { // what the thing in his hand does with every swing
       if (works(s, 'sock')) f.coins = (f.coins ?? 0) + 1;
-      if (works(s, 'cleaver') && nth(3)) cut(e, 4, bladePower(s) * 0.22);
+      if (works(s, 'cleaver') && nth(3)) cut(e, 4, might(s) * 0.22);
       if (works(s, 'fish')) f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * 0.004);
       if (works(s, 'wraps') && nth(10)) e.blind = Math.max(1, e.blind ?? 0);
       if (works(s, 'pick')) { f.dust = (f.dust ?? 0) + pay(s.mile) * 0.03; const n = Math.floor(f.dust); f.dust -= n; s.gold += n; }
@@ -628,7 +634,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   };
   /** An attack that was sure to miss has missed. */
   const missed = () => { if (!e.miss) return false; e.miss--; return true; };
-  const pricked = (amount: number) => { if (amount && works(s, 'club')) cut(e, 4, bladePower(s) * 0.45); };
+  const pricked = (amount: number) => { if (amount && works(s, 'club')) cut(e, 4, might(s) * 0.45); };
   /** What a block is worth, beyond not being hit. */
   const blockPays = () => { if (has(s, 'hide3l')) f.cover = 3; const tw = twist(s, 'guard'); if (tw === 0) ev.push({ t: 'spike', amount: hurt(e, bladePower(s) * 2.5, 'blade') }); if (tw === 1) hurry(f, 'guard', 3); };
   for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
@@ -660,7 +666,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     e.next[ready] = c.every;
     e.cast = { i: ready, left: c.time };
     ev.push({ t: 'foeCast', name: c.name, kind: c.kind });
-    if (works(s, 'tin')) ev.push({ t: 'spike', amount: hurt(e, bladePower(s) * 3, 'blade') });
+    if (works(s, 'tin')) ev.push({ t: 'spike', amount: hurt(e, might(s) * 3, 'blade') });
     return;
   }
   e.swing -= dt * (form && has(s, 'blood4r') ? 0.75 : 1);
@@ -714,11 +720,11 @@ function win(s: State, e: Enemy, ev: Event[]) {
   if (placeOf(s).perk === 'grub' && !s.bossRun && rand(s) < PERKS.grub.by) s.grub = (s.grub ?? 0) + 1;
   if (has(s, 'nose1l') && rand(s) < 0.2) s.scrap = (s.scrap ?? 0) + 1;
   if (has(s, 'nose1r') && rand(s) < 0.2) s.grub = (s.grub ?? 0) + 1;
-  const lesson = SKILL_IDS.find((k) => SKILLS[k].from === e.id);
+  const lesson = SKILL_IDS.find((k) => SKILLS[k].from === e.id && !(s.kit && FROM_SACK.some((x) => x === k)));
   if (lesson && !unlocked(s, lesson) && s.beaten[e.id]! >= winsFor(s, lesson)) { s.learnt = [...(s.learnt ?? []), lesson]; ev.push({ t: 'learn', id: lesson }); }
   if (works(s, 'cook')) mend(s, s.party[0], maxHp(s) * 0.15, ev);
   if (works(s, 'ladle') && rand(s) < 0.25) s.scrap = (s.scrap ?? 0) + 1;
-  if (s.kit) hunt(s, ev);
+  if (s.kit) { for (const k of ITEM_IDS) if (ITEMS[k].wins && ITEMS[k].foe === e.id && s.beaten[e.id]! >= ITEMS[k].wins!) bring(s, k, ev); hunt(s, ev); }
   finds(s, ev);
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
@@ -1000,11 +1006,11 @@ function regrip(s: State) {
 /** Give him the collection in place of the old sack. Everything he had found is in it, mended, along with what the regions behind him would have given. */
 export function takeUp(s: State): State {
   if (s.kit) return s;
-  const past = REGIONS.filter((r) => s.beaten?.[r.boss]).map((r) => r.id), had = ownedOf(s) as ItemId[];
+  const past = REGIONS.filter((r) => s.beaten?.[r.boss]).map((r) => r.id), had: ItemId[] = [...ownedOf(s), ...FROM_SACK.filter((k) => s.learnt?.includes(k))];
   s.things = [...new Set<ItemId>([...FIRST_THINGS, ...had, ...ITEM_IDS.filter((k) => ITEMS[k].land && past.includes(ITEMS[k].land!))])];
   s.kit = { ...firstKit(), hand: handOf(s) as ItemId }; s.owned = ownedOf(s); s.broken = s.things.filter((k) => ITEMS[k].place === 'hand' && k !== 'cleaver' && !had.includes(k)); s.freshThings = [];
-  delete s.load; delete s.fresh;
-  for (const f of s.party) { f.energy = 0; if (f.casting?.id === 'core') f.casting = null; f.slots = f.slots.map((x) => (x && SKILLS[x.skill].arm ? x.was ?? null : x)); if (f.casting && f.casting.id !== 'core' && SKILLS[f.casting.id].arm) f.casting = null; if (f.queued && SKILLS[f.queued].arm) f.queued = null; }
+  delete s.load; delete s.fresh; s.learnt = s.learnt?.filter((k) => !FROM_SACK.some((x) => x === k));
+  for (const f of s.party) { f.energy = 0; if (f.casting?.id === 'core') f.casting = null; f.slots = f.slots.map((x) => (x && SKILLS[x.skill].arm ? x.was ?? null : x)); if (f.casting && f.casting.id !== 'core' && SKILLS[f.casting.id].arm) f.casting = null; if (f.queued && SKILLS[f.queued].arm) f.queued = null; f.slots = f.slots.map((x) => (x && FROM_SACK.some((k) => k === x.skill) ? null : x)); if (FROM_SACK.some((k) => k === f.queued)) f.queued = null; f.hp = Math.min(f.hp, maxHp(s)); }
   s.hand = ITEMS[s.kit.hand].shape; return s;
 }
 /** Put a thing on him, or take one off with null. Free, but in the middle of a fight its skill starts from a full rest. */

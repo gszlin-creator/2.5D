@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type Event, type State, carry, giftIn, keepFor, makeEnemy, maxHp, mended, newGame, settle, step, takeUp, tapGift, wear, works } from '../src/sim/engine';
-import { EMPTY_PAYS, FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
+import { bladePower, grown, might, type Event, type State, carry, giftIn, keepFor, makeEnemy, maxHp, mended, newGame, settle, step, takeUp, tapGift, wear, works } from '../src/sim/engine';
+import { FIRST_THINGS, priceOfItem, EMPTY_PAYS, FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
 import { placeOf } from '../src/sim/engine';
 import { slots } from './duel';
 
@@ -85,4 +85,19 @@ describe('the gear row', () => {
   it('never uses Paid in Full, and SPOTS4 are the only places', () => {
     const s = fight('cleaver'); expect(run(s, 3000).some((e) => e.t === 'cast' && e.id === 'core')).toBe(false); expect(Object.keys(s.kit!).sort()).toEqual([...SPOTS4].sort());
   });
+});
+
+describe('growing and buying', () => {
+  it('grows with his level alone, and leaves his learnt skills to their slots', () => {
+    const a = fight(null), b = structuredClone(a); b.gear = { blade: 9, coat: 9, lantern: 9, sack: 9 };
+    expect([might(b), maxHp(b)]).toEqual([might(a), maxHp(a)]); expect(bladePower(b)).toBeGreaterThan(bladePower(a));
+    for (let l = 1; l < 60; l++) { a.level = l; const was = grown(a); a.level = l + 1; expect(grown(a)).toBeGreaterThan(was); }
+  });
+  it('turns the two learnt throws into oddities, and hands them out by the foe', () => {
+    const s = newGame(1); s.learnt = ['anchor', 'skulls']; s.party[0].slots = slots('anchor', 'bonk'); takeUp(s);
+    expect(s.things).toEqual(expect.arrayContaining(['anchor', 'skulls'])); expect(s.learnt).toEqual([]); expect(s.party[0].slots.map((x) => x?.skill)).toEqual([undefined, 'bonk', undefined, undefined]);
+    const t = takeUp(newGame(1)); while (t.mode !== 'fight') step(t); t.beaten = { knucklebone: 39 }; t.enemy = makeEnemy('knucklebone', 1); t.enemy.hp = 0.01; while (t.enemy) step(t);
+    expect(t.things).toContain('skulls'); expect(t.learnt ?? []).not.toContain('skulls');
+  });
+  it('has a price on everything but what he starts with', () => { for (const id of ITEM_IDS) expect(priceOfItem(id) > 0).toBe(!FIRST_THINGS.includes(id)); });
 });
