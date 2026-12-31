@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { Clay, stuff } from './clay';
 import { BAGS } from './goblin-gear';
 import { edge, leaf, tools } from './goblin';
@@ -112,7 +113,12 @@ function body(b: Bones, id: FormId) {
 const HOB: Stance = { ...REST, hip: [0, 0.555, 0], lean: 0.06, turn: -0.32, footL: [0.25, 0, 0.09], footR: [-0.24, 0, -0.07], splay: 0.55, handL: [0.6, 0.6, 0.12], gripL: 1.1, handR: [-0.6, 0.58, 0.14], aim: [0.02, 0.1, 1], face: [-0.02, 0.2, 0], sack: [-0.05, 0, 0] };
 const FOM: Stance = { ...REST, hip: [0, 0.55, -0.03], lean: 0.12, turn: -0.5, footL: [0.27, 0, 0.12], footR: [-0.27, 0, -0.1], splay: 0.5, handL: [0.6, 0.6, 0.5], gripL: 2.1, handR: [-0.78, 0.66, -0.2], face: [0, 0.3, 0], sack: [-0.2, 0, 0] };
 const H = (o: Partial<Stance>): Stance => ({ ...HOB, ...o }), M = (o: Partial<Stance>): Stance => ({ ...FOM, ...o });
-const blow = (rest: Stance, up: Stance, down: Stance): Beat[] => [[0, rest], [0.24, up], [0.31, up], [0.42, down, 2.4], [0.7, down], [1, rest]];
+/** via: a place his fists go through on the way, so that they come round in front of his face and not through it. */
+const blow = (rest: Stance, up: Stance, down: Stance, via?: Stance): Beat[] => [[0, rest], ...(via && up.handL[1] > 1.3 ? [[0.12, WIDE]] as Beat[] : []), [0.24, up], [0.31, up], ...(via ? [[0.37, via, 1.6], [0.42, down, 1]] as Beat[] : [[0.42, down, 2.4]] as Beat[]), [0.7, down], [1, rest]];
+/** On the way up they go round the outside of his ears. */
+const WIDE = M({ lean: 0, turn: -0.1, handL: [0.78, 1.0, 0.24], handR: [-0.78, 1.0, 0.24], jaw: 0.3 });
+/** Both fists half way down from over his head, out at the end of his arms. */
+const ROUND = M({ lean: 0.1, turn: 0, hip: [0, 0.53, 0], handL: [0.2, 1.24, 0.8], handR: [-0.2, 1.24, 0.8], face: [0.1, 0, 0], jaw: 0.55 });
 const stomp = (of: (o: Partial<Stance>) => Stance): Beat[] => blow(of({}), of({ lean: -0.06, roll: 0.16, hip: [0.09, 0.56, -0.05], footR: [-0.24, 0.3, 0.22], heelR: -0.3, handL: [0.72, 0.95, 0.1], handR: [-0.7, 0.85, 0], jaw: 0.3 }), of({ lean: 0.42, roll: -0.08, hip: [-0.05, 0.42, 0.1], footR: [-0.22, 0, 0.36], handL: [0.7, 0.5, 0.05], handR: [-0.66, 0.5, 0.2], jaw: 0.5, face: [0.1, 0, 0] }));
 const BLOWS: Record<FormId, Record<string, Beat[]>> = {
   hobgoblin: {
@@ -126,21 +132,61 @@ const BLOWS: Record<FormId, Record<string, Beat[]>> = {
     kick: stomp(H),
   },
   fomorelin: {
-    ready: [[0, FOM], [0.4, M({ lean: -0.2, hip: [0, 0.57, -0.1], handL: [0.17, 1.5, 0.02], handR: [-0.17, 1.5, 0.02], jaw: 0.4, face: [0.1, 0, 0] })]],
+    ready: [[0, FOM], [0.4, M({ lean: -0.2, hip: [0, 0.57, -0.1], handL: [0.25, 1.5, 0.02], handR: [-0.25, 1.5, 0.02], jaw: 0.4, face: [0.1, 0, 0] })]],
     // both fists, from as high as the roof allows
-    cut: blow(FOM, M({ lean: -0.24, turn: -0.3, hip: [0, 0.57, -0.12], heelL: 0.1, handL: [0.17, 1.52, 0], handR: [-0.17, 1.52, 0], face: [0.12, 0, 0], jaw: 0.5, sack: [0.1, 0, 0] }), M({ lean: 0.98, turn: -0.1, hip: [0, 0.4, 0.06], footL: [0.28, 0, 0.26], handL: [0.15, 0.28, 0.92], handR: [-0.15, 0.28, 0.92], face: [-0.1, 0, 0], jaw: 0.6, ears: -0.12, sack: [0.2, 0, 0] })),
+    cut: blow(FOM, M({ lean: -0.24, turn: -0.3, hip: [0, 0.57, -0.12], heelL: 0.1, handL: [0.25, 1.52, 0], handR: [-0.25, 1.52, 0], face: [0.12, 0, 0], jaw: 0.5, sack: [0.1, 0, 0] }), M({ lean: 0.98, turn: -0.1, hip: [0, 0.4, 0.06], footL: [0.28, 0, 0.26], handL: [0.15, 0.28, 0.92], handR: [-0.15, 0.28, 0.92], face: [-0.1, 0, 0], jaw: 0.6, ears: -0.12, sack: [0.2, 0, 0] }), ROUND),
     // from the floor up, and whatever is in the way goes with it
-    cutUp: blow(FOM, M({ lean: 0.74, turn: -0.6, hip: [-0.04, 0.42, -0.06], handR: [-0.62, 0.3, -0.12], handL: [0.52, 0.74, 0.5], face: [0, 0.4, 0] }), M({ lean: 0.02, turn: 0.4, hip: [0.02, 0.56, 0.1], footR: [-0.26, 0, 0.06], heelR: 0.5, handR: [-0.2, 1.34, 0.62], handL: [0.68, 0.6, -0.16], face: [-0.15, -0.2, 0], jaw: 0.6 })),
+    cutUp: blow(FOM, M({ lean: 0.74, turn: -0.6, hip: [-0.04, 0.42, -0.06], handR: [-0.62, 0.3, -0.12], handL: [0.52, 0.74, 0.5], face: [0, 0.4, 0] }), M({ lean: 0.02, turn: 0.4, hip: [0.02, 0.56, 0.1], footR: [-0.26, 0, 0.06], heelR: 0.5, handR: [-0.3, 1.3, 0.72], handL: [0.68, 0.6, -0.16], face: [-0.15, -0.2, 0], jaw: 0.6 }), M({ lean: 0.3, turn: -0.1, hip: [0, 0.5, 0.04], handR: [-0.42, 0.66, 0.86], handL: [0.64, 0.66, 0.1], face: [-0.05, 0.1, 0], jaw: 0.4 })),
     jab: blow(FOM, M({ lean: 0.2, turn: 0.85, hip: [0, 0.52, -0.1], handL: [0.7, 0.92, -0.3], handR: [-0.5, 0.74, 0.5], face: [0, -0.55, 0] }), M({ lean: 0.56, turn: -0.8, hip: [0, 0.48, 0.14], footL: [0.27, 0, 0.36], heelR: 0.6, handL: [0.08, 0.86, 1.06], handR: [-0.7, 0.62, -0.12], face: [0, 0.5, 0], jaw: 0.6, ears: -0.1 })),
     kick: stomp(M),
   },
 };
+/** His skills and throws, done by somebody this size: a long gather, the whole body behind it, and nothing left in reserve. The times are the ones acts.ts and the stage go by. */
+function heavies(of: (o: Partial<Stance>) => Stance, big: boolean): Record<string, Beat[]> {
+  const rest = of({}), x = big ? 0.56 : 0.5, high = big ? 1.42 : 1.3, step: Partial<Stance> = { footL: [0.27, 0, 0.34], heelR: 0.55 };
+  const low = of({ lean: big ? 0.7 : 0.46, turn: -0.2, hip: [0, 0.44, -0.16], footR: [-0.27, 0, -0.2], heelR: 0.5, handL: [0.74, 0.62, -0.1], handR: [-0.74, 0.62, -0.14], gripL: 1.8, face: [0.1, 0.1, 0], ears: -0.12, jaw: 0.15, sack: [-0.4, 0, 0] });
+  // both fists come down with the rest of a Fomorelin behind them; a hobgoblin leads with his belly
+  const up = big ? of({ lean: -0.2, turn: 0, hip: [0, 0.57, 0], handL: [0.25, 1.5, 0.02], handR: [-0.25, 1.5, 0.02], jaw: 0.6, lift: 0.16 }) : of({ lean: -0.3, turn: 0, hip: [0, 0.57, 0.05], heelL: 0.7, heelR: 0.8, handL: [0.72, 1.1, -0.1], handR: [-0.72, 1.08, -0.1], aim: [-0.5, 0.8, -0.2], jaw: 0.6, lift: 0.14 });
+  const slam = big ? of({ ...step, lean: 0.98, turn: 0, hip: [0, 0.4, 0.08], handL: [0.15, 0.28, 0.92], handR: [-0.15, 0.28, 0.92], face: [-0.1, 0, 0], jaw: 0.6, ears: -0.12, sack: [0.2, 0, 0] }) : of({ ...step, lean: -0.12, turn: 0, hip: [0, 0.5, 0.24], handL: [0.76, 0.8, -0.2], handR: [-0.76, 0.78, -0.2], aim: [-0.5, 0.4, -0.4], face: [0.05, 0, 0], jaw: 0.6, sack: [0.2, 0, 0] });
+  const load = of({ lean: 0.3, turn: 0.35, hip: [0.04, 0.5, -0.1], handL: [0.72, 0.62, -0.12], face: [0, -0.1, 0] }), over = of({ lean: -0.26, turn: 0.6, hip: [0.04, 0.56, -0.14], heelL: -0.2, handL: [x, high, -0.12], gripL: 0.9, handR: [-0.56, 0.86, 0.4], face: [0.05, -0.35, 0], jaw: 0.3, ears: 0.06, sack: [0, 0, -0.1] });
+  const loose = of({ ...step, lean: 0.62, turn: -0.55, hip: [0, 0.48, 0.12], handL: [0.2, 0.98, 0.9], gripL: 0, handR: [-0.74, 0.7, -0.24], face: [0, 0.3, 0], jaw: 0.6, ears: -0.08, sack: [0.1, 0, 0] }), after = of({ ...loose, lean: 0.86, hip: [0, 0.42, 0.12], handL: [0.02, 0.42, 0.84] });
+  const lob = (go: number): Beat[] => [[0, rest], [go * 0.3, load], [go * 0.72, over], [go, over], [go + 0.13, loose, 1.6], [go + 0.3, after], [go + 0.38, after], [1, rest]];
+  // the back of the hand, all the way round
+  const side = of({ lean: 0.2, turn: 0.75, hip: [0.03, 0.52, -0.06], handL: [0.8, 0.8, -0.1], gripL: 0.9, face: [0, -0.4, 0] }), fling: Beat[] = [[0, side], [0.18, side], [0.37, loose, 1.6], [0.62, loose], [1, rest]];
+  const rummage = of({ lean: 0.14, turn: 0.15, hold: big ? 0 : 1, handL: big ? [0.62, 1.16, -0.2] : [0.9, 1.0, 0.1], gripL: 0.9, handR: [-0.66, 0.72, 0.24], face: [0.05, 0.35, -0.1], jaw: 0.4, sack: [-0.1, 0, 0.12] }), lifted = of({ lean: -0.24, turn: 0, hip: [0, 0.57, -0.1], handL: [big ? 0.24 : 0.46, high + 0.06, 0], handR: [big ? -0.24 : -0.46, high + 0.06, 0], gripL: 0.5, gripR: 0.5, jaw: 0.5, face: [0.05, 0, 0] });
+  const wide = of({ lean: 0, turn: 0, hip: [0, 0.55, -0.06], handL: [0.78, 1.04, 0.2], handR: [-0.78, 1.04, 0.2], gripL: 0.6, gripR: 0.6, jaw: 0.4 }); // up and round the outside of his ears
+  const heave = of({ ...step, lean: 0.95, turn: 0, hip: [0, 0.42, 0.1], handL: [0.26, 0.36, 0.88], handR: [-0.26, 0.36, 0.88], gripL: 0.3, gripR: 0.3, face: [-0.1, 0, 0], jaw: 0.6, sack: [0.2, 0, 0] });
+  const wall = of({ lean: 0.34, turn: -0.1, hip: [0, 0.44, -0.06], footR: [-0.27, 0, -0.22], handL: [0.12, 0.98, 0.62], gripL: 1.6, handR: big ? [-0.12, 0.84, 0.62] : [-0.66, 0.6, 0.0], face: [0.12, 0, 0], ears: -0.12, jaw: 0.05 });
+  // it takes more than that to move him: his feet stay where they were
+  const rocked = of({ lean: -0.1, turn: -0.1, roll: 0.08, hip: [0, 0.54, -0.1], handL: [0.74, 0.76, 0.16], handR: [-0.74, 0.7, 0.1], face: [-0.15, 0, 0.14], jaw: 0.4, ears: -0.12, sack: [-0.4, 0, 0] });
+  return {
+    charge: [[0, rest], [0.4, low]], butt: [[0, low], ...(big ? [[0.08, M({ lean: 0.2, turn: 0, handL: [0.78, 1.04, 0.24], handR: [-0.78, 1.04, 0.24] })], [0.16, up], [0.24, ROUND, 1.6], [0.3, slam, 1]] as Beat[] : [[0.15, up], [0.3, slam, 1.8]] as Beat[]), [0.62, slam], [1, rest]],
+    lob: lob(0.42), lobJar: lob(0.42), lobTrap: lob(0.6), fling, hurl: fling,
+    haul: [[0, rest], [0.15, rummage], [0.32, rummage], [0.4, wide], [0.5, lifted], [0.78, lifted], [0.85, { ...ROUND, handL: [0.28, 1.2, 0.76], handR: [-0.28, 1.2, 0.76], gripL: 0.5, gripR: 0.5 }, 1.6], [0.9, heave, 1], [1, heave]],
+    guard: [[0, rest], [0.1, wall], [0.85, wall], [1, rest]], hurt: [[0, rest], [0.2, rocked], [0.5, rocked], [1, rest]],
+  };
+}
+const HEAVY: Record<FormId, Record<string, Beat[]>> = { hobgoblin: { ...heavies(H, false), ...BLOWS.hobgoblin }, fomorelin: { ...heavies(M, true), ...BLOWS.fomorelin } };
 /** Everything he does that has no version of its own is done standing up straighter, with his arms held out round what is in the way. */
 const bearing = (id: FormId): Bearing => {
-  const at = id === 'hobgoblin' ? HOB : FOM, beats = BLOWS[id], out = id === 'hobgoblin' ? 0.17 : 0.14, straight = id === 'hobgoblin' ? 0.4 : 0.75;
+  const at = id === 'hobgoblin' ? HOB : FOM, big = id === 'fomorelin', of = big ? M : H, beats = HEAVY[id], out = id === 'hobgoblin' ? 0.17 : 0.14, straight = id === 'hobgoblin' ? 0.4 : 0.75;
   return {
+    bare: big,
     moves({ anim, k, t, walk }) {
-      if (beats[anim]) return play(k, beats[anim]);
+      if (beats[anim]) {
+        const o = play(k, beats[anim]), shake = Math.min(1, k * 2.5);
+        if (anim === 'charge') { const paw = Math.sin(t * 13) * shake; return { ...o, footR: [o.footR[0], Math.max(0, paw) * 0.08, o.footR[2] - paw * 0.1] }; }
+        if (anim === 'haul' && k < 0.34) return { ...o, sack: [o.sack[0] + Math.sin(t * 34) * 0.05 * shake, 0, o.sack[2] + Math.sin(t * 27) * 0.05 * shake] };
+        return o;
+      }
+      if (anim === 'tantrum') {
+        // a Fomorelin beats his chest. A hobgoblin stamps, and all of him follows the foot down
+        const q = Math.sin(t * (big ? 22 : 15)), a = Math.max(0, q), z = Math.max(0, -q);
+        if (big) return of({ lean: -0.16 + 0.04 * Math.abs(q), turn: 0.16 * q - 0.12, hip: [0, 0.56, -0.02], handL: [0.2 + 0.34 * a, 0.92 + 0.1 * a, 0.44 + 0.16 * a], handR: [-0.2 - 0.34 * z, 0.92 + 0.1 * z, 0.44 + 0.16 * z], gripL: 2.1, face: [-0.2, 0, 0.06 * q], jaw: 0.7, ears: 0.1 });
+        return of({ lean: 0.12, turn: -0.1, roll: 0.16 * q, hip: [0.05 * -q, 0.53, 0], footL: [0.25, 0.16 * a, 0.09], footR: [-0.25, 0.16 * z, 0], handL: [0.68, 0.98 + 0.12 * q, 0.2], handR: [-0.68, 0.98 - 0.12 * q, 0.2], gripL: 1.8, aim: [-0.6, 1, 0], face: [-0.15, 0, -0.12 * q], jaw: 0.6, ears: 0.1 });
+      }
+      // no blade to sharpen, so he knocks his fists together until they spark, in time with the strokes of the stone
+      if (anim === 'hone' && big) { const f = Math.abs(Math.sin((k * 1.15 - 0.2) / 0.245 * Math.PI)), w = f ** 0.6; return of({ lean: 0.2, turn: -0.3, hip: [0, 0.53, -0.02], handL: [0.14 + 0.36 * w, 0.88, 0.62 - 0.14 * w], handR: [-0.14 - 0.36 * w, 0.88, 0.62 - 0.14 * w], gripL: 2.1, face: [0.12, 0.2, 0], jaw: 0.3 }); }
       const br = Math.sin(t * 1.3), sway = Math.sin(t * 0.7);
       if (anim === 'idle' || anim === 'stand') { const calm = anim === 'stand' ? 0.35 : 1; return { ...at, hip: [at.hip[0] + 0.03 * sway * calm, at.hip[1] + 0.008 * br, at.hip[2]], roll: 0.05 * sway * calm, lean: at.lean + 0.02 * br, handL: [at.handL[0], at.handL[1] + 0.014 * br, at.handL[2]], handR: [at.handR[0], at.handR[1] + 0.014 * br, at.handR[2]], face: [at.face[0], at.face[1] + 0.25 * Math.sin(t * 0.45) * calm, 0], jaw: 0.04 + 0.04 * Math.max(0, br) }; }
       if (anim === 'walk' || anim === 'scuttle') {
@@ -154,6 +200,9 @@ const bearing = (id: FormId): Bearing => {
   };
 };
 
+/** How many times their usual size the things he throws are. */
+export const heft = (id: FormId) => Math.max(1.1, FORMS[id].size * 0.53);
+
 /** Him, turned into this. Plays every move he has, and can hold what he holds, except that a Fomorelin fights with his hands. */
 export function form(id: FormId): Model & { bones: Bones; kit: Kit } {
   const b = skeleton(), { size } = FORMS[id], big = id === 'fomorelin', blade = b.slots.gripR.joint([0, 0, 0]); b.size = size; body(b, id);
@@ -163,5 +212,8 @@ export function form(id: FormId): Model & { bones: Bones; kit: Kit } {
   const arms = rack(blade); blade.visible = true; const bulk = BAGS.sack(b); b.slots.bag.parts.length = 0; // his straps have burst
   const edges = new Map(arms.all.map(({ id: w, on }) => [w as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
   const hold = (w: string) => { arms.hold(big ? '' : w); kit.edge = edges.get(w) ?? kit.edge; kit.whet = WHET[w as WeaponId] ?? kit.whet; }; hold('cleaver'); b.root.scale.setScalar(size);
+  if (big) kit.stone.position.set(0, 0.88, 0.66); kit.lid.scale.multiplyScalar(big ? 0.55 : 0.75);
+  // what he is about to throw is as big in his hand as it will be in the air
+  b.root.updateMatrixWorld(true); for (const j of [kit.flask, kit.jaws, kit.pot, kit.bonce]) j.scale.multiplyScalar((1.35 * heft(id)) / j.getWorldScale(new THREE.Vector3()).x);
   return { root: b.root, w: size * 2.9, h: size * 2.1, foe: true, hold, bones: b, kit, pose: poser(b, kit, bearing(id)) };
 }
