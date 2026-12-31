@@ -9,7 +9,7 @@ import { BREAK_AT, type FormId, FORM_RULES, type MoveId, MOVES, PLACE_GAIN, RARE
 import { CARDS, PLACE_TOP, canTurn, pageOf } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
 
-import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf, wayTo } from './work';
+import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
 export interface Slot { skill: SkillId; rule: Rule }
 
@@ -64,6 +64,7 @@ export interface Enemy {
   /** He has already refused to fall once. */
   refused?: boolean; /** His first bare-knuckle skill has landed. */ opened?: boolean;
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
+  /** It is standing in the hole he dug. */ hole?: boolean;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
 
@@ -123,9 +124,8 @@ export interface State {
   /** Foes beaten since a tree first cared, and seconds since the night lines last came in. */
   passed?: number;
   lines?: number;
-  /** Steps taken in each knot of a job's root, and the knot each job is growing towards. */
+  /** Steps taken in each knot of a job's root. */
   jobKnots?: Record<KnotId, number>;
-  jobAim?: Partial<Record<WorkId, KnotId>>;
   /** You tapped this haul as it came. */
   helped?: boolean;
   /** Seconds he still lies under the roof he brought down. */
@@ -487,7 +487,7 @@ function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev:
   switch (item) {
     case 'sock': { const n = Math.min(40, f.coins ?? 0); flare = n >= 30; amount = hurt(e, blade * (4 + 0.6 * n), 'blade'); f.coins = 0; break; }
     case 'jotunn': amount = hurt(e, blade * 20, 'crush'); if (e.hp > 0) stop(4, 'frozen'); break;
-    case 'spade': amount = hurt(e, blade * 8, 'crush'); if (e.hp > 0) stop(5, 'buried'); break;
+    case 'spade': amount = hurt(e, blade * 8, 'crush'); if (e.hp > 0) { stop(5, 'buried'); e.hole = true; } break;
     case 'hook': { const { i } = bait(s, f, e), next = i >= 0 ? i : e.next.reduce((a, n, x) => (a < 0 || n < e.next[a] ? x : a), -1); amount = hurt(e, blade * 14, 'blade'); if (next >= 0) { e.next[next] = 0; flare = true; left.push('baited'); } break; }
     case 'duster': amount = hurt(e, blade * 13, 'blade'); if (e.hp > 0) stop(2.5, 'staggered'); break;
     case 'knight': amount = hurt(e, blade * 5, 'blade'); cut(e, 8, blade * 1.8); left.push('bleeding'); break;
@@ -588,7 +588,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   if ((e.bleed ?? 0) > 0) { const was = Math.ceil(e.bleed! - 1e-6); e.bleed = Math.max(0, e.bleed! - TICK); if (Math.ceil(e.bleed - 1e-6) < was) ev.push({ t: 'bleed', amount: hurt(e, e.bleedPower ?? 0, 'blade') }); }
   const form = formOf(s), dt = TICK * (e.slow > 0 ? 0.6 : 1) * (form && has(s, 'big-shadow') ? 0.75 : 1);
   e.slow = Math.max(0, e.slow - TICK);
-  if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; }
+  if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; } e.hole = false;
   const take = (raw: number, cut: number) => {
     if (e.miss) return 0;
     let amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1) * (has(s, 'shell') ? 2 / 3 : 1) * ((f.cover ?? 0) > 0 ? 0.5 : 1) * (form ? FORM_RULES[form].takes : 1)));
@@ -774,24 +774,31 @@ const plain = (s: State, id: KnotId) => Math.min(taken(s, id), 2);
 export const rule = (s: State, id: KnotId) => { const n = taken(s, id); return n > 0 && n >= (knotOf(id)?.knot.steps.length ?? 99); };
 /** Marks earned at a job and not yet spent on its root. */
 export const spare = (s: State, job: WorkId) => jobMarks(s, job) - ROOTS[job].knots.reduce((n, k) => n + taken(s, k.id), 0);
-/** Steps still to take to reach the bottom of a knot from where he is. */
-export const stepsTo = (s: State, id: KnotId) => wayTo(id).reduce((n, k) => n + k.steps.length - taken(s, k.id), 0);
-function grow(s: State, job: WorkId) {
-  const to = s.jobAim?.[job]; if (!to) return;
-  for (const k of wayTo(to)) while (spare(s, job) > 0 && taken(s, k.id) < k.steps.length) s.jobKnots = { ...s.jobKnots, [k.id]: taken(s, k.id) + 1 };
-  if (!stepsTo(s, to)) { s.jobAim = { ...s.jobAim }; delete s.jobAim[job]; }
+/** One side of a job's tree, or its trunk, as a plain line of steps from first to last. */
+export const lineOf = (job: WorkId, side: Knot['side']) => ROOTS[job].knots.filter((k) => k.side === side).flatMap((k) => k.steps.map((text, i) => ({ knot: k, step: i, text })));
+/** How far along that line he is, and whether the next step on it is his to take. */
+export const alongOf = (s: State, job: WorkId, side: Knot['side']) => ROOTS[job].knots.reduce((n, k) => n + (k.side === side ? taken(s, k.id) : 0), 0);
+export const lineOpen = (s: State, job: WorkId, side: Knot['side']) => side === 'trunk' || alongOf(s, job, 'trunk') === lineOf(job, 'trunk').length;
+/** Spend one mark on the next step of a line. */
+export function learn(s: State, job: WorkId, side: Knot['side']): boolean {
+  const next = lineOf(job, side)[alongOf(s, job, side)]; if (!next || spare(s, job) < 1 || !lineOpen(s, job, side)) return false;
+  s.jobKnots = { ...s.jobKnots, [next.knot.id]: next.step + 1 }; return true;
 }
-/** Grow a job's root towards a knot, however far down. Marks earned later go the same way by themselves. */
-export function jobAimAt(s: State, id: KnotId): boolean {
-  const k = knotOf(id); if (!k || !stepsTo(s, id)) return false;
-  s.jobAim = { ...s.jobAim, [k.job]: id }; grow(s, k.job); return true;
+/** Hand the last step of a line back. The trunk holds the sides up, so it comes back last. */
+export const canUnlearn = (s: State, job: WorkId, side: Knot['side']) => !s.bossRun && alongOf(s, job, side) > 0 && (side !== 'trunk' || !(alongOf(s, job, 'hand') + alongOf(s, job, 'idle')));
+export function unlearn(s: State, job: WorkId, side: Knot['side']): boolean {
+  if (!canUnlearn(s, job, side)) return false;
+  const last = lineOf(job, side)[alongOf(s, job, side) - 1]; s.jobKnots = { ...s.jobKnots, [last.knot.id]: last.step }; trim(s); return true;
+}
+/** What no longer has the room it was given. */
+function trim(s: State) {
+  if (!rule(s, 'seconds') && (s.suppers?.length ?? 0) > 1) s.suppers = s.suppers!.slice(-1);
+  for (const g of GRIP_IDS) if (rackOf(s, g).length > rackRoom(s)) s.racks = { ...s.racks, [g]: rackOf(s, g).slice(-rackRoom(s)) };
 }
 /** Take every mark back. Free, except in the middle of a boss. */
 export function uproot(s: State, job: WorkId): boolean {
   if (s.bossRun || !ROOTS[job]) return false;
-  const kept = { ...s.jobKnots }; for (const k of ROOTS[job].knots) delete kept[k.id]; s.jobKnots = kept; s.jobAim = { ...s.jobAim }; delete s.jobAim[job];
-  if (!rule(s, 'seconds') && (s.suppers?.length ?? 0) > 1) s.suppers = s.suppers!.slice(-1);
-  for (const g of GRIP_IDS) if (rackOf(s, g).length > rackRoom(s)) s.racks = { ...s.racks, [g]: rackOf(s, g).slice(-rackRoom(s)) };
+  const kept = { ...s.jobKnots }; for (const k of ROOTS[job].knots) delete kept[k.id]; s.jobKnots = kept; trim(s);
   return true;
 }
 
@@ -927,7 +934,7 @@ function workTurn(s: State, job: WorkId, ev: Event[]) {
   s.work = paceOf(s, job);
   ev.push({ t: 'haul', job, amount, ...(helped && { helped }) });
   finds(s, ev);
-  if (MARKS.includes(n)) { grow(s, job); ev.push({ t: 'jobMark', job, mark: markOf(n) }); }
+  if (MARKS.includes(n)) { ev.push({ t: 'jobMark', job, mark: markOf(n) }); }
   // what he made was for something, so he goes back to it
   if (made) { ev.push({ t: 'made', make: made }); setJob(s, 'fight'); ev.push({ t: 'job', job: 'fight' }); }
 }
@@ -1127,7 +1134,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   if (s.making && !(s.making.what === 'supper' ? SUPPERS[s.making.id] && typeof s.making.paid.finds === 'object' : s.making.what === 'mend' ? isBroken(s, s.making.id) : ALTERS[s.making.id])) { s.grub = (s.grub ?? 0) + s.making.paid.grub; s.scrap = (s.scrap ?? 0) + s.making.paid.scrap; delete s.making; }
   if (s.goal && !(s.goal.what === 'supper' ? SUPPERS[s.goal.id] : s.goal.what === 'mend' ? isBroken(s, s.goal.id) : ALTERS[s.goal.id])) delete s.goal;
   for (const id of Object.keys(s.jobKnots)) if (!knotOf(id)) delete s.jobKnots[id];
-  for (const j of WORK_IDS) { if (spare(s, j) < 0 || ROOTS[j].knots.some((k) => taken(s, k.id) && k.needs && !rule(s, k.needs))) for (const k of ROOTS[j].knots) delete s.jobKnots[k.id]; const a = s.jobAim?.[j]; if (a && knotOf(a)?.job !== j) delete s.jobAim![j]; }
+  delete (s as { jobAim?: unknown }).jobAim;
+  for (const j of WORK_IDS) { if (spare(s, j) < 0 || ROOTS[j].knots.some((k) => taken(s, k.id) && k.needs && !rule(s, k.needs))) for (const k of ROOTS[j].knots) delete s.jobKnots[k.id]; }
   if (stuck(s, jobOf(s))) { s.job = 'fight'; delete s.work; }
   if (s.enemy && !FOES[s.enemy.id]) Object.assign(s, { enemy: null, mode: 'walk', timer: 2, bossRun: false });
   return s;

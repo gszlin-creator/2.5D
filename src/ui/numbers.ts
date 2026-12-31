@@ -1,7 +1,7 @@
 import type { Combo, Status } from '../sim/engine';
 import { look } from './look';
 import { Sheet } from './look/dots';
-import { CORE, FOES, SENDOFF, type FoeId, SKILLS, type SkillId } from '../sim/data';
+import { FOES, SENDOFF, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
    on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
@@ -93,13 +93,13 @@ export const SAYS: Record<Status, { text: string; kind: Kind; on: 'foe' | 'hero'
   fooled: { text: 'Sure to miss', kind: 'dirt', on: 'foe' },
 };
 
-const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', sand: 'earth', grave: 'earth', bite: 'bite' };
+const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'swing', Kind>> = { swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', sand: 'earth', grave: 'earth', bite: 'bite' };
 /** How a blow of his should look, from what dealt it and how well the foe takes that. */
-export function kindOf(id: SkillId | 'core' | 'swing', foe?: FoeId, shut = false): Kind {
-  const by = id === 'anchor' ? null : id === 'swing' || (id !== 'core' && SKILLS[id].power === 'blade') ? 0 : 1, shell = foe && by !== null ? FOES[foe].shell?.[by] ?? 1 : 1;
+export function kindOf(id: SkillId | 'swing', foe?: FoeId, shut = false): Kind {
+  const by = id === 'anchor' ? null : id === 'swing' || SKILLS[id].power === 'blade' ? 0 : 1, shell = foe && by !== null ? FOES[foe].shell?.[by] ?? 1 : 1;
   // whatever lands on something covered up looks like it, a throw through shells aside
   if ((id === 'swing' && shell < 1) || (shut && id !== 'anchor')) return 'dull';
-  return OWN[id] ?? (FIRES.includes(id) ? 'fire' : id !== 'core' && id !== 'swing' && SKILLS[id].kind === 'Brawling' ? 'blow' : 'throw');
+  return OWN[id] ?? (FIRES.includes(id) ? 'fire' : id !== 'swing' && SKILLS[id].kind === 'Brawling' ? 'blow' : 'throw');
 }
 /** Long numbers are cut short, as in the menus. */
 export const brief = (n: number) => (n < 10000 ? `${Math.round(n)}` : n < 1e6 ? `${(n / 1000).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}m`);
@@ -115,7 +115,7 @@ const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice
 
 /** A skill's name, called out in the look's own way. How big its dots are depends on the room. */
 const CALL = (wide: number, grand: boolean) => (grand ? wide < 390 ? 1.25 : wide < 900 ? 2 : 2.5 : wide < 900 ? 1 : 1.5);
-const idOf = (name: string) => name === SENDOFF ? 'paid' : name === CORE.name ? 'core' : Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
+const idOf = (name: string) => name === SENDOFF ? 'paid' : Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {

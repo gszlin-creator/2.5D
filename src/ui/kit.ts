@@ -1,4 +1,5 @@
-import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
+import { ITEMS, type ItemId } from '../sim/hoard';
+import type { SkillId, WeaponId, GearId, JobId } from '../sim/data';
 import { Sheet } from './look/dots';
 import { type Board, type DiscState, type Role, look, place, seedOf, under } from './look';
 import { MINOR } from './look/words';
@@ -32,7 +33,7 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | GearId | JobId | LoadId | 'core' | 'boss';
+export type Glyph = SkillId | GearId | JobId | WeaponId | 'junk' | 'core' | 'boss';
 const G: Record<Glyph, string> = {
   fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
   forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
@@ -81,6 +82,9 @@ export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${
 /** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */
 const HAVE = PICS as Record<string, string>, ALIAS: Record<string, string> = { blade: 'cleaver', sack: 'junk' };
 export const thing = (k: Glyph) => { const src = HAVE[k] ?? HAVE[ALIAS[k]]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : `<span class="thing"><canvas class="chip bare" data-bare="1" data-id="${k}"></canvas></span>`; };
+/** Something from the collection: its own picture, or that of its place until it has one. */
+export const itemIco = (id: ItemId): Glyph => ITEMS[id].shape ?? ITEMS[id].like ?? ({ hand: 'fight', wear: 'coat', sack: 'junk' } as const)[ITEMS[id].place];
+export const piece = (id: ItemId) => thing(itemIco(id));
 
 /** One of the rare things his jobs turn up, and a picture of a place he works. Both made by tools/job-pictures.mjs. */
 export const find = (id: FindId | KeepId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;

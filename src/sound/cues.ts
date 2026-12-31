@@ -1,4 +1,4 @@
-import type { LoadId, SkillId, WorkId } from '../sim/data';
+import type { SkillId, WorkId } from '../sim/data';
 import type { Combo, Event } from '../sim/engine';
 import TAKES from './effects.json';
 
@@ -12,8 +12,7 @@ export type Beat = readonly [at: number, cue: Cue, how?: How];
 
 const every = (cue: Cue, times: readonly number[], how: How = {}): Beat[] => times.map((t) => [t, cue, how]);
 /** What a skill sounds like on the way to landing. Times are those of `wind` in stage.ts, and stretch with it. */
-export const WIND: Partial<Record<SkillId | 'core', readonly Beat[]>> = {
-  core: [[0.02, 'rise']], anchor: [[0.02, 'chain'], [0.1, 'rise', { vol: 0.7 }]],
+export const WIND: Partial<Record<SkillId, readonly Beat[]>> = {
   grave: every('dig', [0.3, 0.65, 0.98]), change: [[0.04, 'jingle']], reel: [...every('scurry', [0.02, 0.2]), [0.3, 'chain']],
   kindle: [[0.1, 'light'], [0.53, 'lob']], coals: [[0.1, 'light', { vol: 0.7 }], [0.53, 'lob']], frost: [[0.05, 'chain', { vol: 0.5 }], [0.55, 'lob']],
   skulls: [0, 1, 2].flatMap((i): Beat[] => [[0.18 + i * 0.28, 'swish'], ...(i < 2 ? [[0.52 + i * 0.28, 'skull', { take: i }] as const] : [])]),
@@ -22,17 +21,16 @@ export const WIND: Partial<Record<SkillId | 'core', readonly Beat[]>> = {
   guard: [[0, 'lid']], gale: [0.3, 0.65, 1].map((t, i): Beat => [t, 'puff', { take: i }]),
 };
 
-const LANDS: Partial<Record<SkillId | 'core', Cue>> = { core: 'paid', kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found' };
+const LANDS: Partial<Record<SkillId, Cue>> = { kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found' };
 /** What the finisher throws adds a voice of its own. */
-const LOADS: Partial<Record<LoadId, Beat>> = { fish: [0, 'slap'], sock: [0.05, 'sock'], club: [0.03, 'blaze'], hook: [0.04, 'chain'], spade: [0.04, 'bury'], pick: [0, 'parry', { vol: 0.7 }], cleaver: [0, 'chop'] };
 
 /** The moment a blow or a skill is seen to land. He swings all day, so his plain blows stay behind the music. */
-export function landing(id: SkillId | 'core' | 'swing', move: string, flare: boolean, load: LoadId, crit?: Combo): Beat[] {
+export function landing(id: SkillId | 'swing', move: string, flare: boolean, crit?: Combo): Beat[] {
   const out: Beat[] = [];
   if (id === 'swing') out.push([0, move === 'cut' || move === 'cutUp' ? 'chop' : move === 'fling' ? 'fling' : 'thump', { vol: crit ? 1 : 0.7 }]);
   else if (id === 'gale') out.push([0, flare ? 'blaze' : 'draught']);
-  else { const c = LANDS[id]; if (c) out.push([0, c]); if (id === 'core' && LOADS[load]) out.push(LOADS[load]); if (flare && id === 'coals') out.push([0.02, 'blaze', { vol: 0.8 }]); }
-  if (crit && id !== 'core') out.push([0, 'crit', { vol: id === 'swing' ? 0.7 : 0.9 }]);
+  else { const c = LANDS[id]; if (c) out.push([0, c]); if (flare && id === 'coals') out.push([0.02, 'blaze', { vol: 0.8 }]); }
+  if (crit) out.push([0, 'crit', { vol: id === 'swing' ? 0.7 : 0.9 }]);
   return out;
 }
 
@@ -46,7 +44,7 @@ export function heard(e: Event): Beat[] {
     case 'stagger': return [[0, 'stagger'], ...(e.perfect ? [[0.1, 'perfect'] as const] : [])];
     case 'spike': return [[0, 'spike']];
     case 'mark': case 'jobMark': return [[0.4, 'mark']];
-    case 'find': return [[0.45, 'find']];
+    case 'thing': return [[0.45, 'find']];
     case 'learn': return [[0.5, 'learn']];
     case 'level': return [[0.4, 'level']];
     case 'mile': return [[0.3, 'toll']];

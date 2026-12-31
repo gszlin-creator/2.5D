@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status, placeOf } from '../sim/engine';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
-import { CORE, FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
+import { FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
@@ -24,6 +24,7 @@ import type { Building } from './painted';
 import { type Site, SITES } from './sites';
 import { FINDS, KEEPS, type SpotId } from '../sim/work';
 import { ITEMS } from '../sim/hoard';
+import type { FormId as RuleForm } from '../sim/cards';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { BOSS, CREEP, HUSH, hurry, Payoff } from './payoff';
@@ -33,6 +34,8 @@ import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
+/** The body for each form in the rules. */
+const BODY: Record<RuleForm, FormId> = { hob: 'hobgoblin', fomor: 'fomorelin' };
 type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
@@ -68,9 +71,9 @@ const SHOTS = {
 const MAX = 700;
 const FIRE: readonly string[] = ['kindle', 'coals', 'gale'];
 /** Events that are the outcome of a skill. */
-const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'find', 'mark', 'level', 'mile', 'bossReady', 'walk', 'spawn']);
+const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'thing', 'mark', 'level', 'mile', 'bossReady', 'walk', 'spawn']);
 /** Things to be told that a win brings with it. */
-const NEWS = new Set<Event['t']>(['learn', 'find', 'mark', 'level']);
+const NEWS = new Set<Event['t']>(['learn', 'thing', 'mark', 'level']);
 /** Square pixels with simple physics. */
 class Sparks {
   readonly points: THREE.Points;
@@ -330,7 +333,7 @@ export class Stage {
   private busy(waiting = false) { return !!this.feat || this.acts.some((a) => (a.from >= 0 || waiting) && this.t < a.from + a.act.end * a.pace && !ANSWERS.includes(a.id)); }
   private begin(a: Showing<Event>, waiting: number) {
     a.from = this.t; a.pace = ANSWERS.includes(a.id) ? 1 : paceFor(waiting); this.anim.until = Math.min(this.anim.until, this.hard ? this.anim.until : this.t);
-    this.wind(a); const p = this.heroAt; p.x -= 0.2; this.number(a.gift ? ITEMS[a.gift].gives : SKILLS[a.id].name, a.gift ? 'callcore' : 'call', p, 2.55);
+    this.wind(a); const p = this.heroAt; if (a.gift) { const q = p.clone(); q.y += 2.1 * this.high; this.art.gather(q, GOLD, a.act.hit * a.pace, 14, 3); this.art.seal('toll', this.foeAt, 5.4, GOLD, 1.8, 1.9); this.art.punch(0, 0.85, a.act.hit * a.pace + 0.7); } p.x -= 0.2; this.number(a.gift ? ITEMS[a.gift].gives : SKILLS[a.id].name, 'call', p, 2.55);
   }
   private reveal(a: Showing<Event>) { if (a.shown) return; a.shown = true; this.hit(a.id, a.amount, a.flare, 'cut', a.crit); this.tell(a.left); const next = a.after; a.after = []; this.emit(next); }
   private acting() {
@@ -409,7 +412,12 @@ export class Stage {
     if (evs.some((e) => e.t === 'kill')) this.lost = this.t;
     const now: Event[] = [];
     for (const e of evs) if (e.t === 'land') { const a = this.acts.find((x) => x.id === e.id && !x.landed); if (a) Object.assign(a, { landed: true, amount: e.amount, flare: e.flare, crit: e.crit, left: e.left }); }
+    if (this.feat && evs.some((e) => e.t === 'land' || e.t === 'kill' || e.t === 'down' || e.t === 'shrink')) this.feat.done = true;
     for (const e of evs) {
+      if (e.t === 'turn') this.become(BODY[e.id]);
+      // a form's own move plays from the moment he begins it, and its numbers are there by the time the first blow lands
+      if (e.t === 'cast' && e.move) { this.perform(e.move, [], e.time - 0.5); continue; }
+      if (e.t === 'land' && e.move) { if (this.feat?.id === e.move) this.feat.amounts.push(...(e.hits ?? [])); else if (e.amount) this.hit('swing', e.amount, false, 'kick'); this.tell(e.left); continue; }
       if (e.t === 'cast') {
         const a: Showing<Event> = { id: e.id, act: ACTS[e.id], from: -1, pace: 1, lit: this.raw.burn, held: this.raw.slow, landed: false, shown: false, amount: 0, flare: false, after: [], gift: e.gift };
         const l = evs.find((x) => x.t === 'land' && x.id === e.id); if (l?.t === 'land') Object.assign(a, { landed: true, amount: l.amount, flare: l.flare, crit: l.crit, left: l.left });
@@ -460,7 +468,7 @@ export class Stage {
       case 'haul': if (this.site) this.hauled(e.job, e.amount); break;
       case 'made': if (this.site) { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.spray(40, p.x + 1.1, p.y + 1.2, p.z, GOLD, 2.6, 4.5, 0.08, 1, 5); this.pulse(p, 0xffc860, 14); this.number(e.make.what === 'supper' ? 'Dinner' : 'Good as mine', 'word', p, 2.6); } break;
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
-      case 'find': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(WEAPONS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
+      case 'thing': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(ITEMS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
       case 'rare': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(26, p.x, p.y + 1, p.z, GOLD, 2.2, 4, 0.08, 0.9, 5); this.pulse(p, 0xffc860, 12); this.number(FINDS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
       // a good hand at the right moment
       case 'helped': { const p = this.heroAt; this.spray(12, p.x + 0.6, p.y + 1.1, p.z + 0.3, MINT, 1.8, 3.2, 0.07, 0.5, 5); this.number('Nicely', 'word', p, 2.5); break; }
@@ -475,17 +483,18 @@ export class Stage {
   approachBoss() { this.ending = null; this.dying = null; this.payoff.stow(); if (!calm) { this.shot = [-1.05, 0.17, 0]; this.shotAt = this.t; } this.ringX = this.x + 7.9; this.world.showRing(this.ringX); if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.walking = true; }
   /** Lasting conditions come from the state every frame, so they can never drift from the rules. */
   /** ahead: seconds since the rules last moved. They go in tenths of a second, and a body that moved with them would go in jerks. */
-  setFight(e: State['enemy'], f?: State['party'][0], ahead = 0) {
+  setFight(s: State, ahead = 0) {
+    const e = s.enemy, f = s.party[0]; if (s.form && !this.bodies.has(BODY[s.form]) && s.mode !== 'fight') this.fetch(BODY[s.form]); this.become(s.form && (f.turned ?? 0) > 0 ? BODY[s.form] : null);
     this.honed = !!(f?.sharp || f?.keen);
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 };
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
-    const fire = this.acts.find((a) => !a.shown && (FIRE.includes(a.id) || (a.id === 'core' && this.load === 'club'))), jaws = this.acts.find((a) => !a.shown && a.id === 'frost'), dig = this.acts.find((a) => !a.shown && a.id === 'grave');
-    this.dug = !!this.foe && !dig && (!!e?.hole || (this.raw.slow && !this.jawed)); if (!this.raw.slow && !jaws) this.jawed = false;
+    const fire = this.acts.find((a) => !a.shown && FIRE.includes(a.id)), jaws = this.acts.find((a) => !a.shown && a.id === 'frost'), dig = this.acts.find((a) => !a.shown && a.id === 'grave');
+    this.dug = !!this.foe && !dig && (!!e?.hole || (this.raw.slow && !this.jawed && !this.shape)); if (!this.raw.slow && !jaws) this.jawed = false;
     this.burning = !!this.foe && (fire ? fire.lit : this.raw.burn); this.stunned = (!!e && e.stagger > 0) || !!this.ending; this.slowed = !!this.foe && (jaws ? jaws.held : this.raw.slow);
     const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
     this.next = e ? Math.max(0, blowIn(e) - ahead) : 9;
-    this.mine = e && f && !f.casting && e.hp > 0 ? Math.max(0, Math.ceil(f.swing / (TICK * haste(f))) * TICK - ahead) : 9;
+    this.mine = e && !f.casting && e.hp > 0 && !this.shape ? Math.max(0, Math.ceil(f.swing / (TICK * haste(f, s))) * TICK - ahead) : 9;
   }
 
   /** The first two beats of a skill: what he is holding, and what leaves it. */
@@ -494,7 +503,6 @@ export class Stage {
     const paw = () => { const q = this.heroAt; this.spray(4, q.x - this.dir.x * 0.4, q.y + 0.1, q.z - this.dir.y * 0.4, DUST, 0.45, 2, 0.1, 0.45); }, over = () => { const q = this.heroAt; q.x -= this.dir.x * 0.35; q.z -= this.dir.y * 0.35; q.y += 1.75; return q; };
     for (const [t, c, how] of BEATS[id] ?? []) at(t, () => cue(c, how));
     switch (id) {
-      case 'core': this.art.gather(lamp, GOLD, time, 14, 3); this.art.seal('toll', p, 5.4, GOLD, 1.8, 1.9); this.art.punch(0, 0.85, time + 0.7); this.heave(time, this.load === 'junk' ? undefined : this.load); break;
       // three spadefuls, each thrown over his shoulder
       case 'grave': for (const w of [0.3, 0.65, 0.98]) at(w, () => { const q = this.mark; this.loose.spill('rock', q, 5, 2.6, 0, 0.9); this.art.dust(q, 7, 1.8, 0.18, DIRT, 0.7); this.art.star(q, 0.35, STEEL, 0.1); this.shake = Math.max(this.shake, 0.12); }); break;
       case 'reel': at(0.02, paw); at(0.2, paw); break;
@@ -572,9 +580,9 @@ export class Stage {
     d.a.pose(this.yaw + 0.35, { t: this.t, anim: 'idle', k: k < 1 ? 0 : Math.min(1, Math.max(0, after - 0.3) / 0.45), walk: 0, windup: 0, stun: 0, attack: 0 });
   }
   private honed = false;
-  private hand: WeaponId = 'cleaver'; private load: LoadId = 'junk'; private dug = false; private jawed = false; private hole: Thing | null = null;
-  /** What he holds and what he means to throw. Safe to call every frame. */
-  arm(hand: WeaponId, load: LoadId) { this.load = load; if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
+  private hand: WeaponId | 'fists' = 'cleaver'; private dug = false; private jawed = false; private hole: Thing | null = null;
+  /** What he holds. Safe to call every frame. */
+  arm(hand: WeaponId | 'fists') { if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
   private looks: Looks = {}; private worn = '';
   /** What his gear has earned him, shown on him. Safe to call every frame. True when it has changed, and then he makes a moment of it, unless he has only just arrived. */
   wear(looks: Looks) {
@@ -594,7 +602,7 @@ export class Stage {
     this.spray(id ? 40 : 18, p.x, p.y + tall(id) * 0.5, p.z + 0.2, id ? GOLD : DUST, 2.6, 4.5, 0.09, 0.9, 5); for (let i = 0; i < 9; i++) { const a = i * 0.7; this.art.puff(p, Math.cos(a) * 2.6, 0.4, Math.sin(a) * 2.6, 0.14, 0.7, DIRT, 0); }
   }
   /** One of a form's own skills, while it lasts. */
-  private feat: { id: Feat; act: FeatAct; from: number; next: number; amounts: number[]; span?: number; mid?: number } | null = null;
+  private feat: { id: Feat; act: FeatAct; from: number; next: number; amounts: number[]; done?: boolean; stuck?: number; span?: number; mid?: number } | null = null;
   /** He has beaten his chest, and it shows until he changes back. */
   private loud = false;
   /** Do one of the form's own skills. amounts: what each blow of it takes, in order (`feat(id, hold).hits` says how many and when). hold: how long the chop is held up. False if he is not that form, or is busy. Looks only, like `become`. */
@@ -604,7 +612,8 @@ export class Stage {
     return true;
   }
   private feats() {
-    const f = this.feat; if (!f) return; const age = this.t - f.from;
+    const f = this.feat; if (!f) return; const first = f.act.hits[0]; if (!f.next && !f.done && this.t - f.from > first && this.t - f.from < first + 0.4) f.from = Math.max(f.from, this.t - first - 0.2); const age = this.t - f.from;
+    if (!f.done && !f.next && age >= first && (f.stuck = (f.stuck ?? 0) + 1) < 30) return;
     while (f.next < f.act.hits.length && age >= f.act.hits[f.next]) this.lands(f.id, f.next, f.amounts[f.next++] ?? 0);
     if (age >= f.act.end || !this.shape) this.feat = null;
   }
@@ -696,9 +705,9 @@ export class Stage {
   }
   /** A ring of dust, thrown out along the ground. */
   private ripple(p: THREE.Vector3, _c: THREE.Color, k: number) { this.art.dust(p, Math.round(12 + k * 8), 2.8 + k * 1.6, 0.17 + k * 0.06, DIRT, 0.9); }
-  private hit(id: SkillId | 'core' | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut', crit?: Combo) {
+  private hit(id: SkillId | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut', crit?: Combo) {
     const foe = this.foe, p = this.mark, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
-    sound.beats(landing(id, move, flare, this.load, crit));
+    sound.beats(landing(id, move, flare, crit));
     if (id === 'guard' || id === 'snack') return;
     if (id === 'frenzy') {
       this.hero.flash(0xff6030, 0.5); this.art.seal('crack', h, 3, EMBER, 1.2, 1.2); this.art.punch(0.3); this.shake = Math.max(this.shake, 0.25);
@@ -773,24 +782,7 @@ export class Stage {
     }
     if (id === 'change') { const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1.2 : 0.6, GOLD, 0.17); this.art.spit(m, this.dir.x, this.dir.y, flare ? 70 : 30, 5, GOLD); this.pulse(m, 0xffd060, flare ? 14 : 7); this.loose.spill('coin', m, flare ? 9 : 3, 3, 0, 1); this.shake = Math.max(this.shake, flare ? 0.4 : 0.2); if (flare) this.stop = 0.07; }
     if (id === 'frost') { this.jawed = true; const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += 0.3; this.art.star(m, 0.62, STEEL, 0.13); this.art.seal('crack', p, 2.4, SAND, 2, 0.3); this.art.dust(p, 11, 2.4, 0.2, DIRT, 0.7); this.loose.spill('rock', m, 5, 2, 0, 0.9); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 3; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 3, Math.sin(q) * v, GOLD, 1.8, 0.4 + Math.random() * 0.3, 9); } this.art.punch(0.1); this.shake = Math.max(this.shake, 0.24); }
-    if (id === 'core') {
-      // it arrives with the blow, and brings its own thunder
-      if (this.drop) { this.landed = p.clone(); this.drop.t = this.drop.land; }
-      const m = p.clone(); m.y += 0.3; this.flat = 1; this.stop = 0.13; this.press(0xb06a1c, 0.2, p); this.shake = Math.max(this.shake, 0.8);
-      this.art.star(m, 2.2, GOLD, 0.2); this.art.burst(m, GOLD, 26, 3.6, 0.07, 0.6); this.art.seal('crack', p, 6.5, GOLD, 4, 1.3); this.art.punch(0.25); this.ripple(p, GOLD, 1.8); this.loose.spill('rock', m, 26, 4.6, 0, 1.6); this.art.dust(p, 12, 1.4, 0.32, DIRT, 1.3); this.pulse(p, 0xffa030, 10);
-      this.spray(70, p.x, p.y + 0.3, p.z + 0.4, GOLD, 2.6, 7.5, 0.11, 1.4, 9); this.spray(34, p.x, p.y + 0.1, p.z + 0.5, DUST, 0.45, 5, 0.15, 0.8, 5); m.y += 0.8; this.papers.toss(m, p.y, 10, 4.5);
-      // and what this one in particular does
-      switch (this.load) {
-        case 'cleaver': if (this.stunned) this.art.spit(m, this.dir.x, this.dir.y, 60, 6, STEEL); break;
-        case 'spade': this.jawed = false; this.loose.spill('rock', m, 18, 3.2, 0, 1.4); this.art.dust(p, 20, 2.4, 0.28, DIRT, 1.2); break;
-        case 'hook': this.art.ring(p, TEAL, 40, 5, 0.6); this.art.embers(h, 0.7, 30, 0.4, TEAL, 1.8); break;
-        case 'sock': this.loose.spill('coin', m, 22, 4.2, 0, 1.6); this.art.embers(h, 0.7, 40, 0.5, GOLD, 2); break;
-        case 'club': this.art.blaze(p, 1, 40, 0.7, 0.42); this.art.smoulder(p, 1.7, 50, 3); this.pulse(p, 0xff6018, 20); break;
-        case 'pick': this.art.star(m, 1.4, STEEL, 0.25); this.art.spit(m, this.dir.x, this.dir.y, 50, 5, STEEL); break;
-        case 'fish': this.art.shards(m, 34, 3.6, 0.05, WATER, { glow: true, boost: 1.2, life: 0.8 }); break;
-      }
-    }
-    if (foe) { foe.flash(0xd8d0c0, (id === 'swing' ? 0.2 : 0.36) * (foe.giant ? 0.45 : 1));  this.number(amount, kindOf(id, foe.id, this.covered && !(id === 'core' && this.load === 'hook')), p, mid + 0.7, { crit }); if (this.covered) { const m = p.clone(); m.y += mid; this.art.spit(m, this.dir.x, this.dir.y, id === 'swing' ? 8 : 22, 4, GOLD); this.loose.spill('coin', m, id === 'swing' ? 1 : 4, 2.4, 0, 0.8); } }
+    if (foe) { foe.flash(0xd8d0c0, (id === 'swing' ? 0.2 : 0.36) * (foe.giant ? 0.45 : 1));  this.number(amount, kindOf(id, foe.id, this.covered), p, mid + 0.7, { crit }); if (this.covered) { const m = p.clone(); m.y += mid; this.art.spit(m, this.dir.x, this.dir.y, id === 'swing' ? 8 : 22, 4, GOLD); this.loose.spill('coin', m, id === 'swing' ? 1 : 4, 2.4, 0, 0.8); } }
   }
   /** The moment a piece of work pays. */
   private hauled(job: WorkId, amount: number) {

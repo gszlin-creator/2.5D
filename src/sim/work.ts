@@ -1,7 +1,7 @@
 /** What his jobs are for. Gold makes him stronger; a job gets him something gold cannot buy, and each thing it gets changes which skills
     belong together. No DOM here. The rules that use these are in engine.ts. */
 import type { ItemId } from './hoard';
-import { type FoeId, GRIPS, type Grip, type SkillId, type WeaponId, type WorkId } from './data';
+import { type FoeId, GRIPS, type Grip, type SkillId, type WorkId } from './data';
 
 /** Where he works. A new region may add a place to a job, never a new job or a new material. */
 export type SpotId = 'quay' | 'loft' | 'shelf' | 'seam' | 'row' | 'wreck' | 'den' | 'bell';
@@ -108,47 +108,45 @@ export type Make = { what: 'supper'; id: SupperId } | { what: 'alter'; id: Alter
    do not. A job only reaches a fight through what it makes. Ten marks reach the bottom of one side, never both. ---- */
 export type KnotId = string;
 export interface Knot { id: KnotId; name: string; side: 'trunk' | 'hand' | 'idle'; needs?: KnotId; /** Every step but the last is a small plain gain. The last is a rule. */ steps: string[]; rule: string; /** Only at the bottom. */ price?: string }
-const SOON = (what: string) => `${what} 8% sooner.`;
+const SOON = (what: string) => [`${what} 8% sooner.`, `${what} another 8% sooner.`];
 const K = (id: KnotId, name: string, side: Knot['side'], needs: KnotId | '', steps: string[], rule: string, price?: string): Knot => ({ id, name, side, ...(needs && { needs }), steps, rule, ...(price && { price }) });
 export const ROOTS: Record<WorkId, { hand: string; idle: string; hint: [string, string]; knots: Knot[] }> = {
   forage: { hand: 'Lend a hand', idle: 'Leave him to it', hint: ['pays when you tap', 'pays while you don’t'], knots: [
-    K('patience', 'Patience', 'trunk', '', [SOON('Every haul comes'), SOON('And again,'), 'Rare finds turn up every 9 hauls, not 12.'], 'Good Eye'),
-    K('wrists', 'Quick Wrists', 'hand', 'patience', ['A haul you tap brings 1 more grub.', 'And 1 more again.', 'A haul you tap counts twice towards everything that place has to find.'], 'Got It'),
-    K('streak', 'In the Swing', 'hand', 'wrists', ['Every third haul you tap in a row brings 2 more grub.', 'And 2 more again.', 'After five in a row, tapped hauls come a quarter sooner until you miss one.'], 'Hot Streak'),
+    K('patience', 'Patience', 'trunk', '', [...SOON('Every haul comes'), 'Rare finds turn up every 9 hauls, not 12.'], 'Good Eye'),
+    K('wrists', 'Quick Wrists', 'hand', 'patience', ['A haul you tap brings 1 more grub.', 'A haul you tap brings another 1 more.', 'A haul you tap counts twice towards everything that place has to find.'], 'Got It'),
+    K('streak', 'In the Swing', 'hand', 'wrists', ['Every third haul you tap in a row brings 2 more grub.', 'Every third in a row brings another 2 more.', 'After five in a row, tapped hauls come a quarter sooner until you miss one.'], 'Hot Streak'),
     K('small', 'Throw Back the Small Ones', 'hand', 'streak', ['Rare finds turn up three times as often.'], 'Throw Back the Small Ones', 'Gathering brings no grub at all.'),
-    K('nose', 'Nose for It', 'idle', 'patience', ['Every eighth foe he beats was carrying 1 grub.', 'Every fifth, now.', 'Every tenth foe he beats counts as a haul where he last gathered.'], 'Always Looking'),
-    K('keepnet', 'Deep Pockets', 'idle', 'nose', ['Every fifth haul brings 2 more grub.', 'And 2 more again.', 'Things for the collection turn up in a third fewer hauls.'], 'Fine Mesh'),
+    K('nose', 'Nose for It', 'idle', 'patience', ['Every eighth foe he beats was carrying 1 grub.', 'It is every fifth foe now, not every eighth.', 'Every tenth foe he beats counts as a haul where he last gathered.'], 'Always Looking'),
+    K('keepnet', 'Deep Pockets', 'idle', 'nose', ['Every fifth haul brings 2 more grub.', 'Every fifth haul brings another 2 more.', 'Things for the collection turn up in a third fewer hauls.'], 'Fine Mesh'),
     K('nights', 'Night Lines', 'idle', 'keepnet', ['While he fights, a haul comes in every minute from where he last gathered.'], 'Night Lines', 'A haul you tap brings no more than any other.'),
   ] },
   dig: { hand: 'Lend a hand', idle: 'Leave him to it', hint: ['pays when you tap', 'pays while you don’t'], knots: [
-    K('elbow', 'Elbow Grease', 'trunk', '', [SOON('Every load comes'), SOON('And again,'), 'Rare finds turn up every 9 loads, not 12.'], 'Good Ear'),
-    K('crack', 'Follow the Crack', 'hand', 'elbow', ['A load you tap brings 1 more scrap.', 'And 1 more again.', 'A load you tap counts twice towards everything that place has to find.'], 'Clean Break'),
-    K('cart', 'Bigger Cart', 'hand', 'crack', ['Every fifth load brings 2 more scrap.', 'And 2 more again.', 'Upgrades need a quarter less scrap.'], 'Nothing Wasted'),
+    K('elbow', 'Elbow Grease', 'trunk', '', [...SOON('Every load comes'), 'Rare finds turn up every 9 loads, not 12.'], 'Good Ear'),
+    K('crack', 'Follow the Crack', 'hand', 'elbow', ['A load you tap brings 1 more scrap.', 'A load you tap brings another 1 more.', 'A load you tap counts twice towards everything that place has to find.'], 'Clean Break'),
+    K('cart', 'Bigger Cart', 'hand', 'crack', ['Every fifth load brings 2 more scrap.', 'Every fifth load brings another 2 more.', 'Repairs and upgrades need a quarter less scrap.'], 'Nothing Wasted'),
     K('props', 'Props Out', 'hand', 'cart', ['Every load brings twice the scrap.'], 'Props Out', 'Every tenth brings the roof down, and he lies under it for 20 seconds.'),
-    K('gravel', 'Pocket Gravel', 'idle', 'elbow', ['Every eighth foe he beats leaves 1 scrap.', 'Every fifth, now.', 'Every tenth foe he beats counts as a load where he last dug.'], 'Always Digging'),
-    K('settled', 'Settled In', 'idle', 'gravel', ['After ten loads without leaving, each brings 1 more scrap.', 'And 1 more again.', 'After thirty, they come a quarter sooner too.'], 'Second Home'),
+    K('gravel', 'Pocket Gravel', 'idle', 'elbow', ['Every eighth foe he beats leaves 1 scrap.', 'It is every fifth foe now, not every eighth.', 'Every tenth foe he beats counts as a load where he last dug.'], 'Always Digging'),
+    K('settled', 'Settled In', 'idle', 'gravel', ['After ten loads without leaving, each brings 1 more scrap.', 'After ten loads, each brings another 1 more.', 'After thirty loads without leaving, they come a quarter sooner too.'], 'Second Home'),
     K('deeper', 'Dig Deeper', 'idle', 'settled', ['Rare finds come out of the ground in pairs.'], 'Dig Deeper', 'Every load takes half as long again.'),
   ] },
   cook: { hand: 'Lend a hand', idle: 'Eat well', hint: ['pays when you tap', 'pays once he has eaten'], knots: [
-    K('taste', 'Tasting Spoon', 'trunk', '', [SOON('Every stir comes'), SOON('And again,'), 'A supper needs 5 grub, not 10.'], 'Smaller Plates'),
-    K('stir', 'Stir It Properly', 'hand', 'taste', ['A stir you tap counts for half a stir more.', 'And half a stir more again.', 'Tap five times while he cooks, and that supper lasts half as long again.'], 'Made with Care'),
-    K('stock', 'Bones for Stock', 'hand', 'stir', ['A supper needs 1 less grub.', 'And 1 less again.', 'When a supper runs out, he gets back the rare things that went into it.'], 'Bones for Stock'),
+    K('taste', 'Tasting Spoon', 'trunk', '', [...SOON('Every stir comes'), 'A supper needs 5 grub, not 10.'], 'Smaller Plates'),
+    K('stir', 'Stir It Properly', 'hand', 'taste', ['A stir you tap counts for half a stir more.', 'A stir you tap counts for another half.', 'Tap five times while he cooks, and that supper lasts half as long again.'], 'Made with Care'),
+    K('stock', 'Bones for Stock', 'hand', 'stir', ['A supper needs 1 less grub.', 'A supper needs 1 less again.', 'When a supper runs out, he gets back the rare things that went into it.'], 'Bones for Stock'),
     K('same', 'Same Again', 'hand', 'stock', ['When a supper runs out he makes the same again by himself, if he has what it takes.'], 'Same Again', 'Every supper needs twice the grub.'),
-    K('lunch', 'Packed Lunch', 'idle', 'taste', ['Grub heals 1% more.', 'And 1% more again.', 'He eats grub twice as often in a fight.'], 'Greasy Fingers'),
-    K('seconds', 'Second Helpings', 'idle', 'lunch', ['A supper lasts 10 more fights.', 'And 10 more again.', 'He has room for two different suppers at once.'], 'Two Stomachs'),
+    K('lunch', 'Packed Lunch', 'idle', 'taste', ['Grub heals 1% more.', 'Grub heals another 1% more.', 'He eats grub twice as often in a fight.'], 'Greasy Fingers'),
+    K('seconds', 'Second Helpings', 'idle', 'lunch', ['A supper lasts 10 more fights.', 'A supper lasts another 10 fights.', 'He has room for two different suppers at once.'], 'Two Stomachs'),
     K('hot', 'Eat It Hot', 'idle', 'seconds', ['With a supper in him, all his skills rest 15% less.'], 'Eat It Hot', 'Suppers last half as long.'),
   ] },
   tinker: { hand: 'Lend a hand', idle: 'Good work', hint: ['pays when you tap', 'pays in the finished thing'], knots: [
-    K('fiddle', 'Fiddling', 'trunk', '', [SOON('Every blow comes'), SOON('And again,'), 'An upgrade needs 2 rare finds, not 3.'], 'Spare Parts'),
-    K('glow', 'While It Glows', 'hand', 'fiddle', ['A blow you tap counts for half a blow more.', 'And half a blow more again.', 'Tap five times on one thing, and half its scrap comes back.'], 'Neat Work'),
-    K('offcuts', 'Offcuts', 'hand', 'glow', ['Upgrades need 5 less scrap.', 'And 5 less again.', 'Every second upgrade on a rack needs half as much of everything.'], 'Same Hole'),
+    K('fiddle', 'Fiddling', 'trunk', '', [...SOON('Every blow comes'), 'An upgrade needs 2 rare finds, not 3.'], 'Spare Parts'),
+    K('glow', 'While It Glows', 'hand', 'fiddle', ['A blow you tap counts for half a blow more.', 'A blow you tap counts for another half.', 'Tap five times on one thing, and half its scrap comes back.'], 'Neat Work'),
+    K('offcuts', 'Offcuts', 'hand', 'glow', ['Upgrades need 5 less scrap.', 'Upgrades need another 5 less scrap.', 'Every second upgrade on a rack needs half as much of everything.'], 'Same Hole'),
     K('two', 'Room for Two', 'hand', 'offcuts', ['Every rack holds three upgrades, not two.'], 'Room for Two', 'Every upgrade takes twice the blows and twice the scrap.'),
-    K('measure', 'Measure Once', 'idle', 'fiddle', ['Everything on the bench needs 3 fewer blows.', 'And 3 fewer again.', 'Upgrades stop costing more scrap the more of them he has made.'], 'Old Hand'),
-    K('start', 'Head Start', 'idle', 'measure', ['Everything on the bench needs 2 fewer blows.', 'And 2 fewer again.', 'Repairs need no scrap.'], 'Good as New'),
+    K('measure', 'Measure Once', 'idle', 'fiddle', ['Everything on the bench needs 3 fewer blows.', 'Everything on the bench needs another 3 fewer.', 'Upgrades stop costing more scrap the more of them he has made.'], 'Old Hand'),
+    K('start', 'Head Start', 'idle', 'measure', ['Everything on the bench needs 2 fewer blows.', 'Everything on the bench needs another 2 fewer.', 'Repairs need no scrap.'], 'Good as New'),
     K('string', 'Held Together with String', 'idle', 'start', ['Upgrades work twice as hard.'], 'Held Together with String', 'The weapon in his hand loses its own effect. A skill it teaches stays.'),
   ] },
 };
 const ALL = new Map<KnotId, { job: WorkId; knot: Knot }>((Object.keys(ROOTS) as WorkId[]).flatMap((job) => ROOTS[job].knots.map((knot) => [knot.id, { job, knot }] as const)));
 export const knotOf = (id: KnotId) => ALL.get(id);
-/** Everything above a knot, top first, and the knot itself. */
-export function wayTo(id: KnotId): Knot[] { const k = ALL.get(id)?.knot; return k ? [...(k.needs ? wayTo(k.needs) : []), k] : []; }

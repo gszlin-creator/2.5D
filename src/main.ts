@@ -4,7 +4,7 @@ import './ui/look/fable.css';
 import './ui/trades.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, spotOpen, step } from './sim/engine';
+import { type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
 import { SPOT_IDS } from './sim/work';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
@@ -101,9 +101,9 @@ function frame(now: number) {
     const ev = step(state);
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
-  stage.arm(handOf(state), loadOf(state));
+  stage.arm(shapeOf(state) ?? 'fists');
   if (stage.wear(looksOf(state))) panel.dressed(stage.face());
-  stage.setFight(state.enemy, state.party[0], debt);
+  stage.setFight(state, debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);

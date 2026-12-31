@@ -91,7 +91,7 @@ export class Cabinet {
   /** What four skills are worth to him as he stands. Remembered, since the answer never changes until he does. */
   private worth(set: Set4, against: Against = 'all', uses?: (k: string, i: number) => number): Worth {
     const s = this.h.get(), four = working(set.four, set.kit.hand), body = this.h.body(), play = playedBy(four); body.broken = s.broken; const ins = four.map((k, i) => k && play[i] && { skill: play[i]!, uses: uses ? uses(k, i) : s.uses[k] ?? 0, level: s.places[i] }).map((x) => x || null);
-    const key = [against, ...SPOTS4.map((p) => set.kit[p]), ...s.broken, body.level, body.mile, ...Object.values(body.gear), ...ins.map((x) => (x ? `${x.skill}${markOf(x.uses)}/${x.level}` : '-'))].join('|'); let w = this.cache.get(key); if (!w) { if (this.cache.size > 900) this.cache.clear(); this.cache.set(key, w = measure(body, ins, against, set.kit)); } return w;
+    const key = [against, ...SPOTS4.map((p) => set.kit[p]), ...s.broken, body.level, body.mile, ...(body.cards ?? []), ...ins.map((x) => (x ? `${x.skill}${markOf(x.uses)}/${x.level}` : '-'))].join('|'); let w = this.cache.get(key); if (!w) { if (this.cache.size > 900) this.cache.clear(); this.cache.set(key, w = measure(body, ins, against, set.kit)); } return w;
   }
 
   private get now(): Set4 { const s = this.h.get(); return { four: [...s.slots], kit: { ...s.kit }, form: s.form }; }

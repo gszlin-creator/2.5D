@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, WEAPON_IDS } from '../src/sim/data';
-import { type Event, type State, crafted, fit, hasKept, metFind, nextKept, setDone, jobAimAt, maxHp, rackOf, isBroken, canGet, unlocked, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, uproot, want } from '../src/sim/engine';
-import { ALTERS, ALTER_IDS, GRIP_IDS, MENDS, FINDS, FIND_IDS, KEEPS, ROOTS, SETS, SPOTS, SPOT_IDS, SUPPERS, SUPPER_IDS, altersFor, knotOf, wayTo } from '../src/sim/work';
+import { type Event, type State, crafted, fit, hasKept, metFind, nextKept, setDone, learn, unlearn, lineOf, canUnlearn, maxHp, rackOf, isBroken, canGet, unlocked, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, uproot, want } from '../src/sim/engine';
+import { ALTERS, ALTER_IDS, GRIP_IDS, MENDS, FINDS, FIND_IDS, KEEPS, ROOTS, SETS, SPOTS, SPOT_IDS, SUPPERS, SUPPER_IDS, altersFor, type Knot, type KnotId, knotOf } from '../src/sim/work';
 
 const at = (o: Partial<State> = {}) => { const s = newGame(5); s.level = 6; return Object.assign(s, o); };
 const run = (s: State, ticks: number, each?: () => void) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) { each?.(); ev.push(...step(s)); } return ev; };
 const until = (s: State, stop: () => boolean, max = 60000) => { let n = 0; const ev: Event[] = []; while (!stop() && n++ < max) ev.push(...step(s)); expect(n).toBeLessThan(max); return ev; };
-const grown = (job: 'forage' | 'dig' | 'cook' | 'tinker', to: string, o: Partial<State> = {}) => { const s = at({ worked: { [job]: 23000 }, ...o }); expect(jobAimAt(s, to)).toBe(true); return s; };
+const grown = (job: 'forage' | 'dig' | 'cook' | 'tinker', to: string, o: Partial<State> = {}) => { const s = at({ worked: { [job]: 23000 }, ...o }); expect(grow(s, to)).toBe(true); return s; };
+const wayTo = (id: KnotId): Knot[] => { const k = knotOf(id)!.knot; return [...(k.needs ? wayTo(k.needs) : []), k]; };
+/** Take steps towards a knot for as long as there are marks. True if he got there. */
+const grow = (s: State, id: KnotId) => { const { job, knot } = knotOf(id)!; while (learn(s, job, 'trunk')); while (!rule(s, id) && learn(s, job, knot.side)); return rule(s, id); };
 
 describe('places and rare finds', () => {
   it('new places open when the boss next door has fallen', () => {
@@ -83,11 +86,12 @@ describe('roots', () => {
   it('every step down is tidy: one trunk, two sides, ten marks to the bottom of either', () => {
     for (const { knots } of Object.values(ROOTS)) { const ends = knots.filter((k) => k.price); expect(ends.length).toBe(2); for (const k of ends) expect(wayTo(k.id).reduce((n, x) => n + x.steps.length, 0)).toBe(10); expect(new Set(knots.map((k) => k.id)).size).toBe(7); }
   });
-  it('grows towards what was asked for, now and with every later mark', () => {
-    const s = at({ worked: { dig: 100 } }); expect(spare(s, 'dig')).toBe(3); expect(jobAimAt(s, 'deeper')).toBe(true); expect(rule(s, 'elbow')).toBe(true); expect(spare(s, 'dig')).toBe(0); expect(rule(s, 'deeper')).toBe(false);
-    s.worked = { dig: 219 }; goTo(s, 'seam'); until(s, () => s.worked!.dig === 220); expect(jobSteps(s, 'gravel')).toBe(1); expect(uproot(s, 'dig')).toBe(true); expect(spare(s, 'dig')).toBe(4); expect(jobSteps(s, 'elbow')).toBe(0);
+  it('one mark buys the next step of a line, the trunk comes first, and the last step can be handed back', () => {
+    const s = at({ worked: { dig: 220 } }); expect(spare(s, 'dig')).toBe(4); expect(learn(s, 'dig', 'idle')).toBe(false); for (let i = 0; i < 3; i++) expect(learn(s, 'dig', 'trunk')).toBe(true); expect(learn(s, 'dig', 'trunk')).toBe(false); expect(rule(s, 'elbow')).toBe(true);
+    expect(learn(s, 'dig', 'idle')).toBe(true); expect(jobSteps(s, 'gravel')).toBe(1); expect(spare(s, 'dig')).toBe(0); expect(learn(s, 'dig', 'idle')).toBe(false); expect(canUnlearn(s, 'dig', 'trunk')).toBe(false); expect(unlearn(s, 'dig', 'idle')).toBe(true); expect(spare(s, 'dig')).toBe(1); expect(unlearn(s, 'dig', 'trunk')).toBe(true); expect(rule(s, 'elbow')).toBe(false); expect(learn(s, 'dig', 'hand')).toBe(false);
+    expect(uproot(s, 'dig')).toBe(true); expect(spare(s, 'dig')).toBe(4); for (const j of ['forage', 'dig', 'cook', 'tinker'] as const) expect([lineOf(j, 'trunk').length, lineOf(j, 'hand').length, lineOf(j, 'idle').length]).toEqual([3, 7, 7]);
   });
-  it('never lets him have both bottoms', () => { const s = grown('forage', 'small'); expect(rule(s, 'small')).toBe(true); expect(spare(s, 'forage')).toBe(0); jobAimAt(s, 'nights'); expect(rule(s, 'nights')).toBe(false); expect(knotOf('nights')!.job).toBe('forage'); });
+  it('never lets him have both bottoms', () => { const s = grown('forage', 'small'); expect(rule(s, 'small')).toBe(true); expect(spare(s, 'forage')).toBe(0); grow(s, 'nights'); expect(rule(s, 'nights')).toBe(false); expect(knotOf('nights')!.job).toBe('forage'); });
   it('nothing a job teaches makes him stronger by itself', () => {
     const go = (s: State) => { until(s, () => s.mode === 'fight'); run(s, 80); return [s.enemy, s.party[0]]; }, knots = Object.fromEntries(Object.values(ROOTS).flatMap((r) => r.knots.map((k) => [k.id, k.steps.length])));
     delete knots.string; expect(go(at({ jobKnots: knots }))).toEqual(go(at()));
@@ -117,7 +121,7 @@ it('an older save comes over with its scrap in the new measure and nobody at an 
 
 it('a save from the first jobs trial comes over: its marks come back, and nothing it names has to still exist', () => {
   const s = at({ worked: { forage: 300, tinker: 60 }, grub: 3, job: 'tinker', jobKnots: { patience: 3, lunch: 1 }, jobAim: { forage: 'bait' }, altered: { cleaver: ['nail'] }, fitted: 1, goal: { what: 'alter', id: 'flint', weapon: 'cleaver' }, making: { what: 'supper', id: 'eel', done: 2, tapped: 0, paid: { grub: 10, scrap: 0, finds: 1, blows: 12 } } } as never);
-  settle(s); expect(jobOf(s)).toBe('fight'); expect(s.grub).toBe(13); expect(rackOf(s, 'one')).toEqual([]); expect(s.goal).toBeUndefined(); expect(s.jobAim).toEqual({}); for (const j of ['forage', 'dig', 'cook', 'tinker'] as const) expect(spare(s, j)).toBeGreaterThanOrEqual(0); expect(s.jobKnots).toEqual({ patience: 3 });
+  settle(s); expect(jobOf(s)).toBe('fight'); expect(s.grub).toBe(13); expect(rackOf(s, 'one')).toEqual([]); expect(s.goal).toBeUndefined(); expect('jobAim' in s).toBe(false); for (const j of ['forage', 'dig', 'cook', 'tinker'] as const) expect(spare(s, j)).toBeGreaterThanOrEqual(0); expect(s.jobKnots).toEqual({ patience: 3 });
 });
 
 it('upgrades from when each belonged to one weapon go onto the racks, two at most, and weapons he had are not broken', () => {
