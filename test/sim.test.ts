@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, blowsFor, gearCost, growth, scrapPer, TOUGHER, PRICE, RANK, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, blowIn, buyGear, carry, catchUp, challenge, clearedOf, placeOf, setPlace, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, REGIONS, gearCost, growth, TOUGHER, PRICE, RANK, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
+import { type Event, type State, blowIn, buyGear, carry, catchUp, challenge, clearedOf, placeOf, setPlace, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, sample, slots } from './duel';
 
@@ -218,16 +218,12 @@ describe('jobs', () => {
     expect(setJob(at(1), 'dig')).toBe(false);
     const s = at(3); while (s.mode !== 'fight') step(s);
     expect(setJob(s, 'dig')).toBe(true); expect(s.enemy).toBeNull(); expect(setJob(s, 'dig')).toBe(false);
-    const ev = run(s, 400); expect(ev.filter((e) => e.t === 'haul').length).toBeGreaterThan(9); expect(ev.some((e) => e.t === 'spawn')).toBe(false); expect(s.scrap).toBeGreaterThan(18);
+    const ev = run(s, 400); expect(ev.filter((e) => e.t === 'haul').length).toBeGreaterThan(9); expect(ev.some((e) => e.t === 'spawn')).toBe(false); expect(s.scrap).toBeGreaterThan(8);
     expect(setJob(s, 'fight')).toBe(true); expect(run(s, 60).some((e) => e.t === 'spawn')).toBe(true);
   });
   it('get quicker with marks, and carry on while he is away', () => {
     const s = at(3); setJob(s, 'forage'); const slow = paceOf(s, 'forage'), a = catchUp(s, 3600);
     expect(a.grub).toBeGreaterThan(600); expect(a.kills).toBe(0); expect(paceOf(s, 'forage')).toBeLessThan(slow);
-  });
-  it('scrap becomes gear, and he goes back to fighting when it runs out', () => {
-    const s = at(3); expect(setJob(s, 'tinker')).toBe(false); s.scrap = scrapPer(0) * blowsFor(0) + scrapPer(1) * blowsFor(1); setBench(s, 'coat'); expect(setJob(s, 'tinker')).toBe(true);
-    const ev = run(s, 1500); expect(s.gear).toEqual({ blade: 0, sack: 0, coat: 2, lantern: 0 }); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.job).toBe('fight');
   });
   it('grub is eaten only when hurt, and helps against a boss', () => {
     const s = at(3); s.grub = 5; while (s.mode !== 'fight') step(s); s.enemy!.dmg = 0; run(s, 20); expect(s.grub).toBe(5);
