@@ -318,7 +318,7 @@ function stoke(s: State, f: Fighter, form: FormId | null | undefined, amount: nu
   f.fury = Math.min(100, (f.fury ?? 0) + amount * (has(s, 'stuck-like-this') ? 0.5 : 1));
 }
 function turn(s: State, f: Fighter, ev: Event[]) {
-  Object.assign(f, { fury: 0, now: false, told: null, rested: {}, belly: 0, louder: 0, twofold: false, casting: null, queued: null, turned: FORM_RULES[s.form!].time + 3 * +has(s, 'slow-to-cool') }); ev.push({ t: 'turn', id: s.form! });
+  Object.assign(f, { fury: 0, now: false, told: null, rested: {}, belly: 0, louder: 0, twofold: false, casting: null, queued: null, swing: 0.6, turned: FORM_RULES[s.form!].time + 3 * +has(s, 'slow-to-cool') }); ev.push({ t: 'turn', id: s.form! });
   if (has(s, 'deep-breath')) mend(s, f, maxHp(s) * 0.2, ev);
   if (has(s, 'fresh-start')) hurry(f, null, 5);
 }
@@ -334,13 +334,14 @@ function formTurn(s: State, f: Fighter, e: Enemy, ev: Event[]): boolean {
   for (const k in f.rested) f.rested[k as MoveId] = Math.max(0, f.rested[k as MoveId]! - TICK);
   if (f.casting) {
     f.casting.left -= TICK; if (f.casting.left > 1e-6) return true;
-    const { move, manual } = f.casting; f.casting = null; if (move) made(s, f, e, move, manual, ev); return true;
+    const { move, manual } = f.casting; f.casting = null; if (move) { f.swing = MOVES[move].end - MOVES[move].cast; made(s, f, e, move, manual, ev); } return true;
   }
+  if (f.swing > 0) { f.swing -= TICK; return true; }
   if (f.turned < 1e-6) { shrink(s, f, ev); return true; }
   const c = foeCast(e), ok = (k: MoveId) => !((f.rested?.[k] ?? 0) > 0), told = f.told && ok(f.told) ? f.told : null; if (told) f.told = null;
-  const when = (k: MoveId) => k === 'belly' ? c?.kind === 'heavy' && e.cast!.left <= 1 : k === 'lift' ? !!c || !(f.rested?.lift) && e.age > 3 && !e.next.length : true;
+  const when = (k: MoveId) => k === 'belly' ? c?.kind === 'heavy' && e.cast!.left <= 1.2 : k === 'lift' ? !!c || !FOES[e.id].casts.length || (f.louder ?? 0) >= 0.7 : k === 'beat' ? (f.louder ?? 0) < 0.7 : k === 'stamp' ? !f.twofold : true;
   const move = told ?? FORM_RULES[s.form].moves.find((k) => ok(k) && when(k)); if (!move) return true;
-  const M = MOVES[move], time = move === 'wait' ? (e.stagger > 0 || e.slow > 0 ? 1.6 : 0.8) : M.cast; f.rested = { ...f.rested, [move]: M.rest };
+  const M = MOVES[move], time = move === 'wait' && (e.stagger > 0 || e.slow > 0) ? 2.3 : M.cast; f.rested = { ...f.rested, [move]: M.rest };
   f.casting = { id: 'bonk', left: time, total: time, manual: !!told, move }; ev.push({ t: 'cast', id: 'bonk', time, move }); return true;
 }
 /** What each of a form's moves does when it lands. */
@@ -349,7 +350,7 @@ function made(s: State, f: Fighter, e: Enemy, move: MoveId, manual: boolean, ev:
   const hit = (k: number) => { const n = hurt(e, might(s) * k * loud, 'crush'); hits.push(n); return n; };
   switch (move) {
     case 'wait': { const k = M.hits[0] * (e.stagger > 0 || e.slow > 0 ? 2 : 1); hit(k); if (f.twofold) { hit(k); f.twofold = false; } break; }
-    case 'belly': f.belly = 1.2; break;
+    case 'belly': f.belly = 1.6; break;
     case 'stamp': hit(M.hits[0]); f.twofold = true; break;
     case 'sit': for (const k of M.hits) hit(k); e.slow = Math.max(e.slow, 4); left.push('trapped'); break;
     case 'slam': hit(M.hits[0]); if (e.hp > 0) stagger(s, e, manual, ev); break;

@@ -19,15 +19,15 @@ export const RARE_FROM: Partial<Record<FoeId, string>> = { watchman: 'The Sexton
 /** The two things he can turn into. While he is one of them he has only its own moves. */
 export type FormId = 'hob' | 'fomor';
 export type MoveId = 'wait' | 'belly' | 'stamp' | 'sit' | 'slam' | 'lift' | 'beat';
-/** rest and cast in seconds. hits: each one as a multiple of a plain swing. */
-export const MOVES: Record<MoveId, { name: string; text: string; rest: number; cast: number; hits: number[] }> = {
-  wait: { name: 'Wait For It', text: 'A chop that hits harder the longer he winds up.', rest: 2.4, cast: 0.8, hits: [5] },
-  belly: { name: 'Belly First', text: 'Takes a big move on the belly for half damage, and bounces the foe back.', rest: 6, cast: 0.1, hits: [] },
-  stamp: { name: 'Mind Your Feet', text: 'A stamp. The next chop lands twice.', rest: 5, cast: 0.6, hits: [2.5] },
-  sit: { name: 'Sit Down', text: 'Sits on the foe, which is trapped and hurt more every second.', rest: 8, cast: 0.7, hits: [1.5, 2.5, 3.5, 5] },
-  slam: { name: 'Both Fists', text: 'Heavy, and it staggers.', rest: 2.8, cast: 0.9, hits: [7] },
-  lift: { name: 'Pick It Up', text: 'Lifts the foe and hits the floor with it, bosses included. It stops a big move.', rest: 6, cast: 0.9, hits: [11] },
-  beat: { name: 'Louder', text: 'Beats his chest. Every hit after it is stronger until he changes back.', rest: 4, cast: 0.8, hits: [] },
+/** In seconds: rest, cast until the first blow of it lands, and end until he can do anything else, as long as it takes to watch in render/form-acts.ts. hits: each blow as a multiple of a plain swing. */
+export const MOVES: Record<MoveId, { name: string; text: string; rest: number; cast: number; end: number; hits: number[] }> = {
+  wait: { name: 'Wait For It', text: 'A chop that hits harder the longer he winds up.', rest: 2.4, cast: 0.8, end: 1.5, hits: [5] },
+  belly: { name: 'Belly First', text: 'Takes a big move on the belly for half damage, and bounces the foe back.', rest: 6, cast: 0.3, end: 1, hits: [] },
+  stamp: { name: 'Mind Your Feet', text: 'A stamp. The next chop lands twice.', rest: 5, cast: 0.4, end: 1, hits: [2.5] },
+  sit: { name: 'Sit Down', text: 'Sits on the foe, which is trapped and hurt more every second.', rest: 8, cast: 0.6, end: 2.9, hits: [1.5, 2.5, 3.5, 5] },
+  slam: { name: 'Both Fists', text: 'Heavy, and it staggers.', rest: 2.8, cast: 0.5, end: 1.2, hits: [7] },
+  lift: { name: 'Pick It Up', text: 'Lifts the foe and hits the floor with it, bosses included. It stops a big move.', rest: 6, cast: 1.5, end: 2.2, hits: [11] },
+  beat: { name: 'Louder', text: 'Beats his chest. Every hit after it is stronger until he changes back.', rest: 4, cast: 0.4, end: 1.3, hits: [] },
 };
 /** takes: how much of a blow gets through. moves: in the order he reaches for them. */
 export const FORM_RULES: Record<FormId, { time: number; takes: number; moves: MoveId[] }> = {

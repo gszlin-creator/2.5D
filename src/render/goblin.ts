@@ -19,7 +19,7 @@ import { Joint, mat, type Model, shapes } from './rig';
 
 const EARS = 0.74;
 /** One leaf of an ear: a stiff blade of gristle, widest a third of the way out, then a long straight taper to a point. `from` and `to` run across it, lower edge -1 to upper edge 1. */
-function leaf(s: number, from: number, to: number, end: number, thick: number, lift: number) {
+export function leaf(s: number, from: number, to: number, end: number, thick: number, lift: number) {
   const spine = new THREE.CatmullRomCurve3([[0, 0, 0], [0.16, 0.02, 0.02], [0.33, 0.07, 0], [0.49, 0.145, -0.06], [0.63, 0.235, -0.14]].map((v) => new THREE.Vector3(...v).multiplyScalar(EARS)));
   // the lower edge is nicked twice on one side and once on the other, from arguments
   const nick = (u: number) => (Math.abs(u - 0.5) < 0.04 || (s > 0 && Math.abs(u - 0.7) < 0.03) ? 0.34 : 0);
@@ -78,7 +78,7 @@ function flesh(b: Bones) {
 }
 
 /** The tools of his trades. They live in the sack and come out for one job each, sized to be told apart at sprite size. */
-function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
+export function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
   const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), brass = mat('c8923c', 4), wood = mat('6a4a30', 9), rag = mat('9a8c6c', 3), ivory = mat('e8dcc0');
   const left = (at: [number, number, number], size = 1) => { const j = b.L.hand.joint(at); j.scale.setScalar(size * U); return j; }, right = (size = 1) => { const j = slots.gripR.joint([0, 0, 0]); j.scale.setScalar(size * U); return j; };
   const flask = bottle(left([0, -0.12, 0.08], 1.15)), jaws = left([0, -0.24, 0.1], 0.95); trap(jaws);
@@ -101,7 +101,7 @@ function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
 }
 
 /** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
-function edge(blade: Joint) {
+export function edge(blade: Joint) {
   const low = new Array<number>(EDGE).fill(0), a = new THREE.Vector3(), c = new THREE.Vector3();
   for (const g of shapes(blade)) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); c.fromBufferAttribute(p, i % 3 === 2 ? i - 2 : i + 1); const S = Math.ceil(Math.abs(c.z - a.z) / 0.012) || 1; for (let k = 0; k <= S; k++) { const z = a.z + ((c.z - a.z) * k) / S, n = Math.round(z / 0.02); if (n >= 0 && n < EDGE) low[n] = Math.min(low[n], a.y + ((c.y - a.y) * k) / S); } } }
   return low;
