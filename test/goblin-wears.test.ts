@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { goblin } from '../src/render/goblin';
+import { looksOf, newGame } from '../src/sim/engine';
+import { LOOKS } from '../src/sim/data';
 import { ARMS } from '../src/render/arms';
 import { BAGS, CLOTHES, HATS } from '../src/render/goblin-gear';
 
@@ -29,3 +31,12 @@ test('any weapon, bag, clothes and hat can take the place of any other', () => {
     expect(m.bones.L.up.position.distanceTo(bare.L.up.position)).toBe(0); expect(Object.keys(m.bones.slots)).toEqual(Object.keys(bare.slots));
   }
 }, 60000); // hundreds of outfits: the time depends on the machine, the checks do not
+
+test('what he has earned shows, and only that', () => {
+  const m = goblin(), shown = () => m.extra!.all.filter((a) => a.on.some((j) => j.visible)).map((a) => a.id + (a.n + 1)).sort(); expect(shown()).toEqual([]);
+  m.wear({ coat: 2, lantern: 3, blade: 1 }); expect(shown()).toEqual(['blade1', 'coat1', 'coat2', 'lantern3']);
+  m.wear({}); expect(shown()).toEqual([]);
+  const s = newGame(); expect(Object.values(looksOf(s))).toEqual([0, 0, 0, 0]);
+  for (const [n, r] of LOOKS.entries()) { s.gear.sack = r - 1; expect(looksOf(s).sack).toBe(n); s.gear.sack = r; expect(looksOf(s).sack).toBe(n + 1); }
+  s.gear.sack = 500; expect(looksOf(s).sack).toBe(3);
+});
