@@ -44,7 +44,7 @@ Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). Ther
 
 ## The sack
 
-Gold and scrap improve four slots, never the thing in them: Grip, Throwing Arm, Patchwork Coat and Borrowed Lantern (`GEAR`). A new find is therefore as strong as the old one at once, and swapping is free. Two slots hold things: his hand, and the top of the sack, which is what Paid in Full throws. Generic trash is always there to throw and hits hardest; a weapon hits less hard and does something (`WEAPONS` in `src/sim/data.ts`). One weapon cannot be in both places.
+Gold improves four slots, never the thing in them: Grip, Throwing Arm, Patchwork Coat and Borrowed Lantern (`GEAR`). A new find is therefore as strong as the old one at once, and swapping is free. Two slots hold things: his hand, and the top of the sack, which is what Paid in Full throws. Generic trash is always there to throw and hits hardest; a weapon hits less hard and does something (`WEAPONS` in `src/sim/data.ts`). One weapon cannot be in both places.
 
 | Weapon | From | Held | Thrown |
 | --- | --- | --- | --- |
@@ -68,7 +68,15 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 ## Four jobs
 
-He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage at Tallow Quay for grub, eaten below half health; dig in Penny Pit for scrap; tinker inside the sack, which turns scrap into the same slot levels gold buys. Each job has the same ten tally marks as a skill, and each mark makes it 5% quicker. Jobs carry on while the game is closed. A new region may add a place to work (`src/render/sites.ts`), but never a new job or a new material.
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage for grub, eaten below half health; dig for scrap; tinker, which turns both into something. The rule that keeps it one game: **gold buys strength, jobs change how the skills go together.** So scrap no longer buys gear ranks (`src/sim/work.ts` has everything below, `test/work.test.ts` holds it to it).
+
+- **Places** (`SPOTS`). Forage at Tallow Quay, the Loft (after the Toll Toad) or the Top Shelf (after the Moth); dig in Penny Pit, Paupers' Row (after the Watchman) or at Low Tide (after the Ferryman). All pay the same grub or scrap. What differs is the rare find, which comes every twelfth haul, always, with no luck in it.
+- **Suppers** (`SUPPERS`), cooked at the Dinner Bell: 10 grub and one find, for 40 fights. **Alterations** (`ALTERS`), made inside the sack: 40 scrap, 20 more for each one already made, and three finds, for one weapon for good. Each suits some skills and not others.
+- **Roots** (`ROOTS`). Each job's ten tally marks grow its own small root: a trunk, then one side that pays when you tap and one that pays in fights, each ending in a knot with a price. Tap a knot and the marks spend themselves on the way there; taking them back is free, except against a boss.
+- **Lend a hand.** In the last quarter of a haul a tap anywhere on the picture brings in one more. Nothing is lost by not tapping.
+- **One ribbon** (`nextUp`, `want`). When a boss has beaten him it says which supper would help; a tap takes him to where the missing thing is; when there is enough it offers to cook; then he goes back to the fight by himself.
+
+The pages are in `src/ui/trades.ts`, the root's drawing in `src/ui/roots.ts`, the places in `src/render/places.ts` and `sites.ts`. `tools/job-pictures.mjs` makes the small pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
 
 ### The clarity rule
 

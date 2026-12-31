@@ -222,8 +222,8 @@ export function poser(b: Bones, kit?: Kit) {
       // three turns of the pot, then he lifts it out and tastes it, and has opinions
       case 'stir': {
         const sip = THREE.MathUtils.smoothstep(k, 0.74, 0.82) * (1 - THREE.MathUtils.smoothstep(k, 0.95, 1)), a = t * 3.1, c = Math.cos(a), s = Math.sin(a);
-        const go = F({ ...STIR, lean: 0.5 + 0.09 * s, turn: 0.12 + 0.2 * c, roll: 0.05 * c, hip: [0.03 * c, 0.45 + 0.012 * s, -0.06 + 0.03 * s], handR: [-0.13 + 0.09 * c, 0.76, 0.5 + 0.07 * s], aim: [0.1 + 0.2 * c, -0.72, 0.62 + 0.18 * s], face: [0.2, 0.08 * c, 0.05 * s], jaw: 0.08, sack: [-0.3 + 0.03 * s, 0, 0.05 * c] });
-        return sip ? mix(go, F({ ...STIR, lean: 0.16, turn: -0.1, two: 0, handR: [-0.34, 0.62, 0.42], aim: [0.2, 0.62, 0.42], handL: [0.36, 0.74, 0.34], gripL: 0.3, face: [-0.06, 0.1, 0.14 + 0.06 * Math.sin(t * 9)], jaw: 0.4, ears: 0.12, sack: [-0.16, 0, 0] }), sip) : go;
+        const go = F({ ...STIR, lean: 0.52 + 0.09 * s, turn: 0.12 + 0.2 * c, roll: 0.05 * c, hip: [0.03 * c, 0.45 + 0.012 * s, -0.06 + 0.03 * s], handR: [-0.087 + 0.09 * c, 0.495, 0.459 + 0.07 * s], aim: [0.1 + 0.2 * c, -0.631, 0.62 + 0.18 * s], face: [0.066, 0.08 * c, 0.05 * s], jaw: 0.08, sack: [-0.3 + 0.03 * s, 0, 0.05 * c] });
+        return sip ? mix(go, F({ ...STIR, lean: 0.16, turn: -0.1, two: 0, handR: [-0.417, 0.55, 0.468], aim: [0.2, 0.8, 0.42], handL: [0.36, 0.794, 0.34], gripL: 0.3, face: [-0.06, 0.1, 0.14 + 0.06 * Math.sin(t * 9)], jaw: 0.4, ears: 0.12, sack: [-0.16, 0, 0] }), sip) : go;
       }
       case 'dig': return play(k, DIG);
       case 'hammer': return play(k, FORGE);
