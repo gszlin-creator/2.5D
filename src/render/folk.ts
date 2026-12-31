@@ -17,7 +17,7 @@ type P5 = [number, number, number, number, number];
 const black = mat('0c0a0e'), white = mat('f0e8d0', 8), iron = mat('6c7078', 4), steel = mat('9aa4ac', 4), brass = mat('b8883c', 4), gold = mat('e0a840', 4), wood = mat('6a4a34', 9), pale = mat('d8c8a0', 8), string = mat('8a7048', 3), flame = mat('ffb050', 5);
 
 /** Sculpting by where a thing is on the whole person, whichever joint has to carry it. */
-class Hand {
+export class Hand {
   readonly clay: Clay; private at = new Map<Joint, V>();
   constructor(readonly p: Person, cell: number) { this.clay = new Clay(p.root, cell, 0.03); }
   o(j: Joint): V { let v = this.at.get(j); if (!v) { const q = placeOf(this.p.root, j); this.at.set(j, v = [q.x, q.y, q.z]); } return v; }
@@ -44,7 +44,7 @@ class Hand {
     const at = this.o(j), bow = o.bow ?? 0.5; this.clay.cloth(j, m, { nu: 24, nv: 16, folds: o.folds, deep: o.deep, seed: o.seed, torn: o.torn, at: (u, v) => { const e = u * 2 - 1, q = (i: number) => top[i] + (foot[i] - top[i]) * v, w = q(3), belly = Math.sin(v * 3.1) * 0.02; return [q(0) + Math.sin(e * bow * 1.6) / Math.sin(bow * 1.6) * w - at[0], q(1) - at[1], q(2) + belly - (1 - Math.cos(e * bow * 1.6)) * w * 0.8 - at[2]]; }, bones: (u, v) => [[j, 1 - v * 0.35], [this.p.legs[u > 0.5 ? 0 : 1].up, v * 0.35]] }); return this;
   }
 }
-const eyes = (h: Hand, x: number, y: number, z: number, r: number, m = black, glint = true) => { for (const s of [1, -1]) { const j = h.peg(h.p.head, [x * s, y, z]); j.ball([0, 0, 0], [r, r * 1.05, r * 0.7], m); if (glint) j.ball([r * 0.3, r * 0.4, r * 0.62], [r * 0.3, r * 0.3, r * 0.2], white); } };
+export const eyes = (h: Hand, x: number, y: number, z: number, r: number, m = black, glint = true) => { for (const s of [1, -1]) { const j = h.peg(h.p.head, [x * s, y, z]); j.ball([0, 0, 0], [r, r * 1.05, r * 0.7], m); if (glint) j.ball([r * 0.3, r * 0.4, r * 0.62], [r * 0.3, r * 0.3, r * 0.2], white); } };
 
 /** Dray: nineteen years in the pits, and she still sits with her back to the wall. Shoulders like a door; hair up on two needles. */
 function dray(): Model {
