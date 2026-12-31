@@ -52,6 +52,6 @@ describe('the people', () => {
   it('gives a cook at home longer suppers, and a locksmith cheaper alterations', () => {
     const s = ready(); s.grub = 10; s.finds = { eel: 1 }; s.bonds = { marrow: 1, latch: 1 }; const m = { what: 'alter', id: 'nail', weapon: 'cleaver' } as const, was = priceOf(s, m).scrap;
     s.rooms = [null, null, null, 'marrow', null, 'latch']; expect(priceOf(s, m).scrap).toBeLessThan(was);
-    s.enemy = null; expect(want(s, { what: 'supper', id: 'eel' })).toBe('making'); run(s, 900); expect(s.suppers?.[0].left).toBeGreaterThan(50);
+    s.enemy = null; expect(want(s, { what: 'supper', id: 'eel' })).toBe('making'); for (let i = 0; i < 2000 && !s.suppers; i++) step(s); expect(s.suppers?.[0].left).toBe(60);
   });
 });

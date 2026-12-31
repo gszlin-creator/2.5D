@@ -83,6 +83,8 @@ export class Panel {
     this.arrange();
     cutAll($('game'));
   }
+  /** Only a trial copy has one: what stands at the bottom of Places. */
+  foot: HTMLElement | null = null;
   readonly places: Places;
   get haunt() { return this.places?.haunt ?? null; }
   /** Off to see people, or back again. The road waits where he left it. */
@@ -293,7 +295,7 @@ export class Panel {
       : this.tab === 'places' ? this.placeHead()
       : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `In the sack: ${this.stockOf(s, 'forage')}, ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
       : this.head('Sack', 'Everything in it has a use. Most have two.', 'swing'), body);
-    if (this.tab === 'rotation') { const bar = this.shelves.bar(s); if (bar) body.append(bar); const S = this.shelves; if (S.word) S.about(body, s, S.word); else if (S.shelf === 'roots') S.roots(body, s); else if (S.shelf === 'temper') S.temper(body, s); else this.drawRotation(body, s); } else if (this.tab === 'places') { this.places.draw(body); if (!this.haunt) { body.append(make('<h3>Where to fight</h3>')); this.drawPlaces(body, s); } } else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
+    if (this.tab === 'rotation') { const bar = this.shelves.bar(s); if (bar) body.append(bar); const S = this.shelves; if (S.word) S.about(body, s, S.word); else if (S.shelf === 'roots') S.roots(body, s); else if (S.shelf === 'temper') S.temper(body, s); else this.drawRotation(body, s); } else if (this.tab === 'places') { this.places.draw(body); if (!this.haunt) queueMicrotask(() => this.foot && this.tab === 'places' && !this.haunt && body.append(this.foot)); if (!this.haunt) { body.append(make('<h3>Where to fight</h3>')); this.drawPlaces(body, s); } } else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
     this.back(sheet); cutAll(sheet); body.scrollTop = top; this.bought = null;
     if (fresh) this.enter(sheet);
   }

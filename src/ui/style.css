@@ -252,3 +252,4 @@ dialog [data-boards] { position: fixed; }
 }
 dialog[data-layout=strip] { padding-right: var(--sar); } dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: calc(176px * var(--taller, 1)); } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: calc(160px * var(--taller, 1)); } dialog .shard { height: 110px; top: -108px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.item.item.job.gate { grid-template-columns: minmax(0, 1fr); }

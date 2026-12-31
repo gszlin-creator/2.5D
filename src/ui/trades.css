@@ -31,8 +31,8 @@
 
 /* now is the moment to lend a hand */
 #game.working #castbar { pointer-events: none; } #castbar.now #castName { color: #060d0c; } #castbar .t::after { content: ''; position: absolute; left: 72%; right: 0; top: -3px; bottom: -3px; border: 2px solid #d6a038; } #game:not(.working) #castbar .t::after { display: none; } #game.working #view { cursor: pointer; }
-#trial { position: absolute; z-index: 9; left: calc(12px + var(--sal)); top: calc(126px + var(--sat)); max-width: 260px; pointer-events: auto; background: #060d0c; box-shadow: 0 0 0 1px #2c6a56; color: #f8e8c0; } #trial summary { list-style: none; min-height: 34px; line-height: 34px; padding: 0 12px; font-weight: 800; font-size: 15.5px; cursor: pointer; } #trial summary::-webkit-details-marker { display: none; } #trial p { padding: 0 12px 8px; font-size: 15.5px; line-height: 1.2; color: #b4c8b0; } #trial button { display: block; width: 100%; min-height: 46px; padding: 0 12px; text-align: left; font-weight: 700; border-top: 1px solid #14382f; }
-#game.open:not([data-layout=book]) #trial { display: none; } [data-layout=strip] #trial { top: calc(84px + var(--sat)); left: 8px; } #game[data-layout=stack] #trial { top: calc(84px + var(--sat)); }
+#trial { margin-top: 22px; } #trial button { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 14px; text-align: left; font-weight: 700; background: #0e2a24; color: var(--bone); box-shadow: inset 0 0 0 1px #2c6a56; }
+
 #game .trade .uses { display: block; } #game[data-layout=strip] .trade .uses { font-size: 14.5px; line-height: 1.1; } [data-layout=strip] .side { font-size: 15px; } [data-layout=strip] .side small { font-size: 13.5px; }
 /* earned marks are gold on the dark rows */
 [data-tone=fable] .job .marks path:not([fill='#4a4436']) { fill: #d6a038; }

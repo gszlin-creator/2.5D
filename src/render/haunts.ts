@@ -170,7 +170,7 @@ const FURNISH: Record<PersonId, (k: Kit) => void> = {
 export function* warren(): Raising {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(77), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(0.3, 5.8, 24);
   const view: View = {
-    eye: eye.clone().add(at), aim: V(0, 5.8, 0).add(at), fov: 36, at: [0.5, 0.95], room: [8.4, 13.0], wide: 27, pin: at.clone(), back: new THREE.Color('#1c3436'), fog: fogged('#17383c', 0.012), lamps: [],
+    eye: eye.clone().add(at), aim: V(0, 5.8, 0).add(at), fov: 36, at: [0.5, 0.92], room: [8.4, 13.3], wide: 27, pin: at.clone(), back: new THREE.Color('#1c3436'), fog: fogged('#17383c', 0.012), lamps: [],
     focus: 24, near: 0.06, far: 0.2, blur: 0.25, air: 0.008, mist: new THREE.Color('#2a8088'), mistK: 0.35, exposure: 1.2, ...CLEAR,
   };
   group.add(new THREE.HemisphereLight('#8cb0a8', '#3a2418', 1.15)); const front = new THREE.DirectionalLight('#ffd0a0', 1.5); front.position.set(-3, 7, 14); group.add(front, front.target);
@@ -212,7 +212,7 @@ export function* warren(): Raising {
     view.lamps.push({ p: l.position.clone().add(at), c: new THREE.Color('#ffa850'), k: 0 }); yield;
   }
   const own = {} as Record<PersonId, THREE.Mesh>; for (const id of PERSON_IDS) { const k = new Kit(0, 0); FURNISH[id](k); const m = own[id] = loosePart(k); m.visible = false; group.add(m); yield; }
-  const links: { a: number; b: number; m: THREE.Mesh }[] = []; for (let a = 0; a < CELLS; a++) for (let b = a + 1; b < CELLS; b++) if (beside(a, b)) { const m = loosePart(new Kit(0, 0).add('iron', [new THREE.TorusGeometry(0.27, 0.07, 7, 18), ...[0, 1, 2, 3, 4, 5].map((i) => ball(0.05, Math.cos(i * 1.047) * 0.27, Math.sin(i * 1.047) * 0.27, 0.07))], { c: 'f0b848' }).add('wax', tube(0.21, 0.21, 0.08, 0, 0, 0, 16).rotateX(1.571), { burn: 'lamp', k: 1.1, c: 'ffc868' }), false); const high = a >> 1 === b >> 1 ? 1.5 : CH - 0.24; m.position.set((cellX(a) + cellX(b)) / 2, a >> 1 === b >> 1 ? cellY(a) + high : cellY(b) + high, 1.42); m.visible = false; group.add(m); links.push({ a, b, m }); }
+  const links: { a: number; b: number; m: THREE.Mesh }[] = []; for (let a = 0; a < CELLS; a++) for (let b = a + 1; b < CELLS; b++) if (beside(a, b)) { const m = loosePart(new Kit(0, 0).add('iron', [new THREE.TorusGeometry(0.27, 0.07, 7, 18), ...[0, 1, 2, 3, 4, 5].map((i) => ball(0.05, Math.cos(i * 1.047) * 0.27, Math.sin(i * 1.047) * 0.27, 0.07))], { c: 'f0b848' }).add('wax', tube(0.21, 0.21, 0.08, 0, 0, 0, 16).rotateX(1.571), { burn: 'lamp', k: 1.1, c: 'ffc868' }), false); const high = a >> 1 === b >> 1 ? 1.5 : CH - 0.24; m.position.set((cellX(a) + cellX(b)) / 2 + (a >> 1 === b >> 1 ? 0 : 1.3), a >> 1 === b >> 1 ? cellY(a) + high : cellY(b) + high, 1.42); m.visible = false; group.add(m); links.push({ a, b, m }); }
   group.add(motes(50, [-8, 8, -1, 11, -2, 3], '#ffb868', 2, r));
   const lit = Array(CELLS).fill(0) as number[], stands: Stand[] = [], nest = V(cellX(NEST) - 0.75, cellY(NEST), 0.25).add(at);
   return {

@@ -246,7 +246,7 @@ export function nextUp(s: State): Next | null {
   const beat = (): Next => ({ text: `Beat ${plainName(foe!.name)}`, note: s.rider ? `${PEOPLE[s.rider].name} is coming too` : 'Take somebody along', go: s.rider ? { to: 'boss' } : { to: 'city' }, who: s.rider });
   // with somebody at home the boss comes first: grow, eat, bring a friend, go
   if (foe && housed) {
-    if (left > 0) return { text: `Grow his roots`, note: `${left} ${left === 1 ? 'point' : 'points'} to spend`, go: { to: 'roots' } };
+    if (left >= 3) return { text: `Grow his roots`, note: `${left} points to spend`, go: { to: 'roots' } };
     if (m) return make();
     if ((!s.rider || (!joins(s).length && cellOf(s, s.rider) >= 0)) && about.length > 1) {
       const home = PERSON_IDS.find((id) => cellOf(s, id) >= 0)!, who = about.find((id) => cellOf(s, id) < 0) ?? about.find((id) => id !== s.rider)!;

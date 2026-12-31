@@ -74,7 +74,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
+if (saved) resume(saved.at); else if (LAP) panel.hint('This is a trial copy. You can begin again further on at the foot of Places.', 9); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
 stage.restore(state);
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.

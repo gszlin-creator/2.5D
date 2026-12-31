@@ -57,3 +57,4 @@
 #volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 26px; background: #d6a038; border: 3px solid #060d0c; border-radius: 0; } #volume input::-moz-range-thumb { width: 10px; height: 20px; background: #d6a038; border: 3px solid #060d0c; border-radius: 0; }
 #volume button { height: 40px; border: 0; background: #14382f; color: #f8e8c0; font: 400 20px/1 var(--fine); cursor: pointer; } #volume small { font-weight: 500; font-size: 14.5px; } #volume :focus-visible { outline: 2px solid #2c6a56; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #volume { animation: none; } }
+@media (max-height: 640px) { #game.led.hushed:not(.visiting):not(.working):not([data-layout=strip]) #next { min-height: 46px; padding: 6px 9px; } .led.hushed:not(.visiting):not(.working):not([data-layout=strip]) #next > span:last-child { display: none; } #game.led.hushed:not(.visiting):not([data-layout=strip]) #foe { top: calc(112px + var(--sat)); } }

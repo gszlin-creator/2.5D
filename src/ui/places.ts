@@ -36,7 +36,7 @@ export class Places {
   /** How far he has listened, the first time. */
   private line = 0; private met = new Set<PersonId>();
   constructor(private h: Hooks) {
-    $('next').onclick = () => { const n = nextUp(h.get()); if (n) h.go(n.go); };
+    $('next').onclick = () => { const n = nextUp(h.get()); if (this.hush && $('next').offsetWidth < 70) this.tell(); else if (n) h.go(n.go); };
   }
   open(p: PlaceId | null, who: PersonId | null = null) { this.haunt = p; this.who = who; this.cell = null; this.line = 0; }
   talkTo(id: PersonId) { this.talk(id); }
@@ -62,7 +62,7 @@ export class Places {
     const fresh = aboutOf(s).filter((id) => !metOf(s, id)).length, home = PERSON_IDS.filter((id) => cellOf(s, id) >= 0).length;
     (['city', 'warren'] as const).forEach((p, i) => {
       const say = p === 'city' ? (fresh ? `${fresh} you have not met` : `${aboutOf(s).length} people you know`) : home ? `${home} living here. ${joins(s).length || 'No'} ${joins(s).length === 1 ? 'pair' : 'pairs'} working` : 'Nobody in yet';
-      const e = make(`<div class="slab item job door" style="--n:${i}" data-cut="${'ab'[i]}" data-wedge="112" data-alt="var(--soot2)"><div><b>${PLACE[p].name}</b><span class="uses">${PLACE[p].text}</span><span class="stat">${say}</span></div><button class="price word" aria-label="Go to ${PLACE[p].name}">Go</button></div>`);
+      const e = make(`<div class="slab item job gate" style="--n:${i}" data-cut="${'ab'[i]}" data-wedge="112" data-alt="var(--soot2)"><div><b>${PLACE[p].name}</b><span class="uses">${PLACE[p].text}</span><span class="stat">${say}</span></div><button class="price word" aria-label="Go to ${PLACE[p].name}">Go</button></div>`);
       e.querySelector('button')!.onclick = () => this.h.go({ to: p }); body.append(e);
     });
   }
@@ -150,12 +150,15 @@ export class Places {
   /* ---- Over the scene ---- */
   private tags = new Map<string, HTMLButtonElement>(); private ribbon = '';
   /** Every frame: the ribbon, and names under feet. */
+  private hush = 0;
+  /** On a short screen the ribbon says its piece, then folds down to a face so the fight has the room. */
+  private tell() { const g = document.getElementById('game')!; clearTimeout(this.hush); g.classList.remove('hushed'); cut($('next')); this.hush = window.setTimeout(() => { if ($('next').querySelector('.mugs')!.childElementCount) { g.classList.add('hushed'); cut($('next')); } }, 8000); }
   frame(busy: boolean) {
     const s = this.h.get(), n = nextUp(s), e = $('next'), boss = !$('boss').hidden, hide = !n || busy || (n.go.to === 'boss' && (boss || s.bossRun)) || s.bossRun || (!this.haunt && n.go.to === 'job' && n.go.job === jobOf(s) && !n.need);
     const have = n?.have !== undefined && n.need! > 1 ? `${n.have} of ${n.need}` : '', key = hide ? '' : [n!.text, n!.who, have, n!.note, s.rider, n!.find].join('|');
     if (key !== this.ribbon) {
       this.ribbon = key; e.hidden = !key; document.getElementById('game')!.classList.toggle('led', !!key);
-      if (key) { e.classList.toggle('count', !!have); e.querySelector('b')!.textContent = n!.text; e.querySelector('small')!.textContent = have || n!.note; const m = e.querySelector('.mugs')!; m.replaceChildren(...(n!.who ? [this.chip(n!.who)] : [])); if (!n!.who) m.innerHTML = n!.find ? find(n!.find) : n!.go.to === 'roots' ? disc('goblin') : ''; cut(e); }
+      if (key) { e.classList.toggle('count', !!have); e.querySelector('b')!.textContent = n!.text; e.querySelector('small')!.textContent = have || n!.note; const m = e.querySelector('.mugs')!; m.replaceChildren(...(n!.who ? [this.chip(n!.who)] : [])); if (!n!.who) m.innerHTML = n!.find ? find(n!.find) : n!.go.to === 'roots' ? disc('goblin') : ''; this.tell(); }
     }
     if (!this.haunt || busy) { if (this.tags.size) { this.tags.forEach((b) => b.remove()); this.tags.clear(); } return; }
     const { folk, cells } = this.h.spots(), seen = new Set<string>(), view = $('view');
@@ -165,7 +168,7 @@ export class Places {
     };
     const home = this.haunt === 'warren';
     if (home) cells.forEach(({ foot, head }, c) => { if (c >= CELLS) return; const w = cells[1].foot[0] - cells[0].foot[0], who = roomsOf(s)[c], open = dugOf(s).includes(c), near = this.moving(s) && open && !who; put(`c${c}`, foot[0], head[1], w * 0.88, foot[1] - head[1], who || c === NEST ? '' : open ? '<span>Spare</span>' : `<span class="dim">Sewn up</span>`, `cell${near ? ' ready' : ''}${beside(c, NEST) ? ' near' : ''}`, () => { if (who) this.talk(who); else { const w = this.moving(s); if (w && near) this.settle(s, w, c); else { this.who = null; this.cell = c; this.h.show(true); } } }); });
-    for (const { id, foot, head } of folk) { const h = foot[1] - head[1], w = Math.max(64, h * 0.62), hot = n?.who === id && s.rider !== id; put(id, foot[0], head[1], w, h, `<span${hot ? ' class="hot"' : ''}>${PEOPLE[id].name}</span>`, 'who', () => this.talk(id)); }
+    for (const { id, foot, head } of folk) { const h = foot[1] - head[1], w = Math.max(64, h * 0.62), hot = n?.who === id && s.rider !== id; put(id, foot[0] + (id === 'peep' ? -14 : id === 'hob' ? 14 : 0) * (home ? 0 : 1), head[1], w, h, `<span${hot ? ' class="hot"' : ''}>${PEOPLE[id].name}</span>`, 'who', () => this.talk(id)); }
     for (const [k, b] of this.tags) if (!seen.has(k)) { b.remove(); this.tags.delete(k); }
   }
   /** Whoever is waiting for a room. */

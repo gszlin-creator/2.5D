@@ -28,7 +28,7 @@ const STARTS: [string, (s: State) => void][] = [
 ];
 export const lapStart = (s: State) => STARTS[0][1](s);
 export function offer({ state, panel, again }: { state: State; panel: Panel; again(): void }) {
-  const e = document.createElement('details'); e.id = 'trial'; e.innerHTML = '<summary>Trial copy</summary><p>Your real game is untouched. Start from:</p>';
-  for (const [name, go] of STARTS) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { go(state); e.open = false; const on = () => { again(); panel.reset(); }; if (panel.haunt) panel.visit(null, on); else on(); }; e.append(b); }
-  document.getElementById('view')!.append(e);
+  const e = document.createElement('div'); e.id = 'trial'; e.innerHTML = '<h3>Trial copy</h3><p class="info">Your real game is untouched. Begin again from:</p>';
+  for (const [name, go] of STARTS) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { go(state); again(); panel.reset(); }; e.append(b); }
+  panel.foot = e;
 }
