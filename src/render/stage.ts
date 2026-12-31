@@ -20,7 +20,7 @@ import { type Model, type Pose, still } from './rig';
 import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Site, type SiteId, SITES } from './sites';
-import type { Haunt, PlaceId, Stand } from './places';
+import type { Haunt, PlaceId, Stand } from './haunts';
 import { FOLK } from './folk';
 import { FINDS, PAIRS, PERSON_IDS, type PersonId } from '../sim/people';
 import { type Giant, GIANTS } from './giants';

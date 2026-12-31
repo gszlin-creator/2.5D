@@ -10,7 +10,7 @@ import { look, place } from './look';
 import { overture } from './card';
 import { type Go, type PersonId } from '../sim/people';
 import { PLACE, Places, type Spots } from './places';
-import type { PlaceId } from '../render/places';
+import type { PlaceId } from '../render/haunts';
 import { setMug } from './look/mono';
 import { Sheet } from './look/dots';
 import { type Layout, layoutFor, roomy } from './layout';

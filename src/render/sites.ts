@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { RegionId, WorkId } from '../sim/data';
 import type { View } from './lens';
 import { type Building, den, quay, seam } from './painted';
-import { type PlaceId, overhead, warren } from './places';
+import { type PlaceId, overhead, warren } from './haunts';
 import type { Plot } from './world';
 
 /* Where he works when he is not fighting: a jetty, a seam in a pit wall and the inside of his own sack (painted.ts).

@@ -2,7 +2,7 @@ import { BOSS_EVERY, FOES, SKILLS, bossFor } from '../sim/data';
 import { type Event, type State, equip, jobOf, slotOpen, unlocked } from '../sim/engine';
 import { CELLS, FINDS, type FindId, type Go, type Join, NEST, PAIRS, PEOPLE, PERSON_IDS, type PersonId, WAYS, aboutOf, beside, bondOf, cellOf, digOut, digPrice, doneOf, dugOf, freeOf, house, joins, meet, metOf, nextUp, roomsOf, take, unhouse, wantOf } from '../sim/people';
 import { cut } from './kit';
-import type { PlaceId } from '../render/places';
+import type { PlaceId } from '../render/haunts';
 
 /* The city and the Warren, as far as the hands go: names over people's heads, what they say, what they want, and who lives where.
    Every page here ends in one thing to do, and it always says where that leads. */
