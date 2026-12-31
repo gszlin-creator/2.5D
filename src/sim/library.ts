@@ -2,13 +2,14 @@ import { SKILLS, SKILL_IDS, type SkillId, WEAPONS, type WeaponId } from './data'
 
 /* The filing cabinet: files, each one sort of goblin he is, with a tree behind it. It is laid out for 120 skills so that finding your way about is
    tested at full size, but only the ones already in the game have names and words. The rest are placeholders, to be written with George. */
-export type FileId = 'unarmed' | 'armed' | 'alchemy' | 'tinker' | 'mend' | 'trick' | 'lamp' | 'hob' | 'gem';
+export type FileId = 'unarmed' | 'armed' | 'alchemy' | 'tinker' | 'mend' | 'trick' | 'lamp' | 'hob' | 'arson' | 'gem';
 /** Bare-knuckle, Armed, Alchemy and Tinkering are George's, and so is a hidden one opened by a collection. The rest are stand-ins. */
 export const FILES: Record<FileId, { name: string; ico: string; about: string; /** On no page until he has opened it. */ hidden?: string }> = {
   unarmed: { name: 'Bare-knuckle', ico: 'fight', about: 'Fists, forehead, and falling on people.' }, armed: { name: 'Armed', ico: 'cleaver', about: 'Anything with a handle, and plenty without.' },
   alchemy: { name: 'Alchemy', ico: 'kindle', about: 'Bottles, and what is in them.' }, tinker: { name: 'Tinkering', ico: 'tinker', about: 'Traps, bellows and other engineering.' },
   mend: { name: 'Bonesetter', ico: 'snack', about: 'Keeping most of him on the inside.' }, trick: { name: 'Swindler', ico: 'sand', about: 'Spoiling whatever they were about to do.' },
   lamp: { name: 'Pack Rat', ico: 'sack', about: 'Getting at his gear sooner, and making more of it.' }, hob: { name: 'Hobgoblin', ico: 'hob', about: 'What he does when he is no longer small.' },
+  arson: { name: 'Arsonist', ico: 'coals', about: 'Fire doesn’t take sides.', hidden: 'a fire bottle and the bellows' },
   gem: { name: 'Gem Wizard', ico: 'pick', about: 'He licked fifty kinds of rock, and one licked back.', hidden: 'fifty kinds of rock' },
 };
 export const FILE_IDS = Object.keys(FILES) as FileId[];
@@ -42,11 +43,11 @@ Tantrum|frenzy|always||quick|||Swing, cast and recover 40% faster for 6 seconds.
 |tinker|item||stagger||3:2|
 |sack|item|||quick|3:4|
 Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that from a burning foe.
-Hold My Drink|puffed|tree||low||3:1|Takes the next hit in full, then pays back double what it cost him.|?
-The Five Slaps|fight|tree|||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|?
-Standing Very Still|clock|tree||sharp||2:3|Does nothing for 3 seconds. The next skill then happens twice.|?
-Run-Up|gale|tree|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|?
-Next, Please|boss|tree||stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|?`,
+Hold My Drink|puffed|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
+The Five Slaps|fight|item|Found the manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
+Standing Very Still|clock|tree||sharp||2:3|Does nothing for 3 seconds. The next skill then happens twice.|This is the difficult part.
+Run-Up|gale|tree|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
+Next, Please|boss|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
   armed: `
 |pick|tree||stagger|trap|0:1|
 |cleaver|tree|||sharp|1:1|
@@ -61,38 +62,31 @@ Pocket Sand|sand|tree||stagger,soft||1.1:1|Breaks a violet cast and staggers the
 Low Blow|bonk|deed|Hit foes ten times as they wound up a big move|||1.1:1|Three times as hard while the foe is winding up a big move. It does not stop the move.|It was left unattended.
 Souvenir|skulls|deed|Blocked ten big moves|||1.1:2|After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.|Something to remember you by.
 Last Straw|club|tree||quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
-Lean On It|hook|tree||soft,sharp||2:1|Blocks a big move, and winds up his next swing.|?
-Timber|spade|tree|||trap,stagger|2:2|A slow overhead blow. On a trapped or staggered foe it lands at once.|?
-Round and Round|reel|tree||||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|?
-It’s Stuck|pick|tree||sharp||2:4|Leaves his weapon in the foe. His other skills hit harder until he wrenches it out for a huge hit.|?`,
+Lean On It|hook|tree||soft,sharp||2:1|Blocks a big move, and winds up his next swing.|I am not hiding. I am resting.
+Timber|spade|tree|||trap,stagger|2:2|A slow overhead blow. On a trapped or staggered foe it lands at once.|Mind your everything.
+Round and Round|reel|tree||||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|I would like to get off.
+It’s Stuck|pick|deed|Hit a foe in a shell ten times|sharp||2:4|Leaves his weapon in the foe. His other skills hit harder until he wrenches it out for a huge hit.|It was like that when I got here.`,
   alchemy: `
 Lit Bottle|kindle|always||burn|||Throws burning lamp oil. The foe burns for 6 seconds.
-Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
 |clock|tree||stagger|wait|2.1:1|
-|lantern|foe||burn|lamp|3:1|
 |coals|item||burn|trap|0:2|
-|coat|tree|||burn|3:3|
-|sand|item||soft|burn|3:2|
-|junk|deed||burn|trap|1:2|
 |tinker|foe|||burn|2:1|
 |puffed|foe||burn|soft|2:3|
-|lantern|boss||lamp|burn|3:4|
 |change|tree||burn|quick|1:1|
 |forage|tree||stagger|burn|2:2|
 |boss|item|||burn,sharp|2.1:3|
 |sock|tree||quick|burn|0:3|
-|lantern|item||burn,trap||1:3|`,
+Glue Pot|sand|tree||trap||1:1|Holds the foe. The next hit sticks, and lands again when the glue gives.|Do not touch your face.
+Bad Eggs|puffed|foe|Beat The Canary twenty times|wait|burn|1:3|Slows the wind-up of a big move. On a burning foe they go off.|Laid some time ago.
+Wrong Bottle|kindle|deed|Threw three kinds in one fight|||1:4|Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.|They all had labels once.
+Swig|snack|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
   tinker: `
 Patched Bellows|gale|always|||burn||Bursts any burn into one big flare.
 |frost|person||trap|trap|1:1|
-|forage|foe||soft||2:1|
 |hook|item||trap|wait|3:2|
 |reel|deed|||trap,stagger|3:4|
 Jaw Trap|frost|always||trap|||Traps the foe for 5 seconds. Everything it does is 40% slower.
-|reel|tree||stagger|trap|0:1|
-|junk|person||trap||0:2|
 |places|foe||trap,wait||3:1|
-|bite|item|||trap|3:1|
 |sack|person||quick|trap|2:1|
 |hook|foe||trap,soft||1:2|
 |change|tree||lamp|trap|2:2|
@@ -100,7 +94,11 @@ Jaw Trap|frost|always||trap|||Traps the foe for 5 seconds. Everything it does is
 |clock|boss||trap|quick|1:2|
 |anchor|tree|||trap,wait|1:3|
 |lantern|tree||sharp|trap|3:3|
-|boss|foe||soft|trap|1:4|`,
+|boss|foe||soft|trap|1:4|
+Wind-Up Rat|tinker|always|Born with it||quick||Gnaws at the foe until it winds down. Every other skill he uses winds it up again.|I did not build in the biting.
+Tripwire|hook|tree||stagger||0:2|Set in advance. When the foe starts a big move, it stops the move and staggers.|Watch your step. Or do not.
+Kettle|puffed|tree|||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
+Loose Screw|sharpen|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
   mend: `
 |goblin|tree||quick||4:1|
 |grave|deed||wait|low|4:3|
@@ -127,7 +125,6 @@ Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skill
 |clock|tree||wait||3:2|
 |lantern|item||soft|lamp|1:3|
 |coat|tree||quick|wait|2:4|
-|sack|deed||sharp|soft|2:1|
 |junk|item|||quick|2:3|`,
   lamp: `
 |change|boss|||sharp,lamp|2:1|
@@ -139,9 +136,7 @@ Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skill
 |skulls|tree|||lamp|2:2|
 |boss|tree||trap,soft|lamp|3:3|
 |places|foe||wait|lamp|3:1|
-|junk|boss||lamp|wait|1:3|
-|coat|deed|||lamp|0:2|
-|sack|person||lamp|low|1:4|`,
+|coat|deed|||lamp|0:2|`,
   hob: `
 |hob|tree||rage||0:1|
 |frenzy|tree||rage|low|1:2|
@@ -151,6 +146,13 @@ Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skill
 |puffed|boss||soft,wait|rage|0:3|
 |bite|deed|||rage|3:1|
 |snack|tree||quick|rage|3:2|`,
+  arson: `
+Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
+Pass It On|gale|deed|Finished ten burning foes|burn|burn|0:2|A foe that dies burning passes the fire to the next, at full strength.|Sharing is important.
+Also On Fire|puffed|tree||burn,low||1:1|He burns, and slowly loses health. His swings burn too, and whatever hits him catches fire.|This was planned.
+Put It Out|clock|tree||wait|burn|2:1|Smothers the flames. The smoke makes the foe’s next two attacks miss.|I can explain.
+Everything Burns|boss|tree||burn|burn|3:4|Lights whatever is about: the rat, the glue, the kettle, the nails.|Well. That was everything.
+|kindle|tree|||burn|0:1|`,
   gem: `
 |pick|tree||lamp|lamp|0:1|
 |lantern|tree||burn|quick|1:1|
@@ -220,9 +222,10 @@ export type TreeId = FileId;
 /* A name and a teacher, then its branches: `name after n` leaves from step n of the trunk. Battering Ram, Martial Artist, Barfighting, One-handed and Scrapping are George's; the rest are stand-ins. */
 const THREE = 'First branch 1, Second branch 2, Third branch 3', SHAPE: Record<TreeId, { teacher: string; about: string; limbs: string }> = {
   unarmed: { teacher: 'Countess Vane', about: 'Grows with every blow he lands himself.', limbs: 'Battering Ram 1, Martial Artist 3, Barfighting 2' }, armed: { teacher: 'Somebody armed', about: 'Grows with every swing that lands.', limbs: 'One-handed 1 (Scrapping), Two-handed 2, Third branch 3' },
-  alchemy: { teacher: 'Ambrose Pell', about: 'Grows with every bottle that breaks on somebody.', limbs: 'First branch 1, Second branch 2 (Deeper branch), Third branch 3' }, tinker: { teacher: 'Latch', about: 'Grows from traps, and hitting what is in them.', limbs: THREE },
+  alchemy: { teacher: 'Ambrose Pell', about: 'Grows with every bottle that breaks on somebody.', limbs: 'Throwing it 1, Drinking it 2 (Deeper branch)' }, tinker: { teacher: 'Latch', about: 'Grows from traps, and hitting what is in them.', limbs: THREE },
   mend: { teacher: 'Doctor Marrow', about: 'Grows from healing, and from blows he lives through.', limbs: 'First branch 1, Second branch 2, Third branch 3, Fourth branch 1' }, trick: { teacher: 'Madame Peep', about: 'Grows from blinding, and from breaking casts.', limbs: THREE },
   lamp: { teacher: 'Widow Hob', about: 'Grows every time his gear does something.', limbs: THREE }, hob: { teacher: 'Another hob', about: 'Grows from fighting while he is big.', limbs: 'First branch 1, Second branch 2 (Fomorelin), Third branch 3' },
+  arson: { teacher: 'Nobody sensible', about: 'Grows with everything he sets alight.', limbs: THREE },
   gem: { teacher: 'A full collection', about: 'Grows with every new stone he finds.', limbs: THREE },
 };
 export interface Tree extends Limb { teacher: string }
@@ -230,7 +233,7 @@ export const TREE_IDS = FILE_IDS;
 /** Every page of every tree, by id: `fire`, `fire/second-branch`, `fire/second-branch/deeper-branch`. */
 export const LIMBS: Record<string, Limb> = {};
 /** What the agreed branches are about. */
-const THEME: Record<string, string> = { Scrapping: 'Best when it breaks. He was born with Rusty Nail and Pot Lid.', 'Two-handed': 'The weapon swings the goblin.', Barfighting: 'Better the worse it goes.', 'Martial Artist': 'Patience, from a manual with pages missing.', 'Battering Ram': 'All in the run-up.' };
+const THEME: Record<string, string> = { Scrapping: 'Best when it breaks. He was born with Rusty Nail and Pot Lid.', 'Throwing it': 'Out of the bottle and onto somebody.', 'Drinking it': 'The same bottles, the other way in.', 'Two-handed': 'The weapon swings the goblin.', Barfighting: 'Better the worse it goes.', 'Martial Artist': 'Patience, from a manual with pages missing.', 'Battering Ram': 'All in the run-up.' };
 const RULE = ['Something simple gets a little stronger.', 'One thing now happens after another.', 'A rule changes, and it is worth building round.', 'The big one at the end. It should feel unfair.'];
 const rungs = (n: number, big: boolean): Rung[] => Array.from({ length: n }, (_, i) => ({ name: `Passive ${i + 1}`, text: `To be written. ${big && i === n - 1 ? RULE[3] : RULE[i % 3]}` }));
 export const TREES = Object.fromEntries(TREE_IDS.map((id) => {
@@ -321,7 +324,7 @@ export function want(s: Shelf, id: string | null) { if (id && (s.known.includes(
 /** What somebody might be after, in their own words. */
 export const WISHES: { id: string; say: string; ico: string; fit(p: Page, s: Shelf): boolean }[] = [
   { id: 'mates', say: 'Goes with his four', ico: 'goblin', fit: (p, s) => fits(s, p) > 0 },
-  { id: 'burn', say: 'More fire', ico: 'kindle', fit: (p) => p.file === 'alchemy' || p.gives.includes('burn') || p.takes.includes('burn') },
+  { id: 'burn', say: 'More fire', ico: 'kindle', fit: (p) => p.file === 'alchemy' || p.file === 'arson' || p.gives.includes('burn') || p.takes.includes('burn') },
   { id: 'live', say: 'Staying alive', ico: 'snack', fit: (p) => p.file === 'mend' || p.gives.includes('soft') },
   { id: 'big', say: 'One huge hit', ico: 'boss', fit: (p) => p.gives.includes('sharp') || p.takes.includes('sharp') || p.takes.includes('stagger') },
   { id: 'hold', say: 'Holding them still', ico: 'frost', fit: (p) => p.gives.includes('trap') || p.takes.includes('trap') },

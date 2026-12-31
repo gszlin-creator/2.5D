@@ -28,6 +28,7 @@ let kept: Kept; try { kept = JSON.parse(localStorage.getItem(KEY)!) ?? start(45)
   const n = start(kept.size), s = kept.shelf, gone = (k: string | null) => !k || !PAGE[k] || PAGE[k].file === 'gear', fill = (four: (string | null)[]) => four.map((k) => (gone(k) ? n.shelf.slots.find((x) => !four.includes(x)) ?? null : k));
   for (const k of [s, ...kept.sets]) if ((k.hand as string) === 'bare') k.hand = 'knuckles';
   s.known = [...new Set([...n.shelf.known.filter((k) => PAGE[k].from === 'always'), ...s.known.filter((k) => !gone(k))])]; s.fresh = s.fresh.filter((k) => !gone(k)); s.slots = fill(s.slots); if (gone(s.wanted)) s.wanted = null; for (const k of kept.sets) if (k.four) k.four = fill(k.four); // skills get names, so some blanks go
+  for (const k of s.known) { const f = PAGE[k].file; if (f !== 'gear' && !open(s, f)) s.grown[f] = 0; }
   if (!s.worn) { s.hand ??= 'cleaver'; s.owned = n.shelf.owned; s.worn = n.shelf.worn; s.things = n.shelf.things; for (const k of kept.sets) { k.hand ??= 'cleaver'; k.worn = s.worn; } }
 }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* private mode */ } };
@@ -40,6 +41,7 @@ const cab = new Cabinet(root, {
     const e = document.createElement('div'); e.className = 'trial'; e.innerHTML = '<p>Trial copy. Your real game is untouched. Start again with:</p><div></div>';
     for (const n of PACE) { const b = document.createElement('button'); b.textContent = `${n} skills`; b.setAttribute('aria-pressed', String(kept.size === n)); b.onclick = () => { kept = start(n); keep(); cab.draw(); cab.say(`He knows ${n} skills.`); }; e.lastElementChild!.append(b); }
     const left = PAGES.filter((p) => p.from !== 'tree' && open(kept.shelf, p.file as FileId) && !kept.shelf.known.includes(p.id)); if (left.length) { const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Pretend a foe or a person taught him something'; b.onclick = () => cab.taught(left[Math.floor(Math.random() * left.length)].id); e.append(b); }
+    if (!open(kept.shelf, 'arson')) { const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Pretend he used a fire bottle and the bellows'; b.onclick = () => { kept.shelf.grown.arson = 3; keep(); cab.draw(); cab.say('A new file, and a smell of smoke: Arsonist.'); }; e.append(b); }
     if (!open(kept.shelf, 'gem')) { const b = document.createElement('button'); b.className = 'more'; b.textContent = 'Pretend he collected fifty kinds of rock'; b.onclick = () => { kept.shelf.grown.gem = 2; keep(); cab.draw(); cab.say('A file nobody had mentioned: Gem Wizard.'); }; e.append(b); } return e;
   },
 });
