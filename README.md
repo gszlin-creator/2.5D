@@ -85,13 +85,13 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 
 ## Interface
 
-The look is black, one green and a near white, with hard cuts and no texture. Near white marks only what matters now: the current choice, a ready skill, the way on. Green is what can be done, red and violet belong to foes' casts, and only the world, the Merchant, items and coins are in full colour. The goblin is in the shapes: ears on whatever is chosen, four claws through everything else and across the screen when a menu changes.
+Underneath is the one-colour look: black, one green and a near white, with hard cuts and no texture. Near white marks only what matters now: the current choice, a ready skill, the way on. Green is what can be done, red and violet belong to foes' casts, and only the world, the Merchant, items and coins are in full colour. The goblin is in the shapes: ears on whatever is chosen, four claws through everything else and across the screen when a menu changes.
 
 It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dots (`dots.ts`); `Look` in `index.ts` is all that `kit.ts`, `panel.ts` and `numbers.ts` know of it. `look.css` holds sizes, colours and entry timings, laid over `style.css`, which holds the layouts. `icons.ts` cuts the skill drawings in `kit.ts` into dots, and `pictures.json` holds the item pictures. `tools/looks.html` lays out the transition and the call-outs frame by frame.
 
 Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
-A second look is there to be compared, not chosen: the storybook (`src/ui/look/fable.ts`, `fable.css`): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build never shows it. `tools/looks.html` lays out every animation frame by frame.
+The look in the game is the storybook, chosen by George on 31 December (`src/ui/look/fable.ts`, `fable.css`, laid over the one-colour look described above, whose layouts, lettering and helpers it keeps): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build has no such buttons. `tools/looks.html` lays out every animation frame by frame.
 
 ## Layout
 

@@ -27,7 +27,7 @@ export interface Look {
   shout(s: Sheet, text: string, t: number, life: number, grand: boolean, id: string | null): void;
 }
 export const LOOKS = { mono, fable };
-export let look: Look = mono;
+export let look: Look = fable;
 /** Everything already drawn has to be drawn again after this. */
 export function setLook(k: keyof typeof LOOKS) { look = LOOKS[k]; document.documentElement.dataset.tone = k; }
 
