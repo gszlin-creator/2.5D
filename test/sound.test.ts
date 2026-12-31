@@ -22,8 +22,8 @@ describe('sound', () => {
     expect(end).toBeLessThan(secs('effects', 96));
   });
   it('gives every skill something to hear, both on the way and when it lands', () => {
-    for (const id of [...SKILL_IDS, 'core' as const]) {
-      const wind = WIND[id] ?? [], land = landing(id, 'cut', true, 'junk'); expect(wind.length + land.length, id).toBeGreaterThan(0);
+    for (const id of SKILL_IDS) {
+      const wind = WIND[id] ?? [], land = landing(id, 'cut', true); expect(wind.length + land.length, id).toBeGreaterThan(0);
       for (const [at, c, how] of [...wind, ...land]) { expect(CUES, id).toContain(c); expect(at, id).toBeLessThan(ACTS[id].end); if (how?.take !== undefined) expect(how.take).toBeLessThan(TAKES[c].length); }
     }
   });

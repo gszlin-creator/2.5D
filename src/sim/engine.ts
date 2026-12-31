@@ -136,6 +136,8 @@ export interface State {
   kit: Kit;
   things: ItemId[];
   freshThings?: ItemId[];
+  /** Sets he has kept: skills, gear and form. */
+  sets?: { name: string; four: (string | null)[] | null; kit: Kit; form: FormId | null; boss?: 'watchman' | 'ferryman' | 'toad' | 'moth' }[];
   /** Gear skills he keeps for bosses, foes beaten in each region since its last find, and study notes. */
   keeps?: Partial<Record<Spot, true>>;
   hunts?: Partial<Record<RegionId, number>>;
@@ -193,7 +195,7 @@ export function newGame(seed = 7): State {
 const base = (s: State) => 10 * (1 + 0.1 * (s.level - 1));
 export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * RANK ** grown(s) * (has(s, 'walking-wounded') ? 0.5 : 1));
 /** How far his level alone has brought him. There is nothing to buy a rank of, so his swings, health and gear skills grow like this. */
-export const grown = (s: State) => 0.56 * Math.min(18, s.level) + 0.32 * Math.max(0, s.level - 18);
+export const grown = (s: State) => 0.6 * Math.min(18, s.level) + 0.32 * Math.max(0, s.level - 18);
 /** What his swings and his gear hit with. */
 export const might = (s: State) => base(s) * RANK ** grown(s);
 /** The weapons he has found, the one in his hand, and which weapon that is drawn as. */
@@ -459,8 +461,8 @@ function lift(s: State, f: Fighter, e: Enemy, id: SkillId) {
   if (k === 'Brawling') return (own ? 1 + 0.25 * f.slots.filter((x) => x && SKILLS[x.skill].kind === 'Brawling').length : 1) * (has(s, 'running-start') && !e.opened ? 3 : 1) * (has(s, 'grudge') ? 1 + Math.min(1, 0.1 * (f.grudge ?? 0)) : 1);
   return (own ? 0.5 : 1) * (k === 'Throwing' && has(s, 'warm-arm') && f.last === 'Throwing' ? 1.4 : 1);
 }
-/** Open a cut, or keep one open. */
-const cut = (e: Enemy, seconds: number, power: number) => { e.bleedPower = (e.bleed ?? 0) > 0 ? Math.max(e.bleedPower ?? 0, power) : power; e.bleed = Math.max(e.bleed ?? 0, seconds); };
+/** Open a cut, or keep one open. A lighter one changes nothing, or it would keep a deep one going for ever. */
+const cut = (e: Enemy, seconds: number, power: number) => { if ((e.bleed ?? 0) > 0 && power < (e.bleedPower ?? 0)) return; e.bleedPower = (e.bleed ?? 0) > 0 ? Math.max(e.bleedPower ?? 0, power) : power; e.bleed = Math.max(e.bleed ?? 0, seconds); };
 
 /** Whether this is a good moment for a gear skill. He never spends one on a foe that is nearly done. */
 function worthIt(s: State, f: Fighter, e: Enemy, spot: Spot, id: ItemId) {

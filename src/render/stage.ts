@@ -710,7 +710,7 @@ export class Stage {
   private ripple(p: THREE.Vector3, _c: THREE.Color, k: number) { this.art.dust(p, Math.round(12 + k * 8), 2.8 + k * 1.6, 0.17 + k * 0.06, DIRT, 0.9); }
   private hit(id: SkillId | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut', crit?: Combo) {
     const foe = this.foe, p = this.mark, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
-    sound.beats(landing(id, move, flare, crit));
+    sound.beats(landing(id, id === 'swing' && this.hand === 'fish' && !this.shape ? 'slap' : move, flare, crit));
     if (id === 'guard' || id === 'snack') return;
     if (id === 'frenzy') {
       this.hero.flash(0xff6030, 0.5); this.art.seal('crack', h, 3, EMBER, 1.2, 1.2); this.art.punch(0.3); this.shake = Math.max(this.shake, 0.25);

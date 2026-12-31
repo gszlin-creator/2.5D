@@ -22,12 +22,11 @@ export const WIND: Partial<Record<SkillId, readonly Beat[]>> = {
 };
 
 const LANDS: Partial<Record<SkillId, Cue>> = { kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found' };
-/** What the finisher throws adds a voice of its own. */
 
 /** The moment a blow or a skill is seen to land. He swings all day, so his plain blows stay behind the music. */
 export function landing(id: SkillId | 'swing', move: string, flare: boolean, crit?: Combo): Beat[] {
   const out: Beat[] = [];
-  if (id === 'swing') out.push([0, move === 'cut' || move === 'cutUp' ? 'chop' : move === 'fling' ? 'fling' : 'thump', { vol: crit ? 1 : 0.7 }]);
+  if (id === 'swing') out.push([0, move === 'cut' || move === 'cutUp' ? 'chop' : move === 'fling' ? 'fling' : move === 'slap' ? 'slap' : 'thump', { vol: crit ? 1 : 0.7 }]);
   else if (id === 'gale') out.push([0, flare ? 'blaze' : 'draught']);
   else { const c = LANDS[id]; if (c) out.push([0, c]); if (flare && id === 'coals') out.push([0.02, 'blaze', { vol: 0.8 }]); }
   if (crit) out.push([0, 'crit', { vol: id === 'swing' ? 0.7 : 0.9 }]);

@@ -12,7 +12,7 @@ test('a save survives the trip in a link, and plays on', () => {
 });
 test('a broken or doctored link is ignored', () => {
   const state = newGame(7);
-  for (const h of ['', '#save=', '#save=%%%', '#save=' + btoa('{}'), pack({ state: { ...state, bench: '<img>' as never }, at: 1 }), pack({ state: { ...state, gold: null as never }, at: 1 })]) expect(unpack(h)).toBeNull();
+  for (const h of ['', '#save=', '#save=%%%', '#save=' + btoa('{}'), pack({ state: { ...state, sets: '<img>' as never }, at: 1 }), pack({ state: { ...state, gold: null as never }, at: 1 })]) expect(unpack(h)).toBeNull();
 });
 test('a link never replaces a save that has come further', () => {
   const near = { state: newGame(1), at: 9 }, far = { state: { ...newGame(2), mile: 8 }, at: 1 };
