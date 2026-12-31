@@ -113,7 +113,7 @@ dialog:focus { outline: none !important; }
 .head { position: relative; } .head > * { position: absolute; }
 .edge { left: calc(0px - var(--sal)); right: 0; top: -52px; width: calc(100% + var(--sal) + var(--sar)); height: 54px; z-index: 1; }
 .shard { right: 0; top: -186px; width: 236px; height: 188px; }
-.pose { right: 10px; bottom: 82px; height: 236px; clip-path: inset(-9px -9px 46px -9px); filter: drop-shadow(3px 0 0 #16130f) drop-shadow(-3px 0 0 #16130f) drop-shadow(0 3px 0 #16130f) drop-shadow(0 -3px 0 #16130f); }
+.pose { right: 10px; bottom: 82px; height: calc(236px * var(--taller, 1)); clip-path: inset(-9px -9px 46px -9px); filter: drop-shadow(3px 0 0 #16130f) drop-shadow(-3px 0 0 #16130f) drop-shadow(0 3px 0 #16130f) drop-shadow(0 -3px 0 #16130f); }
 .title { left: 12px; top: -46px; rotate: -5deg; padding: 0 50px 8px 16px; color: var(--soot); z-index: 2; }
 .title h2 { font-size: 62px; line-height: 1.1; white-space: nowrap; } .title.long h2 { font-size: 54px; } .title h2 span { display: inline-block; } .title h2 i { display: inline-block; width: .24em; }
 .say { left: 22px; right: 12px; top: 58px; font: italic 500 19px/1.1 'Alegreya Sans', sans-serif; color: var(--bone2); z-index: 2; }
@@ -167,11 +167,11 @@ dialog [data-boards] { position: fixed; }
    book: iPhone Duo open, or desktop. stack: iPhone Duo open and turned upright. */
 [data-layout=tall].open #view { bottom: auto; height: calc(clamp(196px, 34dvh, 300px) + 4px); }
 :is([data-layout=tall], [data-layout=rail]).open :is(#foe, #castbar, #foot) { display: none; }
-[data-layout=tall].open :is(#mile, #pips, #stock) { visibility: hidden; } /* his ears stop short of the gold */ [data-layout=tall] .pose { height: 194px; bottom: 90px; clip-path: inset(-9px -9px 38px -9px); }
+[data-layout=tall].open :is(#mile, #pips, #stock) { visibility: hidden; } /* his ears stop short of the gold */ [data-layout=tall] .pose { height: calc(194px * var(--taller, 1)); bottom: 90px; clip-path: inset(-9px -9px 38px -9px); }
 [data-layout=tall].open #skills { display: none; }
 @media (max-width: 400px) { [data-layout=tall] #mile { font-size: 15px; } }
 @media (max-width: 379px), (max-height: 700px) {
-  [data-layout=tall] .title h2 { font-size: 50px; } [data-layout=tall] .title.long h2 { font-size: 46px; } [data-layout=tall] .pose { height: 164px; } [data-layout=tall] .shard { height: 160px; top: -158px; width: 200px; }
+  [data-layout=tall] .title h2 { font-size: 50px; } [data-layout=tall] .title.long h2 { font-size: 46px; } [data-layout=tall] .pose { height: calc(164px * var(--taller, 1)); } [data-layout=tall] .shard { height: 160px; top: -158px; width: 200px; }
   [data-layout=tall] #foe b { font-size: 36px; } [data-layout=tall] .row.sel b { font-size: 27px; } [data-layout=tall] .row { gap: 8px; } #skills { gap: 8px; } [data-layout=tall] .uses { display: none; }
 }
 
@@ -227,7 +227,7 @@ dialog [data-boards] { position: fixed; }
 /* A panel with a page to itself: Duo open, desktop, and a phone on its side. Up to 1100 px the seam sits on the fold. */
 [data-layout=book] { --page: 50%; } @media (min-width: 1100px) { [data-layout=book] { --page: 470px; } }
 [data-layout=book] #view { right: var(--page); } #game[data-layout=book] .panel, dialog[data-layout=book] { --top: 0px; left: calc(100% - var(--page)); grid-template-rows: 170px minmax(0, 1fr); overflow: hidden; }
-[data-layout=book] .edge { top: 94px; } [data-layout=book] .shard { top: -10px; height: 150px; width: 230px; } [data-layout=book] .title { top: 26px; left: 22px; } [data-layout=book] .say { top: 138px; left: 30px; } [data-layout=book] .pose { bottom: auto; top: 4px; height: 148px; right: 30px; clip-path: inset(-9px -9px 60px -9px); }
+[data-layout=book] .edge { top: 94px; } [data-layout=book] .shard { top: -10px; height: 150px; width: 230px; } [data-layout=book] .title { top: 26px; left: 22px; } [data-layout=book] .say { top: 138px; left: 30px; } [data-layout=book] .pose { bottom: auto; top: calc(152px - 148px * var(--taller, 1)); height: calc(148px * var(--taller, 1)); right: 30px; clip-path: inset(-9px -9px 60px -9px); }
 [data-layout=book] .body { padding-inline: 26px; } [data-layout=book] .shard { clip-path: polygon(0 0, calc(100% - var(--sar) * .4) 0, 100% 100%, 0 100%); } [data-layout=book] #tabs { left: calc(100% - var(--page) + 24px); right: calc(22px + var(--sar)); }
 [data-layout=book] #skills { right: var(--page); bottom: calc(28px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #foot { bottom: calc(112px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #castbar { bottom: calc(136px + var(--sab) + var(--lift, 0px)); }
 #game:not([data-layout=rail]) #sheet::after { content: ''; position: absolute; inset: auto 0 0; height: calc(104px + var(--sab)); background: linear-gradient(#16130f00, var(--soot) 30%); pointer-events: none; }
@@ -250,5 +250,5 @@ dialog [data-boards] { position: fixed; }
   [data-layout=rail] #skills { display: grid; grid-template-columns: 50px 50px; right: calc(16px + var(--sar)); } [data-layout=rail] .skill:first-child { grid-column: 1 / 3; justify-self: center; } [data-layout=rail] #tabs { width: 118px; }
   [data-layout=rail] #castbar { bottom: calc(56px + var(--lift, 0px)); } [data-layout=rail] #foe { top: calc(100px + var(--sat)); right: calc(var(--rail) + 2px); } #stock { display: none; } [data-layout=rail].open #hud .purse { display: none; }
 }
-dialog[data-layout=strip] { padding-right: var(--sar); } dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: 176px; } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: 160px; } dialog .shard { height: 110px; top: -108px; } }
+dialog[data-layout=strip] { padding-right: var(--sar); } dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: calc(176px * var(--taller, 1)); } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: calc(160px * var(--taller, 1)); } dialog .shard { height: 110px; top: -108px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
