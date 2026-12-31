@@ -24,3 +24,5 @@
 
 /* a chosen card is cream, so its small print is dark */
 [data-tone=fable] .twist[aria-pressed=true] small { color: var(--soot); } .info.places { margin-bottom: 22px; } .twist small + small { margin-top: 5px; }
+/* what to do about a boss is not a quip: it stands upright, in gold */
+[data-tone=fable] #foeNote.trick { font-style: normal; font-weight: 800; color: #f0c050; }

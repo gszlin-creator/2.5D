@@ -110,7 +110,7 @@ export type Event =
   | { t: 'foeSwing'; amount: number; blocked: boolean }
   | { t: 'foeCast'; name: string; kind: Cast['kind'] }
   | { t: 'foeHeavy'; amount: number; blocked: boolean }
-  | { t: 'foeDrain'; amount: number }
+  | { t: 'foeDrain'; amount: number } | { t: 'regrow'; amount: number }
   | { t: 'spike'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
   | { t: 'find'; id: WeaponId } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
@@ -182,7 +182,7 @@ function spawn(s: State, ev: Event[]) {
 
 function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
   const shell = by === 'crush' ? 1 : FOES[e.id].shell?.[by === 'blade' ? 0 : 1] ?? 1;
-  const k = shell * (e.stagger > 0 ? 1.35 : 1);
+  const k = shell * (e.stagger > 0 ? 1.35 : by === 'crush' ? 1 : FOES[e.id].hoard ?? 1);
   const dealt = Math.max(1, Math.round(amount * k));
   e.hp -= dealt;
   return dealt;
@@ -220,8 +220,10 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
   }
 }
 
+/** How much longer a foe lies open once what covered it is off. */
+const OPEN = 1.5;
 function stagger(e: Enemy, manual: boolean, ev: Event[]) {
-  e.stagger = manual ? 4.5 : 2.5;
+  e.stagger = (manual ? 4.5 : 2.5) + (FOES[e.id].hoard ? OPEN : 0);
   e.cast = null;
   ev.push({ t: 'stagger', perfect: manual });
 }
@@ -278,7 +280,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
     case 'bonk': amount = hurt(e, blade * (dazed ? 6 : 3), 'blade'); if (tw === 0 && dazed) f.cds.bonk = Math.min(f.cds.bonk ?? 0, 2); if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
     case 'kindle': amount = hurt(e, lamp * 0.8, 'lantern'); e.burn = tw === 0 ? 10 : 6; e.burnPower = lamp * 0.55 * (tw === 1 && held ? 2 : 1); break;
     case 'gale': {
-      flare = lit; amount = hurt(e, lamp * 1.7 + e.burn * e.burnPower * 1.7 * (tw === 0 ? 0.67 : 1), 'lantern');
+      flare = lit; amount = hurt(e, lamp * 1.7 + e.burn * e.burnPower * 2.1 * (tw === 0 ? 0.67 : 1), 'lantern');
       if (tw !== 0) e.burn = 0;
       if (tw === 1 && flare) fill(f, 25);
       break;
@@ -291,11 +293,11 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
       break;
     case 'frenzy': f.frenzy = tw === 0 ? 9 : 6; break;
     case 'coals':
-      flare = lit; amount = hurt(e, lamp * 1.5, 'lantern');
+      flare = lit; amount = hurt(e, lamp * 2, 'lantern');
       if (lit) { e.burn = Math.max(6, e.burn); e.burnPower *= 2; } else if (tw === 0) { e.burn = 6; e.burnPower = lamp * 0.55; }
       if (tw === 1) hurry(f, id, 8, ['gale', 'bite']);
       break;
-    case 'skulls': flare = held || (tw === 0 && dazed); amount = hurt(e, blade * (flare ? 7.5 : 3.8), 'blade'); if (tw === 1 && held) e.slow += 3; break;
+    case 'skulls': flare = held || (tw === 0 && dazed); amount = hurt(e, blade * (flare ? 9 : 4.5), 'blade'); if (tw === 1 && held) e.slow += 3; break;
     case 'bite': {
       const whole = f.hp >= full * 0.9;
       flare = lit || (tw === 0 && dazed); amount = hurt(e, blade * 2.6, 'blade');
@@ -303,7 +305,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
       if (tw === 1 && whole) fill(f, 33);
       break;
     }
-    case 'anchor': amount = hurt(e, blade * 5, 'crush'); e.next = e.next.map((n) => n + (tw === 1 ? 7 : 4)); if (tw === 0) e.slow = Math.max(4, e.slow); break;
+    case 'anchor': amount = hurt(e, blade * 7, 'crush'); e.next = e.next.map((n) => n + (tw === 1 ? 7 : 4)); if (tw === 0) e.slow = Math.max(4, e.slow); break;
     case 'rummage':
       hurry(f, id, 6);
       if (tw === 0) { const k = SKILL_IDS.filter((x) => x !== id).reduce((a, x) => ((f.cds[x] ?? 0) > (f.cds[a] ?? 0) ? x : a), 'bonk'); f.cds[k] = 0; }
@@ -379,6 +381,10 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     const before = Math.ceil(e.burn - 1e-6);
     e.burn = Math.max(0, e.burn - TICK);
     if (Math.ceil(e.burn - 1e-6) < before) ev.push({ t: 'burn', amount: hurt(e, e.burnPower, 'lantern') });
+  }
+  else if (spec.regrow && Math.floor(e.age) !== Math.floor(e.age - TICK)) {
+    const amount = Math.min(e.maxHp - e.hp, Math.round(e.maxHp * spec.regrow));
+    if (amount > 0) { e.hp += amount; ev.push({ t: 'regrow', amount }); }
   }
   const dt = TICK * (e.slow > 0 ? 0.6 : 1);
   e.slow = Math.max(0, e.slow - TICK);
