@@ -8,7 +8,7 @@ export const FILES: Record<FileId, { name: string; ico: string; about: string; /
   unarmed: { name: 'Unarmed', ico: 'fight', about: 'Fists, forehead, and falling on people.' }, armed: { name: 'Armed', ico: 'cleaver', about: 'Anything with a handle, and plenty without.' },
   alchemy: { name: 'Alchemy', ico: 'kindle', about: 'Bottles, and what is in them.' }, tinker: { name: 'Tinkering', ico: 'tinker', about: 'Traps, bellows and other engineering.' },
   mend: { name: 'Bonesetter', ico: 'snack', about: 'Keeping most of him on the inside.' }, trick: { name: 'Swindler', ico: 'sand', about: 'Spoiling whatever they were about to do.' },
-  lamp: { name: 'Lamplighter', ico: 'lantern', about: 'Filling the lantern, and what leaves the sack when it is full.' }, hob: { name: 'Hobgoblin', ico: 'hob', about: 'What he does when he is no longer small.' },
+  lamp: { name: 'Pack Rat', ico: 'sack', about: 'Getting at his gear sooner, and making more of it.' }, hob: { name: 'Hobgoblin', ico: 'hob', about: 'What he does when he is no longer small.' },
   gem: { name: 'Gem Wizard', ico: 'pick', about: 'He licked fifty kinds of rock, and one licked back.', hidden: 'fifty kinds of rock' },
 };
 export const FILE_IDS = Object.keys(FILES) as FileId[];
@@ -17,16 +17,16 @@ export const FILE_IDS = Object.keys(FILES) as FileId[];
 export type Tie = 'burn' | 'trap' | 'stagger' | 'soft' | 'lamp' | 'sharp' | 'quick' | 'wait' | 'low' | 'rage';
 export const TIES: Record<Tie, { name: string; why: string }> = {
   burn: { name: 'Burning', why: 'needs a burning foe' }, trap: { name: 'Trapped', why: 'needs a trapped foe' }, stagger: { name: 'Staggered', why: 'needs a staggered foe' },
-  soft: { name: 'Softened', why: 'likes a softened foe' }, lamp: { name: 'Lantern', why: 'wants a full lantern' }, sharp: { name: 'Sharpened', why: 'makes the most of a sharp edge' },
+  soft: { name: 'Softened', why: 'likes a softened foe' }, lamp: { name: 'Gear', why: 'is best straight after his gear' }, sharp: { name: 'Sharpened', why: 'makes the most of a sharp edge' },
   quick: { name: 'Quicker rest', why: 'is worth using twice' }, wait: { name: 'Held back', why: 'wants time to work' }, low: { name: 'Nearly dead', why: 'is best at death’s door' }, rage: { name: 'Temper', why: 'needs him to have turned' },
 };
 export const TIE_IDS = Object.keys(TIES) as Tie[];
 export type From = 'always' | 'foe' | 'boss' | 'item' | 'person' | 'deed' | 'tree';
 export const FROMS: Record<From, string> = { always: 'From the start', foe: 'Foes', boss: 'Bosses', item: 'Rare things', person: 'People', deed: 'Things he did', tree: 'Its tree' };
-export interface Page { id: string; name: string; file: FileId; ico: string; from: From; where: string; gives: Tie[]; takes: Tie[]; text: string; /** Its name and words are settled: it is in the game. */ real: boolean }
+export interface Page { id: string; name: string; /** Its file, or gear for one that comes with something he carries. */ file: FileId | 'gear'; ico: string; from: From; where: string; gives: Tie[]; takes: Tie[]; text: string; /** Its name and words are settled: it is in the game. */ real: boolean }
 
-const GIVES: Record<Tie, string> = { burn: 'sets the foe burning', trap: 'traps the foe', stagger: 'staggers the foe', soft: 'softens the next hit', lamp: 'fills the lantern', sharp: 'sharpens the next hit', quick: 'readies the others sooner', wait: 'holds back the next big move', low: 'keeps him near the edge', rage: 'fills his temper' };
-const TAKES: Record<Tie, string> = { burn: 'better on a burning foe', trap: 'better on a trapped foe', stagger: 'better on a staggered foe', soft: 'better on a softened foe', lamp: 'better with a full lantern', sharp: 'better with a sharp edge', quick: 'better when used often', wait: 'better with time to work', low: 'better near death', rage: 'better while he has turned' };
+const GIVES: Record<Tie, string> = { burn: 'sets the foe burning', trap: 'traps the foe', stagger: 'staggers the foe', soft: 'softens the next hit', lamp: 'makes his gear ready sooner', sharp: 'sharpens the next hit', quick: 'readies the others sooner', wait: 'holds back the next big move', low: 'keeps him near the edge', rage: 'fills his temper' };
+const TAKES: Record<Tie, string> = { burn: 'better on a burning foe', trap: 'better on a trapped foe', stagger: 'better on a staggered foe', soft: 'better on a softened foe', lamp: 'better straight after a gear skill', sharp: 'better with a sharp edge', quick: 'better when used often', wait: 'better with time to work', low: 'better near death', rage: 'better while he has turned' };
 /* name | picture | from | where | gives | takes | branch:step | what it does.   One with no name is a placeholder. Branches are counted: 0 is the trunk, 2.1 the first branch of the second. */
 const BOOK: Record<FileId, string> = {
   unarmed: `
@@ -52,14 +52,14 @@ Tantrum|frenzy|always||quick|||Swing, cast and recover 40% faster for 6 seconds.
 Sharpen|sharpen|boss|The Sexton|sharp||0:2|The next skill that does damage hits twice as hard.
 |change|boss||lamp|stagger|1:2|
 |fight|item||sharp||1:3|
-Reel In|reel|item|The Meat Hook||wait|2:2|Drags the foe’s next big move forward to right now.
+|hook|item|||wait|2:2|
 |skulls|tree||sharp|low|1.1:1|
-Loose Change|change|item|The Sock of Coins||quick|1.1:2|Hits harder for every swing since the last time, up to six.
+|sock|item|||quick|1.1:2|
 Skull Toss|skulls|foe|Old Bones||trap|1.1:1|Three skulls. Twice as hard on a trapped foe.
 |fish|item|||low,sharp|1.1:2|
 Throw Anchor|anchor|foe|Salvage|wait||3:3|Goes through shells and holds back the next big move by 4 seconds.
 |spade|tree||low|low|2:1|
-Shallow Grave|grave|item|The Sexton’s Spare Spade|lamp|trap|2:3|Digs a hole under the foe. The next Paid in Full hits twice as hard.
+|spade|boss||lamp|trap|2:3|
 |cleaver|tree||lamp|stagger|3:1|
 |skulls|foe||sharp|stagger|3:2|
 Pot Lid|guard|always||stagger|||Blocks for a moment. Block a red cast to stagger the foe.`,
@@ -169,6 +169,32 @@ export const PAGES: Page[] = FILE_IDS.flatMap((file) => { let n = 0; return BOOK
 }); });
 export const PAGE: Record<string, Page> = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 
+// ---- the second row: what comes with the things he carries. It is worn, not picked: one from his weapon, one from his coat and two from his sack.
+/** Rests a minute, where a learnt skill rests ten seconds or so. */
+export const GEAR_REST = 60;
+const gear = (name: string, ico: string, gives: Tie[], takes: Tie[], text: string, real = false): Page => ({ id: slug(name), name, file: 'gear', ico, from: 'item', where: 'Comes with something he carries', gives, takes, text, real });
+const LATER = (g: Tie[], k: Tie[]) => `To be written. ${cap([...g.map((x) => GIVES[x]), ...k.map((x) => TAKES[x])].join(', '))}.`;
+const COAT: [Tie[], Tie[]][] = [[['wait'], []], [['rage'], ['low']], [['trap'], ['stagger']]], FIND: [Tie[], Tie[]][] = [[['burn'], []], [['quick'], []], [['sharp'], ['trap']], [['lamp'], ['burn']], [['low'], []]];
+/** Jotunn Smash and the orb are George's. The three weapon skills are the game's own. */
+export const GEAR_SKILLS: Page[] = [
+  gear('Shallow Grave', 'grave', ['sharp'], ['trap'], 'Digs a hole under the foe. Whatever hits it next hits twice as hard.', true), gear('Reel In', 'reel', [], ['wait'], 'Drags the foe’s next big move forward to right now.', true), gear('Loose Change', 'change', [], ['quick'], 'Hits harder for every swing since the last time, up to six.', true),
+  gear('Jotunn Smash', 'frost', ['trap'], [], 'One enormous blow. The foe freezes.', true), gear('Sure Miss', 'clock', ['wait'], [], 'The boss’s next two attacks are sure to miss.', true),
+  gear('Fist skill 1', 'fight', ['quick'], [], LATER(['quick'], [])),
+  ...COAT.map(([g, k], i) => gear(`Coat skill ${i + 1}`, 'coat', g, k, LATER(g, k))), ...FIND.map(([g, k], i) => gear(`Oddity skill ${i + 1}`, 'junk', g, k, LATER(g, k))),
+];
+for (const p of GEAR_SKILLS) PAGE[p.id] = p;
+export interface Thing { id: string; name: string; place: 'coat' | 'sack'; ico: string; /** The skill it brings, or else what it does all the time. */ skill?: string; always?: string }
+export const THINGS: Record<string, Thing> = Object.fromEntries(([
+  ...COAT.map((_, i) => ({ id: `coat-${i + 1}`, name: `Strange coat ${i + 1}`, place: 'coat', ico: 'coat', skill: `coat-skill-${i + 1}` })), ...[1, 2].map((i) => ({ id: `plain-coat-${i}`, name: `Plain coat ${i}`, place: 'coat', ico: 'coat', always: 'To be written. A passive, always at work.' })),
+  { id: 'orb', name: 'Scrying Orb of Kerash', place: 'sack', ico: 'clock', skill: 'sure-miss' }, ...FIND.map((_, i) => ({ id: `odd-${i + 1}`, name: `Oddity ${i + 1}`, place: 'sack', ico: 'junk', skill: `oddity-skill-${i + 1}` })), ...[6, 7, 8].map((i) => ({ id: `odd-${i}`, name: `Oddity ${i}`, place: 'sack', ico: 'fish', always: 'To be written. A passive, always at work.' })),
+] as Thing[]).map((x) => [x.id, x]));
+const ARMS: Partial<Record<Hand, string>> = { spade: 'shallow-grave', hook: 'reel-in', sock: 'loose-change', jotunn: 'jotunn-smash', knuckles: 'fist-skill-1' };
+export const WORN = ['His weapon', 'His coat', 'In his sack', 'In his sack'];
+/** The skill each of the four places brings, if it brings one. worn: coat, then two from the sack. */
+export const gearSkills = (hand: Hand, worn: (string | null)[]) => [ARMS[hand] ?? null, ...worn.map((k) => (k && THINGS[k]?.skill) || null)];
+/** Puts a thing in a place. The same oddity can't be in the sack twice, so it trades. */
+export function packed(worn: (string | null)[], place: number, id: string | null) { const n = [...worn], was = id ? n.indexOf(id) : -1; if (was >= 0) n[was] = n[place]; n[place] = id; return n; }
+
 /** Why b belongs beside a, or null. What a leaves behind for b comes first. */
 export function goes(a: Page, b: Page): { tie: Tie; first: Page; then: Page } | null {
   if (a.id === b.id) return null;
@@ -181,14 +207,14 @@ export interface Rung { name: string; text: string }
 /** A skill growing on a limb. It can be his once the rung `after` is, and the deed is done. */
 export interface Fruit { skill: string; after: number }
 /** How a weapon is held. Some branches, and everything on them, only work with one of these. */
-export type Grip = 'one' | 'two' | 'bare';
-export const GRIPS: Record<Grip, { name: string; needs: string }> = { one: { name: 'One hand', needs: 'a one-handed weapon' }, two: { name: 'Two hands', needs: 'a two-handed weapon' }, bare: { name: 'Bare hands', needs: 'empty hands' } };
+export type Grip = 'one' | 'two' | 'fist';
+export const GRIPS: Record<Grip, { name: string; needs: string }> = { one: { name: 'One hand', needs: 'a one-handed weapon' }, two: { name: 'Two hands', needs: 'a two-handed weapon' }, fist: { name: 'Fists', needs: 'something on his fists' } };
 /** What he is holding. */
-export type Hand = WeaponId | 'bare';
-export const GRIP_OF: Record<Hand, Grip> = { cleaver: 'one', sock: 'one', club: 'one', spade: 'two', hook: 'two', pick: 'two', fish: 'two', bare: 'bare' };
-export const handName = (h: Hand) => (h === 'bare' ? 'Bare hands' : WEAPONS[h].name);
-/** Which branches need what. A branch inside one of these needs it too. The two-handed tree is George's rule; bare hands for Martial Artist is a suggestion. */
-const HOLDS: Record<string, Grip> = { 'armed/one-handed': 'one', 'armed/two-handed': 'two', 'unarmed/martial-artist': 'bare' };
+export type Hand = WeaponId | 'jotunn' | 'knuckles';
+export const GRIP_OF: Record<Hand, Grip> = { cleaver: 'one', sock: 'one', club: 'one', spade: 'two', hook: 'two', pick: 'two', fish: 'two', jotunn: 'two', knuckles: 'fist' };
+export const handName = (h: Hand) => (h === 'knuckles' ? 'Knuckledusters' : h === 'jotunn' ? 'Jotunn Fingernail Club' : WEAPONS[h].name);
+/** Which branches need what. A branch inside one of these needs it too. Fists are a kind of weapon, so his hands are never empty. */
+const HOLDS: Record<string, Grip> = { 'armed/one-handed': 'one', 'armed/two-handed': 'two', 'unarmed/martial-artist': 'fist' };
 export interface Limb { fruit: Fruit[];  id: string; name: string; about: string; rungs: Rung[]; /** The rung of the parent it leaves from, counted from 1. */ after: number; limbs: Limb[] }
 export type TreeId = FileId;
 /* A name and a teacher, then its branches: `name after n` leaves from step n of the trunk. Battering Ram, Martial Artist, Barfighting, One-handed and Scrapping are George's; the rest are stand-ins. */
@@ -196,7 +222,7 @@ const THREE = 'First branch 1, Second branch 2, Third branch 3', SHAPE: Record<T
   unarmed: { teacher: 'Countess Vane', about: 'Grows with every blow he lands himself.', limbs: 'Battering Ram 1, Martial Artist 3, Barfighting 2' }, armed: { teacher: 'Somebody armed', about: 'Grows with every swing that lands.', limbs: 'One-handed 1 (Scrapping), Two-handed 2, Third branch 3' },
   alchemy: { teacher: 'Ambrose Pell', about: 'Grows with every bottle that breaks on somebody.', limbs: 'First branch 1, Second branch 2 (Deeper branch), Third branch 3' }, tinker: { teacher: 'Latch', about: 'Grows from traps, and hitting what is in them.', limbs: THREE },
   mend: { teacher: 'Doctor Marrow', about: 'Grows from healing, and from blows he lives through.', limbs: 'First branch 1, Second branch 2, Third branch 3, Fourth branch 1' }, trick: { teacher: 'Madame Peep', about: 'Grows from blinding, and from breaking casts.', limbs: THREE },
-  lamp: { teacher: 'Widow Hob', about: 'Grows every time Paid in Full is thrown.', limbs: THREE }, hob: { teacher: 'Another hob', about: 'Grows from fighting while he is big.', limbs: 'First branch 1, Second branch 2 (Fomorelin), Third branch 3' },
+  lamp: { teacher: 'Widow Hob', about: 'Grows every time his gear does something.', limbs: THREE }, hob: { teacher: 'Another hob', about: 'Grows from fighting while he is big.', limbs: 'First branch 1, Second branch 2 (Fomorelin), Third branch 3' },
   gem: { teacher: 'A full collection', about: 'Grows with every new stone he finds.', limbs: THREE },
 };
 export interface Tree extends Limb { teacher: string }
@@ -226,16 +252,16 @@ export const works = (skill: string, hand: Hand) => { const g = needs(skill); re
 /** His four as they really count: one that needs another weapon does nothing. */
 export const working = (four: (string | null)[], hand: Hand) => four.map((k) => (k && works(k, hand) ? k : null));
 /** What he would hold to use a skill: what he has now if that will do, or else the first thing he owns that will. Null when he owns nothing of the kind. */
-export function handFor(owned: WeaponId[], hand: Hand, skill: string): Hand | null { if (works(skill, hand)) return hand; return ([...owned, 'bare'] as Hand[]).find((h) => works(skill, h)) ?? null; }
+export function handFor(owned: Hand[], hand: Hand, skill: string): Hand | null { if (works(skill, hand)) return hand; return owned.find((h) => works(skill, h)) ?? null; }
 
 export const fileOf = (p: Page) => p.file;
-export const inFile = (f: FileId) => PAGES.filter((p) => fileOf(p) === f);
+export const inFile = (f: FileId | 'gear') => PAGES.filter((p) => fileOf(p) === f);
 
 // ---- what he has, and what may be done with it
 export interface Slot { level: number }
 export interface Shelf {
   known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Rungs taken on each limb. */ taken: Record<string, number>; /** Levels earned in each file he has a teacher for. */ grown: Partial<Record<TreeId, number>>;
-  active: TreeId[]; /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What is in his hand, and what could be. */ hand: Hand; owned: WeaponId[];
+  active: TreeId[]; /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What is in his hand, and what could be. */ hand: Hand; owned: Hand[]; /** His coat, then two things from his sack, and what else he has found. */ worn: (string | null)[]; things: string[];
 }
 export const ACTIVE = 2;
 export const total = (l: Limb) => under(l).reduce((n, q) => n + q.rungs.length, 0);
@@ -243,7 +269,7 @@ export const takenIn = (s: Shelf, l: Limb) => under(l).reduce((n, q) => n + (s.t
 export const spare = (s: Shelf, t: TreeId) => (s.grown[t] ?? 0) - takenIn(s, TREES[t]);
 export const met = (s: Shelf, t: TreeId) => s.grown[t] !== undefined;
 /** What foes, people and finds teach stays off every page until it is his. Only what a tree gives by itself can be seen coming. */
-export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || (p.from === 'tree' && open(s, p.file));
+export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || (p.from === 'tree' && p.file !== 'gear' && open(s, p.file));
 /** A hidden file is on no page at all until something he did has opened it. */
 export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || met(s, f);
 /** A limb is reached once the rung it leaves from is his. */
@@ -264,7 +290,7 @@ export const fits = (s: Shelf, p: Page) => s.slots.filter((k) => k && k !== p.id
 export function find(q: string, among: Page[]) {
   const w = q.toLowerCase().replace(/’/g, "'").split(/\s+/).filter(Boolean); if (!w.length) return [];
   const plain = (t: string) => t.toLowerCase().replace(/’/g, "'");
-  return among.map((p) => { const n = plain(p.name), all = plain([p.name, p.text, p.where, FROMS[p.from], FILES[fileOf(p)].name, ...[...p.gives, ...p.takes].map((t) => TIES[t].name)].join(' ')); return { p, k: w.every((x) => n.startsWith(x)) ? 3 : w.every((x) => n.includes(x)) ? 2 : w.every((x) => all.includes(x)) ? 1 : 0 }; }).filter((x) => x.k).sort((a, b) => b.k - a.k).map((x) => x.p);
+  return among.map((p) => { const n = plain(p.name), all = plain([p.name, p.text, p.where, FROMS[p.from], p.file === 'gear' ? '' : FILES[p.file].name, ...[...p.gives, ...p.takes].map((t) => TIES[t].name)].join(' ')); return { p, k: w.every((x) => n.startsWith(x)) ? 3 : w.every((x) => n.includes(x)) ? 2 : w.every((x) => all.includes(x)) ? 1 : 0 }; }).filter((x) => x.k).sort((a, b) => b.k - a.k).map((x) => x.p);
 }
 
 // ---- wanting something: the one path to it, and nothing else
@@ -296,7 +322,7 @@ export const WISHES: { id: string; say: string; ico: string; fit(p: Page, s: She
   { id: 'hold', say: 'Holding them still', ico: 'frost', fit: (p) => p.gives.includes('trap') || p.takes.includes('trap') },
   { id: 'wait', say: 'Stopping big moves', ico: 'clock', fit: (p) => p.gives.includes('wait') || p.gives.includes('stagger') },
   { id: 'quick', say: 'Going faster', ico: 'frenzy', fit: (p) => p.gives.includes('quick') },
-  { id: 'lamp', say: 'More Paid in Full', ico: 'lantern', fit: (p) => p.gives.includes('lamp') || p.file === 'lamp' },
+  { id: 'lamp', say: 'More from his gear', ico: 'sack', fit: (p) => p.gives.includes('lamp') || p.file === 'lamp' },
 ];
 /** What he has not got that answers a wish and can be seen coming, nearest first. */
 export const answers = (s: Shelf, wish: string) => { const w = WISHES.find((x) => x.id === wish)!; return PAGES.filter((p) => p.from === 'tree' && shown(s, p) && !s.known.includes(p.id) && w.fit(p, s)).map((p) => ({ p, left: stepsLeft(s, p.id) })).sort((a, b) => a.left - b.left || fits(s, b.p) - fits(s, a.p)); };

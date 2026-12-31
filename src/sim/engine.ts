@@ -193,7 +193,7 @@ export const ownedOf = (s: State): WeaponId[] => s.owned ?? ['cleaver'];
 export const handOf = (s: State): WeaponId => s.hand ?? 'cleaver';
 export const loadOf = (s: State): LoadId => s.load ?? 'junk';
 export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm ? handOf(s) === SKILLS[id].arm : SKILLS[id].from ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
-export const slotOpen = (s: State, i: number) => s.level >= SLOT_LEVELS[i];
+export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0);
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
 export const twist = (s: State, id: SkillId) => (marks(s, id) >= TWIST_AT ? s.twists?.[id] : undefined);

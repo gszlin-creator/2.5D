@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../src/sim/data';
 import { newGame } from '../src/sim/engine';
-import { FILE_IDS, GROWS, LIMBS, PAGE, PAGES, type Shelf, TREES, TREE_IDS, WISHES, answers, built, fileOf, find, fits, giveRung, goes, handFor, held, inFile, needs, pathTo, playedBy, raise, settle, shown, spare, stepsLeft, takeRung, total, use, want, work, working } from '../src/sim/library';
+import { FILE_IDS, GEAR_SKILLS, GROWS, LIMBS, PAGE, PAGES, type Shelf, TREES, TREE_IDS, WISHES, answers, built, fileOf, find, fits, gearSkills, giveRung, goes, handFor, held, inFile, needs, packed, pathTo, playedBy, raise, settle, shown, spare, stepsLeft, takeRung, total, use, want, work, working } from '../src/sim/library';
 import { measure } from '../src/sim/measure';
 
-const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, taken: {}, grown: { alchemy: 6, tinker: 3, unarmed: 2 }, active: ['alchemy', 'tinker'], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [], hand: 'cleaver', owned: ['cleaver'] });
+const TWO = LIMBS['armed/two-handed'].fruit[0].skill;
+const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, taken: {}, grown: { alchemy: 6, tinker: 3, unarmed: 2 }, active: ['alchemy', 'tinker'], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [], hand: 'cleaver', owned: ['cleaver'], worn: [null, null, null], things: [] });
 describe('the cabinet', () => {
-  it('holds 120 different skills, and every one already in the game', () => { expect(PAGES.length).toBe(120); expect(new Set(PAGES.map((p) => p.id)).size).toBe(120); expect(PAGES.filter((p) => p.real && built(p.id)).map((p) => p.name).sort()).toEqual(SKILL_IDS.map((k) => SKILLS[k].name).sort()); });
+  it('holds 120 different skills, and every one already in the game', () => { expect(PAGES.length).toBe(120); expect(new Set(PAGES.map((p) => p.id)).size).toBe(120); expect([...PAGES, ...GEAR_SKILLS].filter((p) => p.real && built(p.id)).map((p) => p.name).sort()).toEqual(SKILL_IDS.map((k) => SKILLS[k].name).sort()); });
   it('gives every page its words and a file', () => { for (const p of PAGES) { expect(p.text.length, p.name).toBeGreaterThan(8); expect(p.where, p.name).toBeTruthy(); expect(FILE_IDS).toContain(fileOf(p)); } expect(FILE_IDS.reduce((n, f) => n + inFile(f).length, 0)).toBe(120); });
   it('gives every skill something to go with', () => { expect(PAGES.filter((p) => p.gives.length + p.takes.length && PAGES.filter((q) => goes(p, q)).length < 3).map((p) => p.name)).toEqual([]); });
   it('knows which comes first', () => { const g = goes(PAGE['patched-bellows'], PAGE['lit-bottle'])!; expect([g.first.name, g.then.name, g.tie]).toEqual(['Lit Bottle', 'Patched Bellows', 'burn']); });
@@ -15,8 +16,9 @@ describe('the cabinet', () => {
   it('says nothing of what foes and people teach until it is his', () => { const s = shelf(); expect(shown(s, PAGE['hot-coals'])).toBe(false); s.known.push('hot-coals'); expect(shown(s, PAGE['hot-coals'])).toBe(true); expect(answers(s, 'burn').every((x) => x.p.from === 'tree')).toBe(true); });
   it('keeps a hidden file off every page until he opens it', () => { const s = shelf(), gem = inFile('gem').find((p) => p.from === 'tree')!; expect(shown(s, gem)).toBe(false); want(s, gem.id); expect(s.wanted).toBeNull(); s.grown.gem = 0; expect(shown(s, gem)).toBe(true); });
   it('counts only what works with what he holds, and finds him something that will do', () => {
-    expect([needs('shallow-grave'), needs('skull-toss'), needs('headbutt')]).toEqual(['two', 'one', null]); expect(working(['headbutt', 'skull-toss', 'shallow-grave', null], 'spade')).toEqual(['headbutt', null, 'shallow-grave', null]);
-    expect(handFor(['cleaver'], 'cleaver', 'shallow-grave')).toBeNull(); expect(handFor(['cleaver', 'hook'], 'cleaver', 'shallow-grave')).toBe('hook'); expect(handFor(['cleaver'], 'hook', 'headbutt')).toBe('hook'); });
+    expect([needs(TWO), needs('skull-toss'), needs('headbutt')]).toEqual(['two', 'one', null]); expect(working(['headbutt', 'skull-toss', TWO, null], 'spade')).toEqual(['headbutt', null, TWO, null]);
+    expect(handFor(['cleaver'], 'cleaver', TWO)).toBeNull(); expect(handFor(['cleaver', 'hook'], 'cleaver', TWO)).toBe('hook'); expect(handFor(['cleaver'], 'hook', 'headbutt')).toBe('hook'); });
+  it('gets the second row from what he carries, and packs nothing twice', () => { expect(gearSkills('jotunn', [null, 'orb', 'odd-6'])).toEqual(['jotunn-smash', null, 'sure-miss', null]); expect(gearSkills('cleaver', [null, null, null])).toEqual([null, null, null, null]); expect(packed(['coat-1', 'orb', 'odd-1'], 2, 'orb')).toEqual(['coat-1', 'odd-1', 'orb']); expect(PAGES.some((p) => p.file === 'gear')).toBe(false); });
   it('raises a place for notes, and stops at a breakpoint without the rare thing', () => { const s = shelf(); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([2, 88]); expect(raise(s, 3)).toBe(false); s.rare.push('The Sexton’s Ledger'); expect(raise(s, 3)).toBe(true); expect(s.rare).toEqual([]); });
 });
 describe('trees', () => {
@@ -40,6 +42,7 @@ describe('measuring four skills', () => {
   it('is the same every time, and leaves his game alone', () => { const s = at(), was = JSON.stringify(s); const a = measure(s, [{ skill: 'kindle' }, null, null, null]); expect(measure(s, [{ skill: 'kindle' }, null, null, null])).toEqual(a); expect(JSON.stringify(s)).toBe(was); });
   it('counts what skills do for each other', () => { const both = m(['jaw-trap', 'skull-toss', 'pot-lid', 'quick-stitches']).damage, one = m(['headbutt', 'skull-toss', 'pot-lid', 'quick-stitches']).damage; expect(both).toBeGreaterThan(one * 0.9); });
   it('gives a lid to defence and stitches to sustain', () => { const a = m(['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid']), b = m(['lit-bottle', 'headbutt', 'jaw-trap', 'quick-stitches']); expect(a.defence).toBeGreaterThan(b.defence); expect(b.sustain).toBeGreaterThan(a.sustain); });
+  it('counts the second row, for far less than one of his four, since it rests a minute', () => { const four = [{ skill: 'kindle' as const }, { skill: 'guard' as const }], none = measure(at(), [...four, null, null]).damage, fast = measure(at(), [...four, { skill: 'grave' }, { skill: 'skulls' }]).damage, slow = measure(at(), [...four, null, null], 'all', [{ skill: 'grave' }, { skill: 'skulls' }]).damage; expect(slow).toBeGreaterThan(none); expect(fast).toBeGreaterThan(slow); });
   it('goes up with practice', () => { const f = ['lit-bottle', 'headbutt', 'pot-lid', 'quick-stitches']; expect(m(f, 23000).power).toBeGreaterThan(m(f).power); });
   it('never plays one built skill twice', () => { for (let i = 0; i + 4 <= PAGES.length; i++) { const p = playedBy(PAGES.slice(i, i + 4).map((x) => x.id)); expect(p).not.toContain(null); expect(new Set(p).size).toBe(4); } });
 });
