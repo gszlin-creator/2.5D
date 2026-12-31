@@ -88,3 +88,4 @@
 #cab .carried { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--sage); } #cab .carried .medal { zoom: .8; } #cab .card .where { color: #2c6a56; font-weight: 700; } #cab .card strong { font-weight: 800; }
 .bag { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border-top: 2px solid var(--sage); padding-top: 4px; } #cab .bag button { display: grid; grid-template-columns: 1fr; justify-items: center; min-height: 48px; }
 .strip .racks { grid-area: 1 / 2; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; padding: 80px 0 2px; box-shadow: none !important; } #cab.strip .racks .rack { grid-area: auto; padding: 0; } #cab.strip .carry:not(.named) { grid-template-columns: 1fr 1fr; padding-top: 2px; } #cab.strip .carry:not(.named) button { min-height: 44px !important; padding: 0; }
+#cab .tray .quip { font-style: italic; opacity: .9; margin-top: 3px; } #cab .tray .quip small { font-style: normal; color: var(--gold); }

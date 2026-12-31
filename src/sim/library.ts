@@ -3,9 +3,9 @@ import { SKILLS, SKILL_IDS, type SkillId, WEAPONS, type WeaponId } from './data'
 /* The filing cabinet: files, each one sort of goblin he is, with a tree behind it. It is laid out for 120 skills so that finding your way about is
    tested at full size, but only the ones already in the game have names and words. The rest are placeholders, to be written with George. */
 export type FileId = 'unarmed' | 'armed' | 'alchemy' | 'tinker' | 'mend' | 'trick' | 'lamp' | 'hob' | 'gem';
-/** Unarmed, Armed, Alchemy and Tinkering are George's, and so is a hidden one opened by a collection. The rest are stand-ins. */
+/** Bare-knuckle, Armed, Alchemy and Tinkering are George's, and so is a hidden one opened by a collection. The rest are stand-ins. */
 export const FILES: Record<FileId, { name: string; ico: string; about: string; /** On no page until he has opened it. */ hidden?: string }> = {
-  unarmed: { name: 'Unarmed', ico: 'fight', about: 'Fists, forehead, and falling on people.' }, armed: { name: 'Armed', ico: 'cleaver', about: 'Anything with a handle, and plenty without.' },
+  unarmed: { name: 'Bare-knuckle', ico: 'fight', about: 'Fists, forehead, and falling on people.' }, armed: { name: 'Armed', ico: 'cleaver', about: 'Anything with a handle, and plenty without.' },
   alchemy: { name: 'Alchemy', ico: 'kindle', about: 'Bottles, and what is in them.' }, tinker: { name: 'Tinkering', ico: 'tinker', about: 'Traps, bellows and other engineering.' },
   mend: { name: 'Bonesetter', ico: 'snack', about: 'Keeping most of him on the inside.' }, trick: { name: 'Swindler', ico: 'sand', about: 'Spoiling whatever they were about to do.' },
   lamp: { name: 'Pack Rat', ico: 'sack', about: 'Getting at his gear sooner, and making more of it.' }, hob: { name: 'Hobgoblin', ico: 'hob', about: 'What he does when he is no longer small.' },
@@ -23,46 +23,48 @@ export const TIES: Record<Tie, { name: string; why: string }> = {
 export const TIE_IDS = Object.keys(TIES) as Tie[];
 export type From = 'always' | 'foe' | 'boss' | 'item' | 'person' | 'deed' | 'tree';
 export const FROMS: Record<From, string> = { always: 'From the start', foe: 'Foes', boss: 'Bosses', item: 'Rare things', person: 'People', deed: 'Things he did', tree: 'Its tree' };
-export interface Page { id: string; name: string; /** Its file, or gear for one that comes with something he carries. */ file: FileId | 'gear'; ico: string; from: From; where: string; gives: Tie[]; takes: Tie[]; text: string; /** Its name and words are settled: it is in the game. */ real: boolean }
+export interface Page { id: string; name: string; /** Its file, or gear for one that comes with something he carries. */ file: FileId | 'gear'; ico: string; from: From; where: string; gives: Tie[]; takes: Tie[]; text: string; /** Its name and words are settled: it is in the game. */ real: boolean; /** One dry line about it. Drafts until George has said yes. */ line?: string; /** Agreed, but where it comes from and its line are not. */ open?: boolean }
 
 const GIVES: Record<Tie, string> = { burn: 'sets the foe burning', trap: 'traps the foe', stagger: 'staggers the foe', soft: 'softens the next hit', lamp: 'makes his gear ready sooner', sharp: 'sharpens the next hit', quick: 'readies the others sooner', wait: 'holds back the next big move', low: 'keeps him near the edge', rage: 'fills his temper' };
 const TAKES: Record<Tie, string> = { burn: 'better on a burning foe', trap: 'better on a trapped foe', stagger: 'better on a staggered foe', soft: 'better on a softened foe', lamp: 'better straight after a gear skill', sharp: 'better with a sharp edge', quick: 'better when used often', wait: 'better with time to work', low: 'better near death', rage: 'better while he has turned' };
-/* name | picture | from | where | gives | takes | branch:step | what it does.   One with no name is a placeholder. Branches are counted: 0 is the trunk, 2.1 the first branch of the second. */
+/* name | picture | from | where | gives | takes | branch:step | what it does | its line, or ? while that and where it comes from are undecided.   One with no name is a placeholder. Branches are counted: 0 is the trunk, 2.1 the first branch of the second. */
 const BOOK: Record<FileId, string> = {
   unarmed: `
-Headbutt|bonk|always|||stagger||A run-up and a forehead. Hits twice as hard on a staggered foe.
+Headbutt|bonk|always|||stagger,sharp||A run-up and a forehead. Hits twice as hard on a staggered foe.
 Tantrum|frenzy|always||quick|||Swing, cast and recover 40% faster for 6 seconds.
 |fight|tree||stagger||0:1|
-|club|tree||soft||2:1|
 |bonk|tree|||quick,stagger|0:3|
-|coat|tree||stagger|soft|1:2|
-|bite|foe||quick||2:1|
 |pick|foe|||trap,stagger|1:4|
-|spade|boss||stagger|soft|1:3|
 |junk|deed||soft||3:1|
 |sack|item|||wait|3:3|
-|sock|tree||quick||3:1|
 |fish|foe||soft||3:3|
 |club|tree||stagger|sharp|3:2|
 |tinker|item||stagger||3:2|
-|sack|item|||quick|3:4|`,
+|sack|item|||quick|3:4|
+Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that from a burning foe.
+Hold My Drink|puffed|tree||low||3:1|Takes the next hit in full, then pays back double what it cost him.|?
+The Five Slaps|fight|tree|||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|?
+Standing Very Still|clock|tree||sharp||2:3|Does nothing for 3 seconds. The next skill then happens twice.|?
+Run-Up|gale|tree|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|?
+Next, Please|boss|tree||stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|?`,
   armed: `
 |pick|tree||stagger|trap|0:1|
 |cleaver|tree|||sharp|1:1|
 Sharpen|sharpen|boss|The Sexton|sharp||0:2|The next skill that does damage hits twice as hard.
 |change|boss||lamp|stagger|1:2|
-|fight|item||sharp||1:3|
-|hook|item|||wait|2:2|
-|skulls|tree||sharp|low|1.1:1|
-|sock|item|||quick|1.1:2|
-Skull Toss|skulls|foe|Old Bones||trap|1.1:1|Three skulls. Twice as hard on a trapped foe.
-|fish|item|||low,sharp|1.1:2|
 Throw Anchor|anchor|foe|Salvage|wait||3:3|Goes through shells and holds back the next big move by 4 seconds.
-|spade|tree||low|low|2:1|
-|spade|boss||lamp|trap|2:3|
 |cleaver|tree||lamp|stagger|3:1|
-|skulls|foe||sharp|stagger|3:2|
-Pot Lid|guard|always||stagger|||Blocks for a moment. Block a red cast to stagger the foe.`,
+Skull Toss|skulls|foe|Old Bones||trap|1:3|Three skulls. Twice as hard on a trapped foe.
+Rusty Nail|sharpen|always|Born with it|sharp|||A quick weak jab that leaves a nail in, up to five. The next Headbutt or heavy hit drives them all in.|Free with every plank.
+Pot Lid|guard|always||stagger|||Blocks for a moment. Block a red cast to stagger the foe.|Dented by experts.
+Pocket Sand|sand|tree||stagger,soft||1.1:1|Breaks a violet cast and staggers the foe. Its next hit does 60% less.|Locally sourced.
+Low Blow|bonk|deed|Hit foes ten times as they wound up a big move|||1.1:1|Three times as hard while the foe is winding up a big move. It does not stop the move.|It was left unattended.
+Souvenir|skulls|deed|Blocked ten big moves|||1.1:2|After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.|Something to remember you by.
+Last Straw|club|tree||quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
+Lean On It|hook|tree||soft,sharp||2:1|Blocks a big move, and winds up his next swing.|?
+Timber|spade|tree|||trap,stagger|2:2|A slow overhead blow. On a trapped or staggered foe it lands at once.|?
+Round and Round|reel|tree||||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|?
+It’s Stuck|pick|tree||sharp||2:4|Leaves his weapon in the foe. His other skills hit harder until he wrenches it out for a huge hit.|?`,
   alchemy: `
 Lit Bottle|kindle|always||burn|||Throws burning lamp oil. The foe burns for 6 seconds.
 Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
@@ -105,7 +107,6 @@ Jaw Trap|frost|always||trap|||Traps the foe for 5 seconds. Everything it does is
 |coat|item||soft||4:2|
 |reel|tree|||stagger,soft|4:3|
 Quick Stitches|snack|always|||||Heals a fifth of his health.
-Bite|bite|foe|Blocked Drain||burn|2:1|Heals half the damage it does. Twice that from a burning foe.
 |kindle|item||quick||1:2|
 |hook|tree|||soft|2:2|
 |snack|tree|||trap|1:1|
@@ -118,7 +119,6 @@ Bite|bite|foe|Blocked Drain||burn|2:1|Heals half the damage it does. Twice that 
 |reel|item||lamp|soft|2:4|`,
   trick: `
 |places|person||stagger|wait|1:2|
-Pocket Sand|sand|always||stagger,soft|||Breaks a violet cast and staggers the foe. Its next hit does 60% less.
 Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skills are ready 6 seconds sooner.
 |goblin|tree||wait|stagger|0:1|
 |change|foe||wait,soft||3:1|
@@ -162,10 +162,10 @@ Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skill
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-'), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const SEAT: Record<string, { limb: string; after: number }> = {};
 export const PAGES: Page[] = FILE_IDS.flatMap((file) => { let n = 0; return BOOK[file].trim().split('\n').map((l) => {
-  const [named, ico, from, where, gives, takes, at, words] = l.split('|'), ties = (t: string) => (t ? (t.split(',') as Tie[]) : []), g = ties(gives), k = ties(takes), name = named || `${FILES[file].name} skill ${++n}`, id = slug(name);
+  const [named, ico, from, where, gives, takes, at, words, line] = l.split('|'), ties = (t: string) => (t ? (t.split(',') as Tie[]) : []), g = ties(gives), k = ties(takes), name = named || `${FILES[file].name} skill ${++n}`, id = slug(name);
   if (at) SEAT[id] = { limb: `${file}/${at.split(':')[0]}`, after: +at.split(':')[1] };
   const does = [...g.map((x) => GIVES[x]), ...k.map((x) => TAKES[x])];
-  return { id, name, file, ico, from: from as From, where: where || (from === 'tree' ? 'Grows in its tree' : from === 'always' ? 'He has always done this' : 'To be decided'), gives: g, takes: k, text: words || `To be written. ${cap(does.join(', ') || 'heals him a little')}.`, real: !!named };
+  return { id, name, file, ico, from: from as From, where: where || (from === 'tree' ? 'Grows in its tree' : from === 'always' ? 'He has always done this' : 'To be decided'), gives: g, takes: k, text: words || `To be written. ${cap(does.join(', ') || 'heals him a little')}.`, real: !!named, line: line === '?' ? undefined : line, open: line === '?' };
 }); });
 export const PAGE: Record<string, Page> = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 
@@ -229,12 +229,14 @@ export interface Tree extends Limb { teacher: string }
 export const TREE_IDS = FILE_IDS;
 /** Every page of every tree, by id: `fire`, `fire/second-branch`, `fire/second-branch/deeper-branch`. */
 export const LIMBS: Record<string, Limb> = {};
+/** What the agreed branches are about. */
+const THEME: Record<string, string> = { Scrapping: 'Best when it breaks. He was born with Rusty Nail and Pot Lid.', 'Two-handed': 'The weapon swings the goblin.', Barfighting: 'Better the worse it goes.', 'Martial Artist': 'Patience, from a manual with pages missing.', 'Battering Ram': 'All in the run-up.' };
 const RULE = ['Something simple gets a little stronger.', 'One thing now happens after another.', 'A rule changes, and it is worth building round.', 'The big one at the end. It should feel unfair.'];
 const rungs = (n: number, big: boolean): Rung[] => Array.from({ length: n }, (_, i) => ({ name: `Passive ${i + 1}`, text: `To be written. ${big && i === n - 1 ? RULE[3] : RULE[i % 3]}` }));
 export const TREES = Object.fromEntries(TREE_IDS.map((id) => {
   const S = SHAPE[id], tree: Tree = { id, name: FILES[id].name, teacher: S.teacher, about: S.about, rungs: rungs(3, false), after: 0, limbs: [], fruit: [] }; LIMBS[id] = tree;
-  S.limbs.split(', ').forEach((one) => { const [, name, after, deep] = /^(.*) (\d)(?: \((.*)\))?$/.exec(one)!, l: Limb = { id: `${id}/${slug(name)}`, name, about: `To be written`, rungs: rungs(4, true), after: +after, limbs: [], fruit: [] }; tree.limbs.push(l); LIMBS[l.id] = l;
-    if (deep) { const q: Limb = { id: `${l.id}/${slug(deep)}`, name: deep, about: 'To be written', rungs: rungs(3, true), after: 4, limbs: [], fruit: [] }; l.limbs.push(q); LIMBS[q.id] = q; } });
+  S.limbs.split(', ').forEach((one) => { const [, name, after, deep] = /^(.*) (\d)(?: \((.*)\))?$/.exec(one)!, l: Limb = { id: `${id}/${slug(name)}`, name, about: THEME[name] ?? 'To be written', rungs: rungs(4, true), after: +after, limbs: [], fruit: [] }; tree.limbs.push(l); LIMBS[l.id] = l;
+    if (deep) { const q: Limb = { id: `${l.id}/${slug(deep)}`, name: deep, about: THEME[deep] ?? 'To be written', rungs: rungs(3, true), after: deep === 'Scrapping' ? 1 : 4, limbs: [], fruit: [] }; l.limbs.push(q); LIMBS[q.id] = q; } });
   return [id, tree];
 })) as Record<TreeId, Tree>;
 export const treeOf = (limb: string) => limb.split('/')[0] as TreeId;
@@ -245,9 +247,12 @@ export const under = (l: Limb): Limb[] => [l, ...l.limbs.flatMap(under)];
 export const GROWS: Record<string, { limb: string; after: number }> = {};
 for (const [skill, s] of Object.entries(SEAT)) { const [file, at] = s.limb.split('/'); let l: Limb = TREES[file as TreeId]; if (at !== '0') for (const n of at.split('.')) l = l.limbs[+n - 1]; l.fruit.push({ skill, after: s.after }); GROWS[skill] = { limb: l.id, after: s.after }; }
 
+/** The branch a skill belongs to, those he was born with included. */
+const HOME: Record<string, string> = { 'rusty-nail': 'armed/one-handed/scrapping', 'pot-lid': 'armed/one-handed/scrapping' };
+export const homeOf = (skill: string) => GROWS[skill]?.limb ?? HOME[skill] ?? null;
 /** What a limb needs him to be holding, if anything. */
 export const gripOf = (limb: string): Grip | null => { for (let l: string | null = limb; l; l = upOf(l)) if (HOLDS[l]) return HOLDS[l]; return null; };
-export const needs = (skill: string): Grip | null => (GROWS[skill] ? gripOf(GROWS[skill].limb) : null);
+export const needs = (skill: string): Grip | null => { const l = homeOf(skill); return l ? gripOf(l) : null; };
 export const works = (skill: string, hand: Hand) => { const g = needs(skill); return !g || g === GRIP_OF[hand]; };
 /** His four as they really count: one that needs another weapon does nothing. */
 export const working = (four: (string | null)[], hand: Hand) => four.map((k) => (k && works(k, hand) ? k : null));

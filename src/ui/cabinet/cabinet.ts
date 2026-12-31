@@ -1,6 +1,6 @@
 import { chips, sign } from '../kit';
 import { Sheet, hash, ramp } from '../look/dots';
-import { ACTIVE, BREAKS, BRIEFS, type BossId, FILES, FILE_IDS, type FileId, FROMS, GRIPS, GRIP_OF, GROWS, type Hand, LIMBS, type Limb, PAGE, PAGES, PLACE_TOP, THINGS, WORN, type Page, type Shelf, type Step, TIES, TIE_IDS, TREES, WISHES, answers, built, fileOf, find, fits, gearSkills, giveRung, goes, gripOf, handFor, handName, held, inFile, learn, met, needs, open, packed, pathIn, pathTo, placeCost, playedBy, raise, reached, settle, shown, spare, stepsLeft, takeRung, takenIn, total, treeOf, under, upOf, want, withIn, work, working, works } from '../../sim/library';
+import { ACTIVE, BREAKS, BRIEFS, type BossId, FILES, FILE_IDS, type FileId, FROMS, GRIPS, GRIP_OF, GROWS, type Hand, LIMBS, type Limb, PAGE, PAGES, PLACE_TOP, THINGS, WORN, type Page, type Shelf, type Step, TIES, TIE_IDS, TREES, WISHES, answers, built, fileOf, find, fits, gearSkills, giveRung, goes, gripOf, handFor, handName, held, homeOf, inFile, learn, met, needs, open, packed, pathIn, pathTo, placeCost, playedBy, raise, reached, settle, shown, spare, stepsLeft, takeRung, takenIn, total, treeOf, under, upOf, want, withIn, work, working, works } from '../../sim/library';
 import { type Against, BOSS_IDS, PLACE_GAIN, type Worth, measure } from '../../sim/measure';
 import { WEAPONS, markOf } from '../../sim/data';
 import type { State } from '../../sim/engine';
@@ -125,7 +125,7 @@ export class Cabinet {
       p.classList.add('drawn'); head(F.name, F.about); const v = make('<div class="views sides"></div>'); v.append(side(false, `Cards, ${own.length}`), side(true, `Tree${met(s, at.id) && n > 0 ? `, ${n} to spend` : ''}`)); b.append(v);
       if (at.tree) { this.limb(b, s, TREES[at.id]); return p; }
       if (!own.length) b.append(make(`<p class="none">Nothing in here yet. ${met(s, at.id) ? 'Its tree has some to give.' : `${TREES[at.id].teacher} could start him off.`}</p>`));
-      const of = (k: Page) => (GROWS[k.id] ? GROWS[k.id].limb.split('/').slice(0, 2).join('/') : at.id), limbs = [at.id as string, ...TREES[at.id].limbs.map((l) => l.id)];
+      const of = (k: Page) => (homeOf(k.id)?.split('/').slice(0, 2).join('/') ?? at.id), limbs = [at.id as string, ...TREES[at.id].limbs.map((l) => l.id)];
       if (own.length < 7) this.cards(b, s, this.sorted(s, own)); else for (const l of limbs) { const q = own.filter((k) => of(k) === l); if (!q.length) continue; if (l !== at.id) b.append(make(`<h3>${LIMBS[l].name}</h3>`)); this.cards(b, s, this.sorted(s, q)); }
     } else if (at.at === 'beside') {
       const k = s.slots[at.slot], others = s.slots.filter((x, i) => x && i !== at.slot) as string[], score = (q: Page) => others.filter((o) => goes(PAGE[o], q)).length;
@@ -139,7 +139,7 @@ export class Cabinet {
       head('What he carries', 'Each place brings one big skill with a long rest, or something small that is always at work.'); const g = make('<div class="cards"></div>');
       carried(this.now).forEach((c, i) => { const q = c.skill ? PAGE[c.skill] : null; g.append(but('card', `${medal(q?.ico ?? c.ico, q ? 'ready' : 'cool')}<span><small class="where">${WORN[i]}</small><b>${c.name}</b><small>${q ? `<strong>${q.name}.</strong> ${q.text}` : c.always || 'Empty.'}</small></span>`, () => this.go({ at: 'wear', place: i }))); }); b.append(g);
     } else if (at.at === 'wear') { head(WORN[at.place], at.place ? 'Its skill only works while he has it on him.' : 'It brings a skill, and decides which of the armed branches work.'); this.arms(b, s, this.now, at.place, (to, name) => this.set(to, `${this.wearing(this.now, to) || `${name}.`}`)); }
-    else if (at.at === 'limb') { const l = LIMBS[at.id]; head(l.name, `Part of ${LIMBS[upOf(l.id)!].name}.`); this.limb(b, s, l); }
+    else if (at.at === 'limb') { const l = LIMBS[at.id]; head(l.name, `Part of ${LIMBS[upOf(l.id)!].name}.${l.about === 'To be written' ? '' : ` ${l.about}`}`); this.limb(b, s, l); }
     else if (at.at === 'wants') { if (s.wanted) this.path(b, s, s.wanted); else this.wants(b, s); }
     else if (at.at === 'wish') {
       const w = WISHES.find((x) => x.id === at.id)!, l = answers(s, w.id); head(w.say, 'Skills the trees can give him, the nearest first.');
@@ -230,7 +230,7 @@ export class Cabinet {
     return e;
   }
   private tray(s: Shelf, p: Page) {
-    const own = s.known.includes(p.id), on = s.slots.includes(p.id), e = make(`<section class="tray" aria-label="${p.name}">${medal(p.ico, on ? 'on' : own ? 'ready' : 'cool')}<div><b>${p.name}</b><p>${p.text}</p></div></section>`), side = e.lastElementChild!, f = this.facts(s, p);
+    const own = s.known.includes(p.id), on = s.slots.includes(p.id), e = make(`<section class="tray" aria-label="${p.name}">${medal(p.ico, on ? 'on' : own ? 'ready' : 'cool')}<div><b>${p.name}</b><p>${p.text}</p>${p.line ? `<p class="quip">${p.line}</p>` : ''}${p.line || p.open ? `<p class="quip"><small>${[p.line ? 'This line is a draft.' : 'Where he learns it is still open.', built(p.id) ? '' : 'Its power is a stand-in until it is built.'].filter(Boolean).join(' ')}</small></p>` : ''}</div></section>`), side = e.lastElementChild!, f = this.facts(s, p);
     if (own && !on && !this.into(this.now, p.id, 0)) e.append(make(`<p class="ask">Needs ${GRIPS[needs(p.id)!].needs}, and he has none yet.</p>`), f);
     else if (own && !on) {
       const now = this.worth(this.now), ways = s.slots.map((_, i) => this.into(this.now, p.id, i)!), all = ways.map((w) => this.worth(w)), best = this.hinted >= 0 ? this.hinted : all.reduce((a, w, i) => (w.power > all[a].power ? i : a), 0), out = s.slots[best]!, mine = s.uses[p.id] ?? 0, his = s.uses[out] ?? 0;
