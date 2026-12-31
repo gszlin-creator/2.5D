@@ -3,7 +3,7 @@ import './ui/look/look.css';
 import './ui/look/fable.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, jobOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
@@ -48,6 +48,7 @@ const frameFight = () => {
   const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
+stage.wear(looksOf(state));
 const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
@@ -93,6 +94,7 @@ function frame(now: number) {
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.arm(handOf(state), loadOf(state));
+  if (stage.wear(looksOf(state))) panel.dressed(stage.face());
   stage.setFight(state.enemy, state.party[0], debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs';
