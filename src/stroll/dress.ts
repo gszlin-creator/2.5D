@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { chip, fern } from '../render/daub';
-import { ball, beam, box, Kit, lathe, limb, staves, tube } from '../render/scenery';
+import { ball, beam, box, Kit, lathe, limb, tube } from '../render/scenery';
 import { rng } from '../render/textures';
-import { awning, FOLIAGE, glass, GOLD, IRON, lid, mask, PALE, plot, rail, sweep, VELVET } from './mason';
+import { FOLIAGE, GOLD, IRON, lid, mask, PALE, plot, sweep, VELVET } from './mason';
 
 /* What people have put out in Gloomreach since the fall. Each stands on 0 and faces +z. */
 
@@ -69,6 +69,3 @@ export function boat() {
 /** The city's drains, which were always the best thing about it. */
 export const drain = () => new Kit(0, 0).add('dirt', box(0.8, 0.02, 0.4, 0, 0.012, 0), { c: '0c100f' }).add('iron', [box(0.88, 0.03, 0.05, 0, 0.02, 0.2), box(0.88, 0.03, 0.05, 0, 0.02, -0.2), ...Array.from({ length: 9 }, (_, i) => box(0.035, 0.03, 0.4, -0.42 + i * 0.105, 0.02, 0))], { c: '3c4644' });
 export function cart() { const k = new Kit(0, 0.6), wheel = (z: number) => { k.add('wood', [new THREE.TorusGeometry(0.46, 0.05, 6, 18).translate(0, 0.5, z), ...Array.from({ length: 4 }, (_, i) => box(0.05, 0.9, 0.05, 0, 0, 0, 0, i * 0.785).translate(0, 0.5, z)), tube(0.09, 0.09, 0.12).rotateX(1.571).translate(0, 0.5, z)], { c: '7a3a2c' }); }; wheel(-0.55); wheel(0.55); k.add('wood', [box(1.9, 0.08, 0.9, 0, 0.74, 0), ...[-1, 1].map((e) => box(1.9, 0.24, 0.05, 0, 0.88, e * 0.44)), box(0.05, 0.24, 0.9, -0.94, 0.88, 0), beam([0.9, 0.76, 0.36], [2.0, 0.9, 0.3], 0.06), beam([0.9, 0.76, -0.36], [2.0, 0.9, -0.3], 0.06), beam([0.8, 0.7, 0], [0.95, 0, 0], 0.07)], { c: '5a4a34' }); const r = rng(9); for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 1.6, z = (r() - 0.5) * 0.6; k.add('cap', ball(0.11 + r() * 0.05, x, 1.0 + r() * 0.16, z, 1, 0.72, 1, 7), { c: ['b88c54', 'a04c34', 'c8b088'][i % 3] }); } return k; }
-/** Long posts wedged against a wall that has been meaning to fall over. */
-export const props = (h: number, out: number) => new Kit(0, 0.6).add('wood', [beam([-0.5, 0, out], [-0.3, h, 0.05], 0.17), beam([0.5, 0, out * 0.9], [0.35, h * 0.86, 0.05], 0.17), beam([-0.47, h * 0.4, out * 0.6], [0.45, h * 0.36, out * 0.55], 0.1), box(1.3, 0.16, 0.12, 0, h, 0.05), box(1.4, 0.1, 0.4, 0, 0.05, out)], { c: '6a5038' });
-export { awning, glass, rail, staves };
