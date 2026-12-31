@@ -111,6 +111,8 @@ const TAP = F({ ...ANVIL, lean: 0.56, turn: 0.4, hip: [0, 0.4, -0.08], handR: [-
 const SPRUNG = F({ ...ANVIL, lean: 0.44, turn: 0.15, hip: [0, 0.43, -0.08], handR: [-0.34, 0.82, 0.39], cock: 0.45, face: [0.16, 0.05, 0.1], jaw: 0.08 });
 const RAISED = F({ ...ANVIL, lean: 0.08, turn: -0.75, roll: -0.12, hip: [-0.04, 0.5, -0.1], handR: [-0.54, 1.12, -0.1], cock: 0.75, face: [0.26, 0.62, 0.06], jaw: 0.34, ears: -0.06, sack: [-0.14, 0, 0.1] });
 const FALL = F({ ...ANVIL, lean: 0.34, turn: -0.05, hip: [0, 0.45, -0.02], handR: [-0.36, 1.0, 0.36], cock: 0.6, face: [0.16, 0.1, 0], jaw: 0.3, ears: -0.06 });
+/** Both fists on the ladle and his whole back going round with it. */
+const STIR: Partial<Stance> = { hip: [0, 0.45, -0.06], footL: [0.23, 0, 0.14], footR: [-0.22, 0, -0.12], gripL: 1.6, two: 1, haft: -0.22, ears: 0.02 };
 const FORGE: Beat[] = [[0, TAP], [0.06, TAP], [0.17, SPRUNG], [0.27, { ...TAP, lean: 0.53 }], [0.38, SPRUNG], [0.52, { ...SPRUNG, lean: 0.3, turn: -0.25, handR: [-0.42, 1.02, 0.2], cock: 0.6, hip: [0, 0.46, -0.05] }], [0.7, RAISED], [0.8, { ...RAISED, lean: 0.03 }], [0.9, FALL, 1.8], [0.955, { ...SPRUNG, lean: 0.5 }, 1], [1, TAP, 1]];
 /** Where the business end meets the work, in his root's space. The scenes in sites.ts and painted.ts put a rock and an anvil there. */
 export const TOUCH: Record<string, V> = { dig: [-0.2, 0.72, 1.34], hammer: [-0.13, 0.555, 0.965] };
@@ -148,7 +150,7 @@ const lob = (go: number): [number, Stance][] => [[0, { ...FIGHT, handL: [0.47, 0
 ONCE.lob = ONCE.lobJar = lob(0.42); ONCE.lobTrap = lob(0.6);
 
 /** What the moves need to know of the things in his hands. */
-export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number] }
+export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; ladle: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number] }
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
@@ -217,6 +219,12 @@ export function poser(b: Bones, kit?: Kit) {
         const nod = t % 11, drop = nod > 7 && nod < 9.6 ? Math.min(1, (nod - 7) / 2.2) ** 2 : 0, sw = Math.sin(t * 1.3) * 0.06, look = (Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6) * 0.16, w = THREE.MathUtils.smoothstep(k, 0.84, 0.88), nib = w * Math.sin(t * 30) * 0.03; doze = drop * (1 - w);
         const o = mix({ ...SAT, lean: 0.6 + br * 0.015 + 0.1 * drop, face: [0.02 + 0.22 * drop, look, 0.12] }, BITE, w); o.aim = [o.aim[0], o.aim[1] + nib, o.aim[2]]; o.footL = [0.12, -0.28, 0.27 + sw]; o.footR = [-0.11, -0.28, 0.27 - sw]; return o;
       }
+      // three turns of the pot, then he lifts it out and tastes it, and has opinions
+      case 'stir': {
+        const sip = THREE.MathUtils.smoothstep(k, 0.74, 0.82) * (1 - THREE.MathUtils.smoothstep(k, 0.95, 1)), a = t * 3.1, c = Math.cos(a), s = Math.sin(a);
+        const go = F({ ...STIR, lean: 0.5 + 0.09 * s, turn: 0.12 + 0.2 * c, roll: 0.05 * c, hip: [0.03 * c, 0.45 + 0.012 * s, -0.06 + 0.03 * s], handR: [-0.13 + 0.09 * c, 0.76, 0.5 + 0.07 * s], aim: [0.1 + 0.2 * c, -0.72, 0.62 + 0.18 * s], face: [0.2, 0.08 * c, 0.05 * s], jaw: 0.08, sack: [-0.3 + 0.03 * s, 0, 0.05 * c] });
+        return sip ? mix(go, F({ ...STIR, lean: 0.16, turn: -0.1, two: 0, handR: [-0.34, 0.62, 0.42], aim: [0.2, 0.62, 0.42], handL: [0.36, 0.74, 0.34], gripL: 0.3, face: [-0.06, 0.1, 0.14 + 0.06 * Math.sin(t * 9)], jaw: 0.4, ears: 0.12, sack: [-0.16, 0, 0] }), sip) : go;
+      }
       case 'dig': return play(k, DIG);
       case 'hammer': return play(k, FORGE);
     }
@@ -241,7 +249,7 @@ export function poser(b: Bones, kit?: Kit) {
     doze = 0; let o = stance(p);
     // he plays to the gallery, less so while an arm is swinging past his ears
     if (p.look) o = { ...o, face: [o.face[0], THREE.MathUtils.clamp(o.face[1] * 0.5 + p.look * (ARMS_UP.has(anim) ? 0.4 : 1), -0.85, 0.85), o.face[2]] };
-    if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
+    if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend', 'stir'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
     was = anim; wasK = k;
     if (off) { const a = (t - from) / 0.045, f = (1 + a) * Math.exp(-a); if (f < 0.01) off = null; else { const d = off, r = { ...o } as Record<string, unknown>; for (const n of KEYS) { const x = o[n], y = d[n]; r[n] = typeof x === 'number' ? x + (y as number) * f : x.map((v, i) => v + (y as V)[i] * f); } o = r as unknown as Stance; } }
     prev = o;
@@ -282,8 +290,8 @@ export function poser(b: Bones, kit?: Kit) {
   /** Each tool is out of the sack only while it is wanted. */
   function show(g: Kit, anim: string, k: number) {
     g.lid.visible = anim === 'guard'; g.flask.visible = anim === 'lob' && k < 0.42; g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
-    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
-    g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || anim === 'haul');
+    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
+    g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul');
   }
   /** Held level in front of him and worked with both hands, so that it points at what it is blowing on. */
   /** Moves the wrist to wherever it must be for the palm to be on `v3`, in his root's space. */

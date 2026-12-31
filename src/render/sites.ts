@@ -1,7 +1,9 @@
 import type * as THREE from 'three';
-import type { RegionId, WorkId } from '../sim/data';
+import type { RegionId } from '../sim/data';
+import type { SpotId } from '../sim/work';
 import type { View } from './lens';
 import { type Building, den, quay, seam } from './painted';
+import { bell, loft, row, shelf, wreck } from './places';
 import type { Plot } from './world';
 
 /* Where he works when he is not fighting: a jetty, a seam in a pit wall and the inside of his own sack (painted.ts).
@@ -27,8 +29,10 @@ export interface Site {
   resize?(w: number, h: number): void;
   /** Where a fish comes up, from his feet. */
   catch?: THREE.Vector3;
+  /** What comes up, if it is not a fish. */
+  brings?: 'egg' | 'cap';
   /** Something that wears away with every haul, n being hauls so far. Live, it says where the piece came off and whether that was the last one. */
   wear?(n: number, live: boolean): { at: THREE.Vector3; through: boolean } | null;
 }
 
-export const SITES: Record<WorkId, () => Site | Building> = { forage: quay, dig: seam, tinker: den };
+export const SITES: Record<SpotId, () => Site | Building> = { quay, seam, den, loft, shelf, row, wreck, bell };
