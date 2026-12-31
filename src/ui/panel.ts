@@ -1,10 +1,10 @@
 import {
-  CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, blowsFor, scrapPer, type JobId, type WorkId, MARKS, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, KILLS_PER_MILE, TWISTS, TWIST_AT,
+  CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, blowsFor, scrapPer, type JobId, type WorkId, MARKS, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, PERKS, REGIONS, BOSS_EVERY, killsFor, type RegionId, TWISTS, TWIST_AT,
   JUNK, WEAPONS, WEAPON_IDS, type LoadId, type WeaponId,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type Rule, type SkillId,
   placeName, regionAt,
 } from '../sim/data';
-import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
+import { type Event, type State, type Away, benchOf, bladePower, canTinker, clearedOf, placeOf, setPlace, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
 import { burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
 import { look, place } from './look';
 import { overture } from './card';
@@ -32,7 +32,7 @@ export class Panel {
   /** The panel is open only because there was room, not because the player asked. */
   private lent = false;
 
-  constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: () => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
+  constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: (moved: boolean) => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
     $('face').append(face);
     (Object.keys(TABS) as Tab[]).forEach((t, i) => {
       const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
@@ -43,7 +43,7 @@ export class Panel {
     let hold = 0; const mug = $('face'), drop = () => clearTimeout(hold); mug.oncontextmenu = (ev) => ev.preventDefault();
     mug.onpointerdown = () => { drop(); hold = window.setTimeout(() => this.report(), 700); }; for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mug.addEventListener(ev, drop);
     $('bossFace').innerHTML = thing('boss'); chips($('boss'));
-    $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.work(); this.hint(''); this.meet(get().mile); } }); };
+    $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { const moved = !!get().place; if (challenge(get())) { this.open(null); onBoss(moved); this.work(); this.hint(''); this.meet(get().mile); } }); };
     for (let i = 0; i < 5; i++) {
       const root = make<HTMLButtonElement>('<button class="skill"></button>');
       this.discs.push({ root, num: document.createElement('em'), key: '' });
@@ -128,7 +128,7 @@ export class Panel {
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'gear' && e.job !== 'forage')) this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
+      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Fight, under Jobs.', 8); this.seen.add('jobs'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
       case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” Hold it or throw it, under Sack.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
@@ -145,6 +145,7 @@ export class Panel {
     if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
     if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it.`;
     if (!mine.includes('snack')) return `So close. More gear would help, or a ${SKILLS.snack.name}.`;
+    if (clearedOf(s).length) return 'Not yet. Go back somewhere to get stronger: see Fight, under Jobs.';
     return 'So close. Tap a counter yourself for a longer stagger, or throw something else.';
   }
 
@@ -232,12 +233,12 @@ export class Panel {
       if (on && here) { const k = SKILLS[here.skill]; body.append(make(`<p class="info">${k.text}${k.arm ? ` Only while he holds the ${WEAPONS[k.arm].name}.` : ''} <span>${+restOf(s, k.id).toFixed(1)} s rest.</span> <q>${k.quip}</q></p>`)); this.drawPractice(body, s, k.id); }
     });
     // what he knows and is not using, then what he could learn next. The rest stays a surprise.
-    const near = (id: SkillId) => { const { from, unlock, arm } = SKILLS[id], r = regionAt(s.mile); return arm ? false : from ? r.foes.includes(from) || r.boss === from : unlock <= s.level + 2; };
+    const near = (id: SkillId) => { const { from, unlock, arm } = SKILLS[id]; return arm ? false : from ? REGIONS.some((r, i) => i * BOSS_EVERY < s.mile && (r.foes.includes(from) || r.boss === from)) : unlock <= s.level + 2 || SKILL_IDS.find((k) => SKILLS[k].unlock > s.level) === id; };
     const spare = SKILL_IDS.filter((id) => unlocked(s, id) && !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))), next = SKILL_IDS.filter((id) => !unlocked(s, id) && near(id));
     if (spare.length || next.length) body.append(make(`<h3>${spare.length ? here ? `Swap ${SKILLS[here.skill].name} for` : 'Pick one' : 'Still to learn'}</h3>`));
     const bag = make('<div class="bag"></div>');
     for (const id of spare) { const b = make<HTMLButtonElement>(`<button data-put="${id}">${disc(id)}<span>${SKILLS[id].name}</span></button>`); b.onclick = () => this.act(equip(s, this.slot, id)); bag.append(b); }
-    for (const id of next) { const { from, unlock, name } = SKILLS[id]; bag.append(make(`<div class="later">${disc(id, 'cool')}<span>${from ? `Beat ${FOES[from].name.replace('The ', '')}` : `Level ${unlock}`}</span><span class="sr">to learn ${name}</span></div>`)); }
+    for (const id of next) { const { from, unlock, name, wins } = SKILLS[id]; bag.append(make(`<div class="later">${disc(id, 'cool')}<span>${from ? `Beat ${FOES[from].name.replace('The ', '')}${wins ? `<br>${s.beaten?.[from] ?? 0} of ${wins}` : ''}` : `Level ${unlock}`}</span><span class="sr">to learn ${name}</span></div>`)); }
     body.append(bag);
   }
 
@@ -267,11 +268,31 @@ export class Panel {
     (Object.keys(JOBS) as JobId[]).forEach((id, i) => {
       const j = JOBS[id], on = jobOf(s) === id, short_ = id === 'tinker' && !canTinker(s), can = s.level >= JOBS_LEVEL && !short_, bench = benchOf(s);
       const pays = id === 'fight' ? (s.bossReady && !on ? `${FOES[bossFor(s.mile)].name} is waiting` : placeName(s.mile)) : id === 'tinker' ? `${GEAR[bench].name}` : `+${short(haulOf(s, id))} ${id === 'forage' ? 'grub' : 'scrap'} every ${+paceOf(s, id).toFixed(1)} s`;
-      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b><span class="uses">${j.text}</span><span class="stat">${pays}</span></div>
+      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b><span class="uses">${j.text}</span>${id === 'fight' && clearedOf(s).length ? `<button class="pocket" aria-expanded="${this.map}"><small>Where</small><b>${this.where(s)}</b></button>` : `<span class="stat">${pays}</span>`}</div>
         <button class="price word${on ? ' on' : can ? '' : ' no'}" aria-pressed="${on}" aria-label="${on ? `${j.name}, doing this now` : j.name}" ${can || on ? '' : 'disabled'}>${on ? 'Busy' : s.level < JOBS_LEVEL ? `Level ${JOBS_LEVEL}` : short_ ? 'No scrap' : 'Go'}</button></div>`);
-      e.querySelector('button')!.onclick = () => this.put(id);
+      e.querySelector<HTMLButtonElement>('.price')!.onclick = () => this.put(id);
+      const where = e.querySelector<HTMLButtonElement>('.pocket'); if (where) where.onclick = () => { this.map = !this.map; this.draw(); };
       body.append(e);
+      if (where && this.map) this.drawPlaces(body, s);
     });
+  }
+
+  /** Whether the list of places to fight is laid open. */
+  private map = false;
+  private where(s: State) { return s.place ? placeOf(s).name : placeName(s.mile); }
+  /** The way on, and every cleared region: what it is good for, and what there is still to learn there. */
+  private drawPlaces(body: HTMLElement, s: State) {
+    body.append(make('<p class="info places">Foes are as tough everywhere as in your deepest room, and pay as well. Only the way on clears rooms.</p>'));
+    const all = make('<div class="twists things" role="group" aria-label="Where to fight"></div>');
+    [regionAt(s.mile), ...clearedOf(s)].forEach((r, i) => {
+      const id: RegionId | null = i ? r.id : null, on = (s.place ?? null) === id;
+      const lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && r.foes.includes(f) && !unlocked(s, k); })
+        .map((k) => `<small>${SKILLS[k].name}: beat ${FOES[SKILLS[k].from!].name}, ${s.beaten?.[SKILLS[k].from!] ?? 0} of ${SKILLS[k].wins}</small>`).join('');
+      const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on}" data-cut="${'ac'[i % 2]}" ${on ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${id ? r.name : 'Push on'}</b><span>${id ? '' : `${placeName(s.mile)}. `}${PERKS[r.perk].text}</span>${lesson}</button>`);
+      b.onclick = () => { if (on) return; slam($('boards'), () => { if (!setPlace(this.get(), id)) return; this.onJob(); this.work(); this.save(); this.hint(''); this.open(null); this.draw(); }); };
+      all.append(b);
+    });
+    body.append(all);
   }
 
   private bought: GearId | null = null;
@@ -326,11 +347,13 @@ export class Panel {
     // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
     const share = String(Math.max(0, Math.min(1, Math.ceil((life / full) * 40) / 40))), hp = $('hp');
     if (hp.dataset.frac !== share) { hp.dataset.frac = share; cut(hp); }
-    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? placeName(s.mile) : JOBS[jobOf(s)].place);
-    const pips = `${s.mile}:${s.kills}:${s.bossReady}`;
+    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? this.where(s) : JOBS[jobOf(s)].place);
+    const pips = `${s.mile}:${s.kills}:${s.bossReady}:${s.place}`;
     if ($('pips').dataset.k !== pips) {
       $('pips').dataset.k = pips;
-      $('pips').replaceChildren(...Array.from({ length: KILLS_PER_MILE + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === KILLS_PER_MILE ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < s.kills ? 'on' : ''}"></i>`)));
+      // always five to a room, however many wins each stands for. A place he has gone back to has none.
+      const each = killsFor(s.mile) / 5;
+      $('pips').replaceChildren(...Array.from({ length: s.place ? 0 : 5 + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === 5 ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < Math.floor(s.kills / each) ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }

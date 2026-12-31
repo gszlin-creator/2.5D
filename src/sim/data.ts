@@ -20,6 +20,8 @@ export interface Skill {
   /** Level at which he learns it, or the foe that teaches it by losing, and what he says about that. */
   unlock: number;
   from?: FoeId;
+  /** How many wins over that foe it takes. One, if not said. */
+  wins?: number;
   said?: string;
   /** He only knows it while this is in his hand. */
   arm?: WeaponId;
@@ -42,15 +44,15 @@ export const SKILLS: Record<SkillId, Skill> = {
   gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
   snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a fifth of your health.', quip: 'Most of me is original.' },
   sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
-  frost: { id: 'frost', name: 'Jaw Trap', unlock: 7, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
-  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 9, cd: 22, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
+  frost: { id: 'frost', name: 'Jaw Trap', unlock: 10, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
+  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 16, cd: 22, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 
   // Learnt by beating a foe. Each one is there for what it does to the others, never as a bigger version of them.
-  coals: { id: 'coals', name: 'Hot Coals', unlock: 0, from: 'cutpurse', said: 'It was not using all of them.', cd: 13, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['burning', 'ready', 'stagger'], text: 'Doubles a burn that is already going and starts its time again. Does little on its own.', quip: 'Best served on something already on fire.' },
-  skulls: { id: 'skulls', name: 'Skull Toss', unlock: 0, from: 'knucklebone', said: 'It had spares.', cd: 11, cast: 0.6, power: 'blade', kind: 'Throwing', rules: ['trapped', 'ready', 'stagger'], text: 'Throws three skulls. Hits twice as hard on a trapped foe.', quip: 'Previous owners unlikely to contest it.' },
+  coals: { id: 'coals', name: 'Hot Coals', unlock: 0, from: 'cutpurse', wins: 8, said: 'It was not using all of them.', cd: 13, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['burning', 'ready', 'stagger'], text: 'Doubles a burn that is already going and starts its time again. Does little on its own.', quip: 'Best served on something already on fire.' },
+  skulls: { id: 'skulls', name: 'Skull Toss', unlock: 0, from: 'knucklebone', wins: 40, said: 'It had spares.', cd: 11, cast: 0.6, power: 'blade', kind: 'Throwing', rules: ['trapped', 'ready', 'stagger'], text: 'Throws three skulls. Hits twice as hard on a trapped foe.', quip: 'Previous owners unlikely to contest it.' },
   sharpen: { id: 'sharpen', name: 'Sharpen', unlock: 0, from: 'watchman', said: 'Very sharp, for a spade.', cd: 15, cast: 0.7, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'burning', 'trapped'], text: 'The next skill that does damage hits twice as hard.', quip: 'I also do headbutts.' },
-  bite: { id: 'bite', name: 'Bite', unlock: 0, from: 'leechling', said: 'Learnt from a professional.', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'hurt', 'stagger'], text: 'Heals half the damage it does. Heals twice as much from a burning foe.', quip: 'Better cooked.' },
-  anchor: { id: 'anchor', name: 'Throw Anchor', unlock: 0, from: 'crab', said: 'Heavy. Good.', cd: 17, cast: 0.8, power: 'blade', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Goes straight through shells and holds back the foe’s next big move by 4 seconds.', quip: 'The boat was not using it.' },
+  bite: { id: 'bite', name: 'Bite', unlock: 0, from: 'leechling', wins: 120, said: 'Learnt from a professional.', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'hurt', 'stagger'], text: 'Heals half the damage it does. Heals twice as much from a burning foe.', quip: 'Better cooked.' },
+  anchor: { id: 'anchor', name: 'Throw Anchor', unlock: 0, from: 'crab', wins: 300, said: 'Heavy. Good.', cd: 17, cast: 0.8, power: 'blade', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Goes straight through shells and holds back the foe’s next big move by 4 seconds.', quip: 'The boat was not using it.' },
   rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 21, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
 
   // Each belongs to a weapon and is his only while he holds it.
@@ -101,8 +103,9 @@ export const SLOT_LEVELS = [1, 1, 2, 5];
 
 export const TICK = 0.1;
 export const RAGE_AFTER = 50;
-export const KILLS_PER_MILE = 5;
 export const BOSS_EVERY = 5;
+/** Wins that clear a room: five in the first region, then five more for each region after it, up to twenty. */
+export const killsFor = (mile: number) => 5 * Math.min(4, Math.ceil(mile / BOSS_EVERY));
 export const OFFLINE_CAP_S = 8 * 60 * 60;
 
 export type FoeId = 'cutpurse' | 'spindle' | 'phial' | 'knucklebone' | 'watchman' | 'leechling' | 'hound' | 'crab' | 'wisp' | 'ferryman'
@@ -204,8 +207,16 @@ export const GRUB = { heals: 0.08, every: 12 };
 export const blowsFor = (rank: number) => 10 + 2 * rank;
 export const scrapPer = (rank: number) => Math.max(1, Math.round((gearCost(rank) * 0.6) / blowsFor(rank)));
 
-export const xpFor = (level: number) => Math.round(26 * 1.3 ** (level - 1));
-export const gearCost = (rank: number) => Math.round(15 * 1.34 ** rank);
+/** Every rank multiplies what its slot does. Its price climbs steeply while there is something new to meet, then only a little faster than what a deeper room pays, so progress slows and never stops. */
+export const RANK = 1.1;
+/** How a foe's health and blows grow from room to room: steeply for the first twenty, gently after. */
+export const growth = (mile: number, steep: number, gentle: number) => steep ** Math.min(19, mile - 1) * gentle ** Math.max(0, mile - 20);
+/** [first, steep, gentle, where it bends] */
+export const PRICE = { gear: [15, 2.2, 1.3, 12], xp: [30, 1.75, 1.25, 12] };
+const climb = ([first, steep, gentle, bend]: number[], n: number) => Math.round(first * steep ** Math.min(bend, n) * gentle ** Math.max(0, n - bend));
+export const xpFor = (level: number) => climb(PRICE.xp, level - 1);
+export const gearCost = (rank: number) => climb(PRICE.gear, rank);
+export const TOUGHER = { hp: [1.18, 1.06], dmg: [1.12, 1.04] } as const;
 export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;
 
 /** The Merchant's notes on a foe: a first impression, and a correction once he has beaten one. */
@@ -231,12 +242,20 @@ export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have rea
 /** It never comes up for air. New regions go deeper or sideways: add one here and its look in src/render/regions.ts.
     `foes` arrive one new face per room, in this order; `boss` waits in the last. */
 export type RegionId = 'chapel' | 'undercroft' | 'pit' | 'rootvault';
-export interface Region { id: RegionId; name: string; quip: string; foes: FoeId[]; boss: FoeId }
+/** What a place is good for. It holds whether he is passing through or has gone back. */
+export type Perk = 'practice' | 'xp' | 'gold' | 'grub';
+export const PERKS: Record<Perk, { text: string; by: number }> = {
+  practice: { text: 'Every use of a skill counts twice.', by: 2 },
+  xp: { text: '50% more experience.', by: 1.5 },
+  gold: { text: '50% more gold.', by: 1.5 },
+  grub: { text: 'One foe in three drops grub.', by: 1 / 3 },
+};
+export interface Region { id: RegionId; name: string; quip: string; perk: Perk; foes: FoeId[]; boss: FoeId }
 export const REGIONS: Region[] = [
-  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', foes: ['cutpurse', 'spindle', 'phial', 'knucklebone'], boss: 'watchman' },
-  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', foes: ['leechling', 'hound', 'crab', 'wisp'], boss: 'ferryman' },
-  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', foes: ['knucklebone', 'crow', 'cap', 'spindle'], boss: 'toad' },
-  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', foes: ['phial', 'cairn', 'crow', 'wisp'], boss: 'moth' },
+  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial', 'knucklebone'], boss: 'watchman' },
+  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], boss: 'ferryman' },
+  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['knucklebone', 'crow', 'cap', 'spindle'], boss: 'toad' },
+  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['phial', 'cairn', 'crow', 'wisp'], boss: 'moth' },
 ];
 /** Rooms are counted from the first, five to a region; after the last region it starts again, a floor further down. */
 export const regionAt = (mile: number) => REGIONS[Math.floor((mile - 1) / BOSS_EVERY) % REGIONS.length];

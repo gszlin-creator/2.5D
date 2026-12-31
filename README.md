@@ -25,7 +25,7 @@ The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that
 
 ## Skills learnt from foes
 
-There is one list of skills and no second system beside it. Some come with levels; the rest are learnt the first time a foe is beaten (`from` in `SKILLS`, `src/sim/data.ts`). The test for a new one: it must open a combination that was not there before. A bigger version of an existing skill does not get in.
+There is one list of skills and no second system beside it. Some come with levels; the rest are learnt by beating a foe often enough (`from` and `wins` in `SKILLS`, `src/sim/data.ts`): a boss teaches at the first win, the others after 8 to 120 wins, or 300 for Salvage. The test for a new one: it must open a combination that was not there before. A bigger version of an existing skill does not get in.
 
 | Skill | From | What it does to the others |
 | --- | --- | --- |
@@ -57,6 +57,14 @@ Gold and scrap improve four slots, never the thing in them: Grip, Throwing Arm, 
 | Large Dead Pike | 45 hauls foraging | Swings heal a little | Softens the foe's next two hits |
 
 A skill that belongs to a weapon (`arm` in `SKILLS`) leaves its slot when the weapon is put away, and whatever was there before comes back. To add a weapon: an entry in `WEAPONS`, a shape in `src/render/arms.ts` (drawn once, used in his hand and, five times the size, for the throw), a glyph in `kit.ts`, and its effects in `land` or the swing in `engine.ts`. Held and thrown must each give some skill a new partner.
+
+## Where he fights
+
+He pushes on through the rooms, or goes back to any region whose boss has fallen (`setPlace`, chosen under Fight in Jobs). Foes there are as tough as in his deepest room and pay as well, so an old place never goes stale, but only the way on clears rooms. Two things decide where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. A perk holds when passing through, too. Challenging a boss brings him back to it.
+
+## Pace
+
+`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day two, room 40 about day seven, room 60 about day twelve, room 100 about day twenty-two. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
 ## Four jobs
 
@@ -115,7 +123,7 @@ Fonts: Underdeep Poster for names and titles, cut from Grenze Gotisch and Grenze
 
 It never comes up for air: no sky, sun or horizon. Time is kept by the lamps, which are lit, turned down, put out and lit again.
 
-A region is five rooms. Each of the first four opens with a new foe and mixes in the ones already met; the boss waits in the fifth. Beating the Sexton gets the Vestry Key, which opens the Undercroft. After the last region the list starts again a floor further down, and harder.
+A region is five rooms, and a room takes five wins in the first region, five more in each region after it, and never more than twenty. Each of the first four opens with a new foe and mixes in the ones already met; the boss waits in the fifth. Beating the Sexton gets the Vestry Key, which opens the Undercroft. After the last region the list starts again a floor further down, and harder.
 
 | Region | Foes | Boss |
 | --- | --- | --- |
@@ -124,7 +132,7 @@ A region is five rooms. Each of the first four opens with a new foe and mixes in
 | Penny Pit | Old Bones, The Canary, Night Shift, Last Bell | The Takings |
 | Rootvault | Holy Water, Loose Ceiling, The Canary, Leading Light | The Old Growth |
 
-To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
+To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). It also needs a `perk`. Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 
 How a region is drawn:
 
