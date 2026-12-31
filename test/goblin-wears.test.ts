@@ -15,7 +15,7 @@ test('his feet are on the floor when he works or fights', () => {
   m.pose({ ...still, anim: 'stand' }); m.root.updateMatrixWorld(true);
   for (let i = 0; i < n; i += 3) if (skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).y < 0.2) low.push(i);
   let t = 0;
-  for (const anim of ['stand', 'dig', 'hammer', 'cut', 'cutUp', 'jab', 'kick', 'guard', 'cast', 'mend', 'hone', 'haul']) for (let f = 0; f < 12; f++) {
+  for (const anim of ['stand', 'dig', 'hammer', 'cut', 'cutUp', 'jab', 'kick', 'guard', 'cast', 'mend', 'hone', 'haul', 'dust', 'bow']) for (let f = 0; f < 12; f++) {
     m.pose({ ...still, t: (t += 1), anim, k: f / 11 }); m.root.updateMatrixWorld(true);
     let y = 9; for (const i of low) y = Math.min(y, skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).y);
     expect(Math.abs(y), `${anim} at ${(f / 11).toFixed(2)}`).toBeLessThan(0.07);
