@@ -1,4 +1,4 @@
-import type { TemperId } from './roots';
+import { SHOW } from './show';
 import { SKILLS, SKILL_IDS, type SkillId, WEAPONS, type WeaponId } from './data';
 
 /* The filing cabinet: drawers, each one sort of goblin he is, with folders inside. A folder is a line of cards, passives and skills, unlocked in order with points from levelling. It is laid out for 120 skills so that finding your way about is
@@ -13,7 +13,8 @@ export const FILES: Record<FileId, { name: string; ico: string; about: string; /
   arson: { name: 'Arsonist', ico: 'coals', about: 'Fire doesn’t take sides.', hidden: 'a fire bottle and the bellows' },
   gem: { name: 'Gem Wizard', ico: 'pick', about: 'He licked fifty kinds of rock, and one licked back.', hidden: 'fifty kinds of rock' },
 };
-export const FILE_IDS = Object.keys(FILES) as FileId[];
+export const FILE_IDS = SHOW.files as FileId[];
+const BUILT = new Set(SKILL_IDS.map((k) => SKILLS[k].name));
 
 /** What one skill leaves behind for another. `gives` and `takes` are what "goes with" is worked out from. */
 export type Tie = 'burn' | 'trap' | 'stagger' | 'soft' | 'lamp' | 'sharp' | 'quick' | 'wait' | 'low' | 'rage';
@@ -164,7 +165,7 @@ Everything Burns|boss|tree||burn|burn|3:4|Lights whatever is about: the rat, the
 };
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-'), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const SEAT: Record<string, { limb: string; after: number }> = {};
-export const PAGES: Page[] = FILE_IDS.flatMap((file) => { let n = 0; return BOOK[file].trim().split('\n').map((l) => {
+export const PAGES: Page[] = FILE_IDS.flatMap((file) => { let n = 0; return BOOK[file].trim().split('\n').filter((l) => { const name = l.split('|')[0]; return name ? SHOW.unbuilt || BUILT.has(name) : SHOW.blanks; }).map((l) => {
   const [named, ico, from, where, gives, takes, at, words, line] = l.split('|'), ties = (t: string) => (t ? (t.split(',') as Tie[]) : []), g = ties(gives), k = ties(takes), name = named || `${FILES[file].name} skill ${++n}`, id = slug(name);
   if (at) SEAT[id] = { limb: `${file}/${at.split(':')[0]}`, after: +at.split(':')[1] };
   const does = [...g.map((x) => GIVES[x]), ...k.map((x) => TAKES[x])];
@@ -206,6 +207,8 @@ export function goes(a: Page, b: Page): { tie: Tie; first: Page; then: Page } | 
 }
 
 // ---- folders: a drawer has one called Basics and a few more, side by side. Each opens after a passive in another.
+/** A form he can turn into. */
+export type TemperId = 'puffed' | 'hob' | 'fomor' | 'clock';
 export interface Rung { name: string; text: string; /** What it costs him. */ price?: string; /** His line about it. */ line?: string; /** What he can turn into once this is his. */ form?: TemperId; /** It has words. They are drafts until George has said yes. */ written?: boolean }
 /** A skill in a folder. It comes after the passive `after`. */
 export interface Fruit { skill: string; after: number }
@@ -318,7 +321,7 @@ Fomorelin|||Father’s side. Allegedly.|fomor`,
 Clockwork Heart|||It ticks. I have decided that is good.|clock
 Fresh Start|Turning takes 5 seconds off the rest of every learnt skill.||New arms. New ideas.`,
 };
-/** What he can turn into. One is worn at a time, as a medal that fills in a fight and goes off by itself. The working rules are TEMPERS in roots.ts. */
+/** What he can turn into. One is worn at a time, as a medal that fills in a fight and goes off by itself. */
 export interface Form { id: TemperId; name: string; ico: string; fills: string; does: string; price?: string; /** The only skills he has while it lasts. His four and his gear are put away. Agreed with George on 31 December, but the names are drafts. */ skills?: [string, string][]; /** Where it is learnt. */ limb: string; step: number }
 export const FORMS = {
   puffed: { id: 'puffed', name: 'Puffed Up', ico: 'puffed', fills: 'Fills by itself, slowly.', does: 'For 8 seconds swings hit half as hard again and he takes a third less.', limb: 'hob', step: 1 },
@@ -326,7 +329,7 @@ export const FORMS = {
   fomor: { id: 'fomor', name: 'Fomorelin', ico: 'fomor', fills: 'Fills from being hit.', does: 'For 10 seconds he is a Fomorelin, with three skills of his own.', price: 'His other skills and his gear are put away until he changes back.', skills: [['Both Fists', 'Heavy, and it staggers.'], ['Pick It Up', 'Lifts the foe and hits the floor with it, bosses included. It stops a big move.'], ['Louder', 'Beats his chest. Every hit after it is stronger until he changes back.']], limb: 'hob/second-branch/fomorelin', step: 1 },
   clock: { id: 'clock', name: 'Clockwork Heart', ico: 'clock', fills: 'Fills with every skill he uses.', does: 'When it is full, every learnt skill is ready.', limb: 'hob/third-branch', step: 1 },
 } satisfies Record<TemperId, Form> as Record<TemperId, Form>;
-export const FORM_IDS = Object.keys(FORMS) as TemperId[];
+export const FORM_IDS = (SHOW.forms as TemperId[]).filter((f) => FILE_IDS.includes(FORMS[f].limb.split('/')[0] as FileId));
 const RULE = ['Something simple gets a little stronger.', 'One thing now happens after another.', 'A rule changes, and it is worth building round.', 'The big one at the end. It should feel unfair.'];
 const rungs = (id: string, least: number, big: boolean): Rung[] => {
   const own = WRITTEN[id]?.trim().split('\n') ?? [], n = Math.max(least, own.length);
@@ -364,13 +367,15 @@ export function handFor(owned: Hand[], hand: Hand, skill: string): Hand | null {
 export const fileOf = (p: Page) => p.file;
 /** One card in a folder's line: a passive, or a skill that points can buy. Each costs a point. */
 export type Entry = { rung: number } | { skill: string };
-export const LINE: Record<string, Entry[]> = Object.fromEntries(Object.values(LIMBS).map((l) => [l.id, l.rungs.flatMap((_, i): Entry[] => [{ rung: i }, ...l.fruit.filter((f) => f.after === i + 1 && PAGE[f.skill].from === 'tree').sort((a, b) => +PAGE[b.skill].real - +PAGE[a.skill].real).map((f) => ({ skill: f.skill }))])]));
-/** How many cards of a folder it takes to have its nth passive. */
-const upTo = (limb: string, rung: number) => LINE[limb].findIndex((e) => 'rung' in e && e.rung === rung - 1) + 1;
+export const LINE: Record<string, Entry[]> = Object.fromEntries(Object.values(LIMBS).map((l) => [l.id, l.rungs.flatMap((g, i): Entry[] => [...((g.written || SHOW.blanks) && (!g.form || FORM_IDS.includes(g.form)) ? [{ rung: i }] : []), ...l.fruit.filter((f) => f.after === i + 1 && PAGE[f.skill].from === 'tree').sort((a, b) => +PAGE[b.skill].real - +PAGE[a.skill].real).map((f) => ({ skill: f.skill }))])]));
+/** How many cards of a folder it takes to have its nth passive, or the last one shown before it. */
+const upTo = (limb: string, rung: number) => LINE[limb].reduce((n, e, i) => ('rung' in e && e.rung < rung ? i + 1 : n), 0);
+/** What a card is called in a save. It stays the same when cards are added round it. */
+export const cardId = (limb: string, e: Entry) => ('rung' in e ? `${limb}:${slug(LIMBS[limb].rungs[e.rung].name)}` : e.skill);
 export const entryName = (limb: string, e: Entry) => ('rung' in e ? LIMBS[limb].rungs[e.rung].name : PAGE[e.skill].name);
 /** The folder as it says on its divider. */
 export const folderName = (limb: string) => (limb.includes('/') ? LIMBS[limb].name : 'Basics');
-export const foldersOf = (f: FileId) => under(TREES[f]);
+export const foldersOf = (f: FileId) => under(TREES[f]).filter((l) => l.id === f || LINE[l.id].length || PAGES.some((p) => folderOf(p.id) === l.id));
 /** The folder a skill is filed in. */
 export const folderOf = (skill: string) => homeOf(skill) ?? PAGE[skill].file;
 export const inFile = (f: FileId | 'gear') => PAGES.filter((p) => fileOf(p) === f);
@@ -378,41 +383,43 @@ export const inFile = (f: FileId | 'gear') => PAGES.filter((p) => fileOf(p) === 
 // ---- what he has, and what may be done with it
 export interface Slot { level: number }
 export interface Shelf {
-  known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Cards unlocked with points in each folder, from the top. */ taken: Record<string, number>; /** Points he has ever had: one a level, and a few for quests. */ points: number; /** Drawers somebody has opened for him. */ met: FileId[];
+  known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Cards unlocked with points, by cardId. */ unlocked: string[]; /** Points he has ever had: one a level, and a few for quests. */ points: number; /** Drawers somebody has opened for him. */ met: FileId[];
   /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What is in his hand, and what could be. */ hand: Hand; owned: Hand[]; /** His clothes, then two things from his sack, and what else he has found. */ worn: (string | null)[]; things: string[]; /** What he turns into, if anything. */ form: TemperId | null; /** Who sets it off once it is full: the player, or the goblin by himself. */ auto: 'tap' | 'every' | 'boss';
 }
 export const total = (l: Limb) => under(l).reduce((n, q) => n + LINE[q.id].length, 0);
-export const takenIn = (s: Shelf, l: Limb) => under(l).reduce((n, q) => n + (s.taken[q.id] ?? 0), 0);
+export const takenIn = (s: Shelf, l: Limb) => under(l).reduce((n, q) => n + LINE[q.id].filter((e) => s.unlocked.includes(cardId(q.id, e))).length, 0);
+/** How many cards from the top of a folder are his, so also which comes next. */
+export const upNext = (s: Shelf, id: string) => { const i = LINE[id].findIndex((e) => !s.unlocked.includes(cardId(id, e))); return i < 0 ? LINE[id].length : i; };
 /** Points not spent yet. One pool, for every drawer. */
-export const spare = (s: Shelf) => s.points - Object.values(s.taken).reduce((n, k) => n + k, 0);
+export const spare = (s: Shelf) => s.points - s.unlocked.length;
 export const met = (s: Shelf, f: FileId) => s.met.includes(f);
 /** What foes, people and finds teach stays off every page until it is his. Only what a tree gives by itself can be seen coming. */
 export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || (p.from === 'tree' && p.file !== 'gear' && open(s, p.file));
 /** A hidden drawer is on no page at all until something he did has opened it. */
 export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || met(s, f);
 /** A folder is reached once the passive it comes after is his. */
-export const reached = (s: Shelf, id: string) => { const up = upOf(id); return !up || (s.taken[up] ?? 0) >= upTo(up, LIMBS[id].after); };
+export const reached = (s: Shelf, id: string) => { const up = upOf(id); return !up || upNext(s, up) >= upTo(up, LIMBS[id].after); };
 /** Whether a card can be unlocked now, points aside: 'his', 'next', or what has to come first. */
 export function standing(s: Shelf, id: string, i: number): 'his' | 'next' | { after: string; folder?: string; meet?: boolean } {
-  const n = s.taken[id] ?? 0, up = upOf(id); if (i < n) return 'his'; if (!met(s, treeOf(id))) return { after: TREES[treeOf(id)].teacher, meet: true };
-  if (i > n) return { after: entryName(id, LINE[id][i - 1]) }; return reached(s, id) ? 'next' : { after: LIMBS[up!].rungs[LIMBS[id].after - 1].name, folder: folderName(up!) };
+  const n = upNext(s, id), up = upOf(id); if (s.unlocked.includes(cardId(id, LINE[id][i]))) return 'his'; if (!met(s, treeOf(id))) return { after: TREES[treeOf(id)].teacher, meet: true };
+  if (i > n) return { after: entryName(id, LINE[id][i - 1]) }; return reached(s, id) ? 'next' : { after: entryName(up!, LINE[up!][upTo(up!, LIMBS[id].after) - 1]), folder: folderName(up!) };
 }
 /** Unlocks the next card in a folder for a point, and says which it was. */
 export function unlock(s: Shelf, id: string): Entry | null {
-  const n = s.taken[id] ?? 0, e = LINE[id][n]; if (!e || standing(s, id, n) !== 'next' || spare(s) < 1) return null; s.taken[id] = n + 1;
+  const n = upNext(s, id), e = LINE[id][n]; if (!e || standing(s, id, n) !== 'next' || spare(s) < 1) return null; s.unlocked.push(cardId(id, e));
   if ('skill' in e) learn(s, e.skill); else s.form ??= LIMBS[id].rungs[e.rung].form ?? null; return e;
 }
 /** Whether he has learnt a form. */
-export const canTurn = (s: Shelf, id: TemperId) => (s.taken[FORMS[id].limb] ?? 0) >= upTo(FORMS[id].limb, FORMS[id].step);
+export const canTurn = (s: Shelf, id: TemperId) => FORM_IDS.includes(id) && s.unlocked.includes(cardId(FORMS[id].limb, { rung: FORMS[id].step - 1 }));
 /** The form if it is his, or else none. */
 export const hisForm = (s: Shelf, id: TemperId | null | undefined) => (id && canTurn(s, id) ? id : null);
 /** Why the last card of a folder can't be given back, or null if it can. */
 export function stuck(s: Shelf, id: string): string | null {
-  const n = s.taken[id] ?? 0, e = LINE[id][n - 1]; if (!e) return 'Nothing to give back.'; if ('skill' in e) return s.slots.includes(e.skill) ? `He is using ${PAGE[e.skill].name}. Swap it out first.` : null;
-  const q = LIMBS[id].limbs.find((x) => x.after === e.rung + 1 && takenIn(s, x) > 0); return q ? `${folderName(q.id)} hangs on it. Give that back first.` : null;
+  const e = LINE[id][upNext(s, id) - 1]; if (!e) return 'Nothing to give back.'; if ('skill' in e) return s.slots.includes(e.skill) ? `He is using ${PAGE[e.skill].name}. Swap it out first.` : null;
+  const q = LIMBS[id].limbs.find((x) => upTo(id, x.after) >= upNext(s, id) && takenIn(s, x) > 0); return q ? `${folderName(q.id)} hangs on it. Give that back first.` : null;
 }
 /** Gives the last card back, and the point with it. */
-export function giveBack(s: Shelf, id: string) { if (stuck(s, id)) return false; const e = LINE[id][--s.taken[id]]; if ('skill' in e) { s.known = s.known.filter((k) => k !== e.skill); s.fresh = s.fresh.filter((k) => k !== e.skill); } s.form = hisForm(s, s.form); return true; }
+export function giveBack(s: Shelf, id: string) { if (stuck(s, id)) return false; const e = LINE[id][upNext(s, id) - 1]; s.unlocked = s.unlocked.filter((k) => k !== cardId(id, e)); if ('skill' in e) { s.known = s.known.filter((k) => k !== e.skill); s.fresh = s.fresh.filter((k) => k !== e.skill); } s.form = hisForm(s, s.form); return true; }
 /** The four as they would be with a skill in a slot. One already in another slot trades places. */
 export function withIn(slots: (string | null)[], id: string, slot: number) { const n = [...slots], was = n.indexOf(id); if (was >= 0) n[was] = n[slot]; n[slot] = id; return n; }
 export function use(s: Shelf, id: string, slot: number) { if (!s.known.includes(id) || !(slot in s.slots)) return false; s.slots = withIn(s.slots, id, slot); return true; }
@@ -431,7 +438,7 @@ export type Step = { done: boolean } & ({ do: 'meet'; file: FileId } | { do: 'un
 export function pathTo(s: Shelf, id: string): Step[] {
   if (PAGE[id].from !== 'tree') return []; const home = GROWS[id].limb, file = treeOf(home), out: Step[] = [{ do: 'meet', file, done: met(s, file) }], chain: [string, number][] = [[home, LINE[home].findIndex((e) => 'skill' in e && e.skill === id) + 1]];
   for (let l = home, up = upOf(l); up; l = up, up = upOf(l)) chain.unshift([up, upTo(up, LIMBS[l].after)]);
-  for (const [limb, n] of chain) for (let i = 0; i < n; i++) out.push({ do: 'unlock', limb, n: i, done: (s.taken[limb] ?? 0) > i });
+  for (const [limb, n] of chain) for (let i = 0; i < n; i++) out.push({ do: 'unlock', limb, n: i, done: s.unlocked.includes(cardId(limb, LINE[limb][i])) });
   return out;
 }
 export const stepsLeft = (s: Shelf, id: string) => pathTo(s, id).filter((q) => !q.done && q.do === 'unlock').length;

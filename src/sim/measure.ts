@@ -1,6 +1,5 @@
 import { type FoeId, MARKS, SKILLS, type SkillId, TICK, markOf } from './data';
 import { GEAR_REST } from './library';
-import type { TemperId } from './roots';
 import { type State, makeEnemy, maxHp, step } from './engine';
 
 /* What four skills are worth, from the game's own fights rather than a formula, so that everything they do for each other counts.
@@ -17,13 +16,12 @@ export const PLACE_GAIN = 0.06;
 const SOONER = 0.1;
 const BURNS: SkillId[] = ['kindle', 'coals'];
 
-function trial(from: State, four: (In | null)[], foe: FoeId, later: number, gear: (In | null)[] = [], form: TemperId | null = null) {
+function trial(from: State, four: (In | null)[], foe: FoeId, later: number, gear: (In | null)[] = []) {
   const all = [...four, ...gear], slow = gear.flatMap((x) => (x ? [x.skill] : []));
-  const s = structuredClone(from), f = s.party[0]; delete s.job; delete s.grub; delete s.place; delete s.temper; delete s.temperRule; delete s.roots;
-  if (form) { s.temper = form; s.roots = {}; } // the form's own rules, and none of the old tree's
+  const s = structuredClone(from), f = s.party[0]; delete s.job; delete s.grub; delete s.place;
   f.slots = all.map((x) => x && { skill: x.skill, rule: SKILLS[x.skill].rules[0] }); s.used = {};
   for (const x of all) if (x) { const m = markOf(x.uses ?? 0); s.used[x.skill] = m ? MARKS[m - 1] : 0; }
-  Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, casting: null, queued: null, swing: 0.5, guard: 0, frenzy: 0, fury: 0, turned: 0, now: false }); slow.forEach((k, i) => { f.cds[k] = (later * 9 + i * 11) % 40; }); s.seed = 7; s.mode = 'fight'; s.bossRun = true;
+  Object.assign(f, { hp: maxHp(s), energy: 0, cds: {}, casting: null, queued: null, swing: 0.5, guard: 0, frenzy: 0 }); slow.forEach((k, i) => { f.cds[k] = (later * 9 + i * 11) % 40; }); s.seed = 7; s.mode = 'fight'; s.bossRun = true;
   const e = s.enemy = makeEnemy(foe, s.mile), full = maxHp(s), gain = (id: string) => 1 + PLACE_GAIN * ((four.find((x) => x?.skill === id)?.level ?? 1) - 1), hot = Math.max(1, ...BURNS.map(gain)); e.next = e.next.map((n) => n + later); let dealt = 0, taken = 0, healed = 0;
   for (let i = 0; i < SECONDS / TICK; i++) {
     const hp = f.hp; let up = 0;
@@ -32,7 +30,6 @@ function trial(from: State, four: (In | null)[], foe: FoeId, later: number, gear
       if (q.t === 'land') dealt += q.amount * gain(q.id); else if (q.t === 'burn') dealt += q.amount * hot; else if (q.t === 'swing' || q.t === 'spike') dealt += q.amount; else if (q.t === 'regrow') dealt -= q.amount;
       else if (q.t === 'heal') { up += q.amount; healed += q.amount * more; }
     }
-    if (ev.some((q) => q.t === 'turn' && q.id === 'clock')) slow.forEach((k, n) => { f.cds[k] = Math.max(0, was[n] - TICK); }); // that readies learnt skills, never gear
     slow.forEach((k, n) => { if ((f.cds[k] ?? 0) > was[n]) f.cds[k] = GEAR_REST; }); // one of the second row has just gone off
     if (f.energy > 0) { for (const k of slow) f.cds[k] = Math.max(0, (f.cds[k] ?? 0) - f.energy * SOONER); f.energy = 0; }
     taken += Math.max(0, hp + up - f.hp);
@@ -42,11 +39,11 @@ function trial(from: State, four: (In | null)[], foe: FoeId, later: number, gear
   return { dealt: dealt / SECONDS, taken: taken / SECONDS, healed: healed / SECONDS };
 }
 const bare = new Map<string, number>();
-export function measure(from: State, four: (In | null)[], against: Against = 'all', gear: (In | null)[] = [], form: TemperId | null = null): Worth {
+export function measure(from: State, four: (In | null)[], against: Against = 'all', gear: (In | null)[] = []): Worth {
   const foes: FoeId[] = against === 'all' ? ['watchman', 'ferryman'] : [against], full = maxHp(from), n = foes.length * LATER.length; let damage = 0, sustain = 0, through = 0;
   for (const foe of foes) for (const later of LATER) {
     const key = [foe, later, from.hand, from.level, from.mile, ...Object.values(from.gear)].join(); let raw = bare.get(key); if (raw === undefined) bare.set(key, raw = trial(from, [], foe, later).taken);
-    const r = trial(from, four, foe, later, gear, form); damage += r.dealt / n; sustain += r.healed / n; through += Math.max(0.08, r.taken / raw) / n;
+    const r = trial(from, four, foe, later, gear); damage += r.dealt / n; sustain += r.healed / n; through += Math.max(0.08, r.taken / raw) / n;
   }
   const defence = full / through; return { damage: Math.max(0, damage), defence, sustain, power: Math.sqrt(Math.max(0, damage) * (defence + (sustain * SECONDS) / through)) };
 }
