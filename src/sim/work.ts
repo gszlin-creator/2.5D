@@ -1,6 +1,6 @@
 /** What his jobs are for. Gold makes him stronger; a job gets him something gold cannot buy, and each thing it gets changes which skills
     belong together. No DOM here. The rules that use these are in engine.ts. */
-import type { FoeId, SkillId, WeaponId, WorkId } from './data';
+import { type FoeId, GRIPS, type Grip, type SkillId, type WeaponId, type WorkId } from './data';
 
 /** Where he works. A new region may add a place to a job, never a new job or a new material. */
 export type SpotId = 'quay' | 'loft' | 'shelf' | 'seam' | 'row' | 'wreck' | 'den' | 'bell';
@@ -57,33 +57,50 @@ export const SUPPERS: Record<SupperId, Supper> = {
   chowder: { id: 'chowder', needs: ['cap', 'eel'], name: 'Goldtooth Chowder', text: 'Foes carry a quarter more gold.', quip: 'Chew carefully. That is the gold part.', suits: [] },
 };
 export const SUPPER_IDS = Object.keys(SUPPERS) as SupperId[];
-/** An upgrade is made for one weapon, works on no other, and only while he holds it. Two for every weapon: a new weapon needs its two before it ships. */
-export type AlterId = 'butcher' | 'hotiron' | 'deep' | 'dirt' | 'barb' | 'rope' | 'loaded' | 'rusty' | 'nails' | 'pitch' | 'second' | 'spark' | 'oil' | 'stiff';
-export interface Alter { id: AlterId; weapon: WeaponId; find: FindId; name: string; text: string }
-const A = (id: AlterId, weapon: WeaponId, find: FindId, name: string, text: string): Alter => ({ id, weapon, find, name, text });
+/** An upgrade goes on a rack, and works for every weapon of that sort he will ever hold. A new weapon needs none of its own. */
+export type AlterId = 'butcher' | 'hotiron' | 'rusty' | 'nails' | 'pitch' | 'light' | 'deep' | 'dirt' | 'barb' | 'rope' | 'second' | 'spark' | 'oil' | 'stiff' | 'studs' | 'wraps' | 'resin' | 'tacks' | 'padding' | 'ringer';
+export interface Alter { id: AlterId; grip: Grip; find: FindId; name: string; text: string }
+const A = (id: AlterId, grip: Grip, find: FindId, name: string, text: string): Alter => ({ id, grip, find, name, text });
 export const ALTERS: Record<AlterId, Alter> = {
-  butcher: A('butcher', 'cleaver', 'penny', 'Butcher’s Edge', 'Swings hit twice as hard on a staggered foe.'),
-  hotiron: A('hotiron', 'cleaver', 'flint', 'Hot Iron', 'Every swing at a burning foe takes half a second off his skills’ rest.'),
-  deep: A('deep', 'spade', 'nail', 'Dig as You Go', 'Every fifth swing traps the foe for 2.5 seconds.'),
-  dirt: A('dirt', 'spade', 'penny', 'Dirt in the Eye', 'Every sixth swing softens the foe’s next hit by 60%.'),
-  barb: A('barb', 'hook', 'nail', 'Barbed Point', 'Every swing holds the foe’s next big move back by a fifth of a second.'),
-  rope: A('rope', 'hook', 'flint', 'Tarred Rope', 'Blocking or breaking a big move takes 3 seconds off his skills’ rest.'),
-  loaded: A('loaded', 'sock', 'penny', 'Loaded Sock', 'Loose Change always counts 3 more swings than he has made.'),
-  rusty: A('rusty', 'sock', 'nail', 'Rusty Pennies', 'Every swing at a staggered foe keeps it staggered a quarter of a second longer.'),
-  nails: A('nails', 'club', 'nail', 'More Nails', 'Every fourth swing hits twice as hard.'),
-  pitch: A('pitch', 'club', 'flint', 'Dipped in Pitch', 'Every swing at a burning foe makes its fire burn 4% hotter.'),
-  second: A('second', 'pick', 'nail', 'Second Point', 'Every swing at a trapped foe holds the trap shut a second longer.'),
-  spark: A('spark', 'pick', 'flint', 'Spark Point', 'Every swing at a trapped foe sets it alight for 3 seconds.'),
-  oil: A('oil', 'fish', 'flint', 'Fish Oil', 'Swings heal him three times as much while the foe is burning.'),
-  stiff: A('stiff', 'fish', 'penny', 'Frozen Stiff', 'Every sixth swing staggers the foe for nearly a second.'),
+  butcher: A('butcher', 'one', 'penny', 'Butcher’s Edge', 'Swings hit twice as hard on a staggered foe.'),
+  hotiron: A('hotiron', 'one', 'flint', 'Hot Iron', 'Every swing at a burning foe takes half a second off his skills’ rest.'),
+  rusty: A('rusty', 'one', 'nail', 'Rusty Pennies', 'Every swing at a staggered foe keeps it staggered a quarter of a second longer.'),
+  nails: A('nails', 'one', 'nail', 'More Nails', 'Every fourth swing hits twice as hard.'),
+  pitch: A('pitch', 'one', 'flint', 'Dipped in Pitch', 'Every swing at a burning foe makes its fire burn 4% hotter.'),
+  light: A('light', 'one', 'penny', 'Half the Handle', 'He swings an eighth faster.'),
+  deep: A('deep', 'two', 'nail', 'Dig as You Go', 'Every fifth swing traps the foe for 2.5 seconds.'),
+  dirt: A('dirt', 'two', 'penny', 'Dirt in the Eye', 'Every sixth swing softens the foe’s next hit by 60%.'),
+  barb: A('barb', 'two', 'nail', 'Barbed Point', 'Every swing holds the foe’s next big move back by a fifth of a second.'),
+  rope: A('rope', 'two', 'flint', 'Tarred Rope', 'Blocking or breaking a big move takes 3 seconds off his skills’ rest.'),
+  second: A('second', 'two', 'nail', 'Second Point', 'Every swing at a trapped foe holds the trap shut a second longer.'),
+  spark: A('spark', 'two', 'flint', 'Spark Point', 'Every swing at a trapped foe sets it alight for 3 seconds.'),
+  oil: A('oil', 'two', 'flint', 'Fish Oil', 'Every swing at a burning foe heals him a little.'),
+  stiff: A('stiff', 'two', 'penny', 'Frozen Stiff', 'Every sixth swing staggers the foe for nearly a second.'),
+  studs: A('studs', 'fist', 'nail', 'Coffin Studs', 'The first swing after any skill hits three times as hard.'),
+  wraps: A('wraps', 'fist', 'penny', 'Tight Wraps', 'Swings hit half as hard again while he is below half health.'),
+  resin: A('resin', 'fist', 'flint', 'Sticky Fingers', 'Every swing takes a fifth of a second off his skills’ rest.'),
+  tacks: A('tacks', 'fist', 'nail', 'Thumbtacks', 'A foe that hits him takes a fifth of it back.'),
+  padding: A('padding', 'fist', 'penny', 'Padding', 'Red and violet moves hurt him a fifth less.'),
+  ringer: A('ringer', 'fist', 'flint', 'Bell Ringer', 'Every eighth swing staggers the foe for nearly a second.'),
 };
 export const ALTER_IDS = Object.keys(ALTERS) as AlterId[];
-export const altersFor = (w: WeaponId) => ALTER_IDS.filter((k) => ALTERS[k].weapon === w);
+export const GRIP_IDS = Object.keys(GRIPS) as Grip[];
+export const altersFor = (g: Grip) => ALTER_IDS.filter((k) => ALTERS[k].grip === g);
+/** How many upgrades a rack holds at once, before his tree has a say. */
+export const RACK = 2;
+/** What it takes to mend each weapon. A new weapon comes home broken and needs a line here, or takes PLAIN. */
+export interface Mend { scrap: number; finds: Partial<Record<FindId, number>> }
+export const PLAIN: Mend = { scrap: 20, finds: {} };
+export const MENDS: Partial<Record<WeaponId, Mend>> = {
+  spade: { scrap: 15, finds: { nail: 1 } }, hook: { scrap: 25, finds: { flint: 1 } }, sock: { scrap: 35, finds: { penny: 2 } }, club: { scrap: 45, finds: { nail: 2 } },
+  pick: { scrap: 20, finds: { penny: 1 } }, fish: { scrap: 20, finds: { eel: 1 } },
+};
 export const COOK = { grub: 10, blows: 12, lasts: 40 };
 export const FIT = { scrap: 40, more: 20, finds: 3, blows: 20 };
+export const MEND_BLOWS = 14;
 
 /** Something he is after, or has on the bench. */
-export type Make = { what: 'supper'; id: SupperId } | { what: 'alter'; id: AlterId };
+export type Make = { what: 'supper'; id: SupperId } | { what: 'alter'; id: AlterId } | { what: 'mend'; id: WeaponId };
 
 /* ---- What a job teaches him. One short tree each, growing downwards: a trunk, then two ways on. Paid for by the job's own ten tally
    marks, and about that job alone: what makes him a better fighter is learnt elsewhere. One side pays when you tap, the other while you
@@ -122,11 +139,11 @@ export const ROOTS: Record<WorkId, { hand: string; idle: string; hint: [string, 
   ] },
   tinker: { hand: 'Lend a hand', idle: 'Good work', hint: ['pays when you tap', 'pays in the finished thing'], knots: [
     K('fiddle', 'Fiddling', 'trunk', '', [SOON('Every blow comes'), SOON('And again,'), 'An upgrade needs 2 rare finds, not 3.'], 'Spare Parts'),
-    K('glow', 'While It Glows', 'hand', 'fiddle', ['A blow you tap counts for half a blow more.', 'And half a blow more again.', 'Tap five times on one upgrade, and half its scrap comes back.'], 'Neat Work'),
-    K('offcuts', 'Offcuts', 'hand', 'glow', ['Upgrades need 5 less scrap.', 'And 5 less again.', 'The second upgrade for a weapon needs half as much of everything.'], 'Same Hole'),
-    K('two', 'Room for Two', 'hand', 'offcuts', ['Both of a weapon’s upgrades can be fitted at once.'], 'Room for Two', 'Every upgrade takes twice the blows and twice the scrap.'),
-    K('measure', 'Measure Once', 'idle', 'fiddle', ['An upgrade needs 3 fewer blows.', 'And 3 fewer again.', 'Upgrades stop costing more scrap the more of them he has made.'], 'Old Hand'),
-    K('start', 'Head Start', 'idle', 'measure', ['An upgrade needs 2 fewer blows.', 'And 2 fewer again.', 'The first upgrade for any weapon needs no scrap.'], 'First One Free'),
+    K('glow', 'While It Glows', 'hand', 'fiddle', ['A blow you tap counts for half a blow more.', 'And half a blow more again.', 'Tap five times on one thing, and half its scrap comes back.'], 'Neat Work'),
+    K('offcuts', 'Offcuts', 'hand', 'glow', ['Upgrades need 5 less scrap.', 'And 5 less again.', 'Every second upgrade on a rack needs half as much of everything.'], 'Same Hole'),
+    K('two', 'Room for Two', 'hand', 'offcuts', ['Every rack holds three upgrades, not two.'], 'Room for Two', 'Every upgrade takes twice the blows and twice the scrap.'),
+    K('measure', 'Measure Once', 'idle', 'fiddle', ['Everything on the bench needs 3 fewer blows.', 'And 3 fewer again.', 'Upgrades stop costing more scrap the more of them he has made.'], 'Old Hand'),
+    K('start', 'Head Start', 'idle', 'measure', ['Everything on the bench needs 2 fewer blows.', 'And 2 fewer again.', 'Repairs need no scrap.'], 'Good as New'),
     K('string', 'Held Together with String', 'idle', 'start', ['Upgrades work twice as hard.'], 'Held Together with String', 'The weapon in his hand loses its own effect. A skill it teaches stays.'),
   ] },
 };

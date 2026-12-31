@@ -1,12 +1,12 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
-  type LoadId, type WeaponId, HEAVY, WEAPONS, WEAPON_IDS,
+  type Grip, type LoadId, type WeaponId, HEAVY, WEAPONS, WEAPON_IDS,
   CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
   BOSS_EVERY, WORK_IDS, bossFor, lookOf, regionAt, roomOf, gearCost, isBossMile, xpFor,
 } from './data';
 
 /** was: what a weapon's skill took the place of, for when that weapon is put away. */
-import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, type SpotId, type SupperId, altersFor, knotOf, wayTo } from './work';
+import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf, wayTo } from './work';
 
 export interface Slot { skill: SkillId; rule: Rule; was?: { skill: SkillId; rule: Rule } | null }
 
@@ -31,6 +31,8 @@ export interface Fighter {
   coins?: number;
   /** Swings this fight, for upgrades that count them. */
   nth?: number;
+  /** He has just used a skill, and the next swing knows it. */
+  wound?: boolean;
 }
 
 export interface Enemy {
@@ -102,9 +104,11 @@ export interface State {
   making?: Make & { done: number; tapped: number; paid: Price };
   /** Meals in him, and the fights each still covers. */
   suppers?: { id: SupperId; left: number }[];
-  /** Upgrades he has made, which of them is fitted to each weapon, and how often he has cooked each supper. */
+  /** Upgrades he has made, which of them are fitted to each rack, and how often he has cooked each supper. */
   crafted?: AlterId[];
-  altered?: Partial<Record<WeaponId, AlterId[]>>;
+  racks?: Partial<Record<Grip, AlterId[]>>;
+  /** Weapons that came home broken and have not been mended. He can hold one, but it teaches nothing and does nothing special. */
+  broken?: WeaponId[];
   cooked?: Partial<Record<SupperId, number>>;
   /** Hauls so far at each place, which is what its collection goes by. row: taps in a row. stay: loads since he sat down. */
   hauled?: Partial<Record<SpotId, number>>;
@@ -172,7 +176,7 @@ export const sackPower = (s: State) => base(s) * RANK ** s.gear.sack;
 export const ownedOf = (s: State): WeaponId[] => s.owned ?? ['cleaver'];
 export const handOf = (s: State): WeaponId => s.hand ?? 'cleaver';
 export const loadOf = (s: State): LoadId => s.load ?? 'junk';
-export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm ? handOf(s) === SKILLS[id].arm : SKILLS[id].from ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
+export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm ? handOf(s) === SKILLS[id].arm && !isBroken(s, handOf(s)) : SKILLS[id].from ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= SLOT_LEVELS[i];
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
@@ -274,7 +278,7 @@ function stagger(e: Enemy, manual: boolean, ev: Event[]) {
 function start(s: State, f: Fighter, id: SkillId | 'core', manual: boolean, ev: Event[]) {
   const time = (id === 'core' ? CORE.cast : SKILLS[id].cast) / haste(f);
   if (id === 'core') f.energy = 0; else f.cds[id] = restOf(s, id);
-  f.casting = { id, left: time, total: time, manual };
+  f.casting = { id, left: time, total: time, manual }; f.wound = true;
   ev.push({ t: 'cast', id, time });
 }
 
@@ -319,7 +323,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
       if (tw === 1 && flare) fill(f, 25);
       break;
     }
-    case 'change': { const n = Math.min(tw === 0 ? 12 : 6, f.coins ?? 0) + (worksOn(s).includes('loaded') ? 3 * hardOf(s) : 0); flare = n >= 6; amount = hurt(e, blade * (1 + 0.9 * n), 'blade'); f.coins = 0; if (tw === 1) fill(f, n * 2.5); break; }
+    case 'change': { const n = Math.min(tw === 0 ? 12 : 6, f.coins ?? 0) + 3; flare = n >= 6; amount = hurt(e, blade * (1 + 0.9 * n), 'blade'); f.coins = 0; if (tw === 1) fill(f, n * 2.5); break; }
     case 'bonk': amount = hurt(e, blade * (dazed ? 6 : 3), 'blade'); if (tw === 0 && dazed) f.cds.bonk = Math.min(f.cds.bonk ?? 0, 2); if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
     case 'kindle': amount = hurt(e, lamp * 0.8, 'lantern'); e.burn = tw === 0 ? 10 : 6; e.burnPower = lamp * 0.55 * (tw === 1 && held ? 2 : 1); break;
     case 'gale': {
@@ -407,10 +411,10 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     return;
   }
   if (f.swing <= 0) {
-    f.swing = 1; f.nth = (f.nth ?? 0) + 1;
+    f.swing = worksOn(s).includes('light') ? 1 / (1 + 0.125 * hardOf(s)) : 1; f.nth = (f.nth ?? 0) + 1;
     f.energy = Math.min(CORE.energy, f.energy + 5);
-    // what has been done to the weapon. `hard` is 2 when it is all held together with string, and the weapon's own trick is the price
-    const hand: WeaponId | null = rule(s, 'string') ? null : handOf(s), hard = hardOf(s), on = worksOn(s), has = (id: AlterId) => on.includes(id), every = (n: number) => f.nth! % n === 0, was = e.slow > 0;
+    // what is fitted to the rack. `hard` is 2 when it is all held together with string, and the weapon's own trick is the price
+    const hand: WeaponId | null = rule(s, 'string') || isBroken(s, handOf(s)) ? null : handOf(s), hard = hardOf(s), on = worksOn(s), has = (id: AlterId) => on.includes(id), every = (n: number) => f.nth! % n === 0, was = e.slow > 0;
     let k = (f.keen ? 2 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1) * (hand === 'cleaver' ? 7 / 6 : hand === 'pick' && was ? 2 : 1);
     if (e.stagger > 0) { if (has('butcher')) k *= 1 + hard; if (has('rusty')) e.stagger += 0.25 * hard; }
     if (e.burn > 0) {
@@ -424,6 +428,10 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     if (has('dirt') && every(6)) e.blind = Math.max(e.blind ?? 0, hard);
     if (has('nails') && every(4)) k *= 1 + hard;
     if (has('stiff') && every(6)) e.stagger = Math.max(e.stagger, 0.9 * hard);
+    if (has('studs') && f.wound) k *= 1 + 2 * hard; delete f.wound;
+    if (has('wraps') && f.hp < maxHp(s) / 2) k *= 1 + 0.5 * hard;
+    if (has('resin')) for (const x of SKILL_IDS) if (f.cds[x]) f.cds[x] = Math.max(0, f.cds[x]! - 0.2 * hard);
+    if (has('ringer') && every(8)) e.stagger = Math.max(e.stagger, 0.9 * hard);
     if (hand === 'sock') f.coins = (f.coins ?? 0) + 1;
     if (hand === 'club' && e.burn > 0) e.burn = Math.max(e.burn, Math.min(10, e.burn + 0.6));
     if (hand === 'fish') f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * 0.003);
@@ -432,6 +440,8 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   }
 }
 
+/** What his supper and his fists take off a big move. */
+const soft = (s: State) => (ate(s, 'devilled') ? 0.75 : 1) * (worksOn(s).includes('padding') ? 1 - 0.2 * hardOf(s) : 1);
 function foeTurn(s: State, e: Enemy, ev: Event[]) {
   const f = s.party[0], spec = FOES[e.id];
   e.age += TICK;
@@ -450,6 +460,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   const take = (raw: number, cut: number) => {
     const amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1)));
     f.hp -= amount; if (e.blind) e.blind--;
+    if (worksOn(s).includes('tacks')) ev.push({ t: 'spike', amount: hurt(e, amount * 0.2 * hardOf(s), 'blade') });
     return amount;
   };
   /** What a block is worth, beyond not being hit. */
@@ -459,7 +470,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     const c = spec.casts[e.cast.i], was = e.cast.left;
     e.cast.left -= dt;
     if (c.kind === 'channel' && Math.floor(was / 0.5) !== Math.floor(Math.max(0, e.cast.left) / 0.5)) {
-      const amount = take((e.dmg * c.mult) / (c.time / 0.5), ate(s, 'devilled') ? 0.75 : 1);
+      const amount = take((e.dmg * c.mult) / (c.time / 0.5), soft(s));
       e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.012));
       ev.push({ t: 'foeDrain', amount });
     }
@@ -467,7 +478,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
       e.cast = null;
       if (c.kind === 'heavy') {
         const blocked = f.guard > 0;
-        ev.push({ t: 'foeHeavy', amount: take(e.dmg * c.mult, (blocked ? 0.15 : 1) * (ate(s, 'devilled') ? 0.75 : 1)), blocked });
+        ev.push({ t: 'foeHeavy', amount: take(e.dmg * c.mult, (blocked ? 0.15 : 1) * soft(s)), blocked });
         if (blocked) { fill(f, 30); stagger(e, f.guardManual, ev); roped(s, f); blockPays(); }
       }
       e.swing = Math.max(e.swing, 1);
@@ -566,7 +577,7 @@ function finds(s: State, ev: Event[]) {
   for (const id of WEAPON_IDS) {
     const { foe, job, hauls } = WEAPONS[id];
     if (ownedOf(s).includes(id) || (job ? (s.worked?.[job] ?? 0) < hauls! : foe && !s.beaten?.[foe])) continue;
-    s.owned = [...ownedOf(s), id]; s.fresh = [...(s.fresh ?? []), id]; ev.push({ t: 'find', id });
+    s.owned = [...ownedOf(s), id]; s.fresh = [...(s.fresh ?? []), id]; s.broken = [...(s.broken ?? []), id]; ev.push({ t: 'find', id });
   }
 }
 
@@ -606,7 +617,7 @@ export function uproot(s: State, job: WorkId): boolean {
   if (s.bossRun || !ROOTS[job]) return false;
   const kept = { ...s.jobKnots }; for (const k of ROOTS[job].knots) delete kept[k.id]; s.jobKnots = kept; s.jobAim = { ...s.jobAim }; delete s.jobAim[job];
   if (!rule(s, 'seconds') && (s.suppers?.length ?? 0) > 1) s.suppers = s.suppers!.slice(-1);
-  if (!rule(s, 'two')) for (const w of WEAPON_IDS) if (alteredOf(s, w).length > 1) s.altered = { ...s.altered, [w]: alteredOf(s, w).slice(-1) };
+  for (const g of GRIP_IDS) if (rackOf(s, g).length > rackRoom(s)) s.racks = { ...s.racks, [g]: rackOf(s, g).slice(-rackRoom(s)) };
   return true;
 }
 
@@ -634,25 +645,31 @@ function turnUp(s: State, id: SpotId, by: number, ev: Event[], rare = by) {
   set.forEach((k, i) => { if (had < KEEP_AT[i] && now >= KEEP_AT[i]) ev.push({ t: 'kept', id: k, from: id, last: i === set.length - 1 }); });
 }
 export const findsOf = (s: State, id: FindId) => s.finds?.[id] ?? 0;
-/** What is fitted to a weapon, and what he has made whether fitted or not. */
-export const alteredOf = (s: State, w: WeaponId) => s.altered?.[w] ?? [];
+/** Weapons as he finds them, and as they are once he has been at them. */
+export const isBroken = (s: State, id: WeaponId) => !!s.broken?.includes(id);
+export function mended(s: State, id: WeaponId) { s.broken = (s.broken ?? []).filter((x) => x !== id); }
+/** What is fitted to a rack, how much it holds, and what he has made whether fitted or not. */
+export const rackOf = (s: State, g: Grip) => s.racks?.[g] ?? [];
+export const rackRoom = (s: State) => RACK + +rule(s, 'two');
 export const crafted = (s: State, id: AlterId) => !!s.crafted?.includes(id);
-/** Upgrades at work: those on the weapon in his hand, and no other. */
-const worksOn = (s: State): AlterId[] => alteredOf(s, handOf(s));
+/** Upgrades at work: those on the rack for whatever is in his hand, broken or not. */
+export const worksOn = (s: State): AlterId[] => rackOf(s, WEAPONS[handOf(s)].grip);
 const hardOf = (s: State) => (rule(s, 'string') ? 2 : 1);
 const roped = (s: State, f: Fighter) => { if (worksOn(s).includes('rope')) for (const k of SKILL_IDS) if (f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - 3 * hardOf(s)); };
-/** Fit an upgrade he has made, or take it off. Free, and as often as he likes. */
+/** Fit an upgrade he has made, or take it off. Free, and as often as he likes. On a full rack the one that has been there longest makes room. */
 export function fit(s: State, id: AlterId): boolean {
   if (!crafted(s, id) || s.bossRun) return false;
-  const w = ALTERS[id].weapon, on = alteredOf(s, w);
-  s.altered = { ...s.altered, [w]: on.includes(id) ? on.filter((x) => x !== id) : [...(rule(s, 'two') ? on : []), id] }; return true;
+  const g = ALTERS[id].grip, on = rackOf(s, g);
+  s.racks = { ...s.racks, [g]: on.includes(id) ? on.filter((x) => x !== id) : [...on, id].slice(-rackRoom(s)) }; return true;
 }
 export interface Price { grub: number; scrap: number; finds: Partial<Record<FindId, number>>; blows: number }
 export function priceOf(s: State, m: Make): Price {
   if (m.what === 'supper') return { grub: ((rule(s, 'taste') ? 5 : COOK.grub) - plain(s, 'stock')) * (rule(s, 'same') ? 2 : 1), scrap: 0, finds: Object.fromEntries(SUPPERS[m.id].needs.map((k) => [k, 1])), blows: COOK.blows };
-  const two = rule(s, 'two') ? 2 : 1, A = ALTERS[m.id], n = s.crafted?.length ?? 0, half = rule(s, 'offcuts') && altersFor(A.weapon).some((k) => k !== m.id && crafted(s, k)) ? 0.5 : 1;
+  const less = 3 * plain(s, 'measure') + 2 * plain(s, 'start');
+  if (m.what === 'mend') { const M = MENDS[m.id] ?? PLAIN; return { grub: 0, scrap: rule(s, 'start') ? 0 : Math.round(M.scrap * (rule(s, 'cart') ? 0.75 : 1)), finds: M.finds, blows: Math.max(4, MEND_BLOWS - less) }; }
+  const two = rule(s, 'two') ? 2 : 1, A = ALTERS[m.id], n = s.crafted?.length ?? 0, half = rule(s, 'offcuts') && altersFor(A.grip).filter((k) => k !== m.id && crafted(s, k)).length % 2 ? 0.5 : 1;
   const scrap = (FIT.scrap + FIT.more * (rule(s, 'measure') ? 0 : n)) * (rule(s, 'cart') ? 0.75 : 1) - 5 * plain(s, 'offcuts');
-  return { grub: 0, scrap: rule(s, 'start') && !altersFor(A.weapon).some((k) => crafted(s, k)) ? 0 : Math.max(10, Math.round(scrap * two * half)), finds: { [A.find]: Math.ceil((rule(s, 'fiddle') ? 2 : FIT.finds) * half) }, blows: (FIT.blows - 3 * plain(s, 'measure') - 2 * plain(s, 'start')) * two };
+  return { grub: 0, scrap: Math.max(10, Math.round(scrap * two * half)), finds: { [A.find]: Math.ceil((rule(s, 'fiddle') ? 2 : FIT.finds) * half) }, blows: (FIT.blows - less) * two };
 }
 const wants = (p: Price) => Object.entries(p.finds) as [FindId, number][];
 /** The rare things still short for something. */
@@ -661,7 +678,10 @@ export const canMake = (s: State, m: Make) => { const p = priceOf(s, m); return 
 /** Whether everything it needs can be found somewhere he can get to. */
 export const canGet = (s: State, m: Make) => wants(priceOf(s, m)).every(([k]) => spotOpen(s, FINDS[k].from));
 const pay = (s: State, p: Price, way = -1) => { s.grub = (s.grub ?? 0) + way * p.grub; s.scrap = (s.scrap ?? 0) + way * p.scrap; for (const [k, n] of wants(p)) s.finds = { ...s.finds, [k]: findsOf(s, k) + way * n }; };
-const allowed = (s: State, m: Make) => (m.what === 'supper' ? !!SUPPERS[m.id] : !!ALTERS[m.id] && ownedOf(s).includes(ALTERS[m.id].weapon) && !crafted(s, m.id));
+const allowed = (s: State, m: Make) => (m.what === 'supper' ? !!SUPPERS[m.id] : m.what === 'mend' ? isBroken(s, m.id) : !!ALTERS[m.id] && rackOpen(s, ALTERS[m.id].grip) && !crafted(s, m.id));
+/** A rack is there once he owns something to go on it. */
+export const rackOpen = (s: State, g: Grip) => ownedOf(s).some((w) => WEAPONS[w].grip === g);
+export const nameOf = (m: Make) => (m.what === 'supper' ? SUPPERS[m.id].name : m.what === 'mend' ? WEAPONS[m.id].name : ALTERS[m.id].name);
 
 /** Go somewhere to work. */
 export function goTo(s: State, id: SpotId): boolean {
@@ -674,7 +694,7 @@ export function goTo(s: State, id: SpotId): boolean {
 /** Make this now if he has what it takes; if not, off he goes to where the missing part is found, and he remembers what it was for. */
 export function want(s: State, m: Make): 'making' | 'gathering' | null {
   if (s.level < JOBS_LEVEL || s.bossRun || !allowed(s, m)) return null;
-  if (!canMake(s, m)) { const to = FINDS[shortOf(s, m)[0] ?? wants(priceOf(s, m))[0][0]].from; if (!canGet(s, m)) return null; s.goal = m; goTo(s, to); return 'gathering'; }
+  if (!canMake(s, m)) { const [short] = shortOf(s, m), to = short ? FINDS[short].from : m.what === 'supper' ? FINDS[SUPPERS[m.id].needs[0]].from : spotOf(s, 'dig'); if (!canGet(s, m)) return null; s.goal = m; goTo(s, to); return 'gathering'; }
   if (s.making && (s.making.what !== m.what || s.making.id !== m.id)) putBack(s);
   if (!s.making) { const p = priceOf(s, m); pay(s, p); s.making = { ...m, done: 0, tapped: 0, paid: p }; }
   delete s.goal; const job = benchFor(m); if (jobOf(s) !== job) setJob(s, job); return 'making';
@@ -692,9 +712,12 @@ export function help(s: State): boolean { if (!ripe(s)) return false; s.helped =
 export type Next = { say: string; name: string; make: Make } | null;
 export function nextUp(s: State): Next {
   if (s.level < JOBS_LEVEL || s.bossRun) return null;
-  const job = jobOf(s), nameOf = (m: Make) => (m.what === 'supper' ? SUPPERS[m.id].name : ALTERS[m.id].name);
-  if (job !== 'fight') return s.goal && !s.making && canMake(s, s.goal) ? { say: s.goal.what === 'supper' ? 'Enough to cook' : 'Enough to fit', name: nameOf(s.goal), make: s.goal } : null;
-  if (!s.beatenBy || !s.bossReady || s.suppers?.length) return null;
+  const job = jobOf(s);
+  if (job !== 'fight') return s.goal && !s.making && canMake(s, s.goal) ? { say: s.goal.what === 'supper' ? 'Enough to cook' : s.goal.what === 'mend' ? 'Enough to mend it' : 'Enough to make it', name: nameOf(s.goal), make: s.goal } : null;
+  if (!s.beatenBy || !s.bossReady || s.suppers?.length) {
+    // what he is holding is broken, and there is something he can do about it
+    const make: Make = { what: 'mend', id: handOf(s) }; return isBroken(s, make.id) && !s.making && canGet(s, make) ? { say: canMake(s, make) ? 'Broken. He can mend it now' : 'Broken. It can be mended', name: nameOf(make), make } : null;
+  }
   // the supper that goes with what he already carries
   const has = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : [])), ids = SUPPER_IDS.filter((k) => canGet(s, { what: 'supper', id: k })), fit = (k: SupperId) => SUPPERS[k].suits.filter((x) => has.includes(x)).length;
   if (!ids.length) return null;
@@ -744,7 +767,8 @@ function finish(s: State) {
   const m = s.making!; delete s.making;
   if (m.what === 'supper') return serve(s, m.id, m.tapped);
   if (rule(s, 'glow') && m.tapped >= 5) s.scrap = (s.scrap ?? 0) + Math.floor(m.paid.scrap / 2);
-  // it goes straight on: whatever was there before is still his, and free to put back
+  if (m.what === 'mend') return mended(s, m.id);
+  // it goes straight on: whatever made room for it is still his, and free to put back
   s.crafted = [...(s.crafted ?? []), m.id]; fit(s, m.id);
 }
 
@@ -912,7 +936,7 @@ export function settle(s: State & { relics?: string[] }) {
   if (!s.owned) {
     s.beaten = { ...s.beaten };
     for (let m = BOSS_EVERY; m < s.mile; m += BOSS_EVERY) s.beaten[bossFor(m)] ||= 1;
-    finds(s, []); s.owned = ownedOf(s);
+    finds(s, []); s.owned = ownedOf(s); delete s.broken;
   }
   if (s.hand && !s.owned.includes(s.hand)) delete s.hand;
   if (s.load && s.load !== 'junk' && (!s.owned.includes(s.load) || s.load === handOf(s))) delete s.load;
@@ -921,9 +945,14 @@ export function settle(s: State & { relics?: string[] }) {
   // from when scrap bought gear ranks and was worth more the deeper he was: a fair heap of the new sort
   if (!s.jobKnots) { s.jobKnots = {}; s.scrap = Math.min(120, s.scrap ?? 0); delete s.bench; delete s.blows; }
   // from when every weapon took the same three changes, cooking was tinkering, and a job's tree taught him to fight
-  if (Object.values(s.altered ?? {}).some((l) => l.some((x) => !ALTERS[x])) || (s as { fitted?: number }).fitted) { delete s.altered; delete (s as { fitted?: number }).fitted; }
-  if (s.making && !(s.making.what === 'supper' ? SUPPERS[s.making.id] && typeof s.making.paid.finds === 'object' : ALTERS[s.making.id])) { s.grub = (s.grub ?? 0) + s.making.paid.grub; s.scrap = (s.scrap ?? 0) + s.making.paid.scrap; delete s.making; }
-  if (s.goal && !(s.goal.what === 'supper' ? SUPPERS[s.goal.id] : ALTERS[s.goal.id])) delete s.goal;
+  // and from when upgrades belonged to one weapon: what he made is still his, and what was fitted goes on the rack
+  const old = s as { altered?: Record<string, AlterId[]>; fitted?: number };
+  if (s.crafted) s.crafted = s.crafted.filter((x) => ALTERS[x]);
+  if (old.altered) for (const x of Object.values(old.altered).flat()) if (crafted(s, x) && rackOf(s, ALTERS[x].grip).length < RACK) fit(s, x);
+  delete old.altered; delete old.fitted;
+  if (s.broken) s.broken = s.broken.filter((x) => ownedOf(s).includes(x));
+  if (s.making && !(s.making.what === 'supper' ? SUPPERS[s.making.id] && typeof s.making.paid.finds === 'object' : s.making.what === 'mend' ? isBroken(s, s.making.id) : ALTERS[s.making.id])) { s.grub = (s.grub ?? 0) + s.making.paid.grub; s.scrap = (s.scrap ?? 0) + s.making.paid.scrap; delete s.making; }
+  if (s.goal && !(s.goal.what === 'supper' ? SUPPERS[s.goal.id] : s.goal.what === 'mend' ? isBroken(s, s.goal.id) : ALTERS[s.goal.id])) delete s.goal;
   for (const id of Object.keys(s.jobKnots)) if (!knotOf(id)) delete s.jobKnots[id];
   for (const j of WORK_IDS) { if (spare(s, j) < 0 || ROOTS[j].knots.some((k) => taken(s, k.id) && k.needs && !rule(s, k.needs))) for (const k of ROOTS[j].knots) delete s.jobKnots[k.id]; const a = s.jobAim?.[j]; if (a && knotOf(a)?.job !== j) delete s.jobAim![j]; }
   if (stuck(s, jobOf(s))) { s.job = 'fight'; delete s.work; }

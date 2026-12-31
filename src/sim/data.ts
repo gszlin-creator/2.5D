@@ -58,7 +58,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   // Each belongs to a weapon and is his only while he holds it.
   grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Heavy Throw hits twice as hard.', quip: 'Measured by eye.' },
   reel: { id: 'reel', name: 'Reel In', unlock: 0, arm: 'hook', cd: 15, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'trapped'], text: 'Hits, and drags the foe’s next big move forward to right now. He waits until your answer to it is rested.', quip: 'I would like to get this over with.' },
-  change: { id: 'change', name: 'Loose Change', unlock: 0, arm: 'sock', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'Hits harder for every swing since the last time, up to six.', quip: 'It adds up.' },
+  change: { id: 'change', name: 'Loose Change', unlock: 0, arm: 'sock', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'Hits harder for every swing since the last time, up to six, and always counts three more than he made.', quip: 'It adds up.' },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -188,21 +188,24 @@ export const LOOK_NOTES: Record<GearId, [string, string, string]> = {
 export type WeaponId = 'cleaver' | 'spade' | 'hook' | 'sock' | 'club' | 'pick' | 'fish';
 /** What is thrown: a weapon, or whatever is on top. */
 export type LoadId = WeaponId | 'junk';
+/** What sort of weapon it is. Upgrades go by this, never by the weapon, so there are three racks however many weapons there are. */
+export type Grip = 'one' | 'two' | 'fist';
+export const GRIPS: Record<Grip, string> = { one: 'One-handed', two: 'Two-handed', fist: 'Fists' };
 export interface Weapon {
-  id: WeaponId; name: string; quip: string;
+  id: WeaponId; grip: Grip; name: string; quip: string;
   /** Where it comes from: the first win over a boss, or enough hauls at a job. Neither means he starts with it. */
   foe?: FoeId; job?: WorkId; hauls?: number;
   /** Holding it either does something to his swings or teaches a skill. */
   skill?: SkillId; held: string; thrown: string;
 }
 export const WEAPONS: Record<WeaponId, Weapon> = {
-  cleaver: { id: 'cleaver', name: 'Notched Cleaver', quip: 'One previous owner. Briefly.', held: 'Swings hit a sixth harder.', thrown: 'Hits three times as hard on a staggered foe.' },
-  spade: { id: 'spade', name: 'Sexton’s Spade', quip: 'He will not need it. He is in it.', foe: 'watchman', skill: 'grave', held: 'Digs a hole for whatever you throw next.', thrown: 'Traps the foe for 6 seconds.' },
-  hook: { id: 'hook', name: 'Boat Hook', quip: 'Reaches things that are not mine yet.', foe: 'ferryman', skill: 'reel', held: 'Makes the foe’s big move come when you are ready.', thrown: 'Goes through shells, and takes 5 seconds off every skill’s rest.' },
-  sock: { id: 'sock', name: 'Sock of Pennies', quip: 'My savings. And a sock.', foe: 'toad', skill: 'change', held: 'Saves up swings for one big hit.', thrown: 'Bursts. A third of the lantern fills again.' },
-  club: { id: 'club', name: 'Nailed Branch', quip: 'The nails were its idea.', foe: 'moth', held: 'Every swing keeps a burn going a little longer.', thrown: 'Soaked in lamp oil. The foe burns for 8 seconds.' },
-  pick: { id: 'pick', name: 'Miner’s Pick', quip: 'Pointy both ways. No wrong end.', job: 'dig', hauls: 45, held: 'Swings hit twice as hard on a trapped foe.', thrown: 'Staggers the foe for 2.5 seconds.' },
-  fish: { id: 'fish', name: 'Large Dead Pike', quip: 'Still fresher than the soup.', job: 'forage', hauls: 45, held: 'Every swing heals you a little.', thrown: 'The foe’s next two hits do 60% less.' },
+  cleaver: { id: 'cleaver', grip: 'one', name: 'Notched Cleaver', quip: 'One previous owner. Briefly.', held: 'Swings hit a sixth harder.', thrown: 'Hits three times as hard on a staggered foe.' },
+  spade: { id: 'spade', grip: 'two', name: 'Sexton’s Spade', quip: 'He will not need it. He is in it.', foe: 'watchman', skill: 'grave', held: 'Digs a hole for whatever you throw next.', thrown: 'Traps the foe for 6 seconds.' },
+  hook: { id: 'hook', grip: 'two', name: 'Boat Hook', quip: 'Reaches things that are not mine yet.', foe: 'ferryman', skill: 'reel', held: 'Makes the foe’s big move come when you are ready.', thrown: 'Goes through shells, and takes 5 seconds off every skill’s rest.' },
+  sock: { id: 'sock', grip: 'one', name: 'Sock of Pennies', quip: 'My savings. And a sock.', foe: 'toad', skill: 'change', held: 'Saves up swings for one big hit.', thrown: 'Bursts. A third of the lantern fills again.' },
+  club: { id: 'club', grip: 'one', name: 'Nailed Branch', quip: 'The nails were its idea.', foe: 'moth', held: 'Every swing keeps a burn going a little longer.', thrown: 'Soaked in lamp oil. The foe burns for 8 seconds.' },
+  pick: { id: 'pick', grip: 'two', name: 'Miner’s Pick', quip: 'Pointy both ways. No wrong end.', job: 'dig', hauls: 45, held: 'Swings hit twice as hard on a trapped foe.', thrown: 'Staggers the foe for 2.5 seconds.' },
+  fish: { id: 'fish', grip: 'two', name: 'Large Dead Pike', quip: 'Still fresher than the soup.', job: 'forage', hauls: 45, held: 'Every swing heals you a little.', thrown: 'The foe’s next two hits do 60% less.' },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const JUNK = { name: 'Generic Trash', quip: 'Whatever is on top. I do not look.', thrown: 'No tricks, but there is a lot of it. Hits hardest.' };
