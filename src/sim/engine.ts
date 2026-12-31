@@ -256,7 +256,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
       const c = foeCast(e);
       if (!c || !e.cast) return false;
       // Pot Lid is short, so it waits for the blow. Sand only answers a channel.
-      if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7;
+      if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
       if (skill === 'sand') return c.kind === 'channel';
       return true;
     }
