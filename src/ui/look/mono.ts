@@ -8,15 +8,15 @@ import { MINOR } from './words';
    chosen, and four claws through everything else. */
 const [INK, DEEP, MOSS, FERN, LEAF, PALE] = ramp('060805 141d0c 2b4014 5d8420 b4dc30 f4fbe0'), RED = ramp('4c0a0c c81e1e ff5a48'), VIOLET = ramp('2a1058 7a34dc b88cff');
 const B = 24;
-const inside = (p: readonly Pt[]) => { const f = shape(p); return (x: number, y: number) => f(x, y)[0] >= 0; };
-const fill = (s: Sheet, p: readonly Pt[], c: number | ((x: number, y: number) => number)) => { const f = inside(p), X = p.map((q) => q[0]), Y = p.map((q) => q[1]); s.fill((x, y) => (f(x, y) ? (typeof c === 'number' ? c : c(x, y)) : 0), Math.min(...X), Math.min(...Y), Math.max(...X) + 1, Math.max(...Y) + 1); };
-const move = (p: readonly Pt[], dx: number, dy: number): Pt[] => p.map(([x, y]) => [x + dx, y + dy]);
+export const inside = (p: readonly Pt[]) => { const f = shape(p); return (x: number, y: number) => f(x, y)[0] >= 0; };
+export const fill = (s: Sheet, p: readonly Pt[], c: number | ((x: number, y: number) => number)) => { const f = inside(p), X = p.map((q) => q[0]), Y = p.map((q) => q[1]); s.fill((x, y) => (f(x, y) ? (typeof c === 'number' ? c : c(x, y)) : 0), Math.min(...X), Math.min(...Y), Math.max(...X) + 1, Math.max(...Y) + 1); };
+export const move = (p: readonly Pt[], dx: number, dy: number): Pt[] => p.map(([x, y]) => [x + dx, y + dy]);
 /** The same shape in one flat colour. */
-const tone = (a: Sheet, c: number) => { const o = new Sheet(a.w, a.h); for (let i = 0; i < a.d.length; i++) if (a.d[i]) o.d[i] = c; return o; };
+export const tone = (a: Sheet, c: number) => { const o = new Sheet(a.w, a.h); for (let i = 0; i < a.d.length; i++) if (a.d[i]) o.d[i] = c; return o; };
 /** Printer's dots, square ones, that grow with v. */
 const dots = (x: number, y: number, v: number, n = 8) => { const X = (x + y) % n, Y = ((x - y) % n + n) % n, r = clamp(v) * n * 0.5; return Math.abs(X - n / 2) < r && Math.abs(Y - n / 2) < r; };
 /** Two ears, the far one longer, so that a board is also a head turned a little away. */
-const ears = (w: number, h: number, k: number): Pt[][] => [[[B + 4, B + h * 0.45], [B - 10 * k, B - 13 * k], [B + 20 * k, B + 3]], [[B + w - 26 * k, B + 3], [B + w + 15 * k, B - 17 * k], [B + w - 2, B + h * 0.5]]];
+export const ears = (w: number, h: number, k: number): Pt[][] => [[[B + 4, B + h * 0.45], [B - 10 * k, B - 13 * k], [B + 20 * k, B + 3]], [[B + w - 26 * k, B + 3], [B + w + 15 * k, B - 17 * k], [B + w - 2, B + h * 0.5]]];
 /** Claw marks: long, thin at both ends, and never quite level with each other. */
 function claws(s: Sheet, x: number, y: number, l: number, fat: number, c: number, lean = -0.62, n = 4) { for (let i = 0; i < n; i++) { const X = x + i * fat * 3.1, q = l * [0.8, 1, 0.94, 0.66][i % 4], Y = y + [14, 0, 5, 22][i % 4] * l / 120; fill(s, [[X, Y], [X + fat + lean * q * 0.45, Y + q * 0.45], [X + lean * q, Y + q], [X - fat * 0.3 + lean * q * 0.5, Y + q * 0.5]], c); } }
 
@@ -35,17 +35,17 @@ function board(s: Sheet, b: Board) {
   if (what !== 'button') { const x = B + w * (0.3 + hash(3, 3, seed) * 0.3); for (let i = 0; i < 7; i++) for (let y = 0; y < B + 9 - i * 1.4; y++) if (y > B - 8) { const at = Math.round(x + i - y * 0.3) + y * s.w; if (s.d[at] === INK) s.d[at] = 0; } }
   if (b.side) { const x = B + w - b.side, q: Pt[] = [[x + 20, B - 5], [B + w + 5, B + 1], [B + w - 5, B + h - 3], [x + 5, B + h + 6]], no = b.sideRole === 'dim', on = b.sideRole === 'hot'; if (!no) fill(s, move(q, 5, 5), on ? LEAF : MOSS); const o = new Sheet(s.w, s.h); fill(o, q, no ? DEEP : on ? PALE : LEAF); o.edge(INK, 3); s.stamp(o); }
 }
-let mug: Sheet | undefined;
+export let mug: Sheet | undefined;
 /** Lettering set like a playbill: a great first letter hanging below the line, and the little words small and raised. */
 const set = new Map<string, { w: number; h: number; on: Uint8Array; from: number[] }>();
-function poster(text: string, big: boolean) {
+export function poster(text: string, big: boolean) {
   const id = `${+big}${text}`, had = set.get(id); if (had) return had;
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, f = (n: string, px = 40) => `${px}px "Underdeep Poster ${n}"`, base = big ? 54 : 34, h = big ? 78 : 50;
   let from: number[] = []; const lay = (draw: boolean) => { let x = 2; from = []; for (const w of text.split(' ')) { const put = (t: string, font: string, dy: number) => { g.font = font; for (let i = 0; i < t.length; i++) from.push(x + Math.round(g.measureText(t.slice(0, i)).width)); if (draw) g.fillText(t, x, base + dy); x += Math.round(g.measureText(t).width); }; if (MINOR.test(w)) put(w, big ? f('Middle') : f('Small', 20), big ? -8 : -5); else { put(w[0], f(big ? 'Huge' : 'Large'), big ? 12 : 8); if (w.length > 1) put(w.slice(1), f(big ? 'Large' : 'Middle'), 0); } x += big ? 9 : 6; } return x; };
   const w = c.width = lay(false) + 2; c.height = h; lay(true); const im = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h); for (let i = 0; i < on.length; i++) on[i] = +(im[i * 4 + 3] > 127);
   const out = { w, h, on, from }; if (document.fonts.check(f('Large'))) set.set(id, out); return out;
 }
-const fits = (text: string, grand: boolean, room: number) => grand && room > 230 && poster(text, true).w < room * 0.96;
+export const fits = (text: string, grand: boolean, room: number) => grand && room > 230 && poster(text, true).w < room * 0.96;
 export const mono: Look = {
   dot: 1, bleed: B, board,
   measure(text, grand, room) { const p = poster(text, fits(text, grand, room)); return { w: grand ? room : p.w + 118, h: grand ? (room > 230 ? 116 : 84) : 74 }; },
@@ -84,7 +84,7 @@ function slash(s: Sheet, u: number) {
   const a = clamp(u / 0.2) * w * 1.1, b = clamp((u - 0.3) / 0.35) * w * 1.1; if (b < a) fill(s, [[b, line(b) - 1], [(a + b) / 2, line((a + b) / 2) - 3], [a, line(a)], [(a + b) / 2, line((a + b) / 2) + 3]], PALE);
 }
 /** Overshoots, then settles. */
-const spring = (u: number) => { const v = clamp(u) - 1; return 1 + 2.4 * v * v * v + 1.4 * v * v; };
+export const spring = (u: number) => { const v = clamp(u) - 1; return 1 + 2.4 * v * v * v + 1.4 * v * v; };
 /** A skill's name: three blades shoot in from the edge of the view one after another, its picture is thrown down on them, and the letters land. */
 function call(s: Sheet, text: string, t: number, id: string | null) {
   const { w, h } = s, p = poster(text, false), cy = h * 0.56, end = p.w + 84, blade = (from: number, fat: number, dx: number, dy: number, c: number) => { const x = (end + dx + 14) * spring((t - from) / 0.13) - 14; if (t <= from || x < 0) return; fill(s, [[-9, cy + 5 - fat + dy], [x, cy - 5 - fat * 0.8 + dy], [x + 22, cy - 9 + dy], [x - 8, cy - 4 + fat * 0.8 + dy], [-9, cy + 5 + fat + dy]], c); };
