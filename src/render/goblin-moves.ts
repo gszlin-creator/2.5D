@@ -118,7 +118,7 @@ export const EDGE = 48, STONE = 0.04;
 /** Down on his hunkers, work held up to his nose. */
 const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], footR: [-0.2, 0, 0.06], heelL: 0.25, heelR: 0.25, splay: 0.6, face: [0.2, 0, 0.08], jaw: 0.06, sack: [-0.42, 0, 0] });
 
-/** What he cannot do with a straight face. */
+/** What he enjoys doing. */
 const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook']);
 const ONCE: Record<string, [number, Stance][]> = {
   ready: [[0, FIGHT], [0.38, WIND]],
@@ -247,7 +247,7 @@ export function poser(b: Bones, kit?: Kit) {
     // his eyes get where he is going before his head does, and he blinks
     const wink = t % 3.7, shut = Math.max(anim === 'down' || anim === 'hurt' ? 0.8 : doze, wink < 0.14 ? Math.sin((wink / 0.14) * Math.PI) : 0), side = THREE.MathUtils.clamp(fy * 0.6 + Math.sin(t * 0.9) * 0.18, -0.45, 0.45), wide = anim === 'startle' ? 0.8 : 0;
     for (const e of eyes) { e.look.rotation.set(0.05, side - 0.2 * e.s * 0.6, 0); e.look.scale.set(1, (1 - 0.88 * shut) * (1 + 0.25 * wide), 1); e.brow.position.y = 0.206 + wide * 0.02 - shut * 0.008; }
-    // his mouth stays shut until he is up to something, or has just got away with it
+    // his smile deepens when he is up to something, or has just got away with it
     const glee = Math.max(LOUD.has(anim) ? THREE.MathUtils.smoothstep(o.jaw, 0.1, 0.32) : 0, anim === 'hurt' || anim === 'down' ? 0 : p.glee ?? 0); glad = fresh ? glee : glad + (glee - glad) * (1 - Math.exp(-dt * 24));
     b.grin.visible = glad > 0.3; b.mouth.visible = !b.grin.visible; b.grin.scale.y = 0.4 + 0.6 * glad; jaw.rotation.set(o.jaw * 0.12 + glad * 0.14, 0, 0); b.grin.rotation.x = jaw.rotation.x;
     b.swing.rotation.set(...o.sack); const moving = anim === 'walk' || anim === 'scuttle'; b.lamp.rotation.set(0, 0, 0);

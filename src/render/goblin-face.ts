@@ -4,12 +4,12 @@ import type { Bones, V } from './goblin-bones';
 import { type Joint, mat } from './rig';
 
 /* The Merchant's face, cut in flat planes and laid over the clay of his head, because clay rounds off every edge it is given.
-   He has two mouths and shows one at a time: shut, which is a lit lower lip over a soft shadow and never a drawn line, and
-   an open lopsided grin for when he is up to something. No teeth in either, by request. */
+   He has two smiles, both even, ear to ear and full of cartoon teeth, and shows one at a time: the everyday one, and a deeper
+   one for when he is up to something. */
 
 const SKIN = '528a3c', LIT = '6aa84c', NOSE = '6aa850';
-/** The height of the mouth, how far it sits and reaches to the side, how much higher its cheeky end is, and the hook at that end. That end is on his right, which a fight shows. */
-const LINE = -0.016, UP = -1, AT = 0.01, HALF = 0.082, TILT = 0.011, HOOK = 0.034, GAPE = 0.075;
+/** The height of the smile in the middle, how far it reaches to each side and how much higher its corners are; and which brow is the raised one, his right, which a fight shows. */
+const LINE = -0.004, HALF = 0.112, CURVE = 0.05, UP = -1;
 
 export function face(b: Bones) {
   const { head, jaw, plain, eyes } = b, solid: THREE.Mesh[] = [], both = (ps: V[]): V[] => ps.flatMap(([x, y, z]): V[] => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
@@ -36,21 +36,28 @@ export function face(b: Bones) {
   cut(plain, both([[0.045, 0.09, 0.215], [0.05, -0.012, 0.242], [0, -0.012, 0.25], [0.118, -0.004, 0.172], [0.1, 0.07, 0.19], [0.1, -0.022, 0.1]]), SKIN);
   // jaw: a long flat-sided wedge with a square end
   cut(jaw, both([[0, 0.033, 0.238], [0.05, 0.033, 0.228], [0.112, 0.033, 0.16], [0.125, 0.033, 0.06], [0.04, -0.04, 0.247], [0.034, -0.095, 0.225], [0.095, -0.04, 0.12], [0.04, -0.085, 0.13]]), LIT, 18, jaw.position);
-  // the cheek that the smile pushes up, with the fold under it
-  const X = AT + HALF + 0.012, Y = -0.012 + TILT + HOOK;
-  cut(plain, ([[X - 0.02, Y + 0.05, 0.226], [X + 0.03, Y + 0.052, 0.2], [X + 0.05, Y + 0.03, 0.165], [X + 0.006, Y + 0.022, 0.24], [X + 0.03, Y + 0.004, 0.19], [X, Y, 0.2], [X, Y + 0.03, 0.15]] as V[]).map(([x, y, z]): V => [x * UP, y, z]), LIT);
+  // the cheeks that the smile pushes up, with the fold under each
+  const X = HALF + 0.004, Y = LINE + CURVE;
+  for (const s of [1, -1]) cut(plain, ([[X - 0.02, Y + 0.046, 0.218], [X + 0.024, Y + 0.05, 0.196], [X + 0.042, Y + 0.03, 0.16], [X + 0.004, Y + 0.02, 0.222], [X + 0.024, Y + 0.004, 0.18], [X, Y, 0.18], [X, Y + 0.03, 0.14]] as V[]).map(([x, y, z]): V => [x * s, y, z]), LIT);
 
-  // both mouths are draped over whatever is in front there. u runs from the low corner, 0, to the high one, 1
-  const ray = new THREE.Raycaster(), ahead = new THREE.Vector3(0, 0, -1), unit = (u: number) => Math.min(1, Math.max(0, u)), full = (u: number) => Math.sin(Math.PI * unit(u)) ** 0.6;
-  const on = (u: number, dy: number, off: number): V => { const v = u * 2 - 1, x = UP * (AT + v * HALF), y = LINE + TILT * v + HOOK * Math.max(0, v) ** 2.2 + dy; ray.set(new THREE.Vector3(x, y, 1), ahead); return [x, y, (ray.intersectObjects(solid)[0]?.point.z ?? 0.1) + off - 0.003]; };
-  const drape = (j: Joint, hex: string, kind: number, rows: ((u: number) => V)[], from = 0, to = 1) => {
-    const N = 20, grid = rows.map((r) => Array.from({ length: N + 1 }, (_, i) => r(from + ((to - from) * i) / N).map((c, n) => c - j.position.getComponent(n)))), out: number[] = [];
-    for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < N; i++) { const p = grid[r][i], q = grid[r + 1][i], a = grid[r][i + 1], c = grid[r + 1][i + 1]; out.push(...p, ...a, ...q, ...a, ...c, ...q); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.computeVertexNormals(); j.put(g, mat(hex, kind));
+  // a mouth is draped over whatever is in front there. u runs from one corner, -1, to the other, 1
+  const ray = new THREE.Raycaster(), ahead = new THREE.Vector3(0, 0, -1);
+  const on = (u: number, dy: number, off: number): V => { const x = u * HALF, y = LINE + CURVE * Math.abs(u) ** 1.8 + dy; ray.set(new THREE.Vector3(x, y, 1), ahead); return [x, y, (ray.intersectObjects(solid)[0]?.point.z ?? 0.1) + off]; };
+  const sheet = (j: Joint, hex: string, kind: number, tris: V[], lit = false) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flatMap((p) => p.map((c, n) => c - j.position.getComponent(n))), 3)); g.computeVertexNormals(); if (lit) { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0.6, 0.8); } j.put(g, mat(hex, kind)); };
+  const drape = (j: Joint, hex: string, kind: number, rows: ((u: number) => V)[], lit = false) => {
+    const N = 24, grid = rows.map((r) => Array.from({ length: N + 1 }, (_, i) => r((i / N) * 2 - 1))), out: V[] = [];
+    for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < N; i++) { const p = grid[r][i], q = grid[r + 1][i], a = grid[r][i + 1], c = grid[r + 1][i + 1]; out.push(p, q, a, a, q, c); }
+    sheet(j, hex, kind, out, lit);
   };
-  drape(b.mouth, '20401e', 0, [(u) => on(u, 0.017 * full(u) + 0.001, 0.003), (u) => on(u, 0, 0.003)]);
-  drape(b.mouth, '66a048', 18, [(u) => on(u, 0.001, 0.003), (u) => on(u, -0.018 * full(u), 0.003 + 0.02 * full(u)), (u) => on(u, -0.044 * full(u), 0.002)], 0.02, 0.98);
-  const deep = (u: number) => GAPE * Math.sin(Math.PI * unit(u) ** 1.5) ** 0.8, tongue = (u: number) => Math.min(deep(u) * 0.5, 0.034 * Math.sin(Math.PI * unit((u - 0.3) / 0.55)));
-  drape(b.grin, '34100e', 0, [0, 0.25, 0.5, 0.75, 1].map((q) => (u: number) => on(u, 0.004 - deep(u) * q, 0.008)));
-  drape(b.grin, 'a04434', 0, [1, 0.5, 0].map((q) => (u: number) => on(u, 0.006 - deep(u) + tongue(u) * q, 0.012)), 0.3, 0.85);
+  /** One white block, that deep in the middle, with a dark zigzag through it, as a cartoon draws teeth: single ones turn to noise at sixty pixels. n: how many points hang down. wide: half the width of the line. sway: how far it swings. */
+  const zigzag = (j: Joint, gape: number, n: number, wide: number, sway: number) => {
+    const rim = 0.007;
+    const deep = (u: number) => gape * Math.max(0, 1 - Math.abs(u) ** 2.8) ** 0.55 + 0.001, rows = [0, 0.25, 0.5, 0.75, 1];
+    drape(j, '2a0c10', 0, rows.map((q) => (u: number) => on(u, 0.003 + rim * 0.6 - (deep(u) + rim * 1.6) * q, 0.006)));
+    drape(j, 'f2e8cc', 0, rows.map((q) => (u: number) => on(u * 0.95, -deep(u * 0.95) * q, 0.01)), true);
+    const pts = Array.from({ length: 2 * n + 1 }, (_, i) => (i / n - 1) * 0.95), out: V[] = [], y = (i: number) => -deep(pts[i]) * (0.5 + (i % 2 ? sway : -sway));
+    for (let i = 0; i < 2 * n; i++) for (const [f, g] of [[0, 0.5], [0.5, 1]]) { const at = (t: number, d: number) => on(pts[i] + (pts[i + 1] - pts[i]) * t, y(i) + (y(i + 1) - y(i)) * t + d, 0.014), p = at(f, wide), q = at(f, -wide), a = at(g, wide), c = at(g, -wide); out.push(p, q, a, a, q, c); }
+    sheet(j, '2a0c10', 0, out);
+  };
+  zigzag(b.mouth, 0.05, 4, 0.0085, 0.22); zigzag(b.grin, 0.078, 3, 0.013, 0.22);
 }
