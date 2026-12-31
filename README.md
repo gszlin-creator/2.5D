@@ -180,6 +180,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-bones.ts` is his skeleton. It has sixteen named slots (both grips, hip, back, bag, crown, face, belt, shoulders, wrists, feet) for hanging things on him.
 - `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
 - `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
+- `goblin-trim.ts` is what his gear gains as it is improved. Each of the four slots changes how he looks at ranks 3, 9 and 18 (`LOOKS` in `data.ts`), with a line for each in `LOOK_NOTES`. Pieces are big and plain, because he is sixty pixels tall, and red, gold and green stay his colours.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
 - `tools/things.html` lays out everything he throws or holds. To add something for the sack: a line in `SMALL` in `src/render/props.ts` and its name in `JUNK`; for the lantern, `BIG` and `STOCK`. Shape it in clay and it gets the paint, the outline and the pixels by itself.
 - Effects are sparks and motes, never drawn lines: use `trail` in `fx.ts` for light running from one place to another.
