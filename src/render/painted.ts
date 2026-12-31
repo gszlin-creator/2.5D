@@ -12,7 +12,7 @@ import { rng } from './textures';
 
 /** A room is put up a rock or two at a time, with a pause after each, so that it can be done while he is busy elsewhere. */
 export type Building = Generator<void, Site>;
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const SWAY = (t: number, n: number) => 1 + Math.sin(t * 11 + n * 3) * 0.035 + Math.sin(t * 4.3 + n * 5) * 0.03;
 
 /** The lamps of a room: light on things, and light in the air round them. They flicker together. */
@@ -96,6 +96,39 @@ export function* quay(): Building {
 
 /** How many lumps make a face. The save counts loads, so this must not change. */
 const FACE = 42;
+/** A face he works at: one lump comes away with every load, those his pick can reach going first. bits: what the last kind of lump is full of. */
+export function workFace(group: THREE.Group, r: () => number, HIM: THREE.Vector3, tints: [string, string, string], bits: (k: Kit, on: (n: number) => THREE.Vector3) => void) {
+  const at = group.position, HIT = V(HIM.x + 1.15, 0.82, 0.45), KINDS = 3, part = Math.ceil(FACE / KINDS), shapes = Array.from({ length: KINDS }, (_, i) => {
+    const k = new Kit(0, 0).add('rock', chip(i === 2 ? 0.27 : 0.36, 0, 0, 0, i + 40, 0.9, 5), { c: tints[i] }); if (i === 2) bits(k, (e0) => { const a = r() * 6.28, u = r() * 2 - 1, e = Math.sqrt(1 - u * u) * e0; return V(Math.cos(a) * e, u * e0 * 0.9, Math.sin(a) * e); });
+    const g = new THREE.InstancedMesh(poured(k), daub, part); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; group.add(g); return g;
+  });
+  const lumps = Array.from({ length: FACE }, (_, i) => {
+    const row = Math.floor(i / 7), h = 0.2 + row * 0.42 + (r() - 0.5) * 0.12, z = -1.15 + (i % 7) * 0.4 + (row % 2) * 0.2 + (r() - 0.5) * 0.1;
+    return { mesh: shapes[i % KINDS], n: Math.floor(i / KINDS), home: V(HIM.x + 1.52 + h * 0.13 - Math.max(0, z) * 0.12 + r() * 0.1, h, z), p: V(0, 0, 0), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 0.8 - 0.4, r() * 6, r() * 0.8 - 0.4)), shown: true, order: Math.hypot(h - HIT.y, z - HIT.z) + r() * 0.35 };
+  }).sort((a, b) => a.order - b.order);
+  let gone = 0, fall = 9, clock = 0; const M = new THREE.Matrix4(), ONE = V(1, 1, 1), NONE = V(0, 0, 0);
+  return {
+    wear(n: number, live: boolean) {
+      const was = lumps[gone % FACE], left = n % FACE, through = live && left === 0;
+      // the pit fills its own holes: when he gets through, the next face comes down from above
+      if (through) fall = -1.1; else if (!live) fall = 9;
+      gone = left; lumps.forEach((l, i) => { l.shown = i >= gone && !through; });
+      return live ? { at: was.home.clone().add(at), through } : null;
+    },
+    update(t: number, k: number) {
+      const dt = Math.min(0.05, Math.max(0, t - clock)); clock = t; fall += dt; const blow = (k * 3) % 1, hits = Math.floor(k * 3);
+      lumps.forEach((l, i) => {
+        l.p.copy(l.home);
+        if (fall < 2) { const q = fall - (l.home.y * 0.16 + (i % 5) * 0.04), d = Math.max(0, 0.42 - q) / 0.42; l.shown = q > 0; l.p.y += (1 - (1 - d) ** 2) * 3.4; }
+        // the next to go works loose a little with each blow
+        else if (i === gone) { l.p.x -= hits * 0.05; l.p.z += hits && blow < 0.12 ? Math.sin(t * 90) * 0.03 : 0; }
+        l.mesh.setMatrixAt(l.n, M.compose(l.p, l.q, l.shown ? ONE : NONE));
+      });
+      for (const g of shapes) g.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 /** Far too big: the pit is dug round one coin. */
 export function* seam(): Building {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(57), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(-1.4, 1.9, 18), HIM = V(0.1, 0, 0);
@@ -140,36 +173,10 @@ export function* seam(): Building {
   view.lamps = lamps.air;
   group.add(shaft('#5fc8c8', 0.55, [-8, 20, -4.6], [-2.6, 3, -4.6], 1.2, 3.4), shaft('#5fc8c8', 0.4, [-3.5, 21, -4.8], [1.5, 8, -4.8], 0.8, 2.4), motes(40, [-3, 3, 0.3, 8, -3, 4], '#ffb868', 3, r), motes(30, [-5, 4, 2, 14, -5, 0], '#90e8e0', 1.2, r));
 
-  // the face itself: one lump comes away with every load, those his pick can reach going first. One in three is mostly money
-  const HIT = V(HIM.x + 1.15, 0.82, 0.45), KINDS = 3, part = Math.ceil(FACE / KINDS), shapes = Array.from({ length: KINDS }, (_, i) => {
-    const k = new Kit(0, 0).add('rock', chip(i === 2 ? 0.27 : 0.36, 0, 0, 0, i + 40, 0.9, 5), { c: ['7a6c62', '6c6460', '6a5a4c'][i] }); if (i === 2) for (let q = 0; q < 26; q++) { const a = r() * 6.28, u = r() * 2 - 1, e = Math.sqrt(1 - u * u) * 0.3; k.add('coin', coin().translate(Math.cos(a) * e, u * 0.27, Math.sin(a) * e), { c: 'e8b050' }); }
-    const g = new THREE.InstancedMesh(poured(k), daub, part); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; group.add(g); return g;
-  });
-  const lumps = Array.from({ length: FACE }, (_, i) => {
-    const row = Math.floor(i / 7), h = 0.2 + row * 0.42 + (r() - 0.5) * 0.12, z = -1.15 + (i % 7) * 0.4 + (row % 2) * 0.2 + (r() - 0.5) * 0.1;
-    return { mesh: shapes[i % KINDS], n: Math.floor(i / KINDS), home: V(HIM.x + 1.52 + h * 0.13 - Math.max(0, z) * 0.12 + r() * 0.1, h, z), p: V(0, 0, 0), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 0.8 - 0.4, r() * 6, r() * 0.8 - 0.4)), shown: true, order: Math.hypot(h - HIT.y, z - HIT.z) + r() * 0.35 };
-  }).sort((a, b) => a.order - b.order);
-  let gone = 0, fall = 9, clock = 0; const M = new THREE.Matrix4(), ONE = V(1, 1, 1), NONE = V(0, 0, 0);
+  const face = workFace(group, r, HIM, ['7a6c62', '6c6460', '6a5a4c'], (k, on) => { for (let q = 0; q < 26; q++) k.add('coin', coin().translate(...on(0.3).toArray()), { c: 'e8b050' }); });
   return {
     group, region: null, plot: { x: 5, r: 1e4, back: -1e4, alone: true }, spot: V(HIM.x - 0.02, 0, -0.13).add(at), turn: Math.PI / 2 - 0.42, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view,
-    wear(n, live) {
-      const was = lumps[gone % FACE], left = n % FACE, through = live && left === 0;
-      // the pit fills its own holes: when he gets through, the next face comes down from above
-      if (through) fall = -1.1; else if (!live) fall = 9;
-      gone = left; lumps.forEach((l, i) => { l.shown = i >= gone && !through; });
-      return live ? { at: was.home.clone().add(at), through } : null;
-    },
-    update(t, k) {
-      const dt = Math.min(0.05, Math.max(0, t - clock)); clock = t; fall += dt; lamps.flicker(t); const blow = (k * 3) % 1, hits = Math.floor(k * 3);
-      lumps.forEach((l, i) => {
-        l.p.copy(l.home);
-        if (fall < 2) { const q = fall - (l.home.y * 0.16 + (i % 5) * 0.04), d = Math.max(0, 0.42 - q) / 0.42; l.shown = q > 0; l.p.y += (1 - (1 - d) ** 2) * 3.4; }
-        // the next to go works loose a little with each blow
-        else if (i === gone) { l.p.x -= hits * 0.05; l.p.z += hits && blow < 0.12 ? Math.sin(t * 90) * 0.03 : 0; }
-        l.mesh.setMatrixAt(l.n, M.compose(l.p, l.q, l.shown ? ONE : NONE));
-      });
-      for (const g of shapes) g.instanceMatrix.needsUpdate = true;
-    },
+    wear: face.wear, update(t, k) { lamps.flicker(t); face.update(t, k); },
   };
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TEMPERS } from '../sim/roots';
-import { blowIn, type Combo, type Event, haste, type State, type Status, placeOf } from '../sim/engine';
+import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status, placeOf } from '../sim/engine';
 import { type Kind, SAYS, type Told, brief, kindOf } from '../ui/numbers';
 import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
@@ -24,7 +24,8 @@ import type { Building } from './painted';
 import { type Site, type SiteId, SITES } from './sites';
 import type { Haunt, PlaceId, Stand } from './haunts';
 import { FOLK } from './folk';
-import { FINDS, PAIRS, PERSON_IDS, type PersonId } from '../sim/people';
+import { PAIRS, PERSON_IDS, type PersonId } from '../sim/people';
+import { FINDS, type SpotId } from '../sim/work';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
@@ -33,7 +34,7 @@ import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
-type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer';
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer' | 'stir';
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
@@ -49,7 +50,6 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
 ];
 /** How far his legs turn over for each step of road. */
 const STEPS = { scuttle: 8, walk: 5.8, idle: 0 };
-const WORK: SiteId[] = ['forage', 'dig', 'tinker', 'city', 'warren'];
 const DAY_S = 260;
 /** Mist far back leans this way everywhere, as in the fishing room. */
 const FAR_MIST = new THREE.Color('#1c6068');
@@ -142,7 +142,7 @@ export class Stage {
   private expect(mile: number, a = regionAt(mile)) { const b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
-  private rising = new Map<SiteId, Building>(); private worker = false;
+  private work: SiteId[] = []; private rising = new Map<SiteId, Building>(); private worker = false;
   private place(job: SiteId, ms = Infinity) {
     let site = this.sites.get(job); if (site) return site; let b = this.rising.get(job); if (!b) { const made = SITES[job](); if ('next' in made) this.rising.set(job, b = made); else site = made; }
     for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
@@ -150,12 +150,12 @@ export class Stage {
   }
   /** The next bit of getting the work places ready. False once there is nothing left to do. */
   private raise(ms: number) {
-    const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
-    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) { const id = PERSON_IDS.find((q) => !this.folk.has(q)); if (!id || this.foe) return false; this.person(id); return true; }
+    const job = this.work.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
+    const cold = this.work.find((j) => !this.warmed.has(j)); if (!cold) { const id = PERSON_IDS.find((q) => !this.folk.has(q)); if (!id || this.foe) return false; this.person(id); return true; }
     this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
   }
   /** The list of jobs is open, so he may be off to one at any moment. */
-  hurry = false; private warmed = new Set<SiteId>();
+  hurry = false; /** Places he might be sent to next. */ maybe: SpotId[] = []; private warmed = new Set<SiteId>();
   /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
   private warm(site: Site) {
     if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
@@ -171,7 +171,7 @@ export class Stage {
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
   }
-  private him = goblin(); private hero = new Figure(this.him); private catchOf: Thing | null = null; private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
+  private him = goblin(); private hero = new Figure(this.him); private catchOf: Thing | null = null; private catches = new Map<string, Thing>(); private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
   private solids = new Map<FoeId, Solid>();
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
@@ -276,12 +276,13 @@ export class Stage {
   /** How the road and its fights look through the Lens, and what a blow does to it. */
   private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.14, blur: 0.5, air: 0.022, mist: new THREE.Color(), mistK: 0.5, exposure: 1.15, clear: 0.3, keep: [0.62, 0.35], steps: [26, 0.7] }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2(), spot: new THREE.Vector2() };
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
-  private site: Site | null = null; private job: SiteId | null = null; private toil = 0; private sites = new Map<SiteId, Site>();
-  private settleIn(job: SiteId | null) {
+  private site: Site | null = null; private job: WorkId | PlaceId | null = null; private toil = 0; private sites = new Map<SiteId, Site>(); private spot: SiteId | null = null;
+  private settleIn(job: WorkId | PlaceId | null, spot: SiteId | null = null) {
+    this.spot = spot;
     if (this.site) this.site.group.visible = false;
     this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.host(null);
     if (!job) return this.dress(undefined);
-    const site = this.place(job)!;
+    const site = this.place(spot!)!;
     this.site = site; this.dress(site.view); site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
     this.world.host(site.plot); this.world.group.visible = !!site.region; this.world.enter(site.region ?? 'pit', this.x, true); this.world.showRing(null, site.clear ? { x: site.spot.x, z: site.spot.z, r: site.clear } : undefined);
     this.anim.until = 0; this.look.x = 0; this.drawn = -1;
@@ -302,7 +303,7 @@ export class Stage {
     if (p !== this.haunt) {
       const back = this.haunt && !p; this.haunt = p; for (const f of this.folk.values()) f.mesh.removeFromParent(); this.stands = []; this.carried = null;
       if (back) { this.job = null; if (this.site) this.site.group.visible = false; this.site = null; this.settleIn(null); return this.restore(s); }
-      this.acts = []; this.timers = []; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.walking = false; this.ringX = null; this.world.showRing(null); this.settleIn(p);
+      this.acts = []; this.timers = []; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.walking = false; this.ringX = null; this.world.showRing(null); this.settleIn(p, p);
     }
     this.arrange(s);
   }
@@ -329,8 +330,8 @@ export class Stage {
   restore(s: State) {
     if (this.haunt) return this.arrange(s);
     this.acts = []; this.worker = s.level >= 3;
-    const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
-    if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
+    const job = s.job && s.job !== 'fight' ? s.job : null, spot = job ? spotOf(s, job) : null, moved = spot !== this.spot; this.work = [...new Set([spotOf(s, 'forage'), spotOf(s, 'dig'), 'den', 'bell', ...this.maybe, 'city', 'warren'] as SiteId[])]; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
+    if (job) { if (moved) this.settleIn(job, spot); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
     this.walking = s.mode === 'walk'; this.world.enter(placeOf(s).id, this.x, true); this.expect(s.mile, placeOf(s));
     this.ringX = s.bossRun ? this.x + (s.enemy ? 1.9 : 7.9) : null; this.world.showRing(this.ringX);
@@ -479,12 +480,16 @@ export class Stage {
       case 'mark': this.later(0.5, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${SKILLS[e.id].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'eat': { const p = this.heroAt; this.number(e.amount, 'heal', p, 2.2); this.spray(7, p.x + this.dir.x * 0.3, p.y + 1.35, p.z + 0.3, DUST, 1.1, 1.8, 0.07, 0.5, 6); break; }
       case 'haul': if (this.site) this.hauled(e.job, e.amount); break;
-      case 'made': if (this.site) { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.spray(40, p.x + 1.1, p.y + 1.2, p.z, GOLD, 2.6, 4.5, 0.08, 1, 5); this.pulse(p, 0xffc860, 14); this.number('Good as mine', 'word', p, 2.6); } break;
+      case 'made': if (this.site) { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.spray(40, p.x + 1.1, p.y + 1.2, p.z, GOLD, 2.6, 4.5, 0.08, 1, 5); this.pulse(p, 0xffc860, 14); this.number(e.make.what === 'supper' ? 'Dinner' : 'Good as mine', 'word', p, 2.6); } break;
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'find': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(WEAPONS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
+      case 'rare': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(26, p.x, p.y + 1, p.z, GOLD, 2.2, 4, 0.08, 0.9, 5); this.pulse(p, 0xffc860, 12); this.number(FINDS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
+      // a good hand at the right moment
+      case 'helped': { const p = this.heroAt; this.spray(12, p.x + 0.6, p.y + 1.1, p.z + 0.3, MINT, 1.8, 3.2, 0.07, 0.5, 5); this.number('Nicely', 'word', p, 2.5); break; }
+      case 'roof': this.later(0.5, () => { const p = this.heroAt, m = p.clone(); m.y += 3.4; m.x -= 0.5; this.loose.spill('rock', m, 26, 1.2, 0, 2.2); this.spray(40, p.x, p.y + 0.4, p.z, DUST, 0.35, 4, 0.13, 1.1, 4); this.shake = 0.45; this.play('startle', 0.7); this.number('Under it', 'word', p, 2.8); }); break;
+      case 'bait': if (this.foe) { const p = this.foeAt; this.spray(16, p.x, p.y + 0.3, p.z, MINT, 1.6, 3, 0.08, 0.6, 5); this.number('Took the bait', 'word', p, 2.4); } break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
       case 'pair': { const p = this.mark; this.number(PAIRS[e.id].name, 'word', p, this.foe ? Math.min(3.2, this.foe.tall + 0.7) : 2); this.pulse(p, 0xffc860, 10); break; }
-      case 'turnup': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(FINDS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
       case 'turn': { const p = this.heroAt; this.hero.flash(0xffe0a0, 0.8); this.art.coil(p, GOLD, 1.1, 3.4, 1); this.art.seal('ward', p, 3.6, GOLD, 1.4, 1.4); this.pulse(p, 0xffc860, 16); this.spray(40, p.x, p.y + 0.9, p.z, GOLD, 2.8, 5, 0.08, 0.9, 4); this.shake = Math.max(this.shake, 0.3); this.number(TEMPERS[e.id].name, 'word', p, 3.2); break; }
       case 'shrink': { const p = this.heroAt; this.spray(24, p.x, p.y + 1.2, p.z, DUST, 2, 3, 0.09, 0.7, 5); break; }
       case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
@@ -633,7 +638,7 @@ export class Stage {
   /** The catch on its way from the water to the sack. */
   private landing: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
   private haulIn(dt: number) {
-    const f = this.landing; if (!f) return; if (!this.catchOf) this.scene.add((this.catchOf = new Thing(prop('fish'))).mesh);
+    const f = this.landing; if (!f) return; const what = this.site?.brings ?? 'fish'; if (this.catchOf) this.catchOf.mesh.visible = false; if (!this.catches.has(what)) { const a = new Thing(prop(what)); this.catches.set(what, a); this.scene.add(a.mesh); } this.catchOf = this.catches.get(what)!;
     const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.mesh; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
   }
   private things(dt: number, draw: boolean) {
@@ -762,7 +767,7 @@ export class Stage {
     const p = this.heroAt, splash = HAUL[job]; if (splash) cue(splash);
     if (job === 'forage') {
       this.play('hook', 0.9); const from = p.clone(), up = this.site?.catch; if (up) from.add(up); else { from.x += 2.4; from.y -= 0.8; from.z += 0.25; } const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
-      this.spray(16, from.x, from.y + 0.1, from.z, ICE, 1.3, 3, 0.08, 0.6, 8);
+      this.spray(16, from.x, from.y + 0.1, from.z, this.site?.brings === 'egg' ? GOLD : this.site?.brings ? EMBER : ICE, 1.3, 3, 0.08, 0.6, 8);
       this.landing = { from, to, t: 0 };
     } else if (job === 'dig') {
       const off = this.site?.wear?.(++this.loads, true), at = off?.at ?? p.clone().add(new THREE.Vector3(1.25, 0.8, 0)), back = new THREE.Vector3(-1.3, 0, 0);
@@ -772,7 +777,7 @@ export class Stage {
         const m = p.clone().add(new THREE.Vector3(1.4, 1.2, 0)); this.loose.spill('rock', m, 34, 3.2, 0, 1.9, back); this.loose.spill('coin', m, 26, 2.6, 0.2, 1.3, back);
         this.spray(40, m.x, m.y, m.z, DUST, 0.35, 4, 0.13, 1.1, 4); this.art.burst(m, GOLD, 20, 2.8, 0.08, 0.4); this.pulse(p, 0xffc860, 16); this.shake = 0.5; this.number('Through', 'word', p, 2.9); this.later(1.55, () => { this.shake = Math.max(this.shake, 0.35); this.spray(30, m.x, p.y + 0.3, m.z, DUST, 0.35, 3, 0.13, 0.9, 4); });
       } }
-    if (job !== 'tinker') this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'scrap', p, 2.2));
+    if (job !== 'tinker' && amount) this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'scrap', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
   private struckWork(hard: boolean) { cue(hard ? 'pick' : 'hammer'); const p = this.heroAt, y = hard ? 0.82 : 0.65, d = hard ? 1.5 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
@@ -828,7 +833,7 @@ export class Stage {
     // hero
     if (this.foe && this.mine < BLOW * LANDS && !this.primed && !this.busy(true) && (t >= this.anim.until || (this.anim.name === 'hurt' && !this.hard))) { const move = BRAWL[this.blow % BRAWL.length]; if (move !== 'fling') { this.play(move, BLOW); cue('swish', { wait: Math.max(0, this.mine - 0.1) }); const late = BLOW * LANDS - this.mine; this.anim.from -= late; this.anim.until -= late; this.primed = move; } }
     if (this.primed && (t >= this.anim.until || this.anim.name !== this.primed)) this.primed = null;
-    const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? ({ forage: 'fish', dig: 'dig', tinker: 'hammer', city: 'stand', warren: 'stand' } as const)[this.job] : gait;
+    const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? this.spot === 'bell' ? 'stir' : ({ forage: 'fish', dig: 'dig', tinker: 'hammer', city: 'stand', warren: 'stand' } as const)[this.job] : gait;
     // three swings of the pick to a load, one blow of the hammer to a blow
     const swings = this.job === 'dig' ? 3 : 1, stroke = (this.toil * swings) % 1, nth = Math.floor(this.toil * swings);
     if (site) { site.update(t, this.toil, site.view ? hero.rodEnd(this.rod) : null); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job === 'dig' || this.job === 'tinker') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }

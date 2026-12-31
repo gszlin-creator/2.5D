@@ -4,22 +4,13 @@
     First mark: they move into the Warren. Second: they open their root of the tree. Third: they have beaten a boss together.
     Every person knows one condition a foe can be in. Two rooms side by side make one condition bring on another. */
 import { BOSS_EVERY, CORE, FOES, JOBS, TICK, bossFor, type SkillId, type WorkId } from './data';
-import type { Enemy, Event, Fighter, State } from './engine';
+import { type Enemy, type Event, type Fighter, type State, jobOf, nextFind, nextMake, spotOf, spotOpen } from './engine';
+import { points } from './roots';
+import { FINDS, type FindId, type Make, SPOTS, type SpotId } from './work';
 
 export type PersonId = 'dray' | 'tallow' | 'marrow' | 'latch' | 'peep' | 'hob';
 /** What a person is good at bringing about. */
 export type Way = 'stagger' | 'burn' | 'mend' | 'trap' | 'blind' | 'lantern';
-export type FindId = 'eel' | 'penny' | 'nail' | 'cap' | 'flint' | 'egg';
-export const FINDS: Record<FindId, { name: string; quip: string; job: WorkId; after: number }> = {
-  penny: { name: 'Old Penny', quip: 'Still good. Still not mine.', job: 'dig', after: 0 },
-  eel: { name: 'Lamp Eel', quip: 'It looked at me first.', job: 'forage', after: 0 },
-  nail: { name: 'Coffin Nail', quip: 'The lid was open. Broadly.', job: 'dig', after: 5 },
-  flint: { name: 'Ship’s Flint', quip: 'Wet for years. Still cross.', job: 'dig', after: 10 },
-  egg: { name: 'Canary Egg', quip: 'Warm. Ticking.', job: 'forage', after: 15 },
-  cap: { name: 'Hot Cap', quip: 'Do not lick twice.', job: 'forage', after: 20 },
-};
-/** A find turns up once in this many hauls, exactly. */
-export const FIND_EVERY = 12;
 
 /** What counts towards a want. `find:` and `boss` are looked for by name. */
 export type Deed = 'grub' | 'stagger' | 'burn' | 'mend' | 'trap' | 'blind' | 'lantern' | 'boss' | `find:${FindId}`;
@@ -51,14 +42,14 @@ export const PEOPLE: Record<PersonId, Person> = {
     id: 'tallow', name: 'Tallow', trade: 'Makes candles, wears most of them', way: 'burn', root: 'Arm', job: 'forage', after: 0, room: { name: 'The Still', text: 'Copper, fat, and a small fire kept busy.' },
     hello: ['Mind the drips.', 'All this light is mine. The city thinks it is the city’s.', 'I could do better, with better fat.'], answer: 'You are on fire. Slightly.',
     wants: [
-      { deed: 'grub', n: 10, text: 'Catch 10 grub off Tallow Quay', short: 'grub caught', ask: 'Fish are mostly candle, if you are patient. Bring me ten. I will hold the light.', done: 'Beautiful. Smell that. No? Give it a week.', reply: 'I was going to eat those.' },
+      { deed: 'grub', n: 10, text: 'Bring in 10 grub', short: 'grub caught', ask: 'Fish are mostly candle, if you are patient. Bring me ten. I will hold the light.', done: 'Beautiful. Smell that. No? Give it a week.', reply: 'I was going to eat those.' },
       { deed: 'burn', n: 10, text: 'Set 10 foes alight with Tallow', short: 'set alight', ask: 'A candle sits still. I would like to see something run.', done: 'I have been doing it wrong. Wicks should have legs.', reply: 'Please do not teach the candles.' },
       boss('How long does a big one burn? For my notes.', 'Longer than Tuesday. I have written that down.', 'It dripped on me.'),
     ],
     home: 'Warm in here. That was me.', ride: 'I will drip on your things.',
   },
   marrow: {
-    id: 'marrow', name: 'Marrow', trade: 'Cook. Do not ask of what', way: 'mend', root: 'Hide', job: 'forage', after: 0, room: { name: 'The Dinner Bell', text: 'One pot. It has never been empty or washed.' },
+    id: 'marrow', name: 'Marrow', trade: 'Cook. Do not ask of what', way: 'mend', root: 'Hide', job: 'forage', after: 0, room: { name: 'The Kitchen', text: 'One pot, never empty, never washed. Suppers last 20 more fights.' },
     hello: ['You are thin. Sit.', 'Soup. The lumps are a secret.', 'It wants an eel with a light in. Then you could see the lumps.'], answer: 'Something in it moved. Seconds, please.',
     wants: [
       { deed: 'find:eel', n: 1, text: 'Land a Lamp Eel', short: 'Lamp Eel caught', ask: 'I cannot swim. I cannot fit in a boat. But I can fit in a sack.', done: 'Look at it glow. Hold it still. No, by the other end.', reply: 'Both ends bite.' },
@@ -68,7 +59,7 @@ export const PEOPLE: Record<PersonId, Person> = {
     home: 'Kitchen’s mine. Sack’s yours. Wipe your feet.', ride: 'Lift with your knees, dear.',
   },
   latch: {
-    id: 'latch', name: 'Latch', trade: 'Locksmith, inside and out', way: 'trap', root: 'Thumbs', job: 'dig', after: BOSS_EVERY, room: { name: 'The Workshop', text: 'Everything in it opens. Some of it shuts, too.' },
+    id: 'latch', name: 'Latch', trade: 'Locksmith, inside and out', way: 'trap', root: 'Thumbs', job: 'dig', after: BOSS_EVERY, room: { name: 'The Workshop', text: 'Everything in it opens. Alterations need a quarter less scrap.' },
     hello: ['Your buckle is a disgrace.', 'I make locks. I also make the other thing.', 'You put the Sexton down. So Paupers’ Row is open.'], answer: 'It was shut when I found it.',
     wants: [
       { deed: 'find:nail', n: 1, text: 'Dig up a Coffin Nail', short: 'Coffin Nail found', ask: 'A coffin nail makes the best pick there is. It only ever learnt to hold.', done: 'Perfect. Never been bent. Never been out.', reply: 'He was very good about it.' },
@@ -182,15 +173,12 @@ function add(s: State, deed: Deed, n: number, ev: Event[]) {
 /** He may have it in the sack already. */
 function already(s: State, ev: Event[]) { const w = s.rider && wantOf(s, s.rider); if (w && w.deed.startsWith('find:') && s.finds?.[w.deed.slice(5) as FindId]) add(s, w.deed, 1, ev); }
 
-/** After a haul: a find every twelfth, the one that is wanted first. */
-export function hauled(s: State, job: WorkId, amount: number, ev: Event[]) {
-  if (job === 'forage') add(s, 'grub', amount, ev);
-  if (job === 'tinker' || s.level < 1) return;
-  const n = (s.since?.[job] ?? 0) + 1; s.since = { ...s.since, [job]: n % FIND_EVERY }; if (n < FIND_EVERY) return;
-  const here = (Object.keys(FINDS) as FindId[]).filter((k) => FINDS[k].job === job && s.mile > FINDS[k].after), w = s.rider && wantOf(s, s.rider), asked = here.find((k) => w && w.deed === `find:${k}`);
-  const id = asked ?? here.reduce((a, k) => ((s.finds?.[k] ?? 0) < (s.finds?.[a] ?? 0) ? k : a)); s.finds = { ...s.finds, [id]: (s.finds?.[id] ?? 0) + 1 };
-  ev.push({ t: 'turnup', id }); already(s, ev);
-}
+/** After a haul: grub is counted, and a rare thing goes to whoever is in the sack wanting it. */
+export function hauled(s: State, job: WorkId, amount: number, ev: Event[]) { if (job === 'forage') add(s, 'grub', amount, ev); already(s, ev); }
+/** Where a want takes him: a place of work, or the road. */
+export const whereFor = (s: State, w: Want): SpotId | 'fight' => (w.deed.startsWith('find:') ? FINDS[w.deed.slice(5) as FindId].from : w.deed === 'grub' ? spotOf(s, 'forage') : 'fight');
+/** Somebody with a room of their own, and in it. */
+export const atHome = (s: State, id: PersonId) => cellOf(s, id) >= 0 && s.rider !== id;
 export const bossDown = (s: State, ev: Event[]) => add(s, 'boss', 1, ev);
 
 /** While he fights, everyone at home keeps their own job going, one load for every four of his. */
@@ -239,30 +227,43 @@ export function chain(s: State, f: Fighter, e: Enemy, was: ReturnType<typeof bef
 }
 
 /* ---- The one thing to do next. ---- */
-export type Go = { to: 'city'; who?: PersonId } | { to: 'warren'; who?: PersonId } | { to: 'job'; job: WorkId | 'fight' } | { to: 'boss' };
-export interface Next { text: string; note: string; go: Go; who?: PersonId; have?: number; need?: number }
+export type Go = { to: 'city'; who?: PersonId } | { to: 'warren'; who?: PersonId } | { to: 'job'; job: 'fight' } | { to: 'job'; job: WorkId; at: SpotId } | { to: 'make'; make: Make } | { to: 'roots' } | { to: 'boss' };
+export interface Next { text: string; note: string; go: Go; who?: PersonId; find?: FindId; have?: number; need?: number }
+/** His roots start to matter with this level. */
+export const ROOTS_LEVEL = 4;
+const plainName = (n: string) => n.replace('The ', 'the ');
+/** Everything the game would like to say is said here, one thing at a time, and one tap goes there. */
 export function nextUp(s: State): Next | null {
-  if (s.level < 3) return null;
-  const about = aboutOf(s), foe = s.bossReady ? FOES[bossFor(s.mile)] : null;
+  if (s.level < 3 || s.bossRun) return null;
+  const about = aboutOf(s), foe = s.bossReady ? FOES[bossFor(s.mile)] : null, m = nextMake(s), make = (): Next => ({ text: m!.name, note: m!.say, go: { to: 'make', make: m!.make }, find: m!.make.id });
+  // he is in the middle of making something, or has just got the last of what it needs
+  if (jobOf(s) !== 'fight') { if (m) return make(); if (s.goal || s.making) return null; }
   const lodger = PERSON_IDS.find((id) => bondOf(s, id) > 0 && cellOf(s, id) < 0);
   if (lodger && freeOf(s).length) return { text: `Give ${PEOPLE[lodger].name} a room`, note: 'Waiting in the Warren', go: { to: 'warren', who: lodger }, who: lodger };
   const knows = foe && about.find((id) => PEOPLE[id].knows?.boss === foe.id && !metOf(s, id));
-  if (knows) return { text: `Ask about ${foe!.name.replace('The ', 'the ')}`, note: 'Somebody in Overhead knows him', go: { to: 'city', who: knows }, who: knows };
-  const w = s.rider && wantOf(s, s.rider), housed = PERSON_IDS.some((id) => cellOf(s, id) >= 0);
-  // with somebody at home, the boss comes first, and a joined pair is what to bring
-  if (foe && housed && (!s.rider || (!joins(s).length && cellOf(s, s.rider) >= 0)) && about.length > 1) {
-    const home = PERSON_IDS.find((id) => cellOf(s, id) >= 0)!, who = about.find((id) => cellOf(s, id) < 0) ?? about.find((id) => id !== s.rider)!;
-    return { text: 'Take somebody else along', note: `${PEOPLE[home].name} is in, beside your nest`, go: { to: 'city', who }, who };
+  if (knows) return { text: `Ask about ${plainName(foe!.name)}`, note: 'Somebody in Overhead knows him', go: { to: 'city', who: knows }, who: knows };
+  const w = s.rider && wantOf(s, s.rider), housed = PERSON_IDS.some((id) => cellOf(s, id) >= 0), left = s.level >= ROOTS_LEVEL && !s.aim ? points(s) : 0;
+  const beat = (): Next => ({ text: `Beat ${plainName(foe!.name)}`, note: s.rider ? `${PEOPLE[s.rider].name} is coming too` : 'Take somebody along', go: s.rider ? { to: 'boss' } : { to: 'city' }, who: s.rider });
+  // with somebody at home the boss comes first: grow, eat, bring a friend, go
+  if (foe && housed) {
+    if (left > 0) return { text: `Grow his roots`, note: `${left} ${left === 1 ? 'point' : 'points'} to spend`, go: { to: 'roots' } };
+    if (m) return make();
+    if ((!s.rider || (!joins(s).length && cellOf(s, s.rider) >= 0)) && about.length > 1) {
+      const home = PERSON_IDS.find((id) => cellOf(s, id) >= 0)!, who = about.find((id) => cellOf(s, id) < 0) ?? about.find((id) => id !== s.rider)!;
+      return { text: 'Take somebody else along', note: `${PEOPLE[home].name} is in, beside your nest`, go: { to: 'city', who }, who };
+    }
+    return beat();
   }
-  if (foe && housed) return { text: `Beat ${foe.name.replace('The ', 'the ')}`, note: s.rider ? `${PEOPLE[s.rider].name} is coming too` : 'On your own', go: { to: 'boss' }, who: s.rider };
   if (s.rider && w && w.deed !== 'boss') {
-    const find = w.deed.startsWith('find:') ? FINDS[w.deed.slice(5) as FindId] : null;
-    if (!find || s.mile > find.after) { const job = find ? find.job : w.deed === 'grub' ? 'forage' : 'fight'; return { text: w.text, note: job === 'fight' ? `${doneOf(s, s.rider)} of ${w.n}` : find ? `Turns up by haul ${FIND_EVERY - (s.since?.[job] ?? 0)}` : `${doneOf(s, s.rider)} of ${w.n}`, go: { to: 'job', job }, who: s.rider, have: doneOf(s, s.rider), need: w.n }; }
+    const at = whereFor(s, w), have = doneOf(s, s.rider);
+    if (at === 'fight') return { text: w.text, note: `${have} of ${w.n}`, go: { to: 'job', job: 'fight' }, who: s.rider, have, need: w.n };
+    if (spotOpen(s, at)) return { text: w.text, note: w.deed === 'grub' ? `${have} of ${w.n}` : `Turns up within ${nextFind(s, at)} hauls`, go: { to: 'job', job: SPOTS[at].job, at }, who: s.rider, have, need: w.n };
   }
-  if (foe) return { text: `Beat ${foe.name.replace('The ', 'the ')}`, note: s.rider ? `${PEOPLE[s.rider].name} is coming too` : 'Take somebody along', go: s.rider ? { to: 'boss' } : { to: 'city' }, who: s.rider };
+  if (foe) return m ? make() : beat();
+  if (left >= 3) return { text: `Grow his roots`, note: `${left} points to spend`, go: { to: 'roots' } };
   const fresh = about.find((id) => !metOf(s, id));
   if (fresh) return { text: 'Somebody new in Overhead', note: PEOPLE[fresh].trade, go: { to: 'city', who: fresh }, who: fresh };
-  const open = about.filter((id) => id !== s.rider && wantOf(s, id) && wantOf(s, id)!.deed !== 'boss').sort((a, b) => bondOf(s, a) - bondOf(s, b))[0];
+  const open = about.filter((id) => { const x = id !== s.rider && wantOf(s, id); if (!x || x.deed === 'boss') return false; const at = whereFor(s, x); return at === 'fight' || spotOpen(s, at); }).sort((a, b) => bondOf(s, a) - bondOf(s, b))[0];
   if (open && (!s.rider || !w)) return { text: `${PEOPLE[open].name} wants something`, note: wantOf(s, open)!.text, go: { to: 'city', who: open }, who: open };
   return null;
 }

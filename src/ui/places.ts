@@ -1,7 +1,8 @@
 import { BOSS_EVERY, FOES, SKILLS, bossFor } from '../sim/data';
-import { type Event, type State, equip, jobOf, slotOpen, unlocked } from '../sim/engine';
-import { CELLS, FINDS, type FindId, type Go, type Join, NEST, PAIRS, PEOPLE, PERSON_IDS, type PersonId, WAYS, aboutOf, beside, bondOf, cellOf, digOut, digPrice, doneOf, dugOf, freeOf, house, joins, meet, metOf, nextUp, roomsOf, take, unhouse, wantOf } from '../sim/people';
-import { cut } from './kit';
+import { type Event, type State, equip, jobOf, slotOpen, spotOpen, spotOf, unlocked } from '../sim/engine';
+import { CELLS, type Go, type Join, NEST, PAIRS, PEOPLE, PERSON_IDS, type PersonId, WAYS, aboutOf, beside, bondOf, cellOf, digOut, digPrice, doneOf, dugOf, freeOf, house, joins, meet, metOf, nextUp, roomsOf, take, unhouse, wantOf, whereFor } from '../sim/people';
+import { SPOTS } from '../sim/work';
+import { cut, disc, find } from './kit';
 import type { PlaceId } from '../render/haunts';
 
 /* The city and the Warren, as far as the hands go: names over people's heads, what they say, what they want, and who lives where.
@@ -25,7 +26,7 @@ export const PLACE: Record<PlaceId, { name: string; text: string; quip: string }
   city: { name: 'Overhead', text: 'A city hung from the roof. People, and what they want.', quip: 'Mind the drop. It is mostly drop.' },
   warren: { name: 'The Warren', text: 'Six rooms cut into the lining of the sack.', quip: 'Bigger inside. Do not tell the landlord.' },
 };
-const MARKS = (id: PersonId) => ['Moves into the Warren', `Opens ${PEOPLE[id].root}, a root of the tree`, 'Shares the last trick'];
+const MARKS = (id: PersonId) => ['Moves into the Warren', `Opens ${PEOPLE[id].root}, a root of the tree`, 'Beats a boss with you'];
 const button = (text: string, main = true) => make<HTMLButtonElement>(`<button class="slab learn" data-cut="b" ${main ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'} data-point="14">${text}</button>`);
 
 export class Places {
@@ -102,11 +103,11 @@ export class Places {
     if (n > 0 && !live && freeOf(s).length) act('Give them a room', () => this.h.go({ to: 'warren', who: id }), lead());
     if (w) {
       const got = doneOf(s, id); body.append(make(`<div class="want"><small>${riding ? 'You are after' : 'Wants'}</small><b>${w.text}</b>${w.n > 1 ? `<span class="bar"><i style="width:${(got / w.n) * 100}%"></i></span><small>${got} of ${w.n}</small>` : ''}</div>`));
-      const far = w.deed.startsWith('find:') ? FINDS[w.deed.slice(5) as FindId] : null, shut = far && s.mile <= far.after;
+      const at = whereFor(s, w), shut = at !== 'fight' && !spotOpen(s, at) ? SPOTS[at] : null;
       if (!riding) act(`Come along, ${p.name.replace('Widow ', '')}`, () => { const ev: Event[] = []; if (take(s, id, ev)) { this.h.save(); this.h.arrange(); this.h.draw(); } }, lead());
       else {
-        if (shut) body.append(make(`<p class="info">That place is not open yet. Clear room ${far.after} first.</p>`));
-        else { const job = far ? far.job : w.deed === 'grub' ? 'forage' : 'fight'; act(w.deed === 'boss' ? 'Back to the road' : job === 'forage' ? 'Go to Tallow Quay' : job === 'dig' ? 'Go to Penny Pit' : 'Go and fight', () => this.h.go({ to: 'job', job }), lead()); }
+        if (shut) body.append(make(`<p class="info">${shut.name} is not open yet. ${shut.after ? `Beat ${FOES[shut.after].name.replace('The ', 'the ')} first.` : ''}</p>`));
+        else act(at === 'fight' ? (w.deed === 'boss' ? 'Back to the road' : 'Go and fight') : `Go to ${SPOTS[at].name}`, () => this.h.go(at === 'fight' ? { to: 'job', job: 'fight' } : { to: 'job', job: SPOTS[at].job, at }), lead());
         act('Stay here for now', () => { take(s, null); this.h.save(); this.h.arrange(); this.h.draw(); }, false);
       }
     } else if (!riding) act(`Come along, ${p.name.replace('Widow ', '')}`, () => { take(s, id); this.h.save(); this.h.arrange(); this.h.draw(); }, lead());
@@ -126,7 +127,7 @@ export class Places {
     const c = this.cell, rooms = roomsOf(s), friends = PERSON_IDS.filter((id) => bondOf(s, id) > 0);
     if (c !== null && c !== NEST && !dugOf(s).includes(c)) {
       const cost = digPrice(s), can = (s.scrap ?? 0) >= cost; body.append(make('<p class="info">Unpick the stitches and there is room for one more. More neighbours, more pairs.</p>'));
-      const b = button(can ? `Unpick it for ${cost} scrap` : `Needs ${cost} scrap. You have ${s.scrap ?? 0}`, can); if (can) b.onclick = () => { if (digOut(s, c)) { this.h.save(); this.h.arrange(); this.h.draw(); } }; else b.onclick = () => this.h.go({ to: 'job', job: 'dig' }); if (!can) body.append(b, make('<p class="info done">Tap to go and dig for it.</p>')); else body.append(b); return;
+      const b = button(can ? `Unpick it for ${cost} scrap` : `Needs ${cost} scrap. You have ${s.scrap ?? 0}`, can); if (can) b.onclick = () => { if (digOut(s, c)) { this.h.save(); this.h.arrange(); this.h.draw(); } }; else b.onclick = () => this.h.go({ to: 'job', job: 'dig', at: spotOf(s, 'dig') }); if (!can) body.append(b, make('<p class="info done">Tap to go and dig for it.</p>')); else body.append(b); return;
     }
     if (c !== null && c !== NEST) {
       const ready = friends.filter((id) => rooms[c] !== id);
@@ -151,10 +152,10 @@ export class Places {
   /** Every frame: the ribbon, and names under feet. */
   frame(busy: boolean) {
     const s = this.h.get(), n = nextUp(s), e = $('next'), boss = !$('boss').hidden, hide = !n || busy || (n.go.to === 'boss' && (boss || s.bossRun)) || s.bossRun || (!this.haunt && n.go.to === 'job' && n.go.job === jobOf(s) && !n.need);
-    const have = n?.have !== undefined && n.need! > 1 ? `${n.have} of ${n.need}` : '', key = hide ? '' : [n!.text, n!.who, have, n!.note, s.rider].join('|');
+    const have = n?.have !== undefined && n.need! > 1 ? `${n.have} of ${n.need}` : '', key = hide ? '' : [n!.text, n!.who, have, n!.note, s.rider, n!.find].join('|');
     if (key !== this.ribbon) {
       this.ribbon = key; e.hidden = !key; document.getElementById('game')!.classList.toggle('led', !!key);
-      if (key) { e.classList.toggle('count', !!have); e.querySelector('b')!.textContent = n!.text; e.querySelector('small')!.textContent = have || n!.note; const m = e.querySelector('.mugs')!; m.replaceChildren(...(n!.who ? [this.chip(n!.who)] : [])); cut(e); }
+      if (key) { e.classList.toggle('count', !!have); e.querySelector('b')!.textContent = n!.text; e.querySelector('small')!.textContent = have || n!.note; const m = e.querySelector('.mugs')!; m.replaceChildren(...(n!.who ? [this.chip(n!.who)] : [])); if (!n!.who) m.innerHTML = n!.find ? find(n!.find) : n!.go.to === 'roots' ? disc('goblin') : ''; cut(e); }
     }
     if (!this.haunt || busy) { if (this.tags.size) { this.tags.forEach((b) => b.remove()); this.tags.clear(); } return; }
     const { folk, cells } = this.h.spots(), seen = new Set<string>(), view = $('view');

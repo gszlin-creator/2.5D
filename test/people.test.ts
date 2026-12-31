@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../src/sim/data';
-import { type Event, type State, newGame, setJob, step, challenge } from '../src/sim/engine';
-import { FIND_EVERY, NEST, PAIRS, PEOPLE, PERSON_IDS, beside, bondOf, cellOf, digOut, house, joins, meet, nextUp, pairOf, take } from '../src/sim/people';
+import { type Event, type State, newGame, priceOf, setJob, step, challenge, want } from '../src/sim/engine';
+import { FIND_EVERY } from '../src/sim/work';
+import { NEST, PAIRS, PEOPLE, PERSON_IDS, beside, bondOf, cellOf, digOut, house, joins, meet, nextUp, pairOf, take } from '../src/sim/people';
 import { reach, slots } from './duel';
 
 const run = (s: State, ticks: number) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) ev.push(...step(s)); return ev; };
@@ -21,8 +22,9 @@ describe('the people', () => {
     meet(s, 'dray'); take(s, 'dray');
     expect(nextUp(s)).toMatchObject({ go: { to: 'job', job: 'dig' } });
     setJob(s, 'dig'); const ev = run(s, 41 * FIND_EVERY);
-    expect(ev.filter((e) => e.t === 'turnup')).toHaveLength(1); expect(bondOf(s, 'dray')).toBe(1); expect(s.finds?.penny).toBe(0);
-    expect(nextUp(s)).toMatchObject({ go: { to: 'warren', who: 'dray' } });
+    expect(ev.filter((e) => e.t === 'rare')).toHaveLength(1); expect(bondOf(s, 'dray')).toBe(1); expect(s.finds?.penny).toBe(0);
+    expect(nextUp(s)).toMatchObject({ go: { to: 'warren', who: 'dray' } }); setJob(s, 'fight'); s.aim = 'knuckles0'; // his points are spoken for
+
     expect(house(s, 'dray', 0)).toBe(false); expect(house(s, 'dray', 3)).toBe(true);
     expect(joins(s)).toEqual([]); expect(nextUp(s)).toMatchObject({ go: { to: 'city', who: 'tallow' } });
     meet(s, 'tallow'); take(s, 'tallow'); expect(joins(s).map((j) => j.id)).toEqual(['hotfoot']);
@@ -42,4 +44,14 @@ describe('the people', () => {
     const a = ready(), b = structuredClone(a); b.bonds = { dray: 0 }; run(a, 3000); run(b, 3000); delete b.bonds; expect(b).toEqual(a);
   });
   it('names a real skill as every answer', () => { for (const id of PERSON_IDS) { const k = PEOPLE[id].knows; if (k) expect(SKILLS[k.skill]).toBeTruthy(); } });
+  it('says one thing at a time, whichever part of the game it comes from', () => {
+    const s = ready(); s.enemy = null; s.bossReady = true; s.level = 9; s.bonds = { dray: 1 }; s.rooms = [null, null, null, 'dray', null, null]; s.beatenBy = 'watchman'; delete s.roots; delete s.aim;
+    expect(nextUp(s)).toMatchObject({ go: { to: 'roots' } }); s.aim = 'blood5l'; expect(nextUp(s)).toMatchObject({ go: { to: 'make' }, find: 'eel' });
+    s.suppers = [{ id: 'eel', left: 40 }]; expect(nextUp(s)).toMatchObject({ go: { to: 'city' } }); s.bossRun = true; expect(nextUp(s)).toBeNull();
+  });
+  it('gives a cook at home longer suppers, and a locksmith cheaper alterations', () => {
+    const s = ready(); s.grub = 10; s.finds = { eel: 1 }; s.bonds = { marrow: 1, latch: 1 }; const m = { what: 'alter', id: 'nail', weapon: 'cleaver' } as const, was = priceOf(s, m).scrap;
+    s.rooms = [null, null, null, 'marrow', null, 'latch']; expect(priceOf(s, m).scrap).toBeLessThan(was);
+    s.enemy = null; expect(want(s, { what: 'supper', id: 'eel' })).toBe('making'); run(s, 900); expect(s.suppers?.[0].left).toBeGreaterThan(50);
+  });
 });

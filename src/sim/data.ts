@@ -158,7 +158,7 @@ export const FOES: Record<FoeId, Foe> = {
     { name: 'Timber', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
 };
 
-/** What gold and scrap improve is the slot, never the thing in it, so a new find is as strong as the old one at once. */
+/** What gold improves is the slot, never the thing in it, so a new find is as strong as the old one at once. */
 export type GearId = 'blade' | 'sack' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string; quip: string }> = {
   blade: { name: 'Grip', text: 'Swings, blows and most throws, whatever he holds', quip: 'Spit on both hands. Not mine.' },
@@ -211,19 +211,15 @@ export const JOBS_LEVEL = 3;
 /** time: seconds from one haul, or one blow of the hammer, to the next. */
 export const JOBS: Record<JobId, { name: string; place: string; doing: string; time: number; text: string; quip: string }> = {
   fight: { name: 'Fight', place: '', doing: 'Fighting', time: 0, text: 'Gold, levels and new skills.', quip: 'They started it. Broadly.' },
-  forage: { name: 'Forage', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub, eaten when a fight goes badly.', quip: 'Gone fishing. Keep my place.' },
-  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, for making gear better.', quip: 'Finders, keepers. Diggers, owners.' },
-  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Turns scrap into better gear.', quip: 'It is not broken. It is waiting.' },
+  forage: { name: 'Forage', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub to eat, and something rare for supper.', quip: 'Gone fishing. Keep my place.' },
+  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, for changing what a weapon does.', quip: 'Finders, keepers. Diggers, owners.' },
+  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Cooks suppers and alters weapons.', quip: 'It is not broken. It is waiting.' },
 };
 export const WORK_IDS: WorkId[] = ['forage', 'dig', 'tinker'];
 /** Every tally mark on a job makes it this much quicker. */
 export const JOB_PACE = 0.05;
 /** Eaten below half health in a fight, one at a time. */
 export const GRUB = { heals: 0.08, every: 12 };
-/** Improving a piece takes this many blows, and this much scrap with each. */
-export const blowsFor = (rank: number) => 10 + 2 * rank;
-export const scrapPer = (rank: number) => Math.max(1, Math.round((gearCost(rank) * 0.6) / blowsFor(rank)));
-
 /** Every rank multiplies what its slot does. Its price climbs steeply while there is something new to meet, then only a little faster than what a deeper room pays, so progress slows and never stops. */
 export const RANK = 1.1;
 /** How a foe's health and blows grow from room to room: steeply for the first twenty, gently after. */

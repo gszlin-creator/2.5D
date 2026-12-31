@@ -2,21 +2,23 @@ import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
 import './ui/roots.css';
+import './ui/trades.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, formOf, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, formOf, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, spotOpen, step } from './sim/engine';
 import { TEMPERS } from './sim/roots';
+import { SPOT_IDS } from './sim/work';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
-import { lapStart } from './lap';
+import { lapStart, offer } from './lap';
 import { type Saved, further, pack, unpack } from './carry';
 import { sound } from './sound';
 import { ears } from './ui/ears';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 // A copy built for trying out the city keeps its own, and starts a little way in.
-const LAP = !!import.meta.env.VITE_LAP || (import.meta.env.DEV && location.search.includes('lap')), KEY = LAP ? 'underdeep.lap.v1' : 'lanternroad.v2';
+const LAP = !!import.meta.env.VITE_LAP || (import.meta.env.DEV && location.search.includes('lap')), KEY = LAP ? 'underdeep.lap.v2' : 'lanternroad.v2';
 
 function load(): Saved | null {
   try {
@@ -57,6 +59,7 @@ stage.wear(looksOf(state));
 const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight), {
   visit: (p) => stage.visit(p, state), arrange: () => stage.arrange(state), mug: (id) => stage.mug(id), spots: () => stage.spots(),
 });
+panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
 new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
@@ -83,6 +86,7 @@ if (moved) {
   document.getElementById('foot')!.prepend(a);
 }
 
+if (LAP) offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.restore(state); save(); } });
 panel.pay();
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
@@ -107,7 +111,7 @@ function frame(now: number) {
   if (stage.wear(looksOf(state))) panel.dressed(stage.face());
   if (!panel.haunt) stage.setFight(state.enemy, state.party[0], debt); stage.ride(state.rider ?? null);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
-  stage.hurry = panel.showing === 'jobs';
+  stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
@@ -118,6 +122,6 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Only in a copy built to compare interface looks.
-if (import.meta.env.VITE_COMPARE || import.meta.env.DEV) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
+if (import.meta.env.VITE_COMPARE || (import.meta.env.DEV && !LAP)) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
 
 if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step, sound } });

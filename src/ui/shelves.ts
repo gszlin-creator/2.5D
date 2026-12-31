@@ -3,12 +3,12 @@ import { type Node, drawAll, drawRoot } from './roots';
 import { type Word, WORDS, WORD_IDS, wordsIn, wordy } from './vocab';
 import { JOBS, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, type SkillId } from '../sim/data';
 import { type State, unlocked } from '../sim/engine';
+import { ROOTS_LEVEL } from '../sim/people';
 import { DOOR_AT, GAINS, KNOTS, KNOT_IDS, type Knot, PEOPLE, ROOTS, ROOT_IDS, type RootId, TEMPERS, TEMPER_IDS, TEMPER_RULES, TRUST, type Temper, type TemperRule, aimAt, barred, canStep, doorShut, giveBack, hangsOn, has, knotsOf, points, reached, setTemper, stepsIn, takeStep, trusted, undone, wayTo } from '../sim/roots';
 
 /* What the Goblin door opens onto besides his skills: his roots and his temper, and the page a pressed word leads to. */
 const make = <T extends HTMLElement = HTMLElement>(html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; };
-/** The roots appear with this level, so that the first few are only about skills. */
-export const ROOTS_LEVEL = 4;
+export { ROOTS_LEVEL };
 export type Shelf = 'skills' | 'roots' | 'temper';
 export interface Hands { get(): State; act(ok: boolean): void; redraw(): void; go(where: 'jobs' | 'places' | 'skills'): void; sheet: HTMLElement; say(text: string): void }
 
