@@ -2,7 +2,7 @@ import { BOSS_EVERY, FOES, SKILLS, bossFor } from '../sim/data';
 import { type Event, type State, equip, jobOf, slotOpen, spotOpen, spotOf, unlocked } from '../sim/engine';
 import { CELLS, type Go, type Join, NEST, PAIRS, PEOPLE, PERSON_IDS, type PersonId, WAYS, aboutOf, beside, bondOf, cellOf, digOut, digPrice, doneOf, dugOf, freeOf, house, joins, meet, metOf, nextUp, roomsOf, take, unhouse, wantOf, whereFor } from '../sim/people';
 import { SPOTS } from '../sim/work';
-import { cut, disc, find } from './kit';
+import { chips, cut, find, thing } from './kit';
 import type { PlaceId } from '../render/haunts';
 
 /* The city and the Warren, as far as the hands go: names over people's heads, what they say, what they want, and who lives where.
@@ -158,7 +158,7 @@ export class Places {
     const have = n?.have !== undefined && n.need! > 1 ? `${n.have} of ${n.need}` : '', key = hide ? '' : [n!.text, n!.who, have, n!.note, s.rider, n!.find].join('|');
     if (key !== this.ribbon) {
       this.ribbon = key; e.hidden = !key; document.getElementById('game')!.classList.toggle('led', !!key);
-      if (key) { e.classList.toggle('count', !!have); e.querySelector('b')!.textContent = n!.text; e.querySelector('small')!.textContent = have || n!.note; const m = e.querySelector('.mugs')!; m.replaceChildren(...(n!.who ? [this.chip(n!.who)] : [])); if (!n!.who) m.innerHTML = n!.find ? find(n!.find) : n!.go.to === 'roots' ? disc('goblin') : ''; this.tell(); }
+      if (key) { e.classList.toggle('count', !!have); e.querySelector('b')!.textContent = n!.text; e.querySelector('small')!.textContent = have || n!.note; const m = e.querySelector('.mugs')!; m.replaceChildren(...(n!.who ? [this.chip(n!.who)] : [])); if (!n!.who) m.innerHTML = n!.find ? find(n!.find) : n!.go.to === 'roots' ? thing('goblin') : ''; chips(m as HTMLElement); this.tell(); }
     }
     if (!this.haunt || busy) { if (this.tags.size) { this.tags.forEach((b) => b.remove()); this.tags.clear(); } return; }
     const { folk, cells } = this.h.spots(), seen = new Set<string>(), view = $('view');

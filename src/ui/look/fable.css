@@ -29,7 +29,7 @@
 
 /* people and places */
 [data-look=mono] #tabs { grid-template-columns: 1fr .92fr .92fr 1.06fr; } #ways { position: absolute; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(18px + var(--sab)); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 7; } #ways button { height: 52px; color: var(--tabink); font: 400 40px/30px var(--post); -webkit-font-smoothing: none; } #ways button:active { translate: 0 4px; }
-.mug { width: 100%; height: 100%; display: block; } .mugs { display: block; flex: none; width: 46px; height: 46px; } .mugs:empty { display: none; }
+.mug { width: 100%; height: 100%; display: block; } #next .mugs .thing { position: relative; display: block; width: 100%; height: 100%; margin: 0; } #next .mugs canvas { position: absolute; inset: 0; width: 100%; height: 100%; translate: none; } .mugs { display: block; flex: none; width: 46px; height: 46px; } .mugs:empty { display: none; }
 #next { position: absolute; z-index: 3; left: calc(14px + var(--sal)); top: calc(112px + var(--sat)); max-width: min(330px, calc(100% - 44px)); min-height: 46px; padding: 3px 20px 4px 10px; display: flex; gap: 8px; align-items: center; text-align: left; color: var(--card); } #next b { display: block; font: 400 20px/20px var(--fine); } #next small { display: block; font-weight: 700; font-size: 15px; line-height: 1.05; color: var(--stat); } #next .mugs { width: 36px; height: 36px; } #next:active { translate: 2px 3px; }
 #next[hidden] { display: none; } #game.led:not(.visiting) #foe { top: calc(168px + var(--sat)); }
 .visiting :is(#skills, #pips, #hint) { visibility: hidden; } .visiting #view::after { height: 130px; } #game.visiting #stock { visibility: visible; }

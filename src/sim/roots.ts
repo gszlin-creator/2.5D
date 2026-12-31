@@ -112,7 +112,7 @@ const LIST: Knot[] = [
     ['Deep Breath', 'health', 'Turning heals a fifth of his health.', 'In through the nose. Out through the wall.'],
     ['Fresh Start', 'temper', 'Turning takes 5 seconds off the rest of every skill.', 'New arms. New ideas.'],
     ['Hobgoblin', 'temper', 'A new temper. It fills from his own swings. For 12 seconds he is quicker and brawling skills rest half as long, but throws do half.', 'Mother’s side.', 'hob'],
-    ['Fomorian', 'temper', 'A new temper. It fills from being hit. For 10 seconds red casts barely touch him and swings land slow and enormous, but drains hurt double.', 'Father’s side. Allegedly.', 'fomor'],
+    ['Fomorelin', 'temper', 'A new temper. It fills from being hit. For 10 seconds red casts barely touch him and swings land slow and enormous, but drains hurt double.', 'Father’s side. Allegedly.', 'fomor'],
     ['Family Pride', 'temper', 'Every block and every broken cast fills a quarter of his temper.', 'She would have been proud. Loudly.'],
     ['Big Shadow', 'health', 'Foes swing a quarter slower while he is turned.', 'They needed a moment.'],
     ['Stuck Like This', 'He starts every fight already turned.', 'His temper fills half as fast.', 'The wind changed.', beat('moth', 1)],
@@ -126,11 +126,11 @@ export const knotsOf = (r: RootId) => LIST.filter((k) => k.root === r);
 export type TemperId = 'puffed' | 'hob' | 'fomor' | 'clock';
 export type TemperRule = 'ready' | 'hurt' | 'cast' | 'boss';
 export const TEMPER_RULES: Record<TemperRule, string> = { ready: 'As soon as it is full', hurt: 'Below half health', cast: 'When the foe casts', boss: 'Only against bosses' };
-export interface Temper { id: TemperId; name: string; knot: string; time: number; /** How much bigger he is drawn. */ size: number; /** The body he turns into, from render/goblin-forms.ts. */ body?: 'hobgoblin' | 'fomorian'; fills: string; text: string; price: string; quip: string }
+export interface Temper { id: TemperId; name: string; knot: string; time: number; /** How much bigger he is drawn. */ size: number; /** The body he turns into, from render/goblin-forms.ts. */ body?: 'hobgoblin' | 'fomorelin'; fills: string; text: string; price: string; quip: string }
 export const TEMPERS: Record<TemperId, Temper> = {
   puffed: { id: 'puffed', name: 'Puffed Up', knot: 'blood0', time: 8, size: 1.2, fills: 'Fills by itself, slowly', text: 'Swings hit half as hard again, and he takes a third less.', price: '', quip: 'I am not angry. This is just how big I am.' },
   hob: { id: 'hob', name: 'Hobgoblin', knot: 'blood3l', time: 12, size: 1, body: 'hobgoblin', fills: 'Fills from his own swings', text: 'Swings half as fast again, and brawling skills rest half as long.', price: 'Throwing skills do half as much.', quip: 'Mother’s side.' },
-  fomor: { id: 'fomor', name: 'Fomorian', knot: 'blood3r', time: 10, size: 1, body: 'fomorian', fills: 'Fills from being hit', text: 'Red casts barely touch him. Swings land half as often and four times as hard.', price: 'Drains hurt double.', quip: 'Father’s side. Allegedly.' },
+  fomor: { id: 'fomor', name: 'Fomorelin', knot: 'blood3r', time: 10, size: 1, body: 'fomorelin', fills: 'Fills from being hit', text: 'Red casts barely touch him. Swings land half as often and four times as hard.', price: 'Drains hurt double.', quip: 'Father’s side. Allegedly.' },
   clock: { id: 'clock', name: 'Clockwork Heart', knot: 'thumbs3r', time: 0, size: 1, fills: 'Fills with every skill he uses', text: 'Every skill is ready at once.', price: '', quip: 'It ticks. I have decided that is good.' },
 };
 export const TEMPER_IDS = Object.keys(TEMPERS) as TemperId[];
