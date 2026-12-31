@@ -5,6 +5,7 @@ import { type Item, model } from './models';
 import { LOOKS, type Look } from './regions';
 import { Pour } from './scenery';
 import { CALM, type Glim, HEAD, LIGHT, MIST, STRIP, type Shade, TAIL, TILE, env, layer, lightMap, scenery } from './surface';
+import { SHADE } from './shade';
 import { leafCard, plantAtlas, rng, softGlow } from './textures';
 
 /* The underworld is one endless road along +x, built from recycled chunks. The same height and road
@@ -85,7 +86,7 @@ float sh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
         {float k=max(smoothstep(uStandA.z,uStandA.z*.4,length(lW.xz-uStandA.xy)),smoothstep(uStandB.z,uStandB.z*.4,length(lW.xz-uStandB.xy)));alb*=1.-.42*k*uClear*(uStandA.z>0.?1.:0.);}diffuseColor.rgb=alb;`)
       .replace('#include <normal_fragment_maps>', `vec2 bump=slope.xy*2.-1.;vec3 gn=normalize(vWN);
         vec3 wn=normalize(gn+mix(vec3(bump.x,0.,-bump.y),vec3(bump.x,bump.y,0.),steep));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)
-      .replace('#include <opaque_fragment>', `float shine=(paved>.5?.5:bank>.5?.9:.16)*(.2+uWet+smoothstep(.62,.8,big.a)*.5)*px.g;${TAIL.replaceAll('vW', 'lW')}
+      .replace('#include <opaque_fragment>', `float shine=(paved>.5?.5:bank>.5?.9:.16)*(.2+uWet+smoothstep(.62,.8,big.a)*.5)*px.g;${TAIL.replaceAll('vWN', 'v_N').replaceAll('AT vW', 'AT v_P').replaceAll('vW', 'lW').replaceAll('v_N', 'vWN').replaceAll('v_P', 'vW')}
         #include <opaque_fragment>
         gl_FragColor.a=mix(1.,.9,uClear);`)
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('vec3 geometryPosition = - vViewPosition;', 'vec3 geometryPosition = - vViewPosition + (viewMatrix*vec4(lW-vW,0.)).xyz;'));
@@ -94,7 +95,7 @@ float sh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
 }
 
 /** Light on things too small to have a side: taken once per corner. */
-const VERT_LIGHT = `${LIGHT}uniform float uT;varying vec3 vGlow,vW;`, FRAG_LIGHT = `${LIGHT}${MIST}varying vec3 vGlow,vW;`;
+const VERT_LIGHT = `${LIGHT}${SHADE}uniform float uT;varying vec3 vGlow,vW;`, FRAG_LIGHT = `${LIGHT}${MIST}varying vec3 vGlow,vW;`;
 const leafy = (s: { fragmentShader: string }) => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_LIGHT}`)
     // back faces would flip the up-facing normal and turn half of the blades black
@@ -114,7 +115,7 @@ function plantMaterial() {
         transformed.x+=sway*position.y*2.;
         transformed*=step(uRing.z,distance(wp,uRing.xy));
         vec4 lm=lightAt(wp);vGlow=burn(lm.rgb)*(.35+position.y*1.2);vW=(modelMatrix*vec4(ip+transformed,1.)).xyz;`)
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(.62,1.04,clamp(position.y*2.1,0.,1.));');
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(.62,1.04,clamp(position.y*2.1,0.,1.))*mix(shaded((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz+vec3(0.,.12,0.),vec3(0.,1.,0.)),vec3(1.),clamp(position.y,0.,1.)*.6);');
     leafy(s);
   };
   return m;
@@ -411,7 +412,7 @@ export class World {
           float crust=smoothstep(.02,.16,abs(n1.g-.5)+abs(n2.r-.5)*.35);
           alb=mix(alb,vec3(.045,.03,.028)*(.6+n2.b),uMelt);diffuseColor.rgb=alb;`)
         .replace('#include <opaque_fragment>', /* glsl */ `
-          float shine=.0;${TAIL}
+          float shine=.0;${TAIL.replace('normalize(vWN)', 'wn')}
           vec3 back=reflect(-V,wn);vec2 far=back.xz/max(.16,back.y);vec3 lights=vec3(0.);
           // each lamp again, drawn out towards the eye
           for(int i=1;i<4;i++){lights+=burn(pow(lightAt(vW.xz+far*(float(i)*.8)).rgb,vec3(1.9)));}

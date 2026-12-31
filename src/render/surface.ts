@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { SHADE, shadeEnv } from './shade';
 import { rng } from './textures';
 
 /* What the underworld is made of. Every surface is painted once, on the graphics chip, into one stack of tiles: colour and
@@ -229,6 +230,7 @@ export const env = {
   uClear: { value: 0 },
   /** Where the two who are fighting stand (x, z) and how wide a circle of stones goes dark round them. */
   uStandA: { value: new THREE.Vector3() }, uStandB: { value: new THREE.Vector3() },
+  ...shadeEnv,
 };
 
 const LIGHT = /* glsl */ `
@@ -247,10 +249,14 @@ export { LIGHT, MIST };
 
 const HEAD = /* glsl */ `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray uSkin,uSlope;uniform float uWet;varying vec3 vW;${LIGHT}${MIST}
+uniform sampler2DArray uSkin,uSlope;uniform float uWet;varying vec3 vW;${LIGHT}${MIST}${SHADE}
 `;
 /** After three's own lights: the small ones, the wet, the mist. Needs alb, wn (world normal), slope and shine. */
 const TAIL = /* glsl */ `
+#ifndef AT
+#define AT vW
+#define gN normalize(vWN)
+#endif
   vec4 lm=lightAt(vW.xz);vec3 V=normalize(cameraPosition-vW);
   vec2 lg=vec2(dot(lightAt(vW.xz+vec2(.45,0.)).rgb,vec3(1.)),dot(lightAt(vW.xz+vec2(0.,.45)).rgb,vec3(1.)))-dot(lm.rgb,vec3(1.));
   vec3 ld=normalize(vec3(lg.x,.10+.25*dot(lm.rgb,vec3(1.)),lg.y)+1e-4);
@@ -260,7 +266,7 @@ const TAIL = /* glsl */ `
   // what is wet shows the lamps again, upside down
   vec3 rf=reflect(-V,wn);float up=max(.12,rf.y);vec3 seen=burn(pow(lightAt(vW.xz+rf.xz/up*.9).rgb,vec3(1.6)));
   float fres=.08+.92*pow(1.-clamp(dot(V,wn),0.,1.),4.);lit+=seen*shine*fres*reach*.9*step(.0,rf.y);
-  outgoingLight=misty(lit+totalEmissiveRadiance*0.,vW,small);
+  outgoingLight=misty(lit*shaded(AT,gN)+totalEmissiveRadiance*0.,vW,small);
 `;
 
 /** Quiets the pattern of a surface, so that shape and light do the work, and lays what is left in a few flat tones. Joints, boards and books keep more of theirs. */
@@ -287,7 +293,7 @@ export function sceneryMaterial(o: { local?: boolean } = {}) {
          vec3 wv=normalize(N+(d==0.?vec3(0.):(T*bump.x+B*bump.y)*inversesqrt(d)));normal=normalize((viewMatrix*vec4(wv,0.)).xyz);}
         vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);`)
       .replace('#include <opaque_fragment>', `float shine=uGloss[int(vSkin.x+.5)]*(.25+uWet)*skinC.g;${o.local ? '' : TAIL}
-        ${o.local ? 'outgoingLight*=slope.a*1.2;' : ''}
+        ${o.local ? 'outgoingLight*=slope.a*1.2*shaded(vW,normalize(vWN));' : ''}
         if(vSkin.y>.5){vec3 g=vSkin.y<1.5?uFlame:vSkin.y<2.5?uLamp:vSkin.y<3.5?uSpore:vec3(1.);float f=vSkin.x<9.5?skinC.g*skinC.g*2.6:vSkin.y>2.5?skinC.g*1.1:.75+.35*skinC.g;outgoingLight=mix(outgoingLight,vSkin.x>19.5?g*vTint*skinC.rgb*skinC.rgb*1.35:g*vTint*f,.92);}
         #include <opaque_fragment>`);
   };
