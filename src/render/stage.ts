@@ -1,12 +1,14 @@
 import * as THREE from 'three';
+import { TEMPERS } from '../sim/roots';
 import { blowIn, type Combo, type Event, haste, type State, type Status, placeOf } from '../sim/engine';
-import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
+import { type Kind, SAYS, type Told, brief, kindOf } from '../ui/numbers';
 import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
 import { charge } from './frames/motion';
 import { goblin } from './goblin';
+import { form, type FormId, FORMS } from './goblin-forms';
 import type { Looks } from './goblin-gear';
 import { LANDS, stepIn } from './goblin-moves';
 import { Figure } from './daub';
@@ -483,6 +485,8 @@ export class Stage {
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
       case 'pair': { const p = this.mark; this.number(PAIRS[e.id].name, 'word', p, this.foe ? Math.min(3.2, this.foe.tall + 0.7) : 2); this.pulse(p, 0xffc860, 10); break; }
       case 'turnup': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(FINDS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
+      case 'turn': { const p = this.heroAt; this.hero.flash(0xffe0a0, 0.8); this.art.coil(p, GOLD, 1.1, 3.4, 1); this.art.seal('ward', p, 3.6, GOLD, 1.4, 1.4); this.pulse(p, 0xffc860, 16); this.spray(40, p.x, p.y + 0.9, p.z, GOLD, 2.8, 5, 0.08, 0.9, 4); this.shake = Math.max(this.shake, 0.3); this.number(TEMPERS[e.id].name, 'word', p, 3.2); break; }
+      case 'shrink': { const p = this.heroAt; this.spray(24, p.x, p.y + 1.2, p.z, DUST, 2, 3, 0.09, 0.7, 5); break; }
       case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
@@ -589,6 +593,9 @@ export class Stage {
   }
   private honed = false;
   private hand: WeaponId = 'cleaver'; private load: LoadId = 'junk'; private dug = false; private jawed = false; private hole: Thing | null = null;
+  /** How much bigger than himself he is just now, for a temper that has no body of its own. */
+  grow(size: number) { this.big = size; }
+  private big = 1; private grown = 1;
   /** What he holds and what he means to throw. Safe to call every frame. */
   arm(hand: WeaponId, load: LoadId) { this.load = load; if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
   private looks: Looks = {}; private worn = '';
@@ -597,6 +604,17 @@ export class Stage {
     const key = Object.values(looks).join(); if (key === this.worn) return false; const first = !this.worn; this.worn = key; this.looks = looks; this.hero.wear(looks);
     if (!first) { const p = this.heroAt; this.spray(46, p.x, p.y + 1, p.z + 0.2, GOLD, 2, 4, 0.08, 1.1, 5); this.pulse(p, 0xffc860, 14); this.won = this.t; }
     return true;
+  }
+  /** What he has turned into, if anything, when, and how tall he was before. */
+  shape: FormId | null = null; private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private small = this.hero;
+  /** Make a form's body ahead of time, so that turning into it does not hold up the picture. */
+  fetch(id: FormId) { let f = this.bodies.get(id); if (!f) { this.bodies.set(id, f = new Figure(form(id))); f.mesh.visible = false; this.scene.add(f.mesh); } return f; }
+  /** Turn him into this, or back with null. Looks only: what it does for him is the rules' business. */
+  become(id: FormId | null) {
+    if (id === this.shape) return; const tall = (x: FormId | null) => (x ? FORMS[x].tall : 1.58), next = id ? this.fetch(id) : this.small, p = this.heroAt, big = tall(id) > 3;
+    this.was = tall(this.shape) / tall(id); this.hero.mesh.visible = false; this.hero.mesh.scale.setScalar(1); this.shape = id; this.hero = next; next.mesh.visible = true; next.hold(this.hand); this.turned = this.t; next.flash(0xffe0a0, 1);
+    this.art.seal('crack', p, id ? tall(id) * 1.3 : 2, id ? EMBER : DUST, 1.4, 1.2); this.pulse(p, 0xffb040, id ? 16 : 6); this.shake = Math.max(this.shake, big ? 0.7 : id ? 0.4 : 0.1);
+    this.spray(id ? 40 : 18, p.x, p.y + tall(id) * 0.5, p.z + 0.2, id ? GOLD : DUST, 2.6, 4.5, 0.09, 0.9, 5); for (let i = 0; i < 9; i++) { const a = i * 0.7; this.art.puff(p, Math.cos(a) * 2.6, 0.4, Math.sin(a) * 2.6, 0.14, 0.7, DIRT, 0); }
   }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
@@ -781,7 +799,7 @@ export class Stage {
     { const m = p.clone(); m.y += big ? 1.3 : 0.7; this.loose.spill('coin', m, big ? 90 : Math.min(14, 4 + Math.round(Math.log2(1 + gold))), big ? 4.2 : 2.3, big ? 0.55 : 0, big ? 1.15 : 0.65); }
     if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.billing = true; this.later(1.2, () => { this.billing = false; this.receipt.show(name, gold); }); }
     else { const m = p.clone(); m.y += 0.6; this.papers.toss(m, p.y, 3, 3); }
-    this.later(0.75, () => this.number(`+${gold} gold`, 'gold', p, 0.7));
+    this.later(0.75, () => this.number(`+${brief(gold)} gold`, 'gold', p, 0.7));
   }
 
   frame(dt: number) {
@@ -820,7 +838,10 @@ export class Stage {
     this.lunge = Math.max(0, this.lunge - dt * (this.leap ? 2.6 : 5)); hero.u.flash.value = Math.max(0, hero.u.flash.value - dt * 5);
     let reach = Math.sin(this.lunge * Math.PI) * (this.leap ? 1.15 : 0.45); if (!this.lunge) this.leap = 0;
     if (acting && !skill && JABS.has(an as HeroAnim)) reach += STEP * stepIn(Math.min(1, (t - this.anim.from) / (this.anim.until - this.anim.from)));
+    // he swells past his size and settles; and the bigger he is, the further back he has to stand to reach the same foe
+    { const a = Math.min(1, (t - this.turned) / 0.6), e = 1 - Math.exp(-6 * a) * Math.cos(9 * a); hero.mesh.scale.setScalar(a < 1 ? this.was + (1 - this.was) * e : 1); if (foe) reach -= this.shape ? (FORMS[this.shape].tall - 1.58) * 0.42 : 0; }
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (site ? 0 : this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
+    if (this.grown !== this.big || this.big !== 1) { const d = this.big - this.grown; this.grown = Math.abs(d) < 0.01 ? this.big : this.grown + d * (1 - Math.exp(-dt * 7)); hero.mesh.scale.multiplyScalar(this.grown); }
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings
@@ -875,12 +896,12 @@ export class Stage {
     // camera
     const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
     // on a tall narrow screen aim nearer to him, or a boss pushes his sack off the edge
-    const ahead = foe ? this.gap * (foe.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
+    const ahead = foe ? this.gap * (foe.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) - (this.shape ? (FORMS[this.shape].tall - 1.58) * 0.3 : 0) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : 0) - look.y) * e; }
-    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : this.shape ? (FORMS[this.shape].tall - 1.58) * 0.32 : 0) - look.y) * e; }
+    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1) * (this.shape ? 1 + (FORMS[this.shape].tall - 1.58) * (0.17 + Math.max(0, 0.86 - this.cam.aspect) * 0.35) : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.2] : this.shot);

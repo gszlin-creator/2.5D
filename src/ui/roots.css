@@ -1,0 +1,58 @@
+/* The four doors, the shelves behind them, his roots and his temper. */
+#game #tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } #tabs button > span { position: relative; } .tabico { display: none !important; }
+.sig, .sig canvas { width: 40px; height: 40px; display: block; }
+
+/* shelves: what is behind a door */
+.shelves { position: sticky; top: -8px; z-index: 5; display: flex; gap: 4px; margin: -8px -16px 10px; padding: 6px 16px 0; background: #0b1f1b; border-bottom: 2px solid #d6a038; }
+.shelves button { flex: 1; min-height: 44px; font: 400 25px/1 var(--post); color: #b4c8b0; -webkit-font-smoothing: none; position: relative; } .shelves button[aria-selected=true] { color: #060d0c; background: #f8e8c0; }
+.shelves i { position: absolute; right: 5px; top: 5px; min-width: 20px; padding: 0 4px; font: 800 14px/20px 'Alegreya Sans', sans-serif; background: #d6a038; color: #060d0c; text-align: center; }
+[data-layout=book] .shelves { margin-inline: -26px; padding-inline: 26px; } [data-layout=strip] .shelves { margin: -4px -10px 8px -12px; padding: 4px 10px 0 12px; top: -4px; } [data-layout=strip] .shelves button { font-size: 20px; min-height: 40px; }
+
+/* narrowing a list */
+.chips { display: flex; gap: 6px; overflow-x: auto; margin: 4px -16px 8px; padding: 2px 16px; scrollbar-width: none; align-items: center; } .chips span { font-weight: 700; color: #b4c8b0; flex: none; }
+.chips button, .aimed, .acts button { flex: none; min-height: 40px; padding: 0 13px; font-weight: 700; font-size: 16.5px; line-height: 1.1; background: #14382f; color: #f8e8c0; box-shadow: inset 0 0 0 1px #2c6a56; } .chips button[aria-pressed=true] { background: #f8e8c0; color: #060d0c; }
+.body h4 { font: 700 17px/1 'Alegreya Sans', sans-serif; color: #e8bb5c; margin: 16px 0 10px; display: flex; gap: 8px; align-items: baseline; } .body h4 small { color: #8cae98; font-size: 15px; }
+.bag.learnt { margin-top: 14px; }
+.word { display: inline; font: inherit; color: #ffdf8a; text-decoration: underline 1px; text-underline-offset: 3px; padding: 5px 0; margin: -5px 0; } em { font-style: normal; color: #ff9a7c; }
+.found { display: grid; gap: 2px; margin: 0 -4px; } .hit { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; padding: 8px 4px; border-bottom: 1px solid #14382f; line-height: 1.15; width: 100%; } .hit .disc { width: 46px; height: 46px; --chip: 51px; } .hit > .thing { width: 46px; height: 46px; object-fit: contain; }
+.hit b { font: 800 18px/1.15 'Alegreya Sans', sans-serif; display: block; color: #f8e8c0; } .hit small { display: block; font-size: 15px; color: #e8bb5c; } .hit span span { font-size: 16px; color: #dfe6d2; } .person.asked { background: #14382f; }
+
+/* a root */
+.purseline { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 44px; } .purseline p { font-weight: 700; flex: none; } .pts { font: 400 25px/1 var(--num, var(--goth)); color: #ffdf8a; margin-right: 4px; } .aimed u { text-decoration-thickness: 1px; text-underline-offset: 3px; } .purseline .aimed { flex: 0 1 auto; }
+.six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin: 0 -8px 4px; } .six button { display: grid; justify-items: center; gap: 1px; padding: 2px 0 5px; min-height: 58px; } .six small { font-size: 14px; font-weight: 700; color: #b4c8b0; } .six button[aria-selected=true] { background: #14382f; box-shadow: inset 0 -3px #d6a038; } .six button[aria-selected=true] small { color: #f8e8c0; } .six .disc { width: 42px; height: 42px; --chip: 45px; }
+.rootsay { padding: 0 2px 4px; }
+.root { position: relative; margin: 0 auto; } .root > canvas { position: absolute; left: 0; top: 0; width: 100%; image-rendering: pixelated; }
+.knot { position: absolute; width: 112px; margin: -30px 0 0 -56px; display: grid; justify-items: center; color: #f8e8c0; text-align: center; z-index: 1; } .knot .disc { width: 60px; height: 60px; --chip: 68px; } .knot.big .disc { --chip: 85px; }
+.knot:not(.full) .chip.ready { visibility: hidden; } .knot.full.big .chip.on { visibility: visible; } .knot.shut .chip { opacity: .72; }
+.knot.open .disc::before, .knot.aim .disc::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid #f8e8c0; z-index: 1; } .knot.aim .disc::before { border: 3px dashed #ffdf8a; inset: -7px; }
+.knot[aria-pressed=true] .disc::after { content: ''; position: absolute; left: 50%; bottom: calc(100% + 1px); width: 16px; height: 10px; margin-left: -8px; background: #ffdf8a; clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 0 0 #060d0c); }
+.pips { display: flex; gap: 3px; height: 8px; margin-top: 3px; } .pips i { width: 9px; height: 7px; background: #0b1f1b; box-shadow: 0 0 0 1px #060d0c, inset 0 0 0 1px #79b896; } .pips i.on { background: #ffdf8a; box-shadow: 0 0 0 1px #060d0c; }
+.nm { font-weight: 800; font-size: 15px; line-height: 1.02; margin-top: 3px; text-wrap: balance; text-shadow: 0 0 3px #0b1f1b, 0 0 3px #0b1f1b, 0 1px 2px #060d0c, 0 -1px 2px #060d0c, 1px 0 2px #060d0c, -1px 0 2px #060d0c; } .knot.shut .nm { color: #b4c8b0; } .knot:active .disc { translate: 0 3px; }
+.door { position: absolute !important; left: 0; right: 0; min-height: 50px !important; padding: 5px 14px !important; display: grid !important; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; z-index: 2; } .door b { font: 800 17px/1.1 'Alegreya Sans', sans-serif !important; margin: 0 !important; } .door span span { font-size: 15px; }
+.whole { position: absolute; top: 0; bottom: 0; display: grid; align-content: end; justify-items: center; padding-bottom: 3px; } .whole b { font: 800 15px/1.1 'Alegreya Sans', sans-serif; color: #f8e8c0; } .whole small { font-size: 14px; color: #b4c8b0; }
+
+/* what a knot is, over the foot of the panel */
+.panel > .knotcard { position: absolute; z-index: 8; left: 10px; right: 10px; bottom: calc(82px + var(--sab)); margin: 0; min-height: 0; display: block; padding: 12px 15px 13px; } #game .knotcard > b { font: 400 25px/1.1 var(--post); font-size: 25px !important; color: #f8e8c0; padding-right: 60px; } .knotcard p { font-size: 17px; line-height: 1.2; margin-top: 2px; } .knotcard .stat { font-size: 16px; } .knotcard .bar { color: #ffdf8a; font-weight: 700; }
+.shut:is(button) { position: absolute; right: 6px; top: 4px; min-height: 40px; padding: 0 10px; color: #b4c8b0; font-weight: 700; font-size: 15px; } .knot.shut { right: auto; } .acts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; } .acts .loud { background: #f8e8c0; color: #060d0c; }
+.panel:has(.knotcard) .body { padding-bottom: calc(300px + var(--sab)); }
+[data-layout=strip] .panel > .knotcard { bottom: calc(6px + var(--sab)); left: 4px; right: 4px; padding: 8px 11px 10px; } [data-layout=rail] .panel > .knotcard { bottom: calc(8px + var(--sab)); }
+
+/* with his roots or his temper open, the panel takes the room he would lean in */
+#game.deep:is([data-layout=tall], [data-layout=strip]) :is(.shard, .pose) { display: none; } #game.deep:is([data-layout=tall], [data-layout=strip], [data-layout=rail], [data-layout=stack]) #sheet .head { display: none; } #game.deep[data-layout=stack] .panel { grid-template-rows: minmax(0, 1fr); } #game.deep[data-layout=tall] .panel { --top: calc(114px + var(--sat)); grid-template-rows: minmax(0, 1fr); } #game.deep:is([data-layout=strip], [data-layout=rail]) .panel { grid-template-rows: minmax(0, 1fr); }
+#game.deep[data-layout=tall] #view { bottom: 0; height: auto; } #game.deep[data-layout=book] .panel { grid-template-rows: 118px minmax(0, 1fr); } #game.deep[data-layout=book] :is(.say, .shard, .pose) { display: none; }
+
+/* the temper: the last medal in the row, with ears */
+.temper .disc::before { content: ''; position: absolute; left: 50%; top: 2px; width: 76px; height: 26px; margin-left: -38px; background: #d6a038; clip-path: polygon(0 0, 30% 45%, 26% 100%, 74% 100%, 70% 45%, 100% 0, 82% 100%, 18% 100%); z-index: -1; } .temper .disc { z-index: 0; } .temper .chip.cool { opacity: 1; }
+#skills.six { gap: 5px; } #skills.six .disc { width: 54px; height: 54px; --chip: 60px; } .temper { margin-left: 4px; } #skills .skill[hidden] { display: none; } @media (max-width: 379px) { #skills.six { gap: 2px; } #skills.six .disc { width: 50px; height: 50px; --chip: 55px; } }
+[data-layout=strip] #skills.six { gap: 1px; } [data-layout=strip] #skills.six .disc { width: 40px; height: 40px; --chip: 47px; } [data-layout=strip] .temper { margin: 3px 0 0; }
+[data-layout=rail] #skills.six { gap: 4px; } [data-layout=rail] #skills.six .disc { width: 48px; height: 48px; --chip: 55px; } [data-layout=rail] .temper { margin: 3px 0 0; }
+.things .twist b .disc { width: 38px; height: 38px; --chip: 42px; } .twist.far { opacity: .82; } .twist em { display: inline; }
+#game[data-layout=strip] #tabs { grid-template-columns: 1fr 1fr; gap: 3px; } #game[data-layout=strip] #tabs button { height: 38px; } [data-layout=strip] #tabs button > span { display: none; } [data-layout=strip] #tabs .tabico { display: block !important; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; }
+#game[data-layout=rail] #tabs { grid-template-columns: 1fr; }
+
+#toast { position: absolute; left: 16px; right: 16px; bottom: calc(96px + var(--sab)); max-width: 420px; margin: auto; z-index: 21; padding: 12px 16px; background: #f8e8c0; color: #060d0c; font-weight: 700; line-height: 1.2; box-shadow: 0 0 0 3px #060d0c; }
+@media (max-width: 599px) { .open#game :is(#hint) { visibility: hidden; } }
+
+.four { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 6px; } .four button { display: grid; place-items: center; min-height: 66px; } .four button:not([aria-selected=true]) .disc { opacity: .8; } .four button[aria-selected=true] { background: linear-gradient(#0000 calc(100% - 3px), #d6a038 0); } .four button[aria-selected=true] .chip.on { visibility: visible; }
+/* a phone on its side has no height for four names */
+@media (max-height: 500px) { #game[data-layout=rail] #tabs { grid-template-columns: 1fr 1fr; gap: 4px; } #game[data-layout=rail] #tabs button { height: 44px; } [data-layout=rail] #tabs button > span { display: none; } [data-layout=rail] #tabs .tabico { display: block !important; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; } [data-layout=rail] #skills.six .temper { grid-column: 1 / 3; justify-self: center; margin: 0; } [data-layout=rail] #skills.six { gap: 0 6px; } }

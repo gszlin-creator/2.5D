@@ -30,7 +30,7 @@ export function skeleton() {
   const swing = slots.bag.joint([0, 0, 0]), haul = swing.joint([0.36, 0.07, 0.1]), lamp = swing.joint([-0.3, 0.34, -0.1]);
   // hands and feet too big for him, for lifting other people's property and leaving with it
   for (const a of [L, R]) { a.hand.scale.setScalar(1.24); a.foot.scale.setScalar(1.14); }
-  return { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, mouth, grin, plain, slots, swing, haul, lamp, flaps: [] as Joint[] };
+  return { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, mouth, grin, plain, slots, swing, haul, lamp, flaps: [] as Joint[], /** How big he is drawn. His other forms have their own. */ size: SIZE };
 }
 export type Bones = ReturnType<typeof skeleton>;
 export type Side = Bones['L'];

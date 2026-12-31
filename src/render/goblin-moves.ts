@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ACTS, STROKE } from './acts';
 import { dodger, type Bar } from './dodge';
-import { type Bones, FA, SH, type Side, SIZE, SOLE, TH, UA, type V } from './goblin-bones';
+import { type Bones, FA, SH, type Side, SOLE, TH, UA, type V } from './goblin-bones';
 import { limber } from './limber';
 import type { Joint, Pose } from './rig';
 
@@ -246,7 +246,7 @@ export function poser(b: Bones, kit?: Kit) {
     if (off) { const a = (t - from) / 0.045, f = (1 + a) * Math.exp(-a); if (f < 0.01) off = null; else { const d = off, r = { ...o } as Record<string, unknown>; for (const n of KEYS) { const x = o[n], y = d[n]; r[n] = typeof x === 'number' ? x + (y as number) * f : x.map((v, i) => v + (y as V)[i] * f); } o = r as unknown as Stance; } }
     prev = o;
     const { lean, turn, roll } = o;
-    root.position.set(0, o.lift * SIZE, o.on * SIZE); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
+    root.position.set(0, o.lift * b.size, o.on * b.size); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
     hips.rotation.set(lean * 0.4, turn * 0.25, roll * 0.3); waist.rotation.set(lean * 0.3, turn * 0.35, roll * 0.35); chest.rotation.set(lean * 0.3, turn * 0.4, roll * 0.35);
     // his face stays where it is put, however far the body has folded or turned under it
     const [fx, fy, fz] = o.face; neck.rotation.set(0.35 - lean * 0.25, fy * 0.35, 0); head.rotation.set(fx - lean * 0.75 - 0.35, fy * 0.65, fz, 'YXZ');

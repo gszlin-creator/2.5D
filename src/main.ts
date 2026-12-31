@@ -1,9 +1,11 @@
 import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
+import './ui/roots.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, formOf, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
+import { TEMPERS } from './sim/roots';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
@@ -100,6 +102,8 @@ function frame(now: number) {
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.arm(handOf(state), loadOf(state));
+  const form = formOf(state); stage.grow(form ? TEMPERS[form].size : 1); stage.become((form && TEMPERS[form].body) ?? null);
+  const due = state.temper && TEMPERS[state.temper].body; if (due) stage.fetch(due);
   if (stage.wear(looksOf(state))) panel.dressed(stage.face());
   if (!panel.haunt) stage.setFight(state.enemy, state.party[0], debt); stage.ride(state.rider ?? null);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
