@@ -229,6 +229,8 @@ export class Stage {
   private under = { right: 0, bottom: 0 };
   /** On a short screen the foe's name and health sit close to its face, so the camera gives them room. */
   private short = 0;
+  /** How much further back than a close shot the camera stands on the road and in its fights. Half as much beside a giant, where he is small already. */
+  private room = 1.09;
   private stale = true;
   private fit() {
     this.stale = false;
@@ -805,7 +807,7 @@ export class Stage {
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
     else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : 0) - look.y) * e; }
-    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : 1) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.36] : this.shot);
