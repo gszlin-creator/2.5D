@@ -98,5 +98,5 @@ export class Trades {
 /** What the Jobs list says a job is up to. */
 export const standing = (s: State, job: WorkId) => {
   if (job !== 'tinker') { const id = spotOf(s, job); return { name: SPOTS[id].name, note: `${FINDS[SPOTS[id].find!].name} in ${count(nextFind(s, id), job === 'dig' ? 'load' : 'haul')}` }; }
-  const m = s.making; return m ? { name: nameOf(m), note: `${m.done} of ${m.paid.blows} done` } : { name: 'The pot and the bench', note: 'Suppers and alterations' };
+  const m = s.making; return m ? { name: nameOf(m), note: `${m.done} of ${m.paid.blows} done` } : { name: 'Pot and bench', note: 'Suppers and alterations' };
 };
