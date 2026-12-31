@@ -1,3 +1,4 @@
+import type { TemperId } from './roots';
 import { SKILLS, SKILL_IDS, type SkillId, WEAPONS, type WeaponId } from './data';
 
 /* The filing cabinet: files, each one sort of goblin he is, with a tree behind it. It is laid out for 120 skills so that finding your way about is
@@ -205,7 +206,7 @@ export function goes(a: Page, b: Page): { tie: Tie; first: Page; then: Page } | 
 }
 
 // ---- trees: one per teacher, read downwards. A branch is a page of its own, and may end in another.
-export interface Rung { name: string; text: string }
+export interface Rung { name: string; text: string; /** What it costs him. */ price?: string; /** His line about it. */ line?: string; /** What he can turn into once this is his. */ form?: TemperId; /** It has words. They are drafts until George has said yes. */ written?: boolean }
 /** A skill growing on a limb. It can be his once the rung `after` is, and the deed is done. */
 export interface Fruit { skill: string; after: number }
 /** How a weapon is held. Some branches, and everything on them, only work with one of these. */
@@ -234,12 +235,110 @@ export const TREE_IDS = FILE_IDS;
 export const LIMBS: Record<string, Limb> = {};
 /** What the agreed branches are about. */
 const THEME: Record<string, string> = { Scrapping: 'Best when it breaks. He was born with Rusty Nail and Pot Lid.', 'Throwing it': 'Out of the bottle and onto somebody.', 'Drinking it': 'The same bottles, the other way in.', 'Two-handed': 'The weapon swings the goblin.', Barfighting: 'Better the worse it goes.', 'Martial Artist': 'Patience, from a manual with pages missing.', 'Battering Ram': 'All in the run-up.' };
+/* The passives from the passive tree, folded in here with George's yes on 31 December. Every name, rule and line is still a draft.
+   In step order: name | what it does | its price | his line | the form it teaches. A dash is a step nobody has written. */
+const WRITTEN: Record<string, string> = {
+  unarmed: `
+Not Fair|Headbutt counts a trapped foe as a staggered one.||It was not a duel. It was a foot in a trap.
+Kick Them Down|Every stagger lasts 1 second longer.||The floor helps.`,
+  'unarmed/battering-ram': `
+Running Start|The first bare-knuckle skill in every fight hits three times as hard.||Good morning.
+Follow Through|After a bare-knuckle skill, his next swing comes at once and hits twice as hard.||While I was there anyway.`,
+  'unarmed/barfighting': `
+Bad Mood|Tantrum lasts 3 seconds longer.||I was nearly done. Then I remembered something else.
+Big Mouthful|Bite can heal twice as much at a time.||Chewing is for people with time.
+Grudge|Every blow he takes makes his next bare-knuckle skill 10% harder, up to twice as hard.||I keep a list. It is mostly drawings.
+Sore Loser|Below half health he is always 40% faster, as if in a Tantrum.|Healing does a third less.|Winning is the only thing I am good at losing at.`,
+  'unarmed/martial-artist': `
+-
+-
+-
+Fists First|Bare-knuckle skills hit 25% harder for every one he carries.|His other skills do half as much.|Hands are free. Bottles cost money.`,
+  armed: `
+Fourth Time Lucky|Every fourth swing hits three times as hard.||I count on my fingers. Then I use them.
+Proper Edge|A sharpened skill hits two and a half times as hard, not twice.||You could shave with it. I will not.`,
+  'armed/one-handed/scrapping': `
+Pocketful|Pocket Sand softens one more hit.||Bigger pockets. Same sand.
+Bigger Lid|Any block stays up for half a second longer.||Bigger pot, once.
+Behind the Lid|For 3 seconds after any block, everything hurts half as much.||It is nice back here.
+Shove|Blocking a plain blow staggers the foe for a second.||Lids go both ways.`,
+  'alchemy/throwing-it': `
+Warm Arm|A bottle thrown straight after another one hits 40% harder.||And another. And another.
+Topped Up|Setting a burning foe alight again adds to the fire, up to three times over.||There was room.`,
+  arson: `
+Long Fuse|Any fire he starts burns for 4 seconds longer.||Patience. I have heard of it.`,
+  'arson/first-branch': `
+-
+-
+-
+Stand Well Back|Burns hurt twice as much.|Swings do half as much.|I prefer to stand back and enjoy it.`,
+  tinker: `
+Quick Fingers|Tinkering skills take no time to use.||Already done. You blinked.
+Spare Parts|Every tinkering skill takes 1 second off the rest of his other learnt skills.||Something is always left over. I never ask what.
+Blow Harder|Patched Bellows is ready 4 seconds sooner when it bursts a burn.||Patched the patch.`,
+  'tinker/first-branch': `
+Bigger Teeth|Jaw Trap holds for 3 seconds longer.||Found a bigger one. It found me first.`,
+  'tinker/third-branch': `
+-
+-
+-
+Perpetual Motion|Every learnt skill rests a third less.|He never swings.|Too busy to hit you. Hold on.`,
+  'trick/second-branch': `
+-
+-
+Deeper Bag|Rummage takes 3 more seconds off every rest.||There is a second bottom.`,
+  mend: `
+Thick Skin|Plain blows hurt 12% less.||I moisturise with gravel.
+Scabs|Below half health he heals 1% every second.||Do not pick. Sell.
+Stubborn|Once a fight, a blow that would finish him leaves him standing instead.||No.`,
+  'mend/first-branch': `
+Seconds|Grub heals twice as much.||Firsts were good. Seconds are better.
+Double Stitch|Quick Stitches heals again, half as much, 4 seconds later.||The first one was for practice.
+Crust|Healing he does not need is kept, up to 15% extra health.||I am saving it.
+Walking Wounded|He heals from all the damage he does.|He has half as much health.|You should see the other half.`,
+  'mend/second-branch': `
+-
+-
+-
+Shell|Everything hurts a third less.|Every learnt skill rests a fifth longer.|I live here now.`,
+  hob: `
+Puffed Up|||I am not angry. This is just how big I am.|puffed
+Slow to Cool|He stays turned for 3 seconds longer.||Let me finish.
+Deep Breath|Turning heals a fifth of his health.||In through the nose. Out through the wall.`,
+  'hob/first-branch': `
+Hobgoblin|||Mother’s side.|hob
+Big Shadow|Foes swing a quarter slower while he is turned.||They needed a moment.
+-
+Stuck Like This|He starts every fight already turned.|The medal fills half as fast.|The wind changed.`,
+  'hob/second-branch': `
+Family Pride|Every block and every broken cast fills a quarter of his medal.||She would have been proud. Loudly.`,
+  'hob/second-branch/fomorelin': `
+Fomorelin|||Father’s side. Allegedly.|fomor`,
+  'hob/third-branch': `
+Clockwork Heart|||It ticks. I have decided that is good.|clock
+Fresh Start|Turning takes 5 seconds off the rest of every learnt skill.||New arms. New ideas.`,
+};
+/** What he can turn into. One is worn at a time, as a medal that fills in a fight and goes off by itself. The working rules are TEMPERS in roots.ts. */
+export interface Form { id: TemperId; name: string; ico: string; fills: string; does: string; price?: string; /** Where it is learnt. */ limb: string; step: number }
+export const FORMS = {
+  puffed: { id: 'puffed', name: 'Puffed Up', ico: 'puffed', fills: 'Fills by itself, slowly.', does: 'For 8 seconds swings hit half as hard again and he takes a third less.', limb: 'hob', step: 1 },
+  hob: { id: 'hob', name: 'Hobgoblin', ico: 'hob', fills: 'Fills from his own swings.', does: 'For 12 seconds he swings half as fast again and bare-knuckle skills rest half as long.', price: 'Bottles and other throws do half.', limb: 'hob/first-branch', step: 1 },
+  fomor: { id: 'fomor', name: 'Fomorelin', ico: 'fomor', fills: 'Fills from being hit.', does: 'For 10 seconds red casts barely touch him; swings land half as often and four times as hard.', price: 'Drains hurt double.', limb: 'hob/second-branch/fomorelin', step: 1 },
+  clock: { id: 'clock', name: 'Clockwork Heart', ico: 'clock', fills: 'Fills with every skill he uses.', does: 'When it is full, every learnt skill is ready.', limb: 'hob/third-branch', step: 1 },
+} satisfies Record<TemperId, Form> as Record<TemperId, Form>;
+export const FORM_IDS = Object.keys(FORMS) as TemperId[];
 const RULE = ['Something simple gets a little stronger.', 'One thing now happens after another.', 'A rule changes, and it is worth building round.', 'The big one at the end. It should feel unfair.'];
-const rungs = (n: number, big: boolean): Rung[] => Array.from({ length: n }, (_, i) => ({ name: `Passive ${i + 1}`, text: `To be written. ${big && i === n - 1 ? RULE[3] : RULE[i % 3]}` }));
+const rungs = (id: string, least: number, big: boolean): Rung[] => {
+  const own = WRITTEN[id]?.trim().split('\n') ?? [], n = Math.max(least, own.length);
+  return Array.from({ length: n }, (_, i) => {
+    if (!own[i] || own[i] === '-') return { name: `Passive ${i + 1}`, text: `To be written. ${big && i === n - 1 ? RULE[3] : RULE[i % 3]}` };
+    const [name, text, price, line, form] = own[i].split('|'), F = form ? FORMS[form as TemperId] : null; return { name, text: F ? `${F.fills} ${F.does}` : text, price: F ? F.price : price || undefined, line, form: F?.id, written: true };
+  });
+};
 export const TREES = Object.fromEntries(TREE_IDS.map((id) => {
-  const S = SHAPE[id], tree: Tree = { id, name: FILES[id].name, teacher: S.teacher, about: S.about, rungs: rungs(3, false), after: 0, limbs: [], fruit: [] }; LIMBS[id] = tree;
-  S.limbs.split(', ').forEach((one) => { const [, name, after, deep] = /^(.*) (\d)(?: \((.*)\))?$/.exec(one)!, l: Limb = { id: `${id}/${slug(name)}`, name, about: THEME[name] ?? 'To be written', rungs: rungs(4, true), after: +after, limbs: [], fruit: [] }; tree.limbs.push(l); LIMBS[l.id] = l;
-    if (deep) { const q: Limb = { id: `${l.id}/${slug(deep)}`, name: deep, about: THEME[deep] ?? 'To be written', rungs: rungs(3, true), after: deep === 'Scrapping' ? 1 : 4, limbs: [], fruit: [] }; l.limbs.push(q); LIMBS[q.id] = q; } });
+  const S = SHAPE[id], tree: Tree = { id, name: FILES[id].name, teacher: S.teacher, about: S.about, rungs: rungs(id, 3, false), after: 0, limbs: [], fruit: [] }; LIMBS[id] = tree;
+  S.limbs.split(', ').forEach((one) => { const [, name, after, deep] = /^(.*) (\d)(?: \((.*)\))?$/.exec(one)!, l: Limb = { id: `${id}/${slug(name)}`, name, about: THEME[name] ?? 'To be written', rungs: rungs(`${id}/${slug(name)}`, 4, true), after: +after, limbs: [], fruit: [] }; tree.limbs.push(l); LIMBS[l.id] = l;
+    if (deep) { const q: Limb = { id: `${l.id}/${slug(deep)}`, name: deep, about: THEME[deep] ?? 'To be written', rungs: rungs(`${l.id}/${slug(deep)}`, 3, true), after: deep === 'Scrapping' ? 1 : 4, limbs: [], fruit: [] }; l.limbs.push(q); LIMBS[q.id] = q; } });
   return [id, tree];
 })) as Record<TreeId, Tree>;
 export const treeOf = (limb: string) => limb.split('/')[0] as TreeId;
@@ -269,7 +368,7 @@ export const inFile = (f: FileId | 'gear') => PAGES.filter((p) => fileOf(p) === 
 export interface Slot { level: number }
 export interface Shelf {
   known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Rungs taken on each limb. */ taken: Record<string, number>; /** Levels earned in each file he has a teacher for. */ grown: Partial<Record<TreeId, number>>;
-  active: TreeId[]; /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What is in his hand, and what could be. */ hand: Hand; owned: Hand[]; /** His coat, then two things from his sack, and what else he has found. */ worn: (string | null)[]; things: string[];
+  active: TreeId[]; /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What is in his hand, and what could be. */ hand: Hand; owned: Hand[]; /** His coat, then two things from his sack, and what else he has found. */ worn: (string | null)[]; things: string[]; /** What he turns into, if anything. */ form: TemperId | null;
 }
 export const ACTIVE = 2;
 export const total = (l: Limb) => under(l).reduce((n, q) => n + q.rungs.length, 0);
@@ -282,11 +381,15 @@ export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || (p.from ==
 export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || met(s, f);
 /** A limb is reached once the rung it leaves from is his. */
 export const reached = (s: Shelf, id: string) => { const up = upOf(id); return !up || (s.taken[up] ?? 0) >= LIMBS[id].after; };
-export function takeRung(s: Shelf, id: string) { const l = LIMBS[id], n = s.taken[id] ?? 0; if (n >= l.rungs.length || !reached(s, id) || spare(s, treeOf(id)) < 1) return false; s.taken[id] = n + 1; return true; }
+export function takeRung(s: Shelf, id: string) { const l = LIMBS[id], n = s.taken[id] ?? 0; if (n >= l.rungs.length || !reached(s, id) || spare(s, treeOf(id)) < 1) return false; s.taken[id] = n + 1; s.form ??= l.rungs[n].form ?? null; return true; }
 /** Whatever hangs from the last rung taken, which has to be given back first. */
 export const held = (s: Shelf, id: string) => { const n = s.taken[id] ?? 0; return LIMBS[id].limbs.find((q) => q.after >= n && takenIn(s, q) > 0); };
-/** Gives the last rung back. A skill it brought stays his. */
-export function giveRung(s: Shelf, id: string) { if (!s.taken[id] || held(s, id)) return false; s.taken[id]--; return true; }
+/** Whether he has learnt a form. */
+export const canTurn = (s: Shelf, id: TemperId) => (s.taken[FORMS[id].limb] ?? 0) >= FORMS[id].step;
+/** The form if it is his, or else none. */
+export const hisForm = (s: Shelf, id: TemperId | null | undefined) => (id && canTurn(s, id) ? id : null);
+/** Gives the last rung back. A skill it brought stays his, but a form goes with it. */
+export function giveRung(s: Shelf, id: string) { if (!s.taken[id] || held(s, id)) return false; s.taken[id]--; s.form = hisForm(s, s.form); return true; }
 /** Puts a tree to work, in place of `out` when two already are. */
 export function work(s: Shelf, t: TreeId, out?: TreeId) { if (!met(s, t) || s.active.includes(t)) return false; if (s.active.length >= ACTIVE) { if (!out || !s.active.includes(out)) return false; s.active[s.active.indexOf(out)] = t; } else s.active.push(t); return true; }
 /** The four as they would be with a skill in a slot. One already in another slot trades places. */

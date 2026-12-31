@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../src/sim/data';
 import { newGame } from '../src/sim/engine';
-import { FILE_IDS, GEAR_SKILLS, GROWS, LIMBS, PAGE, PAGES, type Shelf, TREES, TREE_IDS, WISHES, answers, built, fileOf, find, fits, gearSkills, giveRung, goes, handFor, held, inFile, needs, packed, pathTo, playedBy, raise, settle, shown, spare, stepsLeft, takeRung, total, use, want, work, working } from '../src/sim/library';
+import { FILE_IDS, FORMS, FORM_IDS, GEAR_SKILLS, GROWS, LIMBS, PAGE, PAGES, type Shelf, TREES, TREE_IDS, WISHES, answers, built, fileOf, find, fits, gearSkills, giveRung, goes, handFor, held, inFile, needs, packed, pathTo, playedBy, raise, settle, shown, spare, stepsLeft, takeRung, total, use, want, work, working } from '../src/sim/library';
+import { TEMPERS } from '../src/sim/roots';
 import { measure } from '../src/sim/measure';
 
 const TWO = LIMBS['armed/two-handed'].fruit[0].skill;
-const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, taken: {}, grown: { alchemy: 6, tinker: 3, unarmed: 2 }, active: ['alchemy', 'tinker'], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [], hand: 'cleaver', owned: ['cleaver'], worn: [null, null, null], things: [] });
+const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, taken: {}, grown: { alchemy: 6, tinker: 3, unarmed: 2 }, active: ['alchemy', 'tinker'], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [], hand: 'cleaver', owned: ['cleaver'], worn: [null, null, null], things: [], form: null });
 describe('the cabinet', () => {
   it('holds 120 different skills, and every one already in the game', () => { expect(PAGES.length).toBe(120); expect(new Set(PAGES.map((p) => p.id)).size).toBe(120); expect([...PAGES, ...GEAR_SKILLS].filter((p) => p.real && built(p.id)).map((p) => p.name).sort()).toEqual(SKILL_IDS.map((k) => SKILLS[k].name).sort()); });
   it('gives every page its words and a file', () => { for (const p of PAGES) { expect(p.text.length, p.name).toBeGreaterThan(8); expect(p.where, p.name).toBeTruthy(); expect(FILE_IDS).toContain(fileOf(p)); } expect(FILE_IDS.reduce((n, f) => n + inFile(f).length, 0)).toBe(120); });
@@ -30,6 +31,13 @@ describe('trees', () => {
   });
   it('work two at a time', () => { const s = shelf(); expect(work(s, 'unarmed')).toBe(false); expect(work(s, 'unarmed', 'alchemy')).toBe(true); expect(s.active).toEqual(['unarmed', 'tinker']); expect(work(s, 'hob', 'tinker')).toBe(false); });
 });
+describe('passives and forms', () => {
+  const all = Object.values(LIMBS).flatMap((l) => l.rungs.map((r, i) => ({ l, r, i }))).filter((x) => x.r.written);
+  it('hold the 43 folded in from the passive tree, each once and each with its words', () => { expect(all.length).toBe(43); expect(new Set(all.map((x) => x.r.name)).size).toBe(43); for (const { r } of all) { expect(r.text.length, r.name).toBeGreaterThan(12); expect(r.line, r.name).toBeTruthy(); } });
+  it('end a branch with whatever is named as its last', () => { for (const n of ['Sore Loser', 'Fists First', 'Stand Well Back', 'Perpetual Motion', 'Shell', 'Walking Wounded', 'Stuck Like This']) { const x = all.find((q) => q.r.name === n)!; expect(x.i, n).toBe(x.l.rungs.length - 1); expect(x.r.price, n).toBeTruthy(); } });
+  it('teach every form where the form says it is learnt', () => { for (const f of FORM_IDS) { expect(LIMBS[FORMS[f].limb].rungs[FORMS[f].step - 1].form).toBe(f); expect(FORMS[f].name).toBe(TEMPERS[f].name); } });
+  it('put the first form straight on, and take it off with its step', () => { const s = shelf(); s.grown.hob = 9; takeRung(s, 'hob'); expect(s.form).toBe('puffed'); takeRung(s, 'hob/first-branch'); expect(s.form).toBe('puffed'); expect(giveRung(s, 'hob')).toBe(false); s.form = 'hob'; giveRung(s, 'hob/first-branch'); expect(s.form).toBeNull(); });
+});
 describe('wanting a skill', () => {
   const DEEP = LIMBS['alchemy/drinking-it/deeper-branch'].fruit.find((f) => f.after === 1)!.skill;
   it('leads there through every branch on the way, and only them', () => { expect(pathTo(shelf(), DEEP).map((q) => (q.do === 'rung' ? `${q.limb} ${q.n}` : q.do))).toEqual(['meet', 'alchemy 1', 'alchemy 2', 'alchemy/drinking-it 1', 'alchemy/drinking-it 2', 'alchemy/drinking-it 3', 'alchemy/drinking-it 4', 'alchemy/drinking-it/deeper-branch 1']); });
@@ -43,6 +51,7 @@ describe('measuring four skills', () => {
   it('counts what skills do for each other', () => { const both = m(['jaw-trap', 'skull-toss', 'pot-lid', 'quick-stitches']).damage, one = m(['headbutt', 'skull-toss', 'pot-lid', 'quick-stitches']).damage; expect(both).toBeGreaterThan(one * 0.9); });
   it('gives a lid to defence and stitches to sustain', () => { const a = m(['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid']), b = m(['lit-bottle', 'headbutt', 'jaw-trap', 'quick-stitches']); expect(a.defence).toBeGreaterThan(b.defence); expect(b.sustain).toBeGreaterThan(a.sustain); });
   it('counts the second row, for far less than one of his four, since it rests a minute', () => { const four = [{ skill: 'kindle' as const }, { skill: 'guard' as const }], none = measure(at(), [...four, null, null]).damage, fast = measure(at(), [...four, { skill: 'grave' }, { skill: 'skulls' }]).damage, slow = measure(at(), [...four, null, null], 'all', [{ skill: 'grave' }, { skill: 'skulls' }]).damage; expect(slow).toBeGreaterThan(none); expect(fast).toBeGreaterThan(slow); });
+  it('counts what he turns into, and never lets the heart ready his gear', () => { const four = [{ skill: 'kindle' as const }, { skill: 'guard' as const }, { skill: 'bonk' as const }, { skill: 'frost' as const }], w = (form: 'puffed' | 'clock' | null, gear: { skill: 'grave' }[] = []) => measure(at(), four, 'all', gear, form).damage; expect(w('puffed')).toBeGreaterThan(w(null)); expect(w('clock', [{ skill: 'grave' }]) - w('clock')).toBeLessThan((w(null, [{ skill: 'grave' }]) - w(null)) * 2 + 1); });
   it('goes up with practice', () => { const f = ['lit-bottle', 'headbutt', 'pot-lid', 'quick-stitches']; expect(m(f, 23000).power).toBeGreaterThan(m(f).power); });
   it('never plays one built skill twice', () => { for (let i = 0; i + 4 <= PAGES.length; i++) { const p = playedBy(PAGES.slice(i, i + 4).map((x) => x.id)); expect(p).not.toContain(null); expect(new Set(p).size).toBe(4); } });
 });

@@ -1,38 +1,43 @@
 import { chips, sign } from '../kit';
 import { Sheet, hash, ramp } from '../look/dots';
-import { ACTIVE, BREAKS, BRIEFS, type BossId, FILES, FILE_IDS, type FileId, FROMS, GRIPS, GRIP_OF, GROWS, type Hand, LIMBS, type Limb, PAGE, PAGES, PLACE_TOP, THINGS, WORN, type Page, type Shelf, type Step, TIES, TIE_IDS, TREES, WISHES, answers, built, fileOf, find, fits, gearSkills, giveRung, goes, gripOf, handFor, handName, held, homeOf, inFile, learn, met, needs, open, packed, pathIn, pathTo, placeCost, playedBy, raise, reached, settle, shown, spare, stepsLeft, takeRung, takenIn, total, treeOf, under, upOf, want, withIn, work, working, works } from '../../sim/library';
+import { ACTIVE, BREAKS, BRIEFS, type BossId, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, GRIP_OF, GROWS, type Hand, LIMBS, type Limb, PAGE, PAGES, PLACE_TOP, THINGS, WORN, type Page, type Shelf, type Step, TIES, TIE_IDS, TREES, WISHES, answers, built, canTurn, fileOf, find, fits, gearSkills, giveRung, goes, gripOf, handFor, handName, held, hisForm, homeOf, inFile, learn, met, needs, open, packed, pathIn, pathTo, placeCost, playedBy, raise, reached, settle, shown, spare, stepsLeft, takeRung, takenIn, total, treeOf, under, upOf, want, withIn, work, working, works } from '../../sim/library';
 import { type Against, BOSS_IDS, PLACE_GAIN, type Worth, measure } from '../../sim/measure';
 import { WEAPONS, markOf } from '../../sim/data';
 import type { State } from '../../sim/engine';
+import type { TemperId } from '../../sim/roots';
 
 /* Two halves, and nothing is in both. Use is the filing cabinet: skills he has, for picking his four. Learn is the trees: what he could have next.
-   Everything scrolls one way and every branch is a page. The bar at the thumb is always the same four places, and the top of every page says where it is and goes back. This file only shows things: the rules are in
+   Everything scrolls one way and every branch is a page. The bar at the thumb is the game's own four places, and all of this is behind Goblin: its first page has Use, Learn and Loadouts along the top, and the top of every page below says where it is and goes back. This file only shows things: the rules are in
    sim/library.ts, and what four skills are worth comes from sim/measure.ts. */
 const make = <T extends HTMLElement = HTMLElement>(html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; };
 const medal = (ico: string, state: 'ready' | 'cool' | 'on' = 'ready') => `<span class="medal"><canvas class="chip" data-id="${ico}" data-state="${state}"></canvas></span>`;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const but = (cls: string, html: string, go: () => void, on?: boolean) => { const b = make<HTMLButtonElement>(`<button class="${cls}"${on === undefined ? '' : ` aria-pressed="${on}"`}>${html}</button>`); b.onclick = go; return b; };
 
+/** A price, said as one. */
+const butHe = (t: string) => `But ${t[0].toLowerCase()}${t.slice(1)}`;
 type Tab = 'use' | 'learn' | 'sets';
 type Four = (string | null)[];
 /** Four skills and the weapon they go with. */
-export interface Set4 { four: Four; hand: Hand; /** His coat, and two from his sack. */ worn: Four }
-const like = (a: Set4, b: Set4) => a.hand === b.hand && a.worn.every((x, i) => x === b.worn[i]) && a.four.every((x, i) => x === b.four[i]);
+export interface Set4 { four: Four; hand: Hand; /** His coat, and two from his sack. */ worn: Four; /** What he turns into. */ form: TemperId | null }
+const like = (a: Set4, b: Set4) => a.hand === b.hand && a.form === b.form && a.worn.every((x, i) => x === b.worn[i]) && a.four.every((x, i) => x === b.four[i]);
 const gripIco = (h: Hand) => (h === 'knuckles' ? 'fight' : h === 'jotunn' ? 'club' : h);
 /** The four things he carries: what each is called, its picture, and what it brings. */
 const carried = (x: Set4) => { const k = gearSkills(x.hand, x.worn); return [{ name: handName(x.hand), ico: gripIco(x.hand), skill: k[0], always: x.hand === 'knuckles' || x.hand === 'jotunn' || k[0] ? '' : WEAPONS[x.hand].held }, ...x.worn.map((id, i) => { const t = id ? THINGS[id] : null; return { name: t?.name ?? 'Nothing', ico: t?.ico ?? (i ? 'sack' : 'coat'), skill: k[i + 1], always: t?.always ?? '' }; })]; };
-type Spot = { at: 'files' } | { at: 'file'; id: FileId } | { at: 'trees' } | { at: 'beside'; slot: number } | { at: 'with'; skill: string } | { at: 'places' } | { at: 'worn' } | { at: 'wear'; place: number } | { at: 'limb'; id: string } | { at: 'wants' } | { at: 'wish'; id: string } | { at: 'sets' } | { at: 'brief'; id: BossId } | { at: 'compare' } | { at: 'choose'; side: 0 | 1; /** Below nothing for what he carries: -1 the weapon, then the coat and the sack. */ slot: number };
+type Spot = { at: 'files' } | { at: 'file'; id: FileId } | { at: 'trees' } | { at: 'beside'; slot: number } | { at: 'with'; skill: string } | { at: 'places' } | { at: 'worn' } | { at: 'wear'; place: number } | { at: 'form' } | { at: 'limb'; id: string } | { at: 'wants' } | { at: 'wish'; id: string } | { at: 'sets' } | { at: 'brief'; id: BossId } | { at: 'compare' } | { at: 'choose'; side: 0 | 1; /** Below nothing for what he carries: -1 the weapon, then the coat and the sack, and -5 what he turns into. */ slot: number };
 type View = 'files' | 'best' | 'new' | 'find';
 const VIEWS: Record<View, string> = { files: 'By file', best: 'Best fit', new: 'Newest', find: 'Find' };
 const ROOT: Record<Tab, Spot> = { use: { at: 'files' }, learn: { at: 'trees' }, sets: { at: 'sets' } };
 const TABS: Record<Tab, [string, string]> = { use: ['Use', 'Skills he has. Pick his four.'], learn: ['Learn', 'Trees, for skills he hasn’t got.'], sets: ['Loadouts', 'Whole sets, kept for later.'] };
 /** What a page is called on the way to it. */
-const called = (at: Spot, s: Shelf): string => at.at === 'files' ? 'Use' : at.at === 'trees' ? 'Learn' : at.at === 'sets' ? 'Loadouts' : at.at === 'file' ? FILES[at.id].name : at.at === 'limb' ? LIMBS[at.id].name : at.at === 'beside' ? (s.slots[at.slot] ? PAGE[s.slots[at.slot]!].name : 'Best fit') : at.at === 'with' ? 'Goes together' : at.at === 'places' ? 'His slots' : at.at === 'worn' ? 'His gear' : at.at === 'wear' ? WORN[at.place] : at.at === 'wants' ? 'Wanted' : at.at === 'wish' ? WISHES.find((w) => w.id === at.id)!.say : at.at === 'brief' ? BRIEFS[at.id].name : at.at === 'compare' ? 'Side by side' : 'Pick one';
+const called = (at: Spot, s: Shelf): string => at.at === 'files' ? 'Use' : at.at === 'trees' ? 'Learn' : at.at === 'sets' ? 'Loadouts' : at.at === 'file' ? FILES[at.id].name : at.at === 'limb' ? LIMBS[at.id].name : at.at === 'beside' ? (s.slots[at.slot] ? PAGE[s.slots[at.slot]!].name : 'Best fit') : at.at === 'with' ? 'Goes together' : at.at === 'places' ? 'His slots' : at.at === 'worn' ? 'His gear' : at.at === 'form' ? 'His form' : at.at === 'wear' ? WORN[at.place] : at.at === 'wants' ? 'Wanted' : at.at === 'wish' ? WISHES.find((w) => w.id === at.id)!.say : at.at === 'brief' ? BRIEFS[at.id].name : at.at === 'compare' ? 'Side by side' : 'Pick one';
 const PARTS = ['damage', 'defence', 'sustain'] as const, PART = { power: 'Power', damage: 'Damage', defence: 'Defence', sustain: 'Sustain' };
 const num = (k: keyof Worth, v: number) => (k === 'sustain' && v < 100 && v >= 0.05 ? v.toFixed(1) : Math.round(v).toLocaleString('en-GB'));
 /** Two fights are never quite alike, so anything under two parts in a hundred is no difference. */
 const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(a, b) * 0.02;
-export interface Kit { name: string; four: Four | null; hand: Hand; worn: Four; boss?: BossId }
+export interface Kit { name: string; four: Four | null; hand: Hand; worn: Four; form: TemperId | null; boss?: BossId }
+/** The rest of the game's bar, which this trial does not hold. */
+const ELSEWHERE = { Sack: 'The Sack', Jobs: 'Jobs', Places: 'Places' };
 export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Kit[]; /** Only in a trial copy: stands in for going and doing it. */ pretend?(q: Step): void; foot?(): HTMLElement }
 
 /** How deep a page is, and so what it is made of: lacquer, oak, velvet, then night. Whatever leads down wears the colour of where it goes, and the way back the colour above. */
@@ -77,22 +82,22 @@ export class Cabinet {
   /** What four skills are worth to him as he stands. Remembered, since the answer never changes until he does. */
   private worth(set: Set4, against: Against = 'all', uses?: (k: string, i: number) => number): Worth {
     const s = this.h.get(), four = working(set.four, set.hand), body = this.h.body(), extra = gearSkills(set.hand, set.worn), all = playedBy([...four, ...extra]), play = all.slice(0, 4), gear = all.slice(4).map((k) => k && { skill: k }); body.hand = set.hand === 'knuckles' || set.hand === 'jotunn' ? 'sock' : set.hand; const ins = four.map((k, i) => k && play[i] && { skill: play[i]!, uses: uses ? uses(k, i) : s.uses[k] ?? 0, level: s.places[i] }).map((x) => x || null);
-    const key = [against, set.hand, body.level, body.mile, ...Object.values(body.gear), ...ins.map((x) => (x ? `${x.skill}${markOf(x.uses)}/${x.level}` : '-')), ...extra].join('|'); let w = this.cache.get(key); if (!w) { if (this.cache.size > 900) this.cache.clear(); this.cache.set(key, w = measure(body, ins, against, gear)); } return w;
+    const key = [against, set.hand, body.level, body.mile, ...Object.values(body.gear), ...ins.map((x) => (x ? `${x.skill}${markOf(x.uses)}/${x.level}` : '-')), ...extra, set.form].join('|'); let w = this.cache.get(key); if (!w) { if (this.cache.size > 900) this.cache.clear(); this.cache.set(key, w = measure(body, ins, against, gear, set.form)); } return w;
   }
 
-  private get now(): Set4 { const s = this.h.get(); return { four: [...s.slots], hand: s.hand, worn: [...s.worn] }; }
+  private get now(): Set4 { const s = this.h.get(); return { four: [...s.slots], hand: s.hand, worn: [...s.worn], form: s.form }; }
   /** A set with a skill put in it, and whatever that skill has to be held with. Null when he owns nothing that will do. */
-  private into(set: Set4, id: string, slot: number): Set4 | null { const hand = handFor(this.h.get().owned, set.hand, id); return hand && { four: withIn(set.four, id, slot), hand, worn: set.worn }; }
+  private into(set: Set4, id: string, slot: number): Set4 | null { const hand = handFor(this.h.get().owned, set.hand, id); return hand && { four: withIn(set.four, id, slot), hand, worn: set.worn, form: set.form }; }
   /** What stops working on the way from one set to another. */
   private lost(a: Set4, b: Set4) { return b.four.filter((k) => k && a.four.includes(k) && works(k, a.hand) && !works(k, b.hand)).map((k) => PAGE[k!].name); }
   private wearing(a: Set4, b: Set4) { const l = this.lost(a, b); return a.hand === b.hand ? '' : `Takes up the ${handName(b.hand)}${l.length ? `, so ${l.join(' and ')} ${l.length > 1 ? 'do' : 'does'} nothing` : ''}.`; }
-  private set(to: Set4, told: string) { const s = this.h.get(), was = this.now, before = this.worth(was).power; s.slots = [...to.four]; s.hand = to.hand; s.worn = [...to.worn]; this.h.keep(); this.draw(); this.say(`${told} Power ${num('power', before)} to ${num('power', this.worth(to).power)}.`, () => { s.slots = was.four; s.hand = was.hand; s.worn = was.worn; this.h.keep(); this.draw(); }); }
+  private set(to: Set4, told: string) { const s = this.h.get(), was = this.now, before = this.worth(was).power; s.slots = [...to.four]; s.hand = to.hand; s.worn = [...to.worn]; s.form = hisForm(s, to.form); this.h.keep(); this.draw(); this.say(`${told} Power ${num('power', before)} to ${num('power', this.worth(to).power)}.`, () => { s.slots = was.four; s.hand = was.hand; s.worn = was.worn; s.form = was.form; this.h.keep(); this.draw(); }); }
 
   draw(how?: 'dive' | 'rise' | 'swap') {
     const s = this.h.get(), r = this.root, old = how && how !== 'swap' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? r.querySelector<HTMLElement>('.page:last-of-type') : null, box = old?.getBoundingClientRect(), slid = old?.querySelector('.leafs')?.scrollTop ?? 0; this.run++; if (!how) this.mark();
     r.className = `${this.open ? 'open' : 'shut'}${this.wide ? ' wide' : ''} in-${this.tab}${r.dataset.strip ? ' strip' : ''}`; r.replaceChildren();
     const bar = this.bar(s), rack = make('<div class="racks"></div>'), wearing = this.open && !this.picked && (this.here.at === 'worn' || this.here.at === 'wear'); if (!wearing) rack.append(this.rack(s)); if (wearing || !this.open) rack.append(this.carry(wearing));
-    if (!this.open) { r.append(this.fight(s), rack, bar); chips(r); return; }
+    if (!this.open) { r.append(this.fight(s), rack, bar); chips(r); this.overHim(); return; }
     const pages = make('<div class="pages"></div>'), show = this.wide && this.stack.length > 1 ? [this.stack[0], this.here] : [this.here];
     for (const spot of show) { const p = this.page(s, spot); if (how && spot === this.here) p.classList.add(how); p.classList.add(deep(this.stack.indexOf(spot) + 1)); p.prepend(this.trail(s, spot)); pages.append(p); }
     if (this.wide && show.length < 2) { const p = this.page(s, this.tab === 'use' ? { at: 'beside', slot: -1 } : this.tab === 'sets' ? { at: 'compare' } : { at: 'wish', id: 'mates' }); p.classList.add('lv1'); p.prepend(make('<div class="trail blank"></div>')); pages.append(p); }
@@ -106,17 +111,28 @@ export class Cabinet {
     }
     if (this.picked) { const c = r.querySelector<HTMLElement>(`[data-skill="${this.picked}"]`), t = r.querySelector<HTMLElement>('.tray')!, b = c?.closest<HTMLElement>('.leafs'); if (c && b) { b.style.paddingBottom = `${t.offsetHeight + 12}px`; const over = c.getBoundingClientRect().bottom - t.getBoundingClientRect().top + 10; if (over > 0) b.scrollTop += over; } }
   }
+  /** Puts the medal over his head, wherever the picture has been cropped to. */
+  private overHim() {
+    const e = this.root.querySelector<HTMLElement>('.fight'), m = e?.querySelector<HTMLElement>('.turning'); if (!e || !m) return; const W = e.clientWidth, H = e.clientHeight, z = Math.max(W / 446, H / 440), x = (W - 446 * z) * 0.45 + 140 * z, y = (H - 440 * z) * 0.78 + 232 * z, top = e.querySelector<HTMLElement>('.stand')!.offsetTop;
+    m.style.left = `${Math.max(6, Math.min(W - m.offsetWidth - 6, x - m.offsetWidth / 2))}px`; m.style.top = `${Math.max(6, Math.min(y, top - 6) - m.offsetHeight)}px`;
+  }
   say(text: string, undo?: () => void) { document.getElementById('said')?.remove(); const e = make(`<div id="said" role="status"><span>${text}</span></div>`); if (undo) e.append(but('', 'Undo', () => { undo(); e.remove(); })); this.root.parentElement!.append(e); clearTimeout(this.last); this.last = window.setTimeout(() => e.remove(), 4200); }
 
   // ---- always there
   private bar(s: Shelf) {
-    const e = make('<nav class="thumb"></nav>'), n = s.fresh.length, pts = FILE_IDS.reduce((m, f) => m + (met(s, f) && takenIn(s, TREES[f]) < total(TREES[f]) ? spare(s, f) : 0), 0); e.append(but('', '<span>Fight</span>', () => this.home(), !this.open));
-    for (const k of Object.keys(TABS) as Tab[]) e.append(but('', `<span>${TABS[k][0]}</span>${k === 'use' && n ? `<em>${n}</em>` : k === 'learn' && pts ? `<em class="pt">${pts}</em>` : ''}`, () => this.turn(k), this.open && this.tab === k));
+    const e = make('<nav class="thumb"></nav>'), n = s.fresh.length + this.points(s); e.append(but('', `<span>Goblin</span>${n ? `<em>${n}</em>` : ''}`, () => { if (!this.open) this.tab = 'use'; this.turn(this.tab); }, this.open));
+    for (const [k, name] of Object.entries(ELSEWHERE)) e.append(but('off', `<span>${k}</span>`, () => this.say(`${name} ${name === 'The Sack' ? 'is' : 'are'} not in this trial. The button is here to show where it sits.`)));
     return e;
   }
-  /** The top of a page: which half this is, everything above it, and the way back. */
+  private points(s: Shelf) { return FILE_IDS.reduce((m, f) => m + (met(s, f) && takenIn(s, TREES[f]) < total(TREES[f]) ? spare(s, f) : 0), 0); }
+  /** The first page of each half: back to the fight, and the three halves side by side. */
+  private halves(s: Shelf) {
+    const e = make('<nav class="trail halves"></nav>'), row = make('<div role="group" aria-label="Goblin"></div>'), b = but('goback', '<i></i><span>Fight</span>', () => this.home()); b.setAttribute('aria-label', 'Go back to the fight'); e.append(b, row);
+    for (const k of Object.keys(TABS) as Tab[]) { const n = k === 'use' ? s.fresh.length : k === 'learn' ? this.points(s) : 0; row.append(but('', `<span>${TABS[k][0]}</span>${n ? `<em${k === 'learn' ? ' class="pt"' : ''}>${n}</em>` : ''}`, () => this.turn(k), this.tab === k)); } return e;
+  }
+  /** The top of a page: everything above it, and the way back. */
   private trail(s: Shelf, spot: Spot) {
-    const at = this.stack.indexOf(spot); if (at < 1) return make(`<div class="trail"><b>${TABS[this.tab][0]}</b><span>${TABS[this.tab][1]}</span></div>`);
+    const at = this.stack.indexOf(spot); if (at < 1) return this.halves(s);
     const e = make('<nav class="trail deep" aria-label="Where this is"></nav>'), ways = make('<div></div>'), up = called(this.stack[at - 1], s); const b = but(`goback ${deep(at)}`, '<i></i><span>Back</span>', () => this.back()); b.setAttribute('aria-label', `Go back to ${up}`); e.append(b, ways);
     this.stack.slice(0, at + 1).forEach((x, i) => { const n = called(x, s); ways.append(i === at ? make(`<b aria-current="page">${n}</b>`) : but(deep(i + 1), n, () => { this.mark(); this.hush(); this.picked = null; this.rise(i + 1); })); }); return e;
   }
@@ -150,6 +166,7 @@ export class Cabinet {
   private page(s: Shelf, at: Spot): HTMLElement {
     const p = make('<section class="page"><div class="leafs"></div></section>'), b = p.firstElementChild as HTMLElement;
     const head = (t: string, note: string, extra = '') => b.append(make(`<header>${sign(t)}<p>${note}</p>${extra}</header>`));
+    if (at === ROOT[this.tab]) b.append(make(`<p class="which">${TABS[this.tab][1]}</p>`));
     if (at.at === 'files') this.files(b, s);
     else if (at.at === 'file') {
       const F = FILES[at.id], own = inFile(at.id).filter((k) => s.known.includes(k.id)), n = met(s, at.id) ? spare(s, at.id) : 0;
@@ -168,7 +185,8 @@ export class Cabinet {
     else if (at.at === 'worn') {
       head('What he carries', 'Each place brings one big skill with a long rest, or something small that is always at work.'); const g = make('<div class="cards"></div>');
       carried(this.now).forEach((c, i) => { const q = c.skill ? PAGE[c.skill] : null; g.append(but('branch flat lv3', `${medal(q?.ico ?? c.ico, q ? 'ready' : 'cool')}<span><small class="in">${WORN[i]}</small><b>${c.name}</b><small>${q ? `<strong>${q.name}.</strong> ${q.text}` : c.always || 'Empty.'}</small></span><u></u>`, () => this.go({ at: 'wear', place: i }))); }); b.append(g);
-    } else if (at.at === 'wear') { head(WORN[at.place], at.place ? 'Its skill only works while he has it on him.' : 'It brings a skill, and decides which of the armed branches work.'); this.arms(b, s, this.now, at.place, (to, name) => this.set(to, `${this.wearing(this.now, to) || `${name}.`}`)); }
+    } else if (at.at === 'form') { head('His form', 'One at a time. It fills up in a fight and goes off by itself.'); this.forms(b, s, this.now, (to) => this.set(to, to.form ? `He turns into ${FORMS[to.form].name} now.` : 'He stays small.')); }
+    else if (at.at === 'wear') { head(WORN[at.place], at.place ? 'Its skill only works while he has it on him.' : 'It brings a skill, and decides which of the armed branches work.'); this.arms(b, s, this.now, at.place, (to, name) => this.set(to, `${this.wearing(this.now, to) || `${name}.`}`)); }
     else if (at.at === 'limb') { const l = LIMBS[at.id], up = upOf(l.id), own = inFile(treeOf(l.id)).filter((k) => s.known.includes(k.id)).length; head(l.name, up ? `A branch of ${LIMBS[up].name}.${l.about === 'To be written' ? '' : ` ${l.about}`}` : `A tree. ${l.about}`); this.limb(b, s, l); if (!up && own) b.append(but('cross end lv2', `<span>Use the ${own} he has</span>`, () => this.go({ at: 'file', id: treeOf(l.id) }))); }
     else if (at.at === 'trees') this.trees(b, s);
     else if (at.at === 'wants') { if (s.wanted) this.path(b, s, s.wanted); else this.wants(b, s); }
@@ -178,6 +196,7 @@ export class Cabinet {
     } else if (at.at === 'sets') this.sets(b, s);
     else if (at.at === 'brief') this.brief(b, s, at.id);
     else if (at.at === 'compare') this.compare(b, s);
+    else if (at.slot === -5) { head('His form', `For ${at.side ? 'the second' : 'the first'} set. Nothing changes in the fight.`); this.forms(b, s, this.mock![at.side], (to) => { this.mock![at.side] = to; this.back(); }); }
     else if (at.slot < 0) { head(WORN[-1 - at.slot], `For ${at.side ? 'the second' : 'the first'} set. Nothing changes in the fight.`); this.arms(b, s, this.mock![at.side], -1 - at.slot, (to) => { this.mock![at.side] = to; this.back(); }); }
     else { head('Pick one', `For ${at.side ? 'the second' : 'the first'} set. Nothing changes in the fight.`); const four = this.mock![at.side].four.filter((x, i) => x && i !== at.slot) as string[]; this.cards(b, s, s.known.map((x) => PAGE[x]).filter((q) => !this.mock![at.side].four.includes(q.id)).sort((a, c) => four.filter((o) => goes(PAGE[o], c)).length - four.filter((o) => goes(PAGE[o], a)).length), four); }
     return p;
@@ -192,7 +211,7 @@ export class Cabinet {
     else {
       const g = make('<div class="chest"></div>');
       for (const f of FILE_IDS.filter((k) => open(s, k))) { const own = inFile(f).filter((p) => s.known.includes(p.id)), fresh = own.filter((p) => s.fresh.includes(p.id)).length; g.append(but(`drawer lv2${own.length ? '' : ' none-yet'}`, `${medal(FILES[f].ico, s.active.includes(f) ? 'on' : own.length ? 'ready' : 'cool')}<span><b>${FILES[f].name}</b><small>${own.length ? many(own.length, 'skill') : 'None yet'}</small></span>${fresh ? `<em>${fresh} new</em>` : ''}`, () => this.go({ at: 'file', id: f }))); }
-      b.append(g, make('<h3>What else makes him stronger</h3>')); const h = make('<div class="chest"></div>'); const ready = s.places.some((n) => s.notes >= placeCost(n) && (!BREAKS[n + 1] || s.rare.includes(BREAKS[n + 1].thing))); h.append(but('drawer lv2', `${medal('sharpen')}<span><b>His slots</b><small>${s.places.join(', ')}</small></span>${ready ? '<em class="pt">Raise</em>' : ''}`, () => this.go({ at: 'places' }))); h.append(but('drawer lv2', `${medal(gripIco(s.hand))}<span><b>His gear</b><small>${many(gearSkills(s.hand, s.worn).filter(Boolean).length, 'skill')}</small></span>`, () => this.go({ at: 'worn' }))); b.append(h);
+      b.append(g, make('<h3>What else makes him stronger</h3>')); const h = make('<div class="chest"></div>'); const ready = s.places.some((n) => s.notes >= placeCost(n) && (!BREAKS[n + 1] || s.rare.includes(BREAKS[n + 1].thing))); h.append(but('drawer lv2', `${medal('sharpen')}<span><b>His slots</b><small>${s.places.join(', ')}</small></span>${ready ? '<em class="pt">Raise</em>' : ''}`, () => this.go({ at: 'places' }))); h.append(but('drawer lv2', `${medal(gripIco(s.hand))}<span><b>His gear</b><small>${many(gearSkills(s.hand, s.worn).filter(Boolean).length, 'skill')}</small></span>`, () => this.go({ at: 'worn' }))); h.append(but('drawer lv2 broad', `${medal(s.form ? FORMS[s.form].ico : 'hob', s.form ? 'ready' : 'cool')}<span><b>His form</b><small>${s.form ? `Turns into ${FORMS[s.form].name}` : 'None yet. What he turns into in a fight'}</small></span>`, () => this.go({ at: 'form' }))); b.append(h);
     }
     const foot = this.view === 'files' && this.h.foot?.(); if (foot) b.append(foot);
   }
@@ -206,6 +225,15 @@ export class Cabinet {
         const x = but(`card${on ? ' on' : ''}`, `${medal(q?.ico ?? c.ico, on ? 'on' : 'ready')}<span><b>${c.name}</b><small>${q ? `<strong>${q.name}.</strong> ${q.text}` : c.always}</small>${on ? '<i>In use</i>' : mate ? `<i>${mate.then === q ? `${mate.first.name} sets it up` : `Sets up ${mate.then.name}`}</i>` : ''}${idle.length ? `<i class="grip">${idle.join(' and ')} would do nothing</i>` : ''}</span>${on ? '' : `<u class="${same(v, now) ? '' : v > now ? 'up' : 'down'}">${same(v, now) ? 'Same' : `${v > now ? '+' : '−'}${Math.round(Math.abs(v - now))}`}</u>`}`, () => { if (!on) go(to, `${c.name} on`); }); box.append(x); } b.append(box); }
   }
 
+  /** What he can turn into, and where the rest are learnt. */
+  private forms(b: HTMLElement, s: Shelf, set: Set4, go: (to: Set4) => void) {
+    const foe = this.here.at === 'choose' ? this.against : 'all', now = this.worth(set, foe).power, his = FORM_IDS.filter((f) => canTurn(s, f)), box = make('<div class="cards"></div>');
+    for (const f of [...his, null]) { const F = f && FORMS[f], on = set.form === f, v = on ? now : this.worth({ ...set, form: f }, foe).power; if (!f && !his.length) continue;
+      box.append(but(`card${on ? ' on' : ''}`, `${medal(F ? F.ico : 'goblin', on ? 'on' : 'ready')}<span><b>${F ? F.name : 'None'}</b><small>${F ? `${F.fills} ${F.does}` : 'He stays the size he is.'}</small>${F?.price ? `<small class="in-price">${butHe(F.price)}</small>` : ''}${on ? '<i>In use</i>' : ''}</span>${on ? '' : `<u class="${same(v, now) ? '' : v > now ? 'up' : 'down'}">${same(v, now) ? 'Same' : `${v > now ? '+' : '−'}${Math.round(Math.abs(v - now))}`}</u>`}`, () => { if (!on) go({ ...set, form: f }); })); }
+    if (his.length) b.append(box); const rest = FORM_IDS.filter((f) => !canTurn(s, f)); if (!rest.length) return; b.append(make('<h3>Not his yet</h3>')); const far = make('<div class="cards"></div>');
+    for (const f of rest) { const F = FORMS[f]; far.append(but(`branch flat ${deep(F.limb.split('/').length + 1)}`, `${medal(F.ico, 'cool')}<span><b>${F.name}</b><small class="in">Learnt in the Hobgoblin tree</small><small>${F.fills} ${F.does}</small>${F.price ? `<small class="in-price">${butHe(F.price)}</small>` : ''}</span><u></u>`, () => this.go({ at: 'limb', id: F.limb }, 'learn'))); } b.append(far);
+  }
+
   // ---- the places themselves
   private studied(s: Shelf) { return make(`<p class="notes"><b>${s.notes}</b> notes from studying${s.rare.length ? `. Kept: ${s.rare.join(', ')}` : ''}</p>`); }
   private place(s: Shelf, i: number, named = false) {
@@ -216,15 +244,17 @@ export class Cabinet {
   }
 
   // ---- loadouts
-  private wear(to: Set4) { this.set(to, 'Skills and gear changed.'); }
+  private wear(to: Set4) { this.set(to, 'Skills, gear and form changed.'); }
+  /** A kept set, less a form he has since given back. */
+  private kept(k: Kit): Set4 | null { return k.four && { four: k.four, hand: k.hand, worn: k.worn, form: hisForm(this.h.get(), k.form) }; }
   private row(x: Set4, on = false) {
     const cell = (ico: string, name: string, state: 'on' | 'ready' | 'cool') => `<span>${medal(ico, state)}<small>${name}</small></span>`;
-    return `<div class="row4">${x.four.map((k) => cell(k ? PAGE[k].ico : '', k ? PAGE[k].name : 'Empty', k && !works(k, x.hand) ? 'cool' : on ? 'on' : 'ready')).join('')}</div><div class="row4 carried">${carried(x).map((c) => { const q = c.skill ? PAGE[c.skill] : null; return cell(q?.ico ?? c.ico, c.name, q ? 'ready' : 'cool'); }).join('')}</div>`;
+    return `<div class="row4">${x.four.map((k) => cell(k ? PAGE[k].ico : '', k ? PAGE[k].name : 'Empty', k && !works(k, x.hand) ? 'cool' : on ? 'on' : 'ready')).join('')}</div><div class="row4 carried">${carried(x).map((c) => { const q = c.skill ? PAGE[c.skill] : null; return cell(q?.ico ?? c.ico, c.name, q ? 'ready' : 'cool'); }).join('')}</div>${x.form ? `<div class="as">${medal(FORMS[x.form].ico, on ? 'on' : 'ready')}<small>Turns into <b>${FORMS[x.form].name}</b></small></div>` : ''}`;
   }
   private kit(s: Shelf, i: number) {
-    const k = this.h.sets[i], own: Set4 | null = k.four && { four: k.four, hand: k.hand, worn: k.worn }, on = !!own && like(own, this.now), w = own && this.worth(own, k.boss ?? 'all'), e = make(`<article class="four${on ? ' on' : ''}"><header><b>${k.boss ? BRIEFS[k.boss].name : k.name}</b>${w ? `<i>Power ${num('power', w.power)}${k.boss ? ' here' : ''}</i>` : ''}</header>${own ? this.row(own, on) : '<p>Nothing kept.</p>'}</article>`), a = make('<div class="acts"></div>');
+    const k = this.h.sets[i], own = this.kept(k), on = !!own && like(own, this.now), w = own && this.worth(own, k.boss ?? 'all'), e = make(`<article class="four${on ? ' on' : ''}"><header><b>${k.boss ? BRIEFS[k.boss].name : k.name}</b>${w ? `<i>Power ${num('power', w.power)}${k.boss ? ' here' : ''}</i>` : ''}</header>${own ? this.row(own, on) : '<p>Nothing kept.</p>'}</article>`), a = make('<div class="acts"></div>');
     if (on) a.append(make('<p>In use now</p>')); else if (own) a.append(but('loud', 'Use it', () => this.wear(own)), but('lv2', 'Compare', () => { this.mock = [this.now, own]; this.against = k.boss ?? 'all'; this.go({ at: 'compare' }); }));
-    if (!on) a.append(but('', k.four ? 'Replace with his four' : 'Keep his four here', () => { const was = [k.four, k.hand, k.worn] as const; Object.assign(k, this.now); this.h.keep(); this.draw(); this.say('Kept, gear and all.', () => { [k.four, k.hand, k.worn] = was; this.h.keep(); this.draw(); }); }));
+    if (!on) a.append(but('', k.four ? 'Replace with his four' : 'Keep his four here', () => { const was = [k.four, k.hand, k.worn, k.form] as const; Object.assign(k, this.now); this.h.keep(); this.draw(); this.say('Kept, gear, form and all.', () => { [k.four, k.hand, k.worn, k.form] = was; this.h.keep(); this.draw(); }); }));
     if (k.boss && this.here.at !== 'brief') a.append(but('lv2', 'Brief', () => this.go({ at: 'brief', id: k.boss! }))); e.append(a); return e;
   }
   private sets(b: HTMLElement, s: Shelf) {
@@ -232,15 +262,15 @@ export class Cabinet {
     this.h.sets.forEach((k, i) => { if (!k.boss) b.append(this.kit(s, i)); }); b.append(make('<h3>For bosses</h3>')); this.h.sets.forEach((k, i) => { if (k.boss) b.append(this.kit(s, i)); });
   }
   private compare(b: HTMLElement, s: Shelf) {
-    const other = this.h.sets.find((k) => k.four && !like({ four: k.four, hand: k.hand, worn: k.worn }, this.now)); this.mock ??= [this.now, other ? { four: [...other.four!], hand: other.hand, worn: other.worn } : this.now]; const m = this.mock, [x, y] = m.map((f) => this.worth(f, this.against));
+    const other = this.h.sets.map((k) => this.kept(k)).find((k) => k && !like(k, this.now)); this.mock ??= [this.now, other ?? this.now]; const m = this.mock, [x, y] = m.map((f) => this.worth(f, this.against));
     b.append(make(`<header>${sign('Side by side')}<p>Press any skill to try another. Nothing changes in the fight.</p></header>`)); const foes = make('<div class="ties foes"></div>'); for (const g of ['all', ...BOSS_IDS] as Against[]) foes.append(but('', g === 'all' ? 'In general' : BRIEFS[g].name.replace('The ', ''), () => { this.against = g; this.draw(); }, this.against === g)); b.append(foes);
-    const t = make('<div class="versus"></div>'); m.forEach((f, side) => { const c = make(`<div class="side"><b>${side ? 'Second' : 'First'}</b></div>`); f.four.forEach((k, slot) => { const other = m[1 - side].four.includes(k), idle = !!k && !works(k, f.hand); c.append(but(other ? '' : 'odd', `${medal(k ? PAGE[k].ico : '', idle ? 'cool' : other ? 'ready' : 'on')}<span>${k ? PAGE[k].name : 'Empty'}${idle ? `<small>${GRIPS[needs(k!)!].name}</small>` : ''}</span>`, () => this.go({ at: 'choose', side: side as 0 | 1, slot }))); }); const mine = carried(f), theirs = carried(m[1 - side]), bag = make('<div class="bag"></div>'); mine.forEach((q, n) => { const b2 = but(theirs[n].name === q.name ? '' : 'odd', medal(q.skill ? PAGE[q.skill].ico : q.ico, theirs[n].name === q.name ? (q.skill ? 'ready' : 'cool') : 'on'), () => this.go({ at: 'choose', side: side as 0 | 1, slot: -1 - n })); b2.setAttribute('aria-label', `${WORN[n]}: ${q.name}`); bag.append(b2); }); c.append(bag); const on = like(f, this.now); c.append(on ? make('<p>In use now</p>') : but('use', 'Use these', () => this.wear(f))); t.append(c); }); b.append(t);
+    const t = make('<div class="versus"></div>'); m.forEach((f, side) => { const c = make(`<div class="side"><b>${side ? 'Second' : 'First'}</b></div>`); f.four.forEach((k, slot) => { const other = m[1 - side].four.includes(k), idle = !!k && !works(k, f.hand); c.append(but(other ? '' : 'odd', `${medal(k ? PAGE[k].ico : '', idle ? 'cool' : other ? 'ready' : 'on')}<span>${k ? PAGE[k].name : 'Empty'}${idle ? `<small>${GRIPS[needs(k!)!].name}</small>` : ''}</span>`, () => this.go({ at: 'choose', side: side as 0 | 1, slot }))); }); const mine = carried(f), theirs = carried(m[1 - side]), bag = make('<div class="bag"></div>'); mine.forEach((q, n) => { const b2 = but(theirs[n].name === q.name ? '' : 'odd', medal(q.skill ? PAGE[q.skill].ico : q.ico, theirs[n].name === q.name ? (q.skill ? 'ready' : 'cool') : 'on'), () => this.go({ at: 'choose', side: side as 0 | 1, slot: -1 - n })); b2.setAttribute('aria-label', `${WORN[n]}: ${q.name}`); bag.append(b2); }); const F = f.form && FORMS[f.form], b3 = but(`as${m[1 - side].form === f.form ? '' : ' odd'}`, `${medal(F ? F.ico : 'goblin', F ? (m[1 - side].form === f.form ? 'ready' : 'on') : 'cool')}<span>${F ? F.name : 'No form'}</span>`, () => this.go({ at: 'choose', side: side as 0 | 1, slot: -5 })); bag.append(b3); c.append(bag); const on = like(f, this.now); c.append(on ? make('<p>In use now</p>') : but('use', 'Use these', () => this.wear(f))); t.append(c); }); b.append(t);
     b.append(make(`<table class="chart"><tbody>${(['power', ...PARTS] as const).map((k) => { const top = Math.max(x[k], y[k], 0.01), win = same(x[k], y[k]) ? 0 : x[k] > y[k] ? 1 : 2; return `<tr class="${k}"><td class="${win === 1 ? 'win' : ''}"><b>${num(k, x[k])}</b><i><s style="width:${(x[k] / top) * 100}%"></s></i></td><th>${PART[k]}</th><td class="${win === 2 ? 'win' : ''}"><b>${num(k, y[k])}</b><i><s style="width:${(y[k] / top) * 100}%"></s></i></td></tr>`; }).join('')}</tbody></table>`), this.how(m.flatMap((f) => f.four)));
   }
-  private how(ids: Four) { const n = ids.filter((k) => k && !built(k)).length; return make(`<p class="none how">Damage and sustain are per second. Defence is how much he could soak up. All of it comes from fighting it out, six times over.${n ? ' Some of these skills are not built yet, so a built one stands in for each.' : ''}</p>`); }
+  private how(ids: Four) { const n = ids.filter((k) => k && !built(k)).length; return make(`<p class="none how">Damage and sustain are per second. Defence is how much he could soak up. All of it comes from fighting it out, six times over.${n ? ' Some of these skills are not built yet, so a built one stands in for each.' : ''} Passives are not counted yet.</p>`); }
   private chosen(id: string) { const h = this.here; if (h.at !== 'choose' || !this.mock) return; const to = this.into(this.mock[h.side], id, h.slot); if (!to) { this.say(`${PAGE[id].name} needs ${GRIPS[needs(id)!].needs}, and he has none.`); return; } const said = this.wearing(this.mock[h.side], to); this.mock[h.side] = to; this.back(); if (said) this.say(said); }
   private brief(b: HTMLElement, s: Shelf, id: BossId) {
-    const B = BRIEFS[id], i = this.h.sets.findIndex((k) => k.boss === id), own = this.h.sets[i], kept: Set4 | null = own.four && { four: own.four, hand: own.hand, worn: own.worn }, on = !!kept && like(kept, this.now);
+    const B = BRIEFS[id], i = this.h.sets.findIndex((k) => k.boss === id), kept = this.kept(this.h.sets[i]), on = !!kept && like(kept, this.now);
     b.append(make(`<header class="boss">${sign(B.name)}<p>${B.says}</p></header>`), make(`<ul class="does">${B.does.map((d) => `<li>${d}</li>`).join('')}</ul>`), make(`<blockquote>${B.word}</blockquote>`), make(`<h3>His four, against ${B.name.replace('The ', 'the ')}</h3>`));
     b.append(make(`<article class="four now">${this.row(this.now, true)}${this.meters(this.worth(this.now, id))}</article>`)); b.append(make('<h3>Kept for this fight</h3>'), this.kit(s, i)); const a = make('<div class="acts end"></div>'); a.append(but('loud', on || !kept ? 'Go in' : 'Go in with the kept four', () => { if (kept && !on) this.wear(kept); this.say('In the game, this starts the fight.'); })); b.append(a);
   }
@@ -320,13 +350,13 @@ export class Cabinet {
     const e = make('<div class="limb"></div>'); e.dataset.id = l.id; let skipped = 0;
     l.rungs.forEach((g, i) => {
       const at = i + 1, his = got >= at, next = can && got === i, on = way && at <= (way[l.id] ?? 0); if (only && !on) { skipped++; return; }
-      const row = make(`<div class="rung${his ? ' his' : next && n > 0 ? ' next' : ''}${on ? ' way' : ''}" data-k="${his ? 2 : on ? 1 : 0}"><span><b>${g.name}</b><small>${g.text}</small></span></div>`);
+      const row = make(`<div class="rung${his ? ' his' : next && n > 0 ? ' next' : ''}${on ? ' way' : ''}" data-k="${his ? 2 : on ? 1 : 0}">${g.form ? medal(FORMS[g.form].ico, his ? 'ready' : 'cool') : ''}<span><b>${g.name}</b>${g.form ? `<small class="kind">Form${his ? (s.form === g.form ? '. In use' : '. He has it') : ''}</small>` : ''}<small>${g.text}</small>${g.price ? `<small class="in-price">${butHe(g.price)}</small>` : ''}${g.line ? `<small class="quip">${g.line}</small>` : ''}</span></div>`);
       if (next && n > 0) row.append(but('take', 'Take it', () => { takeRung(s, l.id); const news = settle(s); this.h.keep(); if (news.length) this.learnt(news); else this.draw(); }));
       else if (his && got === at && !held(s, l.id)) row.append(but('give', 'Give back', () => { giveRung(s, l.id); this.h.keep(); this.draw(); })); e.append(row);
       for (const f of l.fruit.filter((x) => x.after === at && shown(s, PAGE[x.skill]))) { if (only && f.skill !== s.wanted) { skipped++; continue; } const p = PAGE[f.skill], own = s.known.includes(p.id); const r = but(`fruit${own ? ' his' : ''}${s.wanted === p.id ? ' way' : ''}`, `${medal(p.ico, own ? 'ready' : s.wanted === p.id ? 'on' : 'cool')}<span><b>${p.name}</b><small class="kind">Skill${own ? '. He has it' : ''}</small><small>${p.text}</small></span>`, () => this.pick(p.id), this.picked === p.id); r.dataset.skill = p.id; e.append(r); }
       for (const q of l.limbs.filter((x) => x.after === at)) { const w = way && under(q).some((x) => way[x.id]); if (only && !w) { skipped++; continue; } const kids = under(q).flatMap((x) => x.fruit).filter((x) => shown(s, PAGE[x.skill])), prize = kids.find((x) => !s.known.includes(x.skill)); const r = but(`branch ${deep(l.id.split('/').length + 2)}${w ? ' way' : ''}${reached(s, q.id) && has ? '' : ' far'}`, `<span><b>${q.name}</b>${gripOf(q.id) && gripOf(q.id) !== gripOf(l.id) && gripOf(q.id) !== GRIP_OF[s.hand] ? `<small class="grip">Needs ${GRIPS[gripOf(q.id)!].needs}</small>` : ''}<small class="in">Branch, ${takenIn(s, q)} of ${total(q)} steps${prize ? `. Gives ${PAGE[prize.skill].name}` : ''}</small>${q.about === 'To be written' ? '' : `<small>${q.about}</small>`}</span><u></u>`, () => this.go({ at: 'limb', id: q.id })); r.dataset.k = w ? '1' : takenIn(s, q) ? '2' : '0'; e.append(r); }
     });
-    b.append(e); if (skipped) b.append(but('quiet', `${skipped} put away. Show everything`, () => { this.all = true; this.draw(); }));
+    b.append(e); if (l.rungs.some((g, i) => g.form && got > i)) b.append(but('cross end lv2', '<span>Choose his form</span>', () => this.go({ at: 'form' }, 'use'))); if (l.rungs.some((g) => g.written)) b.append(make('<p class="none">The names, rules and lines of these steps are drafts, and power does not count them yet, forms aside.</p>')); if (skipped) b.append(but('quiet', `${skipped} put away. Show everything`, () => { this.all = true; this.draw(); }));
   }
   /** The wood itself: one trunk down the left, a twig to each skill, a bough to each branch. */
   private wood(s: Shelf, e: HTMLElement) {
@@ -359,6 +389,8 @@ export class Cabinet {
     const e = make('<div class="fight"></div>'), box = make('<div class="stand"></div>'), boss = but('door', `${medal('boss')}<span><b>The Sexton</b><small>At the door. Read the brief</small></span>`, () => { this.open = true; this.tab = 'sets'; this.stacks.sets.length = 1; this.go({ at: 'brief', id: 'watchman' }, 'sets'); }); e.append(box);
     if (!s.wanted) box.append(but('hunt none', '<span><b>Nothing wanted</b><small>Pick a skill to work towards</small></span>', () => { this.stacks.learn.length = 1; this.go({ at: 'wants' }, 'learn'); }));
     else { const p = PAGE[s.wanted], all = pathTo(s, p.id), left = all.filter((q) => !q.done), w = this.words_(left[0]); box.append(but('hunt', `${medal(p.ico, 'on')}<span><b>${p.name}</b><small>Next: ${w.name}</small><u><s style="width:${(1 - left.length / all.length) * 100}%"></s></u></span>`, () => { this.stacks.learn.length = 1; this.go({ at: 'wants' }, 'learn'); })); }
-    box.append(boss); return e;
+    box.append(boss);
+    if (s.form) { const F = FORMS[s.form], m = but('turning', `${medal(F.ico)}<span>${F.name}</span><u><s></s></u>`, () => this.go({ at: 'form' }, 'use')); m.setAttribute('aria-label', `${F.name}: ${F.fills} Choose his form`); e.append(m); }
+    return e;
   }
 }
