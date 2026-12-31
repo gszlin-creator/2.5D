@@ -47,7 +47,7 @@ const frameFight = () => {
   const sheet = document.getElementById('sheet')!.getBoundingClientRect(), cover = sheet.height >= view.height - 1 && sheet.left > view.left + 60 && sheet.left < view.right ? view.right - sheet.left : 0;
   // the boss button lies along the bottom of the scene, except where it fits beside his health
   const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
-  stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
+  stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85, stage.haunt ? document.getElementById('next')!.offsetTop + 30 : 0);
 };
 const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight), {
   visit: (p) => stage.visit(p, state), arrange: () => stage.arrange(state), mug: (id) => stage.mug(id), spots: () => stage.spots(),

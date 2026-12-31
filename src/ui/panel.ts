@@ -62,7 +62,7 @@ export class Panel {
       $('skills').append(root);
     }
     this.places = new Places({
-      get, save, visit: (p) => this.visit(p), go: (g) => this.go(g), draw: () => this.draw(), arrange: () => town.arrange(), mug: (id) => town.mug(id), spots: () => town.spots(), hint: (t, n) => this.hint(t, n),
+      get, save, visit: (p) => this.visit(p), go: (g) => this.go(g), draw: () => this.draw(), arrange: () => town.arrange(), mug: (id) => town.mug(id), spots: () => town.spots(), hint: (t, n) => this.hint(t, n), later: (t) => { this.queue(t, 6); this.seen.add('places'); },
       show: (on) => { if (on) { this.lent = false; if (this.tab === 'places') this.draw(true); else this.open('places'); } else if (this.wide) this.draw(true); else this.open(null); }, card: (a, b, c) => overture($('view'), a, b, c, false, 3.6),
     });
     this.open(null); $('game').classList.toggle('working', jobOf(get()) !== 'fight');
@@ -82,7 +82,7 @@ export class Panel {
   /** The ways out of a place, where the tabs are otherwise. */
   private ways() {
     const w = $('ways'), h = this.haunt; w.hidden = !h; $('tabs').hidden = !!h; if (!h) { w.replaceChildren(); return; }
-    const to = h === 'city' ? 'warren' as const : 'city' as const, a = make<HTMLButtonElement>(`<button class="slab" data-tab="rotation" data-cut="n" data-fill="var(--bone)">Leave</button>`), b = make<HTMLButtonElement>(`<button class="slab" data-tab="gear" data-cut="n" data-fill="var(--bone2)">${to === 'city' ? 'Overhead' : 'Warren'}</button>`);
+    const to = h === 'city' ? 'warren' as const : 'city' as const, a = make<HTMLButtonElement>(`<button class="slab" data-tab="rotation" data-cut="n" data-fill="var(--bone)">Leave</button>`), b = make<HTMLButtonElement>(`<button class="slab" data-tab="gear" data-cut="n" data-fill="var(--bone2)">${to === 'city' ? 'City' : 'Warren'}</button>`);
     a.onclick = () => { if (this.tab && !this.wide) this.places.back(); else this.visit(null); }; b.onclick = () => this.visit(to); w.replaceChildren(a, b); cutAll(w);
   }
   /** Straight there, whatever is in the way. */

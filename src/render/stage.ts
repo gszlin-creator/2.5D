@@ -21,7 +21,7 @@ import type { Building } from './painted';
 import { type Site, type SiteId, SITES } from './sites';
 import type { Haunt, PlaceId, Stand } from './places';
 import { FOLK } from './folk';
-import { FINDS, PAIRS, type PersonId } from '../sim/people';
+import { FINDS, PAIRS, PERSON_IDS, type PersonId } from '../sim/people';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
@@ -44,7 +44,7 @@ const WAYS: ['scuttle' | 'walk' | 'idle', number, number][][] = [
 ];
 /** How far his legs turn over for each step of road. */
 const STEPS = { scuttle: 8, walk: 5.8, idle: 0 };
-const WORK: WorkId[] = ['forage', 'dig', 'tinker'];
+const WORK: SiteId[] = ['forage', 'dig', 'tinker', 'city', 'warren'];
 const DAY_S = 260;
 /** Mist far back leans this way everywhere, as in the fishing room. */
 const FAR_MIST = new THREE.Color('#1c6068');
@@ -146,11 +146,11 @@ export class Stage {
   /** The next bit of getting the work places ready. False once there is nothing left to do. */
   private raise(ms: number) {
     const job = WORK.find((j) => !this.sites.has(j)); if (job) { this.place(job, ms); return true; }
-    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) return false;
+    const cold = WORK.find((j) => !this.warmed.has(j)); if (!cold) { const id = PERSON_IDS.find((q) => !this.folk.has(q)); if (!id || this.foe) return false; this.person(id); return true; }
     this.warmed.add(cold); this.warm(this.sites.get(cold)!); return true;
   }
   /** The list of jobs is open, so he may be off to one at any moment. */
-  hurry = false; private warmed = new Set<WorkId>();
+  hurry = false; private warmed = new Set<SiteId>();
   /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
   private warm(site: Site) {
     if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
@@ -236,8 +236,8 @@ export class Stage {
   /** Takes effect with the next frame, so the picture never blinks while a phone is being folded. */
   resize() { this.stale = true; }
   /** How much of the right and bottom the controls lie over, in CSS pixels. The fight is framed in what is left. */
-  inset(right: number, bottom: number) { if (this.under.right !== right || this.under.bottom !== bottom) { this.under = { right, bottom }; this.stale = true; } }
-  private under = { right: 0, bottom: 0 };
+  inset(right: number, bottom: number, top = 0) { if (this.under.right !== right || this.under.bottom !== bottom || this.under.top !== top) { this.under = { right, bottom, top }; this.stale = true; } }
+  private under = { right: 0, bottom: 0, top: 0 };
   /** On a short screen the foe's name and health sit close to its face, so the camera gives them room. */
   private short = 0;
   /** How much further back than a close shot the camera stands on the road and in its fights. Half as much beside a giant, where he is small already. */
@@ -259,12 +259,12 @@ export class Stage {
   /** A place seen through the Lens. The camera stands still and the picture has a grid of its own, in which he is always about
       sixty pixels tall. A bigger screen shows more of the place, or enlarges the same pixels further. */
   private sit(v: View, w: number, h: number) {
-    const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * dpr), H = Math.round(h * dpr), free = [Math.max(w * 0.35, w - this.under.right) * dpr, Math.max(h / 2, h - this.under.bottom / 0.85) * dpr];
+    const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * dpr), H = Math.round(h * dpr), free = [Math.max(w * 0.35, w - this.under.right) * dpr, Math.max(h / 2, h - this.under.bottom / 0.85 - this.under.top) * dpr];
     const unit = Math.max(Math.min(free[0] / v.room[0], free[1] / v.room[1]), free[0] / (v.wide ?? 13)), px = Math.max(1, Math.round(unit / 39)), one = unit / px, { cam } = this;
     this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.lens.resize({ w: W, h: H, px }); const [lw, lh] = this.lens.size; this.site?.resize?.(lw, lh); this.art.glints.u.res.value.set(lw, lh); this.art.glints.u.cell.value = 1;
     // the film is one unit to `one` pixels where he stands; the screen shows the part of it that puts his feet where they belong
     const film = 2 * v.focus * Math.tan((v.fov * Math.PI) / 360) * one; cam.fov = v.fov; cam.position.copy(v.eye); cam.lookAt(v.aim); cam.aspect = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    const p = (v.pin ?? this.site!.spot).clone().project(cam); this.film = [film, Math.round((p.x * 0.5 + 0.5) * film - (v.at[0] * free[0]) / px), Math.round((-p.y * 0.5 + 0.5) * film - (v.at[1] * free[1]) / px), lw, lh];
+    const p = (v.pin ?? this.site!.spot).clone().project(cam); this.film = [film, Math.round((p.x * 0.5 + 0.5) * film - (v.at[0] * free[0]) / px), Math.round((-p.y * 0.5 + 0.5) * film - (this.under.top * dpr + v.at[1] * free[1]) / px), lw, lh];
     this.sparks.scale.value = film / 2 / Math.tan((v.fov * Math.PI) / 360);
   }
   private film = [1, 0, 0, 1, 1]; private slide: [number, number] = [0, 0];
@@ -813,7 +813,7 @@ export class Stage {
       this.stands.forEach(({ id, turn }, n) => this.person(id).show(turn, calmly(n)));
       if (this.carried) this.carried.show(this.turn - 0.5 * Math.sign(Math.sin(this.turn - this.yaw) || 1), calmly(1));
     }
-    if (this.carried) { const h = hero.mesh.position, bob = Math.sin(this.legs * 2) * (this.walking ? 0.03 : 0.008), s = 0.4; this.carried.mesh.scale.setScalar(s); this.carried.mesh.position.set(h.x - Math.sin(this.turn) * 0.5, h.y + 0.62 + bob, h.z - Math.cos(this.turn) * 0.5); }
+    if (this.carried) { const h = hero.mesh.position, bob = Math.sin(this.legs * 2) * (this.walking ? 0.03 : 0.008), s = 0.4; this.carried.mesh.scale.setScalar(s); this.carried.mesh.position.set(h.x - Math.sin(this.turn) * 0.5, h.y + 2.35 - this.carried.model.h * 0.86 * s + bob, h.z - Math.cos(this.turn) * 0.5); }
 
     // foe
     if (foe) {

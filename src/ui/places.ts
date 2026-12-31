@@ -1,7 +1,7 @@
-import { BOSS_EVERY, CORE, FOES, SKILLS, bossFor } from '../sim/data';
+import { BOSS_EVERY, FOES, SKILLS, bossFor } from '../sim/data';
 import { type Event, type State, equip, jobOf, slotOpen, unlocked } from '../sim/engine';
-import { CELLS, FINDS, type FindId, type Go, type Join, NEST, PAIRS, PEOPLE, PERSON_IDS, type PersonId, WAYS, aboutOf, beside, bondOf, cellOf, digOut, digPrice, doneOf, dugOf, freeOf, house, joins, meet, metOf, nextUp, pairOf, roomsOf, take, unhouse, wantOf } from '../sim/people';
-import { cut, tally } from './kit';
+import { CELLS, FINDS, type FindId, type Go, type Join, NEST, PAIRS, PEOPLE, PERSON_IDS, type PersonId, WAYS, aboutOf, beside, bondOf, cellOf, digOut, digPrice, doneOf, dugOf, freeOf, house, joins, meet, metOf, nextUp, roomsOf, take, unhouse, wantOf } from '../sim/people';
+import { cut } from './kit';
 import type { PlaceId } from '../render/places';
 
 /* The city and the Warren, as far as the hands go: names over people's heads, what they say, what they want, and who lives where.
@@ -19,7 +19,7 @@ export interface Hooks {
   /** Draw the page again, or open and shut it. */
   draw(): void; show(on: boolean): void;
   arrange(): void; mug(id: PersonId): HTMLCanvasElement; card(title: string, over: string, under: string): void;
-  spots(): Spots; hint(text: string, seconds: number): void;
+  spots(): Spots; hint(text: string, seconds: number): void; later(text: string): void;
 }
 export const PLACE: Record<PlaceId, { name: string; text: string; quip: string }> = {
   city: { name: 'Overhead', text: 'A city hung from the roof. People, and what they want.', quip: 'Mind the drop. It is mostly drop.' },
@@ -98,6 +98,7 @@ export class Places {
       if (!has && can) act(`Take ${SKILLS[k.skill].name} along`, () => { this.swapIn(s, k.skill); this.h.save(); this.h.hint(`${SKILLS[k.skill].name} is in a slot now.`, 4); this.h.draw(); }, lead());
       else if (has) body.append(make('<p class="info done">It is in a slot already.</p>'));
     }
+    if (riding && nextUp(s)?.go.to === 'boss') act(`Back to ${FOES[bossFor(s.mile)].name.replace('The ', 'the ')}`, () => this.h.go({ to: 'boss' }), lead());
     if (n > 0 && !live && freeOf(s).length) act('Give them a room', () => this.h.go({ to: 'warren', who: id }), lead());
     if (w) {
       const got = doneOf(s, id); body.append(make(`<div class="want"><small>${riding ? 'You are after' : 'Wants'}</small><b>${w.text}</b>${w.n > 1 ? `<span class="bar"><i style="width:${(got / w.n) * 100}%"></i></span><small>${got} of ${w.n}</small>` : ''}</div>`));
@@ -109,6 +110,7 @@ export class Places {
         act('Stay here for now', () => { take(s, null); this.h.save(); this.h.arrange(); this.h.draw(); }, false);
       }
     } else if (!riding) act(`Come along, ${p.name.replace('Widow ', '')}`, () => { take(s, id); this.h.save(); this.h.arrange(); this.h.draw(); }, lead());
+    const with_ = joins(s).filter((j) => j.a === id || j.b === id); if (with_.length) body.append(...[...make(`<div>${this.pairs(with_)}</div>`).children]);
     // what being friends comes to
     body.append(make(`<ol class="bond" aria-label="${n} of 3 marks">${MARKS(id).map((t, i) => `<li class="${i < n ? 'on' : ''}">${t}</li>`).join('')}</ol>`));
     body.append(make(`<p class="info">Good at: ${WAYS[p.way].toLowerCase()}. In the Warren: ${p.room.name}, and some ${p.job === 'forage' ? 'grub' : 'scrap'} while he fights.</p>`));
@@ -169,7 +171,6 @@ export class Places {
   private moving(s: State) { return PERSON_IDS.find((id) => bondOf(s, id) > 0 && cellOf(s, id) < 0) ?? null; }
 
   events(ev: Event[]) {
-    for (const e of ev) if (e.t === 'bond') { const p = PEOPLE[e.id], w = p.wants[e.mark - 1]; this.h.card(p.name, ['Wants to move in', `Opens ${p.root}`, 'A friend for life'][e.mark - 1], w.done); }
+    for (const e of ev) if (e.t === 'mile') { const fresh = PERSON_IDS.filter((id) => PEOPLE[id].after === e.mile - 1 && PEOPLE[id].after); if (fresh.length) this.h.later(`${fresh.map((id) => PEOPLE[id].name).join(' and ')} ${fresh.length > 1 ? 'have' : 'has'} turned up in Overhead.`); } else if (e.t === 'bond') { const p = PEOPLE[e.id], w = p.wants[e.mark - 1]; this.h.card(p.name, ['Wants to move in', `Opens ${p.root}`, 'A friend for life'][e.mark - 1], w.done); }
   }
 }
-void pairOf; void CORE; void tally;

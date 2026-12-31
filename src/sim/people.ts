@@ -41,7 +41,7 @@ export const PEOPLE: Record<PersonId, Person> = {
     hello: ['You are the one with the sack.', 'I fought nineteen years. Now I knit.', 'The Sexton? He lifts that spade for ever. Put a lid on it when it comes down.'],
     answer: 'Nineteen years. Paid by the hour?', knows: { boss: 'watchman', text: 'Pot Lid blocks the Sexton’s big swing and knocks him silly.', skill: 'guard' },
     wants: [
-      { deed: 'find:penny', n: 1, text: 'Dig up an Old Penny in Penny Pit', short: 'Old Penny found', ask: 'My first purse was one old penny. I dropped it down the Pit. Take me to look.', done: 'That is the one. That is my tooth mark.', reply: 'You bite money. Good. Me too.' },
+      { deed: 'find:penny', n: 1, text: 'Dig up an Old Penny', short: 'Old Penny found', ask: 'My first purse was one old penny. I dropped it down the Pit. Take me to look.', done: 'That is the one. That is my tooth mark.', reply: 'You bite money. Good. Me too.' },
       { deed: 'stagger', n: 8, text: 'Stagger 8 foes with Dray', short: 'staggered', ask: 'I miss the noise they make when they wobble. Let me hear a few.', done: 'Lovely. Like a cupboard falling downstairs.', reply: 'You are smiling. It is horrible.' },
       boss('Nobody ever put me in with a big one. Too kind, they said.', 'We did that. Us two. I am going to knit it.', 'Make it my size.'),
     ],
@@ -61,7 +61,7 @@ export const PEOPLE: Record<PersonId, Person> = {
     id: 'marrow', name: 'Marrow', trade: 'Cook. Do not ask of what', way: 'mend', root: 'Hide', job: 'forage', after: 0, room: { name: 'The Dinner Bell', text: 'One pot. It has never been empty or washed.' },
     hello: ['You are thin. Sit.', 'Soup. The lumps are a secret.', 'It wants an eel with a light in. Then you could see the lumps.'], answer: 'Something in it moved. Seconds, please.',
     wants: [
-      { deed: 'find:eel', n: 1, text: 'Land a Lamp Eel off Tallow Quay', short: 'Lamp Eel caught', ask: 'I cannot swim. I cannot fit in a boat. But I can fit in a sack.', done: 'Look at it glow. Hold it still. No, by the other end.', reply: 'Both ends bite.' },
+      { deed: 'find:eel', n: 1, text: 'Land a Lamp Eel', short: 'Lamp Eel caught', ask: 'I cannot swim. I cannot fit in a boat. But I can fit in a sack.', done: 'Look at it glow. Hold it still. No, by the other end.', reply: 'Both ends bite.' },
       { deed: 'mend', n: 12, text: 'Heal 12 times with Marrow', short: 'times healed', ask: 'You bleed too fast. It is bad for the appetite. Let me watch, and tut.', done: 'Better colour. Greener.', reply: 'You tutted all night.' },
       boss('Big ones have the best bones. I shall bring the big pot.', 'Four days on a low heat. Come hungry.', 'I will bring a spoon. And a priest.'),
     ],
@@ -81,7 +81,7 @@ export const PEOPLE: Record<PersonId, Person> = {
     id: 'peep', name: 'Peep', trade: 'Buys it, no questions. Sells it, some', way: 'blind', root: 'Nose', job: 'dig', after: BOSS_EVERY, room: { name: 'The Counter', text: 'Everything has a ticket. So will you, if you stand still.' },
     hello: ['I hear you before I see you. I hear everyone.', 'Buying? Selling? Hiding?', 'I know what that sack is worth. I am not going to say.'], answer: 'Your ears are bigger than mine. Rude.',
     wants: [
-      { deed: 'find:cap', n: 1, text: 'Pick a Hot Cap in Rootvault', short: 'Hot Cap found', ask: 'There is a mushroom that burns the eyes out of a room. I have a buyer. The buyer is me.', done: 'Do not sniff it. You sniffed it.', reply: 'I can see through time. Slightly.' },
+      { deed: 'find:cap', n: 1, text: 'Pick a Hot Cap', short: 'Hot Cap found', ask: 'There is a mushroom that burns the eyes out of a room. I have a buyer. The buyer is me.', done: 'Do not sniff it. You sniffed it.', reply: 'I can see through time. Slightly.' },
       { deed: 'blind', n: 10, text: 'Blind 10 foes with Peep', short: 'blinded', ask: 'Everyone in the dark, for once. Then we are even.', done: 'They walk into things! Marvellous. No refunds.', reply: 'One of them was a wall.' },
       boss('Somebody has pawned a very large hat. I need the head.', 'It does not fit. I shall charge storage.', 'I will take the hat.'),
     ],

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { BOSS_EVERY } from '../sim/data';
 import type { State } from '../sim/engine';
 import { CELLS, NEST, PERSON_IDS, type PersonId, aboutOf, beside, cellOf, dugOf, joins, roomsOf } from '../sim/people';
 import { chip, loosePart, motes, shaft, Still } from './daub';
@@ -48,7 +47,7 @@ const UP = 3.75;
 export function* overhead(): Raising {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(212), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(0.6, 5.2, 25);
   const view: View = {
-    eye: eye.clone().add(at), aim: V(0.2, 5.0, 0).add(at), fov: 38, at: [0.5, 0.88], room: [7.7, 14.2], wide: 27, pin: at.clone(), back: new THREE.Color('#164850'), fog: fogged('#19525c', 0.0125), lamps: [],
+    eye: eye.clone().add(at), aim: V(0.2, 5.0, 0).add(at), fov: 38, at: [0.5, 0.9], room: [7.7, 12.6], wide: 27, pin: at.clone(), back: new THREE.Color('#164850'), fog: fogged('#19525c', 0.0125), lamps: [],
     focus: 25, near: 0.06, far: 0.16, blur: 0.3, air: 0.012, mist: new THREE.Color('#2a8088'), mistK: 0.28, exposure: 1.2, ...CLEAR,
   };
   group.add(new THREE.HemisphereLight('#5c9ca4', '#1a1210', 0.95)); const cold = new THREE.DirectionalLight('#6fd0dc', 1.5); cold.position.set(-12, 5, -8); group.add(cold, cold.target);
@@ -131,7 +130,6 @@ export function* overhead(): Raising {
     },
   };
 }
-void BOSS_EVERY; void staves;
 
 /* ---- The Warren ---- */
 const CW = 3.75, CH = 4.05, cellX = (c: number) => (c % 2 ? CW / 2 : -CW / 2), cellY = (c: number) => (2 - (c >> 1)) * CH;
@@ -172,7 +170,7 @@ const FURNISH: Record<PersonId, (k: Kit) => void> = {
 export function* warren(): Raising {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(77), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(0.3, 5.8, 24);
   const view: View = {
-    eye: eye.clone().add(at), aim: V(0, 5.8, 0).add(at), fov: 36, at: [0.5, 0.92], room: [8.4, 13.6], wide: 27, pin: at.clone(), back: new THREE.Color('#1c3436'), fog: fogged('#17383c', 0.012), lamps: [],
+    eye: eye.clone().add(at), aim: V(0, 5.8, 0).add(at), fov: 36, at: [0.5, 0.95], room: [8.4, 13.0], wide: 27, pin: at.clone(), back: new THREE.Color('#1c3436'), fog: fogged('#17383c', 0.012), lamps: [],
     focus: 24, near: 0.06, far: 0.2, blur: 0.25, air: 0.008, mist: new THREE.Color('#2a8088'), mistK: 0.35, exposure: 1.2, ...CLEAR,
   };
   group.add(new THREE.HemisphereLight('#8cb0a8', '#3a2418', 1.15)); const front = new THREE.DirectionalLight('#ffd0a0', 1.5); front.position.set(-3, 7, 14); group.add(front, front.target);
