@@ -1,4 +1,4 @@
-import { SKILLS, SKILL_IDS, type SkillId } from './data';
+import { SKILLS, SKILL_IDS, type SkillId, WEAPONS, type WeaponId } from './data';
 
 /* The filing cabinet: files, each one sort of goblin he is, with a tree behind it. It is laid out for 120 skills so that finding your way about is
    tested at full size, but only the ones already in the game have names and words. The rest are placeholders, to be written with George. */
@@ -49,15 +49,15 @@ Tantrum|frenzy|always||quick|||Swing, cast and recover 40% faster for 6 seconds.
   armed: `
 |pick|tree||stagger|trap|0:1|
 |cleaver|tree|||sharp|1:1|
-Sharpen|sharpen|boss|The Sexton|sharp||1:2|The next skill that does damage hits twice as hard.
+Sharpen|sharpen|boss|The Sexton|sharp||0:2|The next skill that does damage hits twice as hard.
 |change|boss||lamp|stagger|1:2|
 |fight|item||sharp||1:3|
-Reel In|reel|item|The Meat Hook||wait|1:4|Drags the foe’s next big move forward to right now.
+Reel In|reel|item|The Meat Hook||wait|2:2|Drags the foe’s next big move forward to right now.
 |skulls|tree||sharp|low|1.1:1|
 Loose Change|change|item|The Sock of Coins||quick|1.1:2|Hits harder for every swing since the last time, up to six.
 Skull Toss|skulls|foe|Old Bones||trap|1.1:1|Three skulls. Twice as hard on a trapped foe.
 |fish|item|||low,sharp|1.1:2|
-Throw Anchor|anchor|foe|Salvage|wait||1.1:3|Goes through shells and holds back the next big move by 4 seconds.
+Throw Anchor|anchor|foe|Salvage|wait||3:3|Goes through shells and holds back the next big move by 4 seconds.
 |spade|tree||low|low|2:1|
 Shallow Grave|grave|item|The Sexton’s Spare Spade|lamp|trap|2:3|Digs a hole under the foe. The next Paid in Full hits twice as hard.
 |cleaver|tree||lamp|stagger|3:1|
@@ -180,11 +180,20 @@ export function goes(a: Page, b: Page): { tie: Tie; first: Page; then: Page } | 
 export interface Rung { name: string; text: string }
 /** A skill growing on a limb. It can be his once the rung `after` is, and the deed is done. */
 export interface Fruit { skill: string; after: number }
+/** How a weapon is held. Some branches, and everything on them, only work with one of these. */
+export type Grip = 'one' | 'two' | 'bare';
+export const GRIPS: Record<Grip, { name: string; needs: string }> = { one: { name: 'One hand', needs: 'a one-handed weapon' }, two: { name: 'Two hands', needs: 'a two-handed weapon' }, bare: { name: 'Bare hands', needs: 'empty hands' } };
+/** What he is holding. */
+export type Hand = WeaponId | 'bare';
+export const GRIP_OF: Record<Hand, Grip> = { cleaver: 'one', sock: 'one', club: 'one', spade: 'two', hook: 'two', pick: 'two', fish: 'two', bare: 'bare' };
+export const handName = (h: Hand) => (h === 'bare' ? 'Bare hands' : WEAPONS[h].name);
+/** Which branches need what. A branch inside one of these needs it too. The two-handed tree is George's rule; bare hands for Martial Artist is a suggestion. */
+const HOLDS: Record<string, Grip> = { 'armed/one-handed': 'one', 'armed/two-handed': 'two', 'unarmed/martial-artist': 'bare' };
 export interface Limb { fruit: Fruit[];  id: string; name: string; about: string; rungs: Rung[]; /** The rung of the parent it leaves from, counted from 1. */ after: number; limbs: Limb[] }
 export type TreeId = FileId;
 /* A name and a teacher, then its branches: `name after n` leaves from step n of the trunk. Battering Ram, Martial Artist, Barfighting, One-handed and Scrapping are George's; the rest are stand-ins. */
 const THREE = 'First branch 1, Second branch 2, Third branch 3', SHAPE: Record<TreeId, { teacher: string; about: string; limbs: string }> = {
-  unarmed: { teacher: 'Countess Vane', about: 'Grows with every blow he lands himself.', limbs: 'Battering Ram 1, Martial Artist 3, Barfighting 2' }, armed: { teacher: 'Somebody armed', about: 'Grows with every swing that lands.', limbs: 'One-handed 1 (Scrapping), Second branch 2, Third branch 3' },
+  unarmed: { teacher: 'Countess Vane', about: 'Grows with every blow he lands himself.', limbs: 'Battering Ram 1, Martial Artist 3, Barfighting 2' }, armed: { teacher: 'Somebody armed', about: 'Grows with every swing that lands.', limbs: 'One-handed 1 (Scrapping), Two-handed 2, Third branch 3' },
   alchemy: { teacher: 'Ambrose Pell', about: 'Grows with every bottle that breaks on somebody.', limbs: 'First branch 1, Second branch 2 (Deeper branch), Third branch 3' }, tinker: { teacher: 'Latch', about: 'Grows from traps, and hitting what is in them.', limbs: THREE },
   mend: { teacher: 'Doctor Marrow', about: 'Grows from healing, and from blows he lives through.', limbs: 'First branch 1, Second branch 2, Third branch 3, Fourth branch 1' }, trick: { teacher: 'Madame Peep', about: 'Grows from blinding, and from breaking casts.', limbs: THREE },
   lamp: { teacher: 'Widow Hob', about: 'Grows every time Paid in Full is thrown.', limbs: THREE }, hob: { teacher: 'Another hob', about: 'Grows from fighting while he is big.', limbs: 'First branch 1, Second branch 2 (Fomorelin), Third branch 3' },
@@ -210,6 +219,15 @@ export const under = (l: Limb): Limb[] => [l, ...l.limbs.flatMap(under)];
 export const GROWS: Record<string, { limb: string; after: number }> = {};
 for (const [skill, s] of Object.entries(SEAT)) { const [file, at] = s.limb.split('/'); let l: Limb = TREES[file as TreeId]; if (at !== '0') for (const n of at.split('.')) l = l.limbs[+n - 1]; l.fruit.push({ skill, after: s.after }); GROWS[skill] = { limb: l.id, after: s.after }; }
 
+/** What a limb needs him to be holding, if anything. */
+export const gripOf = (limb: string): Grip | null => { for (let l: string | null = limb; l; l = upOf(l)) if (HOLDS[l]) return HOLDS[l]; return null; };
+export const needs = (skill: string): Grip | null => (GROWS[skill] ? gripOf(GROWS[skill].limb) : null);
+export const works = (skill: string, hand: Hand) => { const g = needs(skill); return !g || g === GRIP_OF[hand]; };
+/** His four as they really count: one that needs another weapon does nothing. */
+export const working = (four: (string | null)[], hand: Hand) => four.map((k) => (k && works(k, hand) ? k : null));
+/** What he would hold to use a skill: what he has now if that will do, or else the first thing he owns that will. Null when he owns nothing of the kind. */
+export function handFor(owned: WeaponId[], hand: Hand, skill: string): Hand | null { if (works(skill, hand)) return hand; return ([...owned, 'bare'] as Hand[]).find((h) => works(skill, h)) ?? null; }
+
 export const fileOf = (p: Page) => p.file;
 export const inFile = (f: FileId) => PAGES.filter((p) => fileOf(p) === f);
 
@@ -217,7 +235,7 @@ export const inFile = (f: FileId) => PAGES.filter((p) => fileOf(p) === f);
 export interface Slot { level: number }
 export interface Shelf {
   known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Rungs taken on each limb. */ taken: Record<string, number>; /** Levels earned in each file he has a teacher for. */ grown: Partial<Record<TreeId, number>>;
-  active: TreeId[]; /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[];
+  active: TreeId[]; /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What is in his hand, and what could be. */ hand: Hand; owned: WeaponId[];
 }
 export const ACTIVE = 2;
 export const total = (l: Limb) => under(l).reduce((n, q) => n + q.rungs.length, 0);

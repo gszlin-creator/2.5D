@@ -36,7 +36,7 @@ const bare = new Map<string, number>();
 export function measure(from: State, four: (In | null)[], against: Against = 'all'): Worth {
   const foes: FoeId[] = against === 'all' ? ['watchman', 'ferryman'] : [against], full = maxHp(from), n = foes.length * LATER.length; let damage = 0, sustain = 0, through = 0;
   for (const foe of foes) for (const later of LATER) {
-    const key = [foe, later, from.level, from.mile, ...Object.values(from.gear)].join(); let raw = bare.get(key); if (raw === undefined) bare.set(key, raw = trial(from, [], foe, later).taken);
+    const key = [foe, later, from.hand, from.level, from.mile, ...Object.values(from.gear)].join(); let raw = bare.get(key); if (raw === undefined) bare.set(key, raw = trial(from, [], foe, later).taken);
     const r = trial(from, four, foe, later); damage += r.dealt / n; sustain += r.healed / n; through += Math.max(0.08, r.taken / raw) / n;
   }
   const defence = full / through; return { damage: Math.max(0, damage), defence, sustain, power: Math.sqrt(Math.max(0, damage) * (defence + (sustain * SECONDS) / through)) };

@@ -79,3 +79,7 @@
 .strip .rack span:not(.medal) { min-height: 0; } #cab.strip .thumb { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr; } .strip .chest { grid-template-columns: 1fr; gap: 4px; } .strip .drawer { min-height: 50px; padding-block: 2px 5px; } .strip .worth { gap: 10px; padding-inline: 2px; } .strip .worth .power { min-width: 62px; } .strip .worth dl > div { grid-template-columns: 56px minmax(0, 1fr); } .strip .worth dd { gap: 5px; } #cab.strip u { min-width: 32px; } .strip .tray .medal { display: none; } .strip .tray { grid-template-columns: minmax(0, 1fr) !important; padding: 11px 11px 10px; } .strip .tray > * { grid-column: 1 !important; }
 #cab .ties[hidden] { display: none; } #cab.strip .thumb button { font-size: 20px; padding-inline: 0; overflow: hidden; }
 .strip .rack.ask span:not(.medal) { display: none; } #cab.strip .rack.ask u { font-size: 15px; } #cab.strip .thumb button { font-size: 18px; letter-spacing: 0; }
+/* what he has to be holding */
+#cab i.grip, #cab small.grip { display: block; color: #b4452f; font-weight: 700; font-style: normal; } #cab :is(.tray, .branch, .card.far) .grip { color: #ff9a7a; }
+#cab .holds { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-weight: 700; } #cab .holds .medal { zoom: .6; } .side .arm { border-top: 2px solid var(--sage); }
+#cab.strip .rack button:has(> u) span:not(.medal) { display: none; } #cab.strip .rack u { font-size: 15px; }

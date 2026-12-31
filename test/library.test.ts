@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../src/sim/data';
 import { newGame } from '../src/sim/engine';
-import { FILE_IDS, GROWS, LIMBS, PAGE, PAGES, type Shelf, TREES, TREE_IDS, WISHES, answers, built, fileOf, find, fits, giveRung, goes, held, inFile, pathTo, playedBy, raise, settle, shown, spare, stepsLeft, takeRung, total, use, want, work } from '../src/sim/library';
+import { FILE_IDS, GROWS, LIMBS, PAGE, PAGES, type Shelf, TREES, TREE_IDS, WISHES, answers, built, fileOf, find, fits, giveRung, goes, handFor, held, inFile, needs, pathTo, playedBy, raise, settle, shown, spare, stepsLeft, takeRung, total, use, want, work, working } from '../src/sim/library';
 import { measure } from '../src/sim/measure';
 
-const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, taken: {}, grown: { alchemy: 6, tinker: 3, unarmed: 2 }, active: ['alchemy', 'tinker'], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [] });
+const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, taken: {}, grown: { alchemy: 6, tinker: 3, unarmed: 2 }, active: ['alchemy', 'tinker'], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [], hand: 'cleaver', owned: ['cleaver'] });
 describe('the cabinet', () => {
   it('holds 120 different skills, and every one already in the game', () => { expect(PAGES.length).toBe(120); expect(new Set(PAGES.map((p) => p.id)).size).toBe(120); expect(PAGES.filter((p) => p.real && built(p.id)).map((p) => p.name).sort()).toEqual(SKILL_IDS.map((k) => SKILLS[k].name).sort()); });
   it('gives every page its words and a file', () => { for (const p of PAGES) { expect(p.text.length, p.name).toBeGreaterThan(8); expect(p.where, p.name).toBeTruthy(); expect(FILE_IDS).toContain(fileOf(p)); } expect(FILE_IDS.reduce((n, f) => n + inFile(f).length, 0)).toBe(120); });
@@ -14,6 +14,9 @@ describe('the cabinet', () => {
   it('finds by name first', () => { expect(find('coal', PAGES)[0].name).toBe('Hot Coals'); expect(find('burning', PAGES).length).toBeGreaterThan(1); expect(find('zzz', PAGES)).toEqual([]); });
   it('says nothing of what foes and people teach until it is his', () => { const s = shelf(); expect(shown(s, PAGE['hot-coals'])).toBe(false); s.known.push('hot-coals'); expect(shown(s, PAGE['hot-coals'])).toBe(true); expect(answers(s, 'burn').every((x) => x.p.from === 'tree')).toBe(true); });
   it('keeps a hidden file off every page until he opens it', () => { const s = shelf(), gem = inFile('gem').find((p) => p.from === 'tree')!; expect(shown(s, gem)).toBe(false); want(s, gem.id); expect(s.wanted).toBeNull(); s.grown.gem = 0; expect(shown(s, gem)).toBe(true); });
+  it('counts only what works with what he holds, and finds him something that will do', () => {
+    expect([needs('shallow-grave'), needs('skull-toss'), needs('headbutt')]).toEqual(['two', 'one', null]); expect(working(['headbutt', 'skull-toss', 'shallow-grave', null], 'spade')).toEqual(['headbutt', null, 'shallow-grave', null]);
+    expect(handFor(['cleaver'], 'cleaver', 'shallow-grave')).toBeNull(); expect(handFor(['cleaver', 'hook'], 'cleaver', 'shallow-grave')).toBe('hook'); expect(handFor(['cleaver'], 'hook', 'headbutt')).toBe('hook'); });
   it('raises a place for notes, and stops at a breakpoint without the rare thing', () => { const s = shelf(); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([2, 88]); expect(raise(s, 3)).toBe(false); s.rare.push('The Sexton’s Ledger'); expect(raise(s, 3)).toBe(true); expect(s.rare).toEqual([]); });
 });
 describe('trees', () => {
