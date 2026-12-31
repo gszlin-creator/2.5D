@@ -1,7 +1,7 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type LoadId, type WeaponId, HEAVY, WEAPONS, WEAPON_IDS,
-  CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, KILLS_PER_MILE, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
+  CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
   BOSS_EVERY, bossFor, regionAt, roomOf, blowsFor, gearCost, isBossMile, scrapPer, xpFor,
 } from './data';
 
@@ -66,6 +66,10 @@ export interface State {
   bossReady: boolean;
   bossRun: boolean;
   bossesBeaten: number;
+  /** A cleared region he has gone back to. Missing while he pushes on. */
+  place?: RegionId;
+  /** 2 once gear ranks multiply. Older saves had ranks that added. */
+  ranks?: 2;
   /** Kills by foe. Missing in older saves. */
   beaten?: Partial<Record<FoeId, number>>;
   /** Skills learnt from foes so far. Missing in older saves. */
@@ -121,17 +125,17 @@ export function newGame(seed = 7): State {
   };
   const s: State = {
     v: 2, seed, level: 1, xp: 0, gold: 0, gear: { blade: 0, sack: 0, coat: 0, lantern: 0 }, party: [me],
-    mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
+    mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0, ranks: 2,
   };
   me.hp = maxHp(s);
   return s;
 }
 
 const base = (s: State) => 10 * (1 + 0.1 * (s.level - 1));
-export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * (1 + 0.14 * s.gear.coat));
-export const bladePower = (s: State) => base(s) * (1 + 0.14 * s.gear.blade);
-export const lanternPower = (s: State) => base(s) * (1 + 0.14 * s.gear.lantern);
-export const sackPower = (s: State) => base(s) * (1 + 0.14 * s.gear.sack);
+export const maxHp = (s: State) => Math.round(110 * (1 + 0.1 * (s.level - 1)) * RANK ** s.gear.coat);
+export const bladePower = (s: State) => base(s) * RANK ** s.gear.blade;
+export const lanternPower = (s: State) => base(s) * RANK ** s.gear.lantern;
+export const sackPower = (s: State) => base(s) * RANK ** s.gear.sack;
 export const ownedOf = (s: State): WeaponId[] => s.owned ?? ['cleaver'];
 export const handOf = (s: State): WeaponId => s.hand ?? 'cleaver';
 export const loadOf = (s: State): LoadId => s.load ?? 'junk';
@@ -153,13 +157,15 @@ function rand(s: State): number {
 }
 
 export function makeEnemy(id: FoeId, mile: number): Enemy {
-  const f = FOES[id], hp = Math.round(62 * 1.142 ** Math.min(19, mile - 1) * 1.055 ** Math.max(0, mile - 20) * f.hp);
-  return { id, hp, maxHp: hp, dmg: 7 * 1.1 ** Math.min(19, mile - 1) * 1.035 ** Math.max(0, mile - 20) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+  const f = FOES[id], hp = Math.round(62 * growth(mile, ...TOUGHER.hp) * f.hp);
+  return { id, hp, maxHp: hp, dmg: 7 * growth(mile, ...TOUGHER.dmg) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
 }
 
 function spawn(s: State, ev: Event[]) {
   let id: FoeId;
   if (s.bossRun) id = bossFor(s.mile);
+  // the neighbours have heard about him: a place he goes back to fights as hard as the deepest room, and pays as well
+  else if (s.place) { const { foes } = placeOf(s); id = foes[Math.floor(rand(s) * foes.length)]; }
   else {
     // each room opens with a new face, then mixes in the ones already met
     const { foes } = regionAt(s.mile), room = roomOf(s.mile);
@@ -324,7 +330,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId | 'core', manual: bool
     if (f.frenzy > was.frenzy) left.push('furious');
   }
   ev.push({ t: 'land', id, amount, flare, ...(crit && { crit }), ...(left.length && { left }) });
-  if (id !== 'core') { const n = (s.used?.[id] ?? 0) + 1; s.used = { ...s.used, [id]: n }; if (MARKS.includes(n)) ev.push({ t: 'mark', id, mark: markOf(n) }); }
+  if (id !== 'core') { const had = s.used?.[id] ?? 0, n = had + perk(s, 'practice'); s.used = { ...s.used, [id]: n }; if (markOf(n) > markOf(had)) ev.push({ t: 'mark', id, mark: markOf(n) }); }
 }
 
 function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
@@ -441,16 +447,17 @@ export function blowIn(e: Enemy): number {
 
 function win(s: State, e: Enemy, ev: Event[]) {
   const r = FOES[e.id].reward;
-  const gold = Math.round(5 * 1.13 ** (s.mile - 1) * r * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))));
+  const gold = Math.round(5 * 1.13 ** (s.mile - 1) * r * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold'));
   // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
   const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));
-  const xp = Math.max(1, Math.round(8 * 1.12 ** (s.mile - 1) * r * learn));
+  const xp = Math.max(1, Math.round(8 * 1.12 ** (s.mile - 1) * r * learn * perk(s, 'xp')));
   s.gold += gold; s.xp += xp;
   s.beaten = { ...s.beaten, [e.id]: (s.beaten?.[e.id] ?? 0) + 1 };
   ev.push({ t: 'kill', id: e.id, gold, xp });
   if (FOES[e.id].mend) s.party[0].hp = Math.min(maxHp(s), s.party[0].hp + Math.round(maxHp(s) * FOES[e.id].mend!));
+  if (placeOf(s).perk === 'grub' && !s.bossRun && rand(s) < PERKS.grub.by) s.grub = (s.grub ?? 0) + 1;
   const lesson = SKILL_IDS.find((k) => SKILLS[k].from === e.id);
-  if (lesson && !unlocked(s, lesson)) { s.learnt = [...(s.learnt ?? []), lesson]; ev.push({ t: 'learn', id: lesson }); }
+  if (lesson && !unlocked(s, lesson) && s.beaten[e.id]! >= (SKILLS[lesson].wins ?? 1)) { s.learnt = [...(s.learnt ?? []), lesson]; ev.push({ t: 'learn', id: lesson }); }
   finds(s, ev);
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
@@ -463,7 +470,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
   const on = () => { s.mile++; s.kills = 0; ev.push({ t: 'mile', mile: s.mile }); };
   if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); s.timer = 6.6; /* long enough to see it fall, be paid, and be told where he is */ }
-  else if (!s.bossReady && ++s.kills >= KILLS_PER_MILE) {
+  else if (!s.bossReady && !s.place && ++s.kills >= killsFor(s.mile)) {
     if (isBossMile(s.mile)) { s.bossReady = true; ev.push({ t: 'bossReady' }); } else on();
   }
   ev.push({ t: 'walk' });
@@ -477,6 +484,12 @@ function finds(s: State, ev: Event[]) {
     s.owned = [...ownedOf(s), id]; s.fresh = [...(s.fresh ?? []), id]; ev.push({ t: 'find', id });
   }
 }
+
+/** Where he is fighting: the region he has gone back to, or the deepest he has reached. */
+export const placeOf = (s: State) => REGIONS.find((r) => r.id === s.place) ?? regionAt(s.mile);
+const perk = (s: State, p: keyof typeof PERKS) => (placeOf(s).perk === p ? PERKS[p].by : 1);
+/** Regions whose boss has fallen, other than the one he is already working through. */
+export const clearedOf = (s: State) => REGIONS.filter((r, i) => (i + 1) * BOSS_EVERY < s.mile && r !== regionAt(s.mile));
 
 export const jobOf = (s: State): JobId => s.job ?? 'fight';
 export const jobMarks = (s: State, job: WorkId) => markOf(s.worked?.[job] ?? 0);
@@ -537,7 +550,8 @@ export function step(s: State): Event[] {
     const boss = s.bossRun;
     s.party[0].hp = 0; s.party[0].casting = null;
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;
-    if (!s.bossReady) s.kills = 0;
+    // a fall costs him a little of the room, never all of it
+    if (!s.bossReady && !s.place) s.kills = Math.max(0, s.kills - 5);
     ev.push({ t: 'down', boss });
   }
   return ev;
@@ -621,6 +635,14 @@ export function setJob(s: State, job: JobId): boolean {
 }
 export const canTinker = (s: State, id = benchOf(s)) => (s.scrap ?? 0) >= scrapPer(s.gear[id]);
 
+/** Go back to a cleared region, or push on with null. It takes him off whatever job he was at. */
+export function setPlace(s: State, id: RegionId | null): boolean {
+  if (id ? s.place === id || !clearedOf(s).some((r) => r.id === id) : !s.place) return false;
+  if (id) s.place = id; else delete s.place;
+  if (jobOf(s) === 'fight' || !setJob(s, 'fight')) { Object.assign(s, { job: 'fight', enemy: null, bossRun: false, mode: 'walk', timer: 2.4 }); Object.assign(s.party[0], { casting: null, queued: null }); }
+  return true;
+}
+
 /** The finds have been looked at. */
 export const seen = (s: State, id: WeaponId) => { s.fresh = s.fresh?.filter((k) => k !== id); };
 
@@ -633,7 +655,7 @@ export function setBench(s: State, id: GearId): boolean {
 
 export function challenge(s: State): boolean {
   if (!s.bossReady || s.bossRun) return false;
-  delete s.work;
+  delete s.work; delete s.place;
   Object.assign(s, { job: 'fight', bossRun: true, enemy: null, mode: 'walk', timer: 2.4 });
   return true;
 }
@@ -666,6 +688,9 @@ export function settle(s: State & { relics?: string[] }) {
   }
   // from before throwing had a slot of its own: the lantern used to pay for it
   s.gear.sack ??= s.gear.lantern;
+  // from before ranks multiplied: the rank that is worth at least as much as the old one was
+  if (!s.ranks) { for (const g of Object.keys(s.gear) as GearId[]) s.gear[g] = Math.ceil(Math.log(1 + 0.14 * s.gear[g]) / Math.log(RANK) - 1e-9); s.ranks = 2; s.blows = {}; }
+  if (s.place && !clearedOf(s).some((r) => r.id === s.place)) delete s.place;
   // from before there were weapons to find: whatever he has already done would have brought him some
   if (!s.owned) {
     s.beaten = { ...s.beaten };

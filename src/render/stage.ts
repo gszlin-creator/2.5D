@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { blowIn, type Combo, type Event, type State, type Status } from '../sim/engine';
+import { blowIn, type Combo, type Event, type State, type Status, placeOf } from '../sim/engine';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
 import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
@@ -131,7 +131,7 @@ export class Stage {
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
   private near = new Set<FoeId>();
-  private expect(mile: number) { const a = regionAt(mile), b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private expect(mile: number, a = regionAt(mile)) { const b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
   private rising = new Map<WorkId, Building>(); private worker = false;
@@ -293,7 +293,7 @@ export class Stage {
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
-    this.walking = s.mode === 'walk'; this.world.enter(regionAt(s.mile).id, this.x, true); this.expect(s.mile);
+    this.walking = s.mode === 'walk'; this.world.enter(placeOf(s).id, this.x, true); this.expect(s.mile, placeOf(s));
     this.ringX = s.bossRun ? this.x + (s.enemy ? 1.9 : 7.9) : null; this.world.showRing(this.ringX);
     if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; }
     if (s.enemy) this.spawn(s.enemy.id);

@@ -21,3 +21,6 @@
 [data-tone=fable] [data-layout=stack] .pose { right: 0; }
 /* a cast and the finisher at once: the cast steps down to where the skills were */
 [data-tone=fable] #game[data-layout=tall]:has(.shout.grand) #castbar { bottom: calc(96px + var(--sab)); }
+
+/* a chosen card is cream, so its small print is dark */
+[data-tone=fable] .twist[aria-pressed=true] small { color: var(--soot); } .info.places { margin-bottom: 22px; } .twist small + small { margin-top: 5px; }
