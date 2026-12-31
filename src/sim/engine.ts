@@ -6,7 +6,7 @@ import {
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, EMPTY_PAYS, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, type FormId, FORM_RULES, type MoveId, MOVES, PLACE_GAIN, RARE_FROM, has } from './cards';
-import { CARDS, PLACE_TOP, canTurn, pageOf } from './library';
+import { CARDS, PLACE_TOP, canTurn, pageOf, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
@@ -501,7 +501,7 @@ function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev:
     case 'skulls': flare = e.slow > 0; amount = hurt(e, blade * (flare ? 22 : 11), 'blade'); break;
     case 'bell': amount = hurt(e, big * 8, 'crush'); if (e.hp > 0) stop(4, 'staggered'); break;
   }
-  ev.push({ t: 'land', id: like, amount, flare, gift: item, ...(e.hp > 0 && left.length && { left }) });
+  ev.push({ t: 'land', id: like, amount, flare, gift: item, ...(flare && item === 'skulls' ? { crit: 'held' as const } : flare && item === 'sock' ? { crit: 'coins' as const } : {}), ...(e.hp > 0 && left.length && { left }) });
 }
 
 function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
@@ -1024,8 +1024,8 @@ function takeUp(s: State) {
   // Pocket Sand costs a point now. Whoever had it from his level still has it
   s.cards ??= []; if (s.level >= SKILLS.sand.unlock) { s.wanted = 'pocket-sand'; chase(s); s.wanted = null; }
   for (const f of s.party) {
-    delete (f as { energy?: number }).energy; f.casting = null; f.queued = null; f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) ? { skill: x.skill, rule: x.rule } : null));
-    f.slots.forEach((x, i) => { const k = !x && slotOpen(s, i) && FIRST.find((q) => unlocked(s, q) && !f.slots.some((y) => y?.skill === q)); if (k) f.slots[i] = { skill: k, rule: SKILLS[k].rules[0] }; });
+    delete (f as { energy?: number }).energy; f.casting = null; f.queued = null; f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) && suits(x.skill, handOf(s)) ? { skill: x.skill, rule: x.rule } : null));
+    f.slots.forEach((x, i) => { const k = !x && slotOpen(s, i) && FIRST.find((q) => unlocked(s, q) && suits(q, handOf(s)) && !f.slots.some((y) => y?.skill === q)); if (k) f.slots[i] = { skill: k, rule: SKILLS[k].rules[0] }; });
     f.hp = Math.min(f.hp, maxHp(s));
   }
 }

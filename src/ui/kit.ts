@@ -1,3 +1,4 @@
+import THINGS from './sack-pictures.json';
 import type { FormId, MoveId } from '../sim/cards';
 import { ITEMS, type ItemId } from '../sim/hoard';
 import type { SkillId, WeaponId, GearId, JobId } from '../sim/data';
@@ -96,7 +97,7 @@ const HAVE = PICS as Record<string, string>, ALIAS: Record<string, string> = { b
 export const thing = (k: Glyph) => { const src = HAVE[k] ?? HAVE[ALIAS[k]]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : `<span class="thing"><canvas class="chip bare" data-bare="1" data-id="${k}"></canvas></span>`; };
 /** Something from the collection: its own picture, or that of its place until it has one. */
 export const itemIco = (id: ItemId): Glyph => ITEMS[id].shape ?? ITEMS[id].like ?? ({ hand: 'fight', wear: 'coat', sack: 'junk' } as const)[ITEMS[id].place];
-export const piece = (id: ItemId) => thing(itemIco(id));
+export const piece = (id: ItemId) => { const src = (THINGS as Record<string, string>)[id]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : thing(itemIco(id)); };
 
 /** One of the rare things his jobs turn up, and a picture of a place he works. Both made by tools/job-pictures.mjs. */
 export const find = (id: FindId | KeepId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;

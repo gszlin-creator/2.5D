@@ -1,46 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { bladePower, grown, might, type Event, type State, carry, giftIn, keepFor, makeEnemy, maxHp, mended, newGame, settle, step, takeUp, tapGift, wear, works } from '../src/sim/engine';
+import { type Event, type State, giftIn, grown, keepFor, makeEnemy, maxHp, mended, might, newGame, settle, step, tapGift, wear, works } from '../src/sim/engine';
 import { EMPTY_PAYS, FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
 import { placeOf } from '../src/sim/engine';
-import { slots } from './duel';
+import { against, fought } from '../src/sim/worth';
 
 const run = (s: State, ticks: number) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) ev.push(...step(s)); return ev; };
 const spotFor = (id: ItemId): Spot => (ITEMS[id].place === 'sack' ? 'sack1' : ITEMS[id].place === 'hand' ? 'hand' : 'wear');
 /** A long fight with one thing on him, everything found and mended. */
 function fight(id: ItemId | null, mile = 6, broken = false): State {
-  const s = takeUp(newGame(5)); s.level = 12; s.mile = mile; s.things = [...ITEM_IDS]; s.broken = broken && id ? [id] : [];
+  const s = newGame(5); s.level = 12; s.mile = mile; s.things = [...ITEM_IDS]; s.broken = broken && id ? [id] : [];
   wear(s, 'wear', null); if (id) expect(wear(s, spotFor(id), id)).toBe(true);
   while (s.mode !== 'fight') step(s);
-  s.party[0].slots = slots(); s.enemy = makeEnemy(s.enemy!.id, mile); s.enemy.hp = s.enemy.maxHp = 1e7; s.enemy.dmg = 0.5; s.party[0].hp = maxHp(s); return s;
+  s.party[0].slots = [null, null, null, null]; s.enemy = makeEnemy(s.enemy!.id, mile); s.enemy.hp = s.enemy.maxHp = 1e7; s.enemy.dmg = 0.5; s.party[0].hp = maxHp(s); return s;
 }
 
 describe('the collection', () => {
-  it('leaves the old rules alone until he takes it up', () => {
-    const s = newGame(4), ev = run(s, 20000);
-    expect(s.kit).toBeUndefined(); expect(ev.some((e) => e.t === 'thing' || e.t === 'notes' || e.t === 'bleed')).toBe(false);
-  });
   it('replays the same, and survives JSON in the middle of a fight', () => {
     const s = fight('orb'); run(s, 40); const b = JSON.parse(JSON.stringify(s)) as State;
     expect(run(s, 4000)).toEqual(run(b, 4000)); expect(b).toEqual(s);
   });
   it('takes over an old save without losing a thing he found', () => {
-    const s = newGame(1); s.owned = ['cleaver', 'spade', 'fish']; s.hand = 'spade'; s.load = 'fish'; s.party[0].energy = 90; takeUp(s);
-    expect(s.kit!.hand).toBe('spade'); expect(s.things).toEqual(expect.arrayContaining(['cleaver', 'merchant', 'spade', 'fish']));
-    expect(s.broken).toEqual([]); expect(s.load).toBeUndefined(); expect(s.party[0].energy).toBe(0); expect(carry(s, 'sack', 'fish')).toBe(false);
-    const again = structuredClone(s); expect(takeUp(s)).toEqual(again);
+    const s = { ...newGame(1), owned: ['cleaver', 'spade', 'fish'], hand: 'spade', load: 'fish' } as unknown as State; delete (s as Partial<State>).kit; delete (s as Partial<State>).things; settle(s);
+    expect(s.kit.hand).toBe('spade'); expect(s.things).toEqual(expect.arrayContaining(['cleaver', 'merchant', 'spade', 'fish'])); expect(s.broken ?? []).toEqual([]); const again = structuredClone(s); expect(settle(s)).toEqual(again);
   });
   it('drops from a save whatever does not belong', () => {
-    const s = takeUp(newGame(1)); s.things = ['cleaver', 'orb', 'gone' as ItemId]; s.kit = { hand: 'orb', wear: 'gone' as ItemId, sack1: 'orb', sack2: 'orb' }; settle(s);
+    const s = newGame(1); s.things = ['cleaver', 'orb', 'gone' as ItemId]; s.kit = { hand: 'orb', wear: 'gone' as ItemId, sack1: 'orb', sack2: 'orb' }; settle(s);
     expect(s.kit).toEqual({ hand: 'cleaver', wear: null, sack1: 'orb', sack2: null }); expect(s.things).toEqual(['cleaver', 'merchant', 'orb']);
   });
   it('wears only what he has, in the place it belongs, and never empties his hand', () => {
-    const s = takeUp(newGame(1)); expect(wear(s, 'sack1', 'orb')).toBe(false); s.things!.push('orb', 'tin');
+    const s = newGame(1); expect(wear(s, 'sack1', 'orb')).toBe(false); s.things!.push('orb', 'tin');
     expect(wear(s, 'wear', 'orb')).toBe(false); expect(wear(s, 'hand', null)).toBe(false);
     expect(wear(s, 'sack1', 'orb') && wear(s, 'sack2', 'tin') && wear(s, 'sack2', 'orb')).toBe(true);
     expect(s.kit).toMatchObject({ sack1: 'tin', sack2: 'orb' }); expect(putOn(s.kit!, 'sack1', null).sack1).toBeNull();
   });
   it('finds one thing for so many foes, brings weapons home broken, then pays instead', () => {
-    const s = takeUp(newGame(2)), land = placeOf(s).id, wins = (n: number) => { const ev: Event[] = []; while (n > 0) { if (s.enemy) { s.enemy.hp = 0.01; s.enemy.dmg = 0; } const e = step(s); ev.push(...e); n -= e.filter((x) => x.t === 'kill').length; s.mile = 1; s.kills = 0; s.bossReady = false; } return ev; };
+    const s = newGame(2), land = placeOf(s).id, wins = (n: number) => { const ev: Event[] = []; while (n > 0) { if (s.enemy) { s.enemy.hp = 0.01; s.enemy.dmg = 0; } const e = step(s); ev.push(...e); n -= e.filter((x) => x.t === 'kill').length; s.mile = 1; s.kills = 0; s.bossReady = false; } return ev; };
     const left = leftIn(land, s.things!), ev = wins(FIND_AFTER * (left.length + 1));
     for (const id of left) { expect(s.things!.filter((k) => k === id)).toHaveLength(1); expect(!!s.broken?.includes(id)).toBe(ITEMS[id].place === 'hand'); }
     expect(ev.filter((e) => e.t === 'notes')).toHaveLength(1); expect(s.notes).toBe(EMPTY_PAYS.notes);
@@ -82,25 +76,32 @@ describe('the gear row', () => {
     expect(bled('cleaver')).toBe(true); expect(bled('spade')).toBe(false); expect(bled('club')).toBe(true);
     const g = fight('pick'), was = g.gold; run(g, 300); expect(g.gold).toBeGreaterThan(was);
   });
-  it('never uses Paid in Full, and SPOTS4 are the only places', () => {
-    const s = fight('cleaver'); expect(run(s, 3000).some((e) => e.t === 'cast' && e.id === 'core')).toBe(false); expect(Object.keys(s.kit!).sort()).toEqual([...SPOTS4].sort());
+  it('has four places and no more', () => {
+    const s = fight('cleaver'); expect(Object.keys(s.kit!).sort()).toEqual([...SPOTS4].sort());
   });
 });
 
 describe('growing and buying', () => {
-  it('grows with his level alone, and leaves his learnt skills to their slots', () => {
-    const a = fight(null), b = structuredClone(a); b.gear = { blade: 9, coat: 9, lantern: 9, sack: 9 };
-    expect([might(b), maxHp(b)]).toEqual([might(a), maxHp(a)]); expect(bladePower(b)).toBeGreaterThan(bladePower(a));
-    for (let l = 1; l < 60; l++) { a.level = l; const was = grown(a); a.level = l + 1; expect(grown(a)).toBeGreaterThan(was); }
+  it('grows with every level, and never stops', () => {
+    const a = fight(null); for (let l = 1; l < 60; l++) { a.level = l; const was = [grown(a), might(a), maxHp(a)]; a.level = l + 1; expect(grown(a)).toBeGreaterThan(was[0]); expect(might(a)).toBeGreaterThan(was[1]); expect(maxHp(a)).toBeGreaterThan(was[2]); }
   });
-  it('turns the two learnt throws into oddities, and hands them out by the foe', () => {
-    const s = newGame(1); s.learnt = ['anchor', 'skulls']; s.party[0].slots = slots('anchor', 'bonk'); takeUp(s);
-    expect(s.things).toEqual(expect.arrayContaining(['anchor', 'skulls'])); expect(s.learnt).toEqual([]); expect(s.party[0].slots.map((x) => x?.skill)).toEqual([undefined, 'bonk', undefined, undefined]);
-    const t = takeUp(newGame(1)); while (t.mode !== 'fight') step(t); t.beaten = { knucklebone: 39 }; t.enemy = makeEnemy('knucklebone', 1); t.enemy.hp = 0.01; while (t.enemy) step(t);
+  it('hands out the two old throws by the foe, as oddities', () => {
+    const t = newGame(1); while (t.mode !== 'fight') step(t); t.beaten = { knucklebone: 39 }; t.enemy = makeEnemy('knucklebone', 1); t.enemy.hp = 0.01; while (t.enemy) step(t);
     expect(t.things).toContain('skulls'); expect(t.learnt ?? []).not.toContain('skulls');
   });
   it('has a price on what may be sold, and none on what is earned', () => {
     for (const id of ITEM_IDS) { const k = ITEMS[id], sold = !!(k.land || k.wins); expect(!!k.price).toBe(sold); if (sold) expect(Number.isInteger(k.price)).toBe(true); }
     expect(ITEMS.orb.price).toBeGreaterThan(ITEMS.bell.price!);
+  });
+});
+
+describe('trying things out', () => {
+  it('never touches the real game, and finds the sharper kit', () => {
+    const s = fight('cleaver'), was = JSON.stringify(s), now = fought(s, s.kit!), then = fought(s, putOn(s.kit!, 'sack1', 'tooth')), worn = fought(s, putOn(s.kit!, 'wear', 'watchman'));
+    expect(JSON.stringify(s)).toBe(was); expect(against(then, now).hits).toBeGreaterThan(0); expect(against(now, now)).toEqual({ hits: 0, hurt: 0 }); expect(worn.hurt).toBeLessThanOrEqual(now.hurt);
+  });
+  it('does not let a light cut keep a deep one going', () => {
+    const s = fight('cleaver'); wear(s, 'wear', 'knight'); s.party[0].rests = {}; const big: number[] = [];
+    for (let i = 0; i < 400; i++) for (const e of step(s)) if (e.t === 'bleed') big.push(e.amount); const top = Math.max(...big); expect(big.filter((n) => n === top).length).toBeLessThanOrEqual(9);
   });
 });

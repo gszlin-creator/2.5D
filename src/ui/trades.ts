@@ -1,5 +1,5 @@
 import { type Glyph, disc, find, piece, shot } from './kit';
-import { ITEMS, ITEM_IDS, type ItemId } from '../sim/hoard';
+import { FROM_SACK, ITEMS, ITEM_IDS, type ItemId } from '../sim/hoard';
 import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
 import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
 import { ALTERS, ALTER_IDS, type AlterId, COOK, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor } from '../sim/work';
@@ -85,7 +85,7 @@ export class Trades {
     const fighting = jobOf(s) === 'fight';
     body.append(make('<p class="note">Foes are as tough everywhere as in his deepest room, and pay as well. Only pushing on clears rooms.</p>'));
     [regionAt(s.mile), ...clearedOf(s)].forEach((r, i) => {
-      const id = i ? r.id : null, on = fighting && (s.place ?? null) === id, lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && r.foes.includes(f) && !unlocked(s, k); });
+      const id = i ? r.id : null, on = fighting && (s.place ?? null) === id, lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && r.foes.includes(f) && !FROM_SACK.some((x) => x === k) && !unlocked(s, k); });
       const e = make(`<section class="card road${on ? ' on' : ''}"><div><b>${id ? r.name : 'Push on'}</b><i>${id ? 'Cleared' : placeName(s.mile)}</i><span>${PERKS[r.perk].text}</span>${lesson.map((k) => `<span>Still to learn: ${SKILLS[k].name}, from ${low(FOES[SKILLS[k].from!].name)}</span>`).join('')}</div></section>`);
       const b = button('do', on ? 'Here' : 'Go', () => this.h.fight(id), on); b.setAttribute('aria-label', on ? 'Fighting here now' : `Go to ${id ? r.name : placeName(s.mile)}`); e.append(b); body.append(e);
     });
