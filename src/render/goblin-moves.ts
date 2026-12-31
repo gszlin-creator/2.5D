@@ -63,10 +63,11 @@ function play(k: number, beats: Beat[]): Stance {
   return beats[beats.length - 1][1];
 }
 
-const WIND = F({ lean: 0.36, turn: -0.7, hip: [-0.02, 0.43, -0.08], handR: [-0.46, 1.02, 0.02], aim: [-0.1, 0.8, -0.5], face: [0.05, 0.4, 0], handL: [0.28, 0.76, 0.42], jaw: 0.2, sack: [-0.2, 0, 0.1] });
-const CUT = F({ lean: 0.86, turn: 0.6, hip: [0, 0.38, 0.08], footL: [0.17, 0, 0.36], footR: [-0.2, 0, -0.18], heelR: 0.7, handR: [0, 0.44, 0.73], aim: [0.35, -0.38, 1], handL: [0.47, 0.62, -0.08], jaw: 0.4, face: [0, -0.3, 0], ears: -0.1, sack: [-0.1, 0, -0.12] });
+/** The cleaver goes up behind his ear and comes straight down in front of him, on the side the player sees: across his body the sack hid it. */
+const WIND = F({ lean: 0.3, turn: -0.5, hip: [-0.02, 0.41, -0.1], heelR: 0.1, handR: [-0.52, 1.02, 0], aim: [-0.2, 0.8, -0.5], face: [0.02, 0.35, 0], handL: [0.3, 0.78, 0.42], jaw: 0.2, sack: [-0.2, 0, 0.1] });
+const CUT = F({ lean: 0.9, turn: -0.12, hip: [0, 0.38, 0.1], footL: [0.17, 0, 0.36], footR: [-0.2, 0, -0.18], heelR: 0.7, handR: [-0.24, 0.46, 0.69], aim: [0.02, -0.3, 1], handL: [0.46, 0.66, -0.06], jaw: 0.4, face: [0, 0.12, 0], ears: -0.1, sack: [-0.1, 0, -0.12] });
 const UNDER = F({ lean: 0.78, turn: -0.5, hip: [-0.02, 0.38, -0.05], handR: [-0.46, 0.34, 0.0], aim: [-0.3, -0.15, -1], face: [0, 0.35, 0] });
-const RISE = F({ lean: 0.3, turn: 0.5, hip: [0, 0.49, 0.06], footL: [0.17, 0, 0.3], heelR: 0.8, handR: [-0.08, 1.0, 0.6], aim: [0.12, 1, 0.45], handL: [0.46, 0.6, 0], face: [-0.1, -0.3, 0], jaw: 0.3, sack: [-0.42, 0, 0] });
+const RISE = F({ lean: 0.3, turn: -0.1, hip: [0, 0.49, 0.06], footL: [0.17, 0, 0.3], heelR: 0.8, handR: [-0.26, 1.0, 0.58], aim: [0.02, 1, 0.45], handL: [0.46, 0.6, 0], face: [-0.1, 0.05, 0], jaw: 0.3, sack: [-0.42, 0, 0] });
 const COCK = F({ turn: 0.5, handL: [0.36, 0.72, 0.1], gripL: 1.7, face: [0.05, -0.3, 0] });
 const PUNCH = F({ lean: 0.72, turn: -0.6, hip: [0, 0.42, 0.1], footL: [0.18, 0, 0.36], heelR: 0.7, handL: [0.1, 0.82, 0.74], gripL: 1.7, handR: [-0.46, 0.55, -0.06], face: [0, 0.35, 0], jaw: 0.3, ears: -0.08 });
 const KNEE = F({ lean: 0.34, hip: [0.07, 0.47, -0.02], footL: [0.12, 0, 0.0], footR: [-0.1, 0.24, 0.24], heelR: 0, handL: [0.48, 0.74, 0.18], handR: [-0.46, 0.66, 0.02] });
@@ -120,12 +121,17 @@ const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], 
 
 /** What he enjoys doing. */
 const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook']);
+/** How far through a plain blow it lands. The stage starts one early enough for that to be the moment the rules say it hit. */
+export const LANDS = 0.42;
+/** How close he has come to the foe, k of the way through a plain blow. */
+export const stepIn = (k: number) => { const s = THREE.MathUtils.smoothstep; return s(k, 0.26, LANDS) - s(k, 0.64, 0.98); };
 const ONCE: Record<string, [number, Stance][]> = {
   ready: [[0, FIGHT], [0.38, WIND]],
-  cut: [[0, WIND], [0.12, F({ lean: 0.6, handR: [-0.38, 0.96, 0.46], aim: [-0.25, 0.6, 1], jaw: 0.3 })], [0.24, CUT], [0.6, { ...CUT, handR: [0.14, 0.42, 0.6] }], [0.86, F({ handR: [-0.38, 0.62, 0.3] })], [1, FIGHT]],
-  cutUp: [[0, UNDER], [0.14, F({ lean: 0.56, handR: [-0.42, 0.6, 0.42], aim: [-0.35, 0.25, 1] })], [0.3, RISE], [0.6, RISE], [0.78, F({ lean: 0.5, handR: [-0.42, 0.78, 0.44], aim: [-0.3, 0.6, 1] })], [1, FIGHT]],
-  jab: [[0, COCK], [0.24, PUNCH], [0.55, PUNCH], [1, FIGHT]],
-  kick: [[0, FIGHT], [0.18, KNEE], [0.34, BOOT], [0.6, BOOT], [0.8, KNEE], [1, FIGHT]],
+  // every plain blow draws back and lands at LANDS. The stage walks him in and out again: `stepIn`
+  cut: [[0, FIGHT], [0.22, WIND], [0.3, WIND], [0.36, F({ lean: 0.6, turn: -0.3, handR: [-0.46, 0.96, 0.46], aim: [-0.15, 0.6, 1], jaw: 0.3, lift: 0.05 })], [LANDS, CUT], [0.64, { ...CUT, handR: [-0.2, 0.4, 0.64] }], [0.82, F({ handR: [-0.4, 0.56, 0.3], lift: 0.05 })], [1, FIGHT]],
+  cutUp: [[0, FIGHT], [0.22, UNDER], [0.3, UNDER], [0.36, F({ lean: 0.56, handR: [-0.42, 0.6, 0.42], aim: [-0.35, 0.25, 1], lift: 0.05 })], [LANDS, RISE], [0.62, RISE], [0.82, F({ lean: 0.5, handR: [-0.42, 0.78, 0.44], aim: [-0.3, 0.6, 1], lift: 0.05 })], [1, FIGHT]],
+  jab: [[0, FIGHT], [0.24, COCK], [0.3, COCK], [LANDS, PUNCH], [0.62, PUNCH], [1, FIGHT]],
+  kick: [[0, FIGHT], [0.3, KNEE], [LANDS, BOOT], [0.62, BOOT], [0.8, KNEE], [1, FIGHT]],
   charge: [[0, FIGHT], [0.4, LOW]],
   butt: [[0, LOW], [0.26, FLYING], [0.5, LANDED], [0.7, LANDED], [1, FIGHT]],
   fling: [[0, SIDE], [0.2, F({ lean: 0.5, turn: 0.1, handL: [0.58, 0.86, 0.46], gripL: 0.6, face: [0, 0, 0], sack: [-0.2, 0, 0] })], [0.36, LOOSE], [0.6, LOOSE], [1, FIGHT]],

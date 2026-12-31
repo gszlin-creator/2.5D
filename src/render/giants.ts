@@ -123,15 +123,15 @@ function hoard(): Model {
 
 /** The Undertow: whatever fell off Tallow Quay, it swallowed; and then the end of the quay. */
 function undertow(): Model {
-  const skin = mat('3c6458', 7), back = mat('20403c', 7), belly = mat('ccc894', 7), gum = mat('a82c44', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('3c5430', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('70ffd8', 5);
+  const skin = mat('7c9878', 7), back = mat('2c5048', 7), belly = mat('d8d0a0', 7), lip = mat('b0b088', 7), gum = mat('a82c44', 7), tooth = mat('c0b490', 8), weed = [mat('2c4c30', 10), mat('3c5430', 10), mat('1c3428', 10)], plank = mat('5c5040', 9, 0.3), copper = mat('3c7464', 4), glim = mat('ffb450', 5);
   const root = new Joint(), b = beast(root, {
     at: [0, 1.25, -0.4], hips: [0, -0.3, -1.7], chest: [0, 0.12, 0.5], neck: [], head: [0, 0.2, 0.8], jaw: [0, -0.22, 0.8],
     fore: { top: [1.12, -0.12, 0.66], mid: [1.7, -0.46, 0.7], end: [1.68, -1.1, 1.08], tip: [1.68, -1.25, 1.46] },
     tail: [[0, -0.6, -2.7], [0, -0.64, -3.3], [0, -0.62, -3.85]], ways: { heft: 7, rear: [0.35, 0.85], gape: 0.85, sprawl: 0.8, tail: 1.3, lie: 1.05 },
   }), body = b.trunk, head = b.head, jaw = b.jaw;
   const B = flesh(body, skin, [[0, -0.62, -2.9, 0.42, 0.34], [0, -0.42, -2.1, 0.78, 0.66], [0, -0.05, -1.1, 1.18, 1.05], [0, 0.18, -0.2, 1.42, 1.2], [0, 0.12, 0.6, 1.36, 1.05], [0, 0.05, 1.1, 1.1, 0.8]], { back, belly, lump: 0.035, pitch: 2.4 });
-  const H = flesh(head, skin, [[0, 0.05, -0.4, 1.24, 0.78], [0, 0.12, 0.3, 1.36, 0.6], [0, 0.02, 0.95, 1.22, 0.4], [0, -0.1, 1.4, 0.92, 0.22], [0, -0.14, 1.56, 0.6, 0.08]], { back, belly: gum, lump: 0.035, pitch: 3 });
-  flesh(jaw, skin, [[0, 0, -0.5, 1.16, 0.5], [0, -0.1, 0.3, 1.32, 0.34], [0, -0.08, 0.95, 1.22, 0.25], [0, 0.0, 1.46, 0.84, 0.15], [0, 0.04, 1.62, 0.5, 0.06]], { back: gum, belly, lump: 0.02 });
+  const H = flesh(head, lip, [[0, 0.05, -0.4, 1.24, 0.78], [0, 0.12, 0.3, 1.36, 0.6], [0, 0.02, 0.95, 1.22, 0.4], [0, -0.1, 1.4, 0.92, 0.22], [0, -0.14, 1.56, 0.6, 0.08]], { back: skin, belly: gum, lump: 0.035, pitch: 3 });
+  flesh(jaw, belly, [[0, 0, -0.5, 1.16, 0.5], [0, -0.1, 0.3, 1.32, 0.34], [0, -0.08, 0.95, 1.22, 0.25], [0, 0.0, 1.46, 0.84, 0.15], [0, 0.04, 1.62, 0.5, 0.06]], { back: gum, belly, lump: 0.02 });
   for (let i = 0; i < 17; i++) { const q = (i / 16 - 0.5) * 2.7, x = Math.sin(q) * 1.16, z = 0.35 + Math.cos(q) * 1.12, l = 0.2 + rnd(i) * 0.24; tusk(head, [x, -0.12, z], [x * 1.03, -0.24, z + 0.03], [x * 0.97, -0.18 - l, z - 0.05], 0.055, tooth); if (i % 2) tusk(jaw, [x * 0.95, 0.1, z - 0.03], [x, 0.26, z + 0.02], [x * 0.96, 0.2 + l * 0.9, z - 0.04], 0.055, tooth); }
   // the mouth is a hole that goes a long way back, not a red wall
   const clay = Clay.on(root)!, maw = stuff('1c060c', 'wet'), deep = stuff('4c101c', 'wet'); clay.lump(head, deep, [0, -0.17, 0.92], [1.2, 0.17, 1.0], { cut: true, k: 0.06 }).lump(head, maw, [0, -0.16, 0.3], [0.95, 0.22, 0.8], { cut: true, k: 0.05 });
@@ -143,7 +143,8 @@ function undertow(): Model {
   const quay = b.fix([0.05, 0.92, -0.5], [-0.2, 0.22, 0.17]);
   for (const [x, z, h] of [[0.86, 0.62, 1.1], [-0.86, 0.62, 0.45], [0.86, -0.9, 0.6], [-0.86, -0.9, 1.7]]) quay.bar([x, -0.7, z], [x * 1.02, h, z], 0.15, 0.125, oak, 1, 8).bar([x * 1.02, h, z], [x * 1.02, h + 0.07, z], 0.15, 0.13, copper, 1, 8).bar([x, h * 0.62, z], [x, h * 0.62 + 0.17, z], 0.17, 0.17, rope, 1, 9);
   for (let i = 0; i < 8; i++) if (i !== 5 && i !== 2) quay.box([rnd(i + 3) * 0.7 - 0.35, 0.34 + rnd(i) * 0.05, -0.98 + i * 0.25], [2.1 + rnd(i * 3) * 0.5, 0.09, 0.21], plank, [rnd(i) * 0.1 - 0.05, rnd(i + 9) * 0.5 - 0.25, rnd(i * 2) * 0.24 - 0.12]); for (const x of [0.72, -0.72]) quay.box([x, 0.24, -0.1], [0.14, 0.16, 2.1], oak);
-  quay.bar([-0.88, 1.6, -0.9], [-0.3, 1.86, -0.5], 0.05, 0.045, copper, 1, 6); const lamp = quay.joint([-0.3, 1.84, -0.5]); lamp.bar([0, 0, 0], [0, -0.2, 0], 0.015, 0.015, iron, 1, 4).bar([0, -0.2, 0], [0, -0.3, 0], 0.06, 0.17, copper, 1, 6).bar([0, -0.3, 0], [0, -0.58, 0], 0.115, 0.115, glim, 1, 6).bar([0, -0.58, 0], [0, -0.66, 0], 0.17, 0.12, copper, 1, 6); for (let i = 0; i < 4; i++) { const q = i * 1.571 + 0.78; lamp.bar([Math.cos(q) * 0.13, -0.3, Math.sin(q) * 0.13], [Math.cos(q) * 0.13, -0.6, Math.sin(q) * 0.13], 0.018, 0.018, copper, 1, 4); }
+  // the ferry's own lamp has swung out over its nose, and shows whoever is waiting what they are waiting for
+  quay.limb([[-0.88, 1.62, -0.9], [-0.7, 2.1, 0.2], [-0.45, 2.0, 1.7]], [0.075, 0.065, 0.05], copper); const lamp = quay.joint([-0.45, 1.98, 1.7]); lamp.scale.setScalar(1.7); lamp.bar([0, 0, 0], [0, -0.2, 0], 0.015, 0.015, iron, 1, 4).bar([0, -0.2, 0], [0, -0.3, 0], 0.06, 0.17, copper, 1, 6).bar([0, -0.3, 0], [0, -0.58, 0], 0.115, 0.115, glim, 1, 6).bar([0, -0.58, 0], [0, -0.66, 0], 0.17, 0.12, copper, 1, 6); for (let i = 0; i < 4; i++) { const q = i * 1.571 + 0.78; lamp.bar([Math.cos(q) * 0.13, -0.3, Math.sin(q) * 0.13], [Math.cos(q) * 0.13, -0.6, Math.sin(q) * 0.13], 0.018, 0.018, copper, 1, 4); }
   chain(quay, [0.88, 0.9, 0.62], [0.88, 0.62, -0.9], 0.3, 12, rope, 0.04); chain(body, [1.1, 0.75, 0.6], [1.38, -0.7, -0.5], 0.2, 13, iron, 0.05);
   [1, -1].forEach((s, i) => {
     const { up: a, mid: f, end: h } = b.fore[i];
