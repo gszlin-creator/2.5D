@@ -1,8 +1,8 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type LoadId, type WeaponId, HEAVY, WEAPONS, WEAPON_IDS,
-  CORE, FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
-  BOSS_EVERY, bossFor, regionAt, roomOf, gearCost, isBossMile, xpFor,
+  CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
+  BOSS_EVERY, bossFor, lookOf, regionAt, roomOf, gearCost, isBossMile, xpFor,
 } from './data';
 
 /** was: what a weapon's skill took the place of, for when that weapon is put away. */
@@ -108,8 +108,8 @@ export interface State {
   altered?: Partial<Record<WeaponId, FindId[]>>;
   fitted?: number;
   /** Steps taken in each knot of a job's root, and the knot each job is growing towards. */
-  knots?: Record<KnotId, number>;
-  aim?: Partial<Record<WorkId, KnotId>>;
+  jobKnots?: Record<KnotId, number>;
+  jobAim?: Partial<Record<WorkId, KnotId>>;
   /** You tapped this haul as it came. */
   helped?: boolean;
   /** Seconds he still lies under the roof he brought down. */
@@ -554,8 +554,8 @@ export const jobMarks = (s: State, job: WorkId) => markOf(s.worked?.[job] ?? 0);
 export const paceOf = (s: State, job: WorkId) => JOBS[job].time * (1 - JOB_PACE * jobMarks(s, job)) * (1 - 0.08 * plain(s, ROOTS[job].knots[0].id));
 
 /* ---- Roots: what his jobs have taught him ---- */
-const taken = (s: State, id: KnotId) => s.knots?.[id] ?? 0;
-export { taken as stepsIn };
+const taken = (s: State, id: KnotId) => s.jobKnots?.[id] ?? 0;
+export { taken as jobSteps };
 /** How many of a knot's small steps he has, and whether he has its rule. */
 const plain = (s: State, id: KnotId) => Math.min(taken(s, id), 2);
 export const rule = (s: State, id: KnotId) => { const n = taken(s, id); return n > 0 && n >= (knotOf(id)?.knot.steps.length ?? 99); };
@@ -564,19 +564,19 @@ export const spare = (s: State, job: WorkId) => jobMarks(s, job) - ROOTS[job].kn
 /** Steps still to take to reach the bottom of a knot from where he is. */
 export const stepsTo = (s: State, id: KnotId) => wayTo(id).reduce((n, k) => n + k.steps.length - taken(s, k.id), 0);
 function grow(s: State, job: WorkId) {
-  const to = s.aim?.[job]; if (!to) return;
-  for (const k of wayTo(to)) while (spare(s, job) > 0 && taken(s, k.id) < k.steps.length) s.knots = { ...s.knots, [k.id]: taken(s, k.id) + 1 };
-  if (!stepsTo(s, to)) { s.aim = { ...s.aim }; delete s.aim[job]; }
+  const to = s.jobAim?.[job]; if (!to) return;
+  for (const k of wayTo(to)) while (spare(s, job) > 0 && taken(s, k.id) < k.steps.length) s.jobKnots = { ...s.jobKnots, [k.id]: taken(s, k.id) + 1 };
+  if (!stepsTo(s, to)) { s.jobAim = { ...s.jobAim }; delete s.jobAim[job]; }
 }
 /** Grow a job's root towards a knot, however far down. Marks earned later go the same way by themselves. */
-export function aimAt(s: State, id: KnotId): boolean {
+export function jobAimAt(s: State, id: KnotId): boolean {
   const k = knotOf(id); if (!k || !stepsTo(s, id)) return false;
-  s.aim = { ...s.aim, [k.job]: id }; grow(s, k.job); return true;
+  s.jobAim = { ...s.jobAim, [k.job]: id }; grow(s, k.job); return true;
 }
 /** Take every mark back. Free, except in the middle of a boss. */
 export function uproot(s: State, job: WorkId): boolean {
   if (s.bossRun || !ROOTS[job]) return false;
-  const kept = { ...s.knots }; for (const k of ROOTS[job].knots) delete kept[k.id]; s.knots = kept; s.aim = { ...s.aim }; delete s.aim[job];
+  const kept = { ...s.jobKnots }; for (const k of ROOTS[job].knots) delete kept[k.id]; s.jobKnots = kept; s.jobAim = { ...s.jobAim }; delete s.jobAim[job];
   if (!rule(s, 'seconds') && (s.suppers?.length ?? 0) > 1) s.suppers = s.suppers!.slice(-1);
   return true;
 }
@@ -585,6 +585,8 @@ export function uproot(s: State, job: WorkId): boolean {
 export const spotOpen = (s: State, id: SpotId) => s.level >= JOBS_LEVEL && (!SPOTS[id].after || !!s.beaten?.[SPOTS[id].after!]);
 export const spotOf = (s: State, job: WorkId): SpotId => (job === 'tinker' ? (s.making?.what === 'supper' ? 'bell' : 'den') : s.at?.[job] ?? (job === 'forage' ? 'quay' : 'seam'));
 export const findEvery = (s: State, job: WorkId) => (rule(s, ROOTS[job].knots[0].id) ? 9 : FIND_EVERY);
+/** Hauls until the next rare find at a place. */
+export const nextFind = (s: State, id: SpotId) => Math.max(1, findEvery(s, SPOTS[id].job) - (s.since?.[id] ?? 0));
 export const findsOf = (s: State, id: FindId) => s.finds?.[id] ?? 0;
 export const alteredOf = (s: State, w: WeaponId) => s.altered?.[w] ?? [];
 /** Alterations at work: those on the weapon in his hand, and with the right strap those on the one he throws. */
@@ -635,6 +637,8 @@ export function nextUp(s: State): Next {
   const id = ids.reduce((a, k) => (fit(k) > fit(a) ? k : a)), make: Make = { what: 'supper', id };
   return { say: canMake(s, make) ? 'Eat before trying again' : `Try it on a full stomach`, name: nameOf(make), make };
 }
+/** How many changes of look each slot has earned. */
+export const looksOf = (s: State) => Object.fromEntries((Object.keys(GEAR) as GearId[]).map((g) => [g, lookOf(s.gear[g])])) as Record<GearId, number>;
 
 function workTurn(s: State, job: WorkId, ev: Event[]) {
   for (const f of s.party) f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * 0.11 * TICK);
@@ -811,7 +815,7 @@ export function buyGear(s: State, id: GearId): boolean {
   return true;
 }
 
-export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number; grub: number; scrap: number; gear: number; found: WeaponId[] }
+export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number; grub: number; scrap: number; /** Suppers cooked and alterations made. */ made: number; found: WeaponId[]; rare: FindId[] }
 
 /** What the relic skills became, for saves made while there were relics. */
 const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 'sharpen', idol: 'bite', soul: 'rummage' };
@@ -846,7 +850,7 @@ export function settle(s: State & { relics?: string[] }) {
   regrip(s);
   if (s.job && !JOBS[s.job]) s.job = 'fight';
   // from when scrap bought gear ranks and was worth more the deeper he was: a fair heap of the new sort
-  if (!s.knots) { s.knots = {}; s.scrap = Math.min(120, s.scrap ?? 0); delete s.bench; delete s.blows; }
+  if (!s.jobKnots) { s.jobKnots = {}; s.scrap = Math.min(120, s.scrap ?? 0); delete s.bench; delete s.blows; }
   if (s.job === 'tinker' && !s.making) { s.job = 'fight'; delete s.work; }
   if (s.enemy && !FOES[s.enemy.id]) Object.assign(s, { enemy: null, mode: 'walk', timer: 2, bossRun: false });
   return s;
@@ -855,8 +859,8 @@ export function settle(s: State & { relics?: string[] }) {
 /** Play out time away with the real rules, capped, and without starting boss fights. */
 export function catchUp(s: State, seconds: number): Away {
   const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, mile: s.mile, grub: s.grub ?? 0, scrap: s.scrap ?? 0 };
-  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0, grub: 0, scrap: 0, gear: 0, found: [] };
-  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.gear++; else if (e.t === 'find') away.found.push(e.id); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
+  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0, grub: 0, scrap: 0, made: 0, found: [], rare: [] };
+  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.made++; else if (e.t === 'rare') away.rare.push(e.id); else if (e.t === 'find') away.found.push(e.id); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
   away.levels = s.level - from.level; away.miles = s.mile - from.mile; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap;
   return away;
 }

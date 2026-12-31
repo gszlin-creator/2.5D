@@ -7,6 +7,8 @@ import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
 import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
 import { rack, WHET } from './arms';
+import { trim } from './goblin-trim';
+import type { Looks } from './goblin-gear';
 import type { WeaponId } from '../sim/data';
 import type { Ink } from './ink';
 import { EDGE, type Kit, poser, STONE } from './goblin-moves';
@@ -106,17 +108,18 @@ function edge(blade: Joint) {
 }
 
 /** What he sets out with: a red tailcoat, more sack than goblin, a lamp and a cleaver. */
-const FIRST: Required<Outfit> = { weapon: 'cleaver', bag: 'sack', clothes: 'red', hat: 'none' };
+const FIRST: Required<Omit<Outfit, 'looks'>> = { weapon: 'cleaver', bag: 'sack', clothes: 'red', hat: 'none' };
 
 /** bare: nothing on him at all, for looking at. */
-export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit } {
+export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit; wear(got: Looks): void; extra: ReturnType<typeof trim> | null } {
   const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
   b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, b.grin, b.plain, ...b.eyes.flatMap((e) => [e.look, e.brow])]) } satisfies Ink;
-  const arms = wearing === 'bare' ? null : rack(blade); let first: WeaponId = 'cleaver';
+  const arms = wearing === 'bare' ? null : rack(blade), extra = wearing === 'bare' ? null : trim(b, wearing.looks); let first: WeaponId = 'cleaver';
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
   const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
   const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as WeaponId] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
-  return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, bones: b, kit, pose: poser(b, kit) };
+  const wear = (got: Looks) => extra?.wear(got); if (wearing !== 'bare' && wearing.looks) wear(wearing.looks);
+  return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, wear, extra, bones: b, kit, pose: poser(b, kit) };
 }

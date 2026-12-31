@@ -161,6 +161,17 @@ export const GEAR: Record<GearId, { name: string; text: string; quip: string }> 
   lantern: { name: 'Borrowed Lantern', text: 'Fire and traps', quip: 'Borrowed. The owner has stopped asking.' },
 };
 
+/** A slot changes how he looks when it reaches each of these ranks. What appears is drawn in src/render/goblin-trim.ts. */
+export const LOOKS = [3, 9, 18];
+export const lookOf = (rank: number) => LOOKS.filter((r) => rank >= r).length;
+/** Said when each one appears. */
+export const LOOK_NOTES: Record<GearId, [string, string, string]> = {
+  blade: ['He has wrapped his wrist. Professionals do.', 'Studded bracers. The studs are mostly gold.', 'Gilded gauntlets. Shaking hands now costs extra.'],
+  sack: ['A candlestick is sticking out of the sack.', 'Two swords in the sack, one careless owner each.', 'The sack no longer shuts. A good sign.'],
+  coat: ['Gold on the shoulders. A promotion, by himself.', 'A breastplate, only slightly dented.', 'A fur collar and a crown. Nobody asked, so nobody said no.'],
+  lantern: ['The lantern has brass on it now. Still borrowed.', 'A second flame, in case the first is asked for.', 'A church lamp. They have others.'],
+};
+
 /** One goes in his hand and one, if he likes, on top of the sack to be thrown by Paid in Full. He always goes back for it.
     Each does one thing held and another thrown, and both should give some skill a new partner. Never a bigger number alone. */
 export type WeaponId = 'cleaver' | 'spade' | 'hook' | 'sock' | 'club' | 'pick' | 'fish';

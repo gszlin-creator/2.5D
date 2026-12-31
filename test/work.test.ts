@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPON_IDS } from '../src/sim/data';
-import { type Event, type State, aimAt, alteredOf, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, stepsIn, uproot, want } from '../src/sim/engine';
+import { type Event, type State, jobAimAt, alteredOf, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, uproot, want } from '../src/sim/engine';
 import { ALTERS, FINDS, FIND_IDS, ROOTS, SPOTS, SPOT_IDS, SUPPERS, knotOf, wayTo } from '../src/sim/work';
 
 const at = (o: Partial<State> = {}) => { const s = newGame(5); s.level = 6; return Object.assign(s, o); };
 const run = (s: State, ticks: number, each?: () => void) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) { each?.(); ev.push(...step(s)); } return ev; };
 const until = (s: State, stop: () => boolean, max = 60000) => { let n = 0; const ev: Event[] = []; while (!stop() && n++ < max) ev.push(...step(s)); expect(n).toBeLessThan(max); return ev; };
-const grown = (job: 'forage' | 'dig' | 'tinker', to: string, o: Partial<State> = {}) => { const s = at({ worked: { [job]: 23000 }, ...o }); expect(aimAt(s, to)).toBe(true); return s; };
+const grown = (job: 'forage' | 'dig' | 'tinker', to: string, o: Partial<State> = {}) => { const s = at({ worked: { [job]: 23000 }, ...o }); expect(jobAimAt(s, to)).toBe(true); return s; };
 
 describe('places and rare finds', () => {
   it('new places open when the boss next door has fallen', () => {
@@ -49,10 +49,10 @@ describe('roots', () => {
     for (const { knots } of Object.values(ROOTS)) { const ends = knots.filter((k) => k.price); expect(ends.length).toBe(2); for (const k of ends) expect(wayTo(k.id).reduce((n, x) => n + x.steps.length, 0)).toBe(10); expect(new Set(knots.map((k) => k.id)).size).toBe(7); }
   });
   it('grows towards what was asked for, now and with every later mark', () => {
-    const s = at({ worked: { dig: 100 } }); expect(spare(s, 'dig')).toBe(3); expect(aimAt(s, 'digsin')).toBe(true); expect(rule(s, 'elbow')).toBe(true); expect(spare(s, 'dig')).toBe(0); expect(rule(s, 'digsin')).toBe(false);
-    s.worked = { dig: 219 }; goTo(s, 'seam'); until(s, () => s.worked!.dig === 220); expect(stepsIn(s, 'gravel')).toBe(1); expect(uproot(s, 'dig')).toBe(true); expect(spare(s, 'dig')).toBe(4); expect(stepsIn(s, 'elbow')).toBe(0);
+    const s = at({ worked: { dig: 100 } }); expect(spare(s, 'dig')).toBe(3); expect(jobAimAt(s, 'digsin')).toBe(true); expect(rule(s, 'elbow')).toBe(true); expect(spare(s, 'dig')).toBe(0); expect(rule(s, 'digsin')).toBe(false);
+    s.worked = { dig: 219 }; goTo(s, 'seam'); until(s, () => s.worked!.dig === 220); expect(jobSteps(s, 'gravel')).toBe(1); expect(uproot(s, 'dig')).toBe(true); expect(spare(s, 'dig')).toBe(4); expect(jobSteps(s, 'elbow')).toBe(0);
   });
-  it('never lets him have both bottoms', () => { const s = grown('forage', 'small'); expect(rule(s, 'small')).toBe(true); expect(spare(s, 'forage')).toBe(0); aimAt(s, 'bait'); expect(rule(s, 'bait')).toBe(false); expect(knotOf('bait')!.job).toBe('forage'); });
+  it('never lets him have both bottoms', () => { const s = grown('forage', 'small'); expect(rule(s, 'small')).toBe(true); expect(spare(s, 'forage')).toBe(0); jobAimAt(s, 'bait'); expect(rule(s, 'bait')).toBe(false); expect(knotOf('bait')!.job).toBe('forage'); });
   it('each bottom has its price', () => {
     const a = grown('forage', 'small'); goTo(a, 'quay'); until(a, () => (a.finds?.eel ?? 0) >= 2); expect(a.grub ?? 0).toBe(0);
     const b = grown('dig', 'props'); goTo(b, 'seam'); const ev = until(b, () => !!b.under); expect(ev.some((e) => e.t === 'roof')).toBe(true); const had = b.scrap; run(b, 150); expect(b.scrap).toBe(had); until(b, () => !b.under);

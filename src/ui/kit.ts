@@ -4,6 +4,8 @@ import { type Board, type DiscState, type Role, look, place, seedOf, under } fro
 import { MINOR } from './look/words';
 import { bigIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
+import PLACES from './look/job-pictures.json';
+import type { FindId, SpotId } from '../sim/work';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
    angles, crisp outlines, and a few big fixings that each mean something. Everything is drawn here, so it stays
@@ -77,6 +79,10 @@ export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${
 /** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */
 const HAVE = PICS as Record<string, string>, ALIAS: Record<string, string> = { blade: 'cleaver', sack: 'junk' };
 export const thing = (k: Glyph) => { const src = HAVE[k] ?? HAVE[ALIAS[k]]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : `<span class="thing"><canvas class="chip bare" data-bare="1" data-id="${k}"></canvas></span>`; };
+
+/** One of the rare things his jobs turn up, and a picture of a place he works. Both made by tools/job-pictures.mjs. */
+export const find = (id: FindId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;
+export const shot = (id: SpotId) => `<img class="shot" alt="" src="${PLACES[id]}">`;
 
 /** Ten strokes on a board, crossed off in fives. The tenth is gold. */
 export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => {

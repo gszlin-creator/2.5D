@@ -7,6 +7,7 @@ import { BEASTS } from './beasts';
 import { Fx } from './fx';
 import { charge } from './frames/motion';
 import { goblin } from './goblin';
+import type { Looks } from './goblin-gear';
 import { LANDS, stepIn } from './goblin-moves';
 import { Figure } from './daub';
 import { type Air as Haze, type Burning, Lens, type View } from './lens';
@@ -357,11 +358,12 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, goblin(), 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
-  /** A cut-out of him, holding this, to paste over the menus. */
+  face() { return still(this.gl, goblin({ looks: this.looks }), 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
+  /** A cut-out of him, holding this, to paste over the menus. `taller` says how much his crown and swords add, halved, so that his face stays near where it was and they stop short of the gold. */
   cutout(hand: WeaponId, pose: 'idle' | 'hone' | 'swing' | 'lamp') {
     const [yaw, how] = ({ idle: [-0.35, { anim: 'stand' }], hone: [-0.5, { anim: 'hone', k: 0.4 }], swing: [0.35, { anim: 'ready', k: 0.6 }], lamp: [-0.4, { anim: 'cast', k: 0.6 }] } as const)[pose];
-    return trim(still(this.gl, goblin({ weapon: hand }), yaw, how));
+    const of = (looks: Looks) => trim(still(this.gl, goblin({ weapon: hand, looks }), yaw, how)), him = of(this.looks);
+    if (this.looks.sack || this.looks.coat) him.dataset.taller = `${(1 + him.height / of({}).height) / 2}`; return him;
   }
   private number(what: string | number, kind: Kind, at: THREE.Vector3, up: number, o: Told = {}) {
     const p = at.clone(); p.y += up; p.x += (Math.random() - 0.5) * 0.3; p.project(this.cam);
@@ -552,6 +554,13 @@ export class Stage {
   private hand: WeaponId = 'cleaver'; private load: LoadId = 'junk'; private dug = false; private jawed = false; private hole: Thing | null = null;
   /** What he holds and what he means to throw. Safe to call every frame. */
   arm(hand: WeaponId, load: LoadId) { this.load = load; if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
+  private looks: Looks = {}; private worn = '';
+  /** What his gear has earned him, shown on him. Safe to call every frame. True when it has changed, and then he makes a moment of it, unless he has only just arrived. */
+  wear(looks: Looks) {
+    const key = Object.values(looks).join(); if (key === this.worn) return false; const first = !this.worn; this.worn = key; this.looks = looks; this.hero.wear(looks);
+    if (!first) { const p = this.heroAt; this.spray(46, p.x, p.y + 1, p.z + 0.2, GOLD, 2, 4, 0.08, 1.1, 5); this.pulse(p, 0xffc860, 14); this.won = this.t; }
+    return true;
+  }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {

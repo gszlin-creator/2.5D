@@ -100,3 +100,16 @@ test('he keeps his widest grin for when he is up to something, and never wears i
   for (const a of ['cut', 'butt', 'lob', 'hurl', 'tantrum', 'hook']) expect(open(a), a).toBe(true);
   expect(open('idle', 1)).toBe(true); expect(open('hurt', 1)).toBe(false);
 });
+
+/** What his gear has earned him must keep clear of his head, ears and legs too. Only what sits on a part may touch it, and a brush is allowed: 0.045 is a pixel or two of him, and only the lamp and an ear come so near. */
+export function trimmed(anim: string, rank: number, frames = 16) {
+  const m = goblin({}), { list } = rods(m.bones), body = list.filter(([n]) => /^(head|ear|thigh|shin)/.test(n)), low = new Map<string, [number, number]>(), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3();
+  m.wear({ blade: rank, sack: rank, coat: rank, lantern: rank }); const worn = m.extra!.all.flatMap((a) => a.on.map((j, i) => ({ id: a.id, n: a.n, i, j }))).filter(({ j }) => j.visible).map((x) => ({ ...x, pts: shape(x.j) }));
+  for (let f = 0; f < frames; f++) {
+    m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: (f / frames) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
+    const lines = body.map(([, o, a, b]) => new THREE.Line3(new THREE.Vector3(...a), new THREE.Vector3(...b)).applyMatrix4(o.matrixWorld));
+    for (const w of worn) for (const [o, pts] of w.pts) for (let v = 0; v < pts.length; v += 3) { p.copy(pts[v]).applyMatrix4(o.matrixWorld); for (let i = 0; i < body.length; i++) { const name = body[i][0]; if (w.id === 'coat' && w.n === 2 && name.startsWith('head')) continue; l.copy(lines[i]); l.closestPointToPoint(p, true, q); const g = p.distanceTo(q) - body[i][4], k = `${w.id} ${w.n + 1}.${w.i}/${name}`; if (g < (low.get(k)?.[0] ?? 0)) low.set(k, [g, f]); } }
+  }
+  return [...low].filter(([, [g]]) => g < -0.045).sort((x, y) => x[1][0] - y[1][0]).map(([k, [g, f]]) => `${k} ${g.toFixed(3)} at ${f}`);
+}
+for (const rank of [1, 2, 3]) test(`nothing he has earned passes through him, look ${rank}`, () => { const bad = ANIMS.flatMap((a) => trimmed(a, rank).map((x) => `${a}: ${x}`)); expect(bad).toEqual([]); }, 60000);
