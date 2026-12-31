@@ -6,7 +6,7 @@
 
 canvas.cut { position: absolute; z-index: -1; image-rendering: pixelated; pointer-events: none; max-width: none; }
 canvas.wall { position: absolute; left: 0; z-index: -1; image-rendering: pixelated; pointer-events: none; }
-.panel { background: none; isolation: isolate; } #sheet.panel { background: none; }
+.panel { background: none; isolation: isolate; } #sheet.panel { background: none; } .body { isolation: isolate; }
 #curtain { z-index: 6; pointer-events: none; background: none !important; display: block; --lift: 40px; margin-top: 0; padding: 0 !important; overflow: visible !important; } #curtain canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 [data-boards] { display: block; transform: none; } [data-boards] > canvas { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; }
 .outline, #hud b, #foeName, #castName, .disc em { text-shadow: var(--o) 0 var(--soot), calc(0px - var(--o)) 0 var(--soot), 0 var(--o) var(--soot), 0 calc(0px - var(--o)) var(--soot), var(--o) var(--o) var(--soot), calc(0px - var(--o)) var(--o) var(--soot), var(--o) calc(0px - var(--o)) var(--soot), calc(0px - var(--o)) calc(0px - var(--o)) var(--soot), 0 calc(var(--o) * 2) var(--soot), var(--o) calc(var(--o) * 2) var(--soot); }
