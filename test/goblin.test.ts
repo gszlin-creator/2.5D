@@ -8,8 +8,8 @@ import { type WeaponId, WEAPON_IDS } from '../src/sim/data';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
-const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'stir', 'mend', 'hurt', 'down'];
-const BARE = ['haul', 'fish', 'hook', 'dig', 'hammer', 'stir', 'mend'];
+const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'stir', 'mend', 'hurt', 'down', 'dust', 'bow'];
+const BARE = ['haul', 'dust', 'bow', 'fish', 'hook', 'dig', 'hammer', 'stir', 'mend'];
 function rods(b: Bones = skeleton()) {
   const list: [string, THREE.Object3D, V, V, number][] = [
     ['trunk', b.waist, [0, -0.05, 0], [0, 0.2, 0], 0.1], ['head', b.head, [0, 0.17, 0], [0, 0.21, 0.06], 0.17],

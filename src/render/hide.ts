@@ -11,12 +11,10 @@ export const SURFACE = /* glsl */ `
   // made of pixels as the floor he stands on.
   // the way his surface faces, set by whoever calls: his panels are cut from it
   vec3 facing=vec3(0.,1.,0.);
-  // how finely they are cut: a bigger body needs more of them, or each one shows as a smooth ball
-  float panes=1.7;
   vec3 worn(vec3 p,float kind,vec3 b){
     // big flat panels with a pixel edge, like planes cut in wood: they follow brow, cheek and shoulder because they come
     // from the way the surface faces. No single-pixel grain: that read as mottled, and none at all read as smooth
-    vec3 n=floor(normalize(facing)*panes+.5);float t=dot(n/max(length(n),.5),vec3(.2,.8,.56))+(h1(n+4.)-.5)*.7; // neighbours differ a little, so each panel shows
+    vec3 n=floor(normalize(facing)*1.7+.5);float t=dot(n/max(length(n),.5),vec3(.2,.8,.56))+(h1(n+4.)-.5)*.7; // neighbours differ a little, so each panel shows
     if(kind<18.5)return b*(t>.72?vec3(1.42,1.34,1.04):t>.28?vec3(1.06):t>-.12?vec3(.72,.8,.8):vec3(.5,.62,.7));
     // sacking: the same panels, big folds hanging from the neck, a seam somebody else sewed, and a faint weave
     vec3 w=floor(p*22.),q=(w+.5)/22.;float a=atan(q.x-.02,-(q.z+.33)),y=q.y+.1,fold=abs(sin(a*3.+sin(y*5.)*.7+1.3)),seam=abs(a-.75-.12*sin(y*6.));vec2 c=cells(q*vec3(3.4,2.5,3.4)+7.);

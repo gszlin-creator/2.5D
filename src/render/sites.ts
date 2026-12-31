@@ -3,7 +3,6 @@ import type { RegionId } from '../sim/data';
 import type { SpotId } from '../sim/work';
 import type { View } from './lens';
 import { type Building, den, quay, seam } from './painted';
-import { type PlaceId, overhead, warren } from './haunts';
 import { bell, loft, row, shelf, wreck } from './places';
 import type { Plot } from './world';
 
@@ -36,6 +35,4 @@ export interface Site {
   wear?(n: number, live: boolean): { at: THREE.Vector3; through: boolean } | null;
 }
 
-/** Where he can be when he is not on the road: at work, or among people. */
-export type SiteId = SpotId | PlaceId;
-export const SITES: Record<SiteId, () => Site | Building> = { quay, seam, den, loft, shelf, row, wreck, bell, city: overhead, warren };
+export const SITES: Record<SpotId, () => Site | Building> = { quay, seam, den, loft, shelf, row, wreck, bell };

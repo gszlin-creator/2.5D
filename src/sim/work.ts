@@ -6,16 +6,18 @@ import type { FoeId, SkillId, WeaponId, WorkId } from './data';
 export type SpotId = 'quay' | 'loft' | 'shelf' | 'seam' | 'row' | 'wreck' | 'den' | 'bell';
 /** The one rare thing each gathering place gives. */
 export type FindId = 'eel' | 'egg' | 'cap' | 'penny' | 'nail' | 'flint';
+/** Kept for its own sake. Three to a place. */
+export type KeepId = 'boot' | 'bottle' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'skull' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl';
 export interface Spot { id: SpotId; job: WorkId; name: string; near: string; doing: string; quip: string; find?: FindId; /** The boss that has to fall first. */ after?: FoeId }
 export const SPOTS: Record<SpotId, Spot> = {
   quay: { id: 'quay', job: 'forage', name: 'Tallow Quay', near: 'Under the chapel', doing: 'Fishing', quip: 'Gone fishing. Keep my place.', find: 'eel' },
   loft: { id: 'loft', job: 'forage', name: 'The Loft', near: 'Top of Penny Pit', doing: 'Egg fishing', quip: 'She sleeps. Mostly.', find: 'egg', after: 'toad' },
-  shelf: { id: 'shelf', job: 'forage', name: 'Top Shelf', near: 'Deep in Rootvault', doing: 'Picking', quip: 'The good stuff is always up there.', find: 'cap', after: 'moth' },
+  shelf: { id: 'shelf', job: 'forage', name: 'Top Shelf', near: 'Deep in Rootvault', doing: 'Foraging', quip: 'The good stuff is always up there.', find: 'cap', after: 'moth' },
   seam: { id: 'seam', job: 'dig', name: 'Penny Pit', near: 'Behind the coin', doing: 'Digging', quip: 'Finders, keepers. Diggers, owners.', find: 'penny' },
   row: { id: 'row', job: 'dig', name: 'Paupers’ Row', near: 'Behind Tithe Chapel', doing: 'Digging', quip: 'Nobody has complained yet.', find: 'nail', after: 'watchman' },
   wreck: { id: 'wreck', job: 'dig', name: 'Low Tide', near: 'Below the Undercroft', doing: 'Salvaging', quip: 'It was like this when I found it.', find: 'flint', after: 'ferryman' },
   den: { id: 'den', job: 'tinker', name: 'Inside the Sack', near: 'On his back', doing: 'Tinkering', quip: 'It is not broken. It is waiting.' },
-  bell: { id: 'bell', job: 'tinker', name: 'The Dinner Bell', near: 'Fell off Tithe Chapel', doing: 'Cooking', quip: 'It still rings if you stir it wrong.' },
+  bell: { id: 'bell', job: 'cook', name: 'The Dinner Bell', near: 'Fell off Tithe Chapel', doing: 'Cooking', quip: 'It still rings if you stir it wrong.' },
 };
 export const SPOT_IDS = Object.keys(SPOTS) as SpotId[];
 
@@ -31,58 +33,101 @@ export const FINDS: Record<FindId, { name: string; from: SpotId; quip: string }>
 };
 export const FIND_IDS = Object.keys(FINDS) as FindId[];
 
+/** What there is to collect at each place besides the rare thing, in the order it turns up. Each comes at a fixed number of hauls there. */
+export const KEEP_AT = [10, 50, 150];
+export const KEEPS: Record<KeepId, { name: string; quip: string }> = {
+  boot: { name: 'Left Boot', quip: 'Somebody is walking in circles.' }, bottle: { name: 'Message in a Bottle', quip: 'It says: help. Old news.' }, teeth: { name: 'Somebody’s Teeth', quip: 'They were smiling when I got here.' },
+  feather: { name: 'Gold Feather', quip: 'She will not miss one. She counted.' }, buttons: { name: 'Nest of Buttons', quip: 'Now I know where they go.' }, chime: { name: 'Bell off a Cage', quip: 'The cage was open. That worries me.' },
+  puff: { name: 'Puffball', quip: 'Do not. I did.' }, snail: { name: 'Snail, Vacant', quip: 'Good walls. Quiet area.' }, beetle: { name: 'Bishop Beetle', quip: 'Walks like he owns the log.' },
+  pyrite: { name: 'Fool’s Gold', quip: 'It fooled me twice. I kept both.' }, azurite: { name: 'Azurite', quip: 'Bluest thing down here. It hums at night.' }, spiral: { name: 'Stone Snail', quip: 'Very late for something.' },
+  skull: { name: 'A Good Listener', quip: 'Ask him anything. Slowly.' }, ring: { name: 'Wedding Ring', quip: 'Until death. I checked.' }, handle: { name: 'Coffin Handle', quip: 'On the outside. Think about it.' },
+  shot: { name: 'Cannonball', quip: 'Returned to sender.' }, compass: { name: 'Drowned Compass', quip: 'Points at the leak.' }, pearl: { name: 'Black Pearl', quip: 'An oyster’s worst day.' },
+};
+export const SETS: Partial<Record<SpotId, KeepId[]>> = { quay: ['boot', 'bottle', 'teeth'], loft: ['feather', 'buttons', 'chime'], shelf: ['puff', 'snail', 'beetle'], seam: ['pyrite', 'azurite', 'spiral'], row: ['skull', 'ring', 'handle'], wreck: ['shot', 'compass', 'pearl'] };
+
 /** One meal at a time. It gives every fight a head start, which is worth most to whoever carries the skill that follows on from it. */
-export interface Supper { id: FindId; name: string; text: string; quip: string; /** Skills that have most use for it. */ suits: SkillId[] }
-export const SUPPERS: Partial<Record<FindId, Supper>> = {
-  eel: { id: 'eel', name: 'Eel by Lamplight', text: 'The lantern fills half as fast again.', quip: 'Turn the lamp down and it gets shy.', suits: ['grave', 'change', 'reel'] },
-  egg: { id: 'egg', name: 'Egg on Everything', text: 'Tantrum, Sharpen and Rummage need only half their rest.', quip: 'Mostly on me.', suits: ['frenzy', 'sharpen', 'rummage'] },
-  cap: { id: 'cap', name: 'Hot Cap Broth', text: 'Every foe starts the fight alight, and whatever he sets alight burns 4 seconds longer.', quip: 'Serves one. Burns several.', suits: ['gale', 'coals', 'bite'] },
+export type SupperId = 'eel' | 'egg' | 'cap' | 'omelette' | 'devilled' | 'chowder';
+export interface Supper { id: SupperId; needs: FindId[]; name: string; text: string; quip: string; /** Skills that have most use for it. */ suits: SkillId[] }
+export const SUPPERS: Record<SupperId, Supper> = {
+  eel: { id: 'eel', needs: ['eel'], name: 'Eel by Lamplight', text: 'The lantern fills half as fast again.', quip: 'Turn the lamp down and it gets shy.', suits: ['grave', 'change', 'reel'] },
+  egg: { id: 'egg', needs: ['egg'], name: 'Egg on Everything', text: 'Tantrum, Sharpen and Rummage need only half their rest.', quip: 'Mostly on me.', suits: ['frenzy', 'sharpen', 'rummage'] },
+  cap: { id: 'cap', needs: ['cap'], name: 'Hot Cap Broth', text: 'Every foe starts the fight alight, and whatever he sets alight burns 4 seconds longer.', quip: 'Serves one. Burns several.', suits: ['gale', 'coals', 'bite'] },
+  omelette: { id: 'omelette', needs: ['eel', 'egg'], name: 'Eel Omelette', text: 'He starts every fight with all his skills rested.', quip: 'It folds itself.', suits: [] },
+  devilled: { id: 'devilled', needs: ['egg', 'cap'], name: 'Devilled Egg', text: 'Red and violet moves hurt him a quarter less.', quip: 'Name on the shell and everything.', suits: [] },
+  chowder: { id: 'chowder', needs: ['cap', 'eel'], name: 'Goldtooth Chowder', text: 'Foes carry a quarter more gold.', quip: 'Chew carefully. That is the gold part.', suits: [] },
 };
-/** One per weapon, and it works while the weapon is in his hand. */
-export interface Alter { id: FindId; name: string; text: string; suits: SkillId[] }
-export const ALTERS: Partial<Record<FindId, Alter>> = {
-  penny: { id: 'penny', name: 'Weighted', text: 'Every swing at a staggered foe fills a fifth of the lantern.', suits: ['guard', 'sand', 'bonk'] },
-  nail: { id: 'nail', name: 'Nailed', text: 'Every swing at a trapped foe holds the trap shut a second longer.', suits: ['frost', 'skulls'] },
-  flint: { id: 'flint', name: 'Flinted', text: 'Every swing at a burning foe takes half a second off his other skills’ rest.', suits: ['kindle', 'coals', 'gale'] },
+export const SUPPER_IDS = Object.keys(SUPPERS) as SupperId[];
+/** An upgrade is made for one weapon, works on no other, and only while he holds it. Two for every weapon: a new weapon needs its two before it ships. */
+export type AlterId = 'butcher' | 'hotiron' | 'deep' | 'dirt' | 'barb' | 'rope' | 'loaded' | 'rusty' | 'nails' | 'pitch' | 'second' | 'spark' | 'oil' | 'stiff';
+export interface Alter { id: AlterId; weapon: WeaponId; find: FindId; name: string; text: string }
+const A = (id: AlterId, weapon: WeaponId, find: FindId, name: string, text: string): Alter => ({ id, weapon, find, name, text });
+export const ALTERS: Record<AlterId, Alter> = {
+  butcher: A('butcher', 'cleaver', 'penny', 'Butcher’s Edge', 'Swings hit twice as hard on a staggered foe.'),
+  hotiron: A('hotiron', 'cleaver', 'flint', 'Hot Iron', 'Every swing at a burning foe takes half a second off his skills’ rest.'),
+  deep: A('deep', 'spade', 'nail', 'Dig as You Go', 'Every fifth swing traps the foe for 2.5 seconds.'),
+  dirt: A('dirt', 'spade', 'penny', 'Dirt in the Eye', 'Every sixth swing softens the foe’s next hit by 60%.'),
+  barb: A('barb', 'hook', 'nail', 'Barbed Point', 'Every swing holds the foe’s next big move back by a fifth of a second.'),
+  rope: A('rope', 'hook', 'flint', 'Tarred Rope', 'Blocking or breaking a big move takes 3 seconds off his skills’ rest.'),
+  loaded: A('loaded', 'sock', 'penny', 'Loaded Sock', 'Loose Change always counts 3 more swings than he has made.'),
+  rusty: A('rusty', 'sock', 'nail', 'Rusty Pennies', 'Every swing at a staggered foe keeps it staggered a quarter of a second longer.'),
+  nails: A('nails', 'club', 'nail', 'More Nails', 'Every fourth swing hits twice as hard.'),
+  pitch: A('pitch', 'club', 'flint', 'Dipped in Pitch', 'Every swing at a burning foe makes its fire burn 4% hotter.'),
+  second: A('second', 'pick', 'nail', 'Second Point', 'Every swing at a trapped foe holds the trap shut a second longer.'),
+  spark: A('spark', 'pick', 'flint', 'Spark Point', 'Every swing at a trapped foe sets it alight for 3 seconds.'),
+  oil: A('oil', 'fish', 'flint', 'Fish Oil', 'Swings heal him three times as much while the foe is burning.'),
+  stiff: A('stiff', 'fish', 'penny', 'Frozen Stiff', 'Every sixth swing staggers the foe for nearly a second.'),
 };
-export const COOK = { grub: 10, finds: 1, blows: 12, lasts: 40 };
+export const ALTER_IDS = Object.keys(ALTERS) as AlterId[];
+export const altersFor = (w: WeaponId) => ALTER_IDS.filter((k) => ALTERS[k].weapon === w);
+export const COOK = { grub: 10, blows: 12, lasts: 40 };
 export const FIT = { scrap: 40, more: 20, finds: 3, blows: 20 };
 
 /** Something he is after, or has on the bench. */
-export type Make = { what: 'supper'; id: FindId } | { what: 'alter'; id: FindId; weapon: WeaponId };
+export type Make = { what: 'supper'; id: SupperId } | { what: 'alter'; id: AlterId };
 
-/* ---- What a job teaches him. One short root each, growing downwards: a trunk, then two ways on. Paid for by the job's own ten tally
-   marks, so fishing never costs him a fighting skill, and ten marks reach the bottom of one side, never both. ---- */
+/* ---- What a job teaches him. One short tree each, growing downwards: a trunk, then two ways on. Paid for by the job's own ten tally
+   marks, and about that job alone: what makes him a better fighter is learnt elsewhere. One side pays when you tap, the other while you
+   do not. A job only reaches a fight through what it makes. Ten marks reach the bottom of one side, never both. ---- */
 export type KnotId = string;
-export interface Knot { id: KnotId; name: string; side: 'trunk' | 'watch' | 'fight'; needs?: KnotId; /** Every step but the last is a small plain gain. The last is a rule. */ steps: string[]; rule: string; /** Only at the bottom. */ price?: string }
+export interface Knot { id: KnotId; name: string; side: 'trunk' | 'hand' | 'idle'; needs?: KnotId; /** Every step but the last is a small plain gain. The last is a rule. */ steps: string[]; rule: string; /** Only at the bottom. */ price?: string }
 const SOON = (what: string) => `${what} 8% sooner.`;
-export const ROOTS: Record<WorkId, { name: string; watch: string; fight: string; knots: Knot[] }> = {
-  forage: { name: 'Patience', watch: 'Lend a hand', fight: 'Eat well', knots: [
-    { id: 'patience', name: 'Patience', side: 'trunk', steps: [SOON('Every bite comes'), SOON('And again,'), 'Rare finds turn up every 9 hauls, not 12.'], rule: 'Good Eye' },
-    { id: 'wrists', name: 'Quick Wrists', side: 'watch', needs: 'patience', steps: ['A catch you tap brings 1 more grub.', 'And 1 more again.', 'A catch you tap counts twice towards a rare find.'], rule: 'Got It' },
-    { id: 'keepnet', name: 'Deep Pockets', side: 'watch', needs: 'wrists', steps: ['Every fifth haul brings 2 more grub.', 'And 2 more again.', 'A supper needs 5 grub, not 10.'], rule: 'Smaller Plates' },
-    { id: 'small', name: 'Throw Back the Small Ones', side: 'watch', needs: 'keepnet', steps: ['Rare finds turn up three times as often.'], rule: 'Throw Back the Small Ones', price: 'Foraging brings no grub at all.' },
-    { id: 'lunch', name: 'Packed Lunch', side: 'fight', needs: 'patience', steps: ['Grub heals 1% more.', 'And 1% more again.', 'Eating in a fight also fills a fifth of the lantern.'], rule: 'Greasy Fingers' },
-    { id: 'seconds', name: 'Second Helpings', side: 'fight', needs: 'lunch', steps: ['A supper lasts 10 more fights.', 'And 10 more again.', 'He has room for two different suppers at once.'], rule: 'Two Stomachs' },
-    { id: 'bait', name: 'Bait', side: 'fight', needs: 'seconds', steps: ['Every 12 seconds he throws the foe 2 grub. It stops to eat, and is trapped for 5 seconds.'], rule: 'Bait', price: 'Grub heals him half as much.' },
+const K = (id: KnotId, name: string, side: Knot['side'], needs: KnotId | '', steps: string[], rule: string, price?: string): Knot => ({ id, name, side, ...(needs && { needs }), steps, rule, ...(price && { price }) });
+export const ROOTS: Record<WorkId, { hand: string; idle: string; hint: [string, string]; knots: Knot[] }> = {
+  forage: { hand: 'Lend a hand', idle: 'Leave him to it', hint: ['pays when you tap', 'pays while you don’t'], knots: [
+    K('patience', 'Patience', 'trunk', '', [SOON('Every haul comes'), SOON('And again,'), 'Rare finds turn up every 9 hauls, not 12.'], 'Good Eye'),
+    K('wrists', 'Quick Wrists', 'hand', 'patience', ['A haul you tap brings 1 more grub.', 'And 1 more again.', 'A haul you tap counts twice towards everything that place has to find.'], 'Got It'),
+    K('streak', 'In the Swing', 'hand', 'wrists', ['Every third haul you tap in a row brings 2 more grub.', 'And 2 more again.', 'After five in a row, tapped hauls come a quarter sooner until you miss one.'], 'Hot Streak'),
+    K('small', 'Throw Back the Small Ones', 'hand', 'streak', ['Rare finds turn up three times as often.'], 'Throw Back the Small Ones', 'Gathering brings no grub at all.'),
+    K('nose', 'Nose for It', 'idle', 'patience', ['Every eighth foe he beats was carrying 1 grub.', 'Every fifth, now.', 'Every tenth foe he beats counts as a haul where he last gathered.'], 'Always Looking'),
+    K('keepnet', 'Deep Pockets', 'idle', 'nose', ['Every fifth haul brings 2 more grub.', 'And 2 more again.', 'Things for the collection turn up in a third fewer hauls.'], 'Fine Mesh'),
+    K('nights', 'Night Lines', 'idle', 'keepnet', ['While he fights, a haul comes in every minute from where he last gathered.'], 'Night Lines', 'A haul you tap brings no more than any other.'),
   ] },
-  dig: { name: 'Elbow Grease', watch: 'Lend a hand', fight: 'Thick skin', knots: [
-    { id: 'elbow', name: 'Elbow Grease', side: 'trunk', steps: [SOON('Every load comes'), SOON('And again,'), 'Rare finds turn up every 9 loads, not 12.'], rule: 'Good Ear' },
-    { id: 'crack', name: 'Follow the Crack', side: 'watch', needs: 'elbow', steps: ['A load you tap brings 1 more scrap.', 'And 1 more again.', 'A load you tap counts twice towards a rare find.'], rule: 'Clean Break' },
-    { id: 'cart', name: 'Bigger Cart', side: 'watch', needs: 'crack', steps: ['Every fifth load brings 2 more scrap.', 'And 2 more again.', 'Alterations need a quarter less scrap.'], rule: 'Nothing Wasted' },
-    { id: 'props', name: 'Props Out', side: 'watch', needs: 'cart', steps: ['Every load brings twice the scrap.'], rule: 'Props Out', price: 'Every tenth brings the roof down, and he lies under it for 20 seconds.' },
-    { id: 'gravel', name: 'Pocket Gravel', side: 'fight', needs: 'elbow', steps: ['Paid in Full hits 4% harder.', 'And 4% harder again.', 'Pocket Sand softens one more hit.'], rule: 'Coarse Stuff' },
-    { id: 'shored', name: 'Shored Up', side: 'fight', needs: 'gravel', steps: ['3% more health.', 'And 3% more again.', 'The first red blow to land in a fight does half.'], rule: 'Hard Hat' },
-    { id: 'digsin', name: 'Digs In', side: 'fight', needs: 'shored', steps: ['Red and violet moves hurt him 40% less, all fight long.'], rule: 'Digs In', price: 'He swings a quarter slower.' },
+  dig: { hand: 'Lend a hand', idle: 'Leave him to it', hint: ['pays when you tap', 'pays while you don’t'], knots: [
+    K('elbow', 'Elbow Grease', 'trunk', '', [SOON('Every load comes'), SOON('And again,'), 'Rare finds turn up every 9 loads, not 12.'], 'Good Ear'),
+    K('crack', 'Follow the Crack', 'hand', 'elbow', ['A load you tap brings 1 more scrap.', 'And 1 more again.', 'A load you tap counts twice towards everything that place has to find.'], 'Clean Break'),
+    K('cart', 'Bigger Cart', 'hand', 'crack', ['Every fifth load brings 2 more scrap.', 'And 2 more again.', 'Upgrades need a quarter less scrap.'], 'Nothing Wasted'),
+    K('props', 'Props Out', 'hand', 'cart', ['Every load brings twice the scrap.'], 'Props Out', 'Every tenth brings the roof down, and he lies under it for 20 seconds.'),
+    K('gravel', 'Pocket Gravel', 'idle', 'elbow', ['Every eighth foe he beats leaves 1 scrap.', 'Every fifth, now.', 'Every tenth foe he beats counts as a load where he last dug.'], 'Always Digging'),
+    K('settled', 'Settled In', 'idle', 'gravel', ['After ten loads without leaving, each brings 1 more scrap.', 'And 1 more again.', 'After thirty, they come a quarter sooner too.'], 'Second Home'),
+    K('deeper', 'Dig Deeper', 'idle', 'settled', ['Rare finds come out of the ground in pairs.'], 'Dig Deeper', 'Every load takes half as long again.'),
   ] },
-  tinker: { name: 'Fiddling', watch: 'Lend a hand', fight: 'Field work', knots: [
-    { id: 'fiddle', name: 'Fiddling', side: 'trunk', steps: [SOON('Every blow comes'), SOON('And again,'), 'An alteration needs 2 rare finds, not 3.'], rule: 'Spare Parts' },
-    { id: 'glow', name: 'While It Glows', side: 'watch', needs: 'fiddle', steps: ['A blow you tap counts for half a blow more.', 'And half a blow more again.', 'Tap five times while he cooks, and that supper lasts half as long again.'], rule: 'Made with Care' },
-    { id: 'offcuts', name: 'Offcuts', side: 'watch', needs: 'glow', steps: ['Alterations need 5 less scrap.', 'And 5 less again.', 'Replacing an alteration gives back the finds in the old one.'], rule: 'Unpicked' },
-    { id: 'two', name: 'Room for Two', side: 'watch', needs: 'offcuts', steps: ['A weapon can hold two alterations.'], rule: 'Room for Two', price: 'Every alteration takes twice the blows and twice the scrap.' },
-    { id: 'repairs', name: 'Field Repairs', side: 'fight', needs: 'fiddle', steps: ['Quick Stitches heals 2% more.', 'And 2% more again.', 'Every tinkering skill he uses takes 1 second off the others’ rest.'], rule: 'Loose Screw' },
-    { id: 'straps', name: 'Good Straps', side: 'fight', needs: 'repairs', steps: ['Paid in Full hits 4% harder.', 'And 4% harder again.', 'The alteration on the weapon he throws works too, while it sits on the sack.'], rule: 'Both Ends' },
-    { id: 'string', name: 'Held Together with String', side: 'fight', needs: 'straps', steps: ['Alterations work twice as hard.'], rule: 'Held Together with String', price: 'The weapon in his hand loses its own effect. A skill it teaches stays.' },
+  cook: { hand: 'Lend a hand', idle: 'Eat well', hint: ['pays when you tap', 'pays once he has eaten'], knots: [
+    K('taste', 'Tasting Spoon', 'trunk', '', [SOON('Every stir comes'), SOON('And again,'), 'A supper needs 5 grub, not 10.'], 'Smaller Plates'),
+    K('stir', 'Stir It Properly', 'hand', 'taste', ['A stir you tap counts for half a stir more.', 'And half a stir more again.', 'Tap five times while he cooks, and that supper lasts half as long again.'], 'Made with Care'),
+    K('stock', 'Bones for Stock', 'hand', 'stir', ['A supper needs 1 less grub.', 'And 1 less again.', 'When a supper runs out, he gets back the rare things that went into it.'], 'Bones for Stock'),
+    K('same', 'Same Again', 'hand', 'stock', ['When a supper runs out he makes the same again by himself, if he has what it takes.'], 'Same Again', 'Every supper needs twice the grub.'),
+    K('lunch', 'Packed Lunch', 'idle', 'taste', ['Grub heals 1% more.', 'And 1% more again.', 'He eats grub twice as often in a fight.'], 'Greasy Fingers'),
+    K('seconds', 'Second Helpings', 'idle', 'lunch', ['A supper lasts 10 more fights.', 'And 10 more again.', 'He has room for two different suppers at once.'], 'Two Stomachs'),
+    K('hot', 'Eat It Hot', 'idle', 'seconds', ['With a supper in him, all his skills rest 15% less.'], 'Eat It Hot', 'Suppers last half as long.'),
+  ] },
+  tinker: { hand: 'Lend a hand', idle: 'Good work', hint: ['pays when you tap', 'pays in the finished thing'], knots: [
+    K('fiddle', 'Fiddling', 'trunk', '', [SOON('Every blow comes'), SOON('And again,'), 'An upgrade needs 2 rare finds, not 3.'], 'Spare Parts'),
+    K('glow', 'While It Glows', 'hand', 'fiddle', ['A blow you tap counts for half a blow more.', 'And half a blow more again.', 'Tap five times on one upgrade, and half its scrap comes back.'], 'Neat Work'),
+    K('offcuts', 'Offcuts', 'hand', 'glow', ['Upgrades need 5 less scrap.', 'And 5 less again.', 'The second upgrade for a weapon needs half as much of everything.'], 'Same Hole'),
+    K('two', 'Room for Two', 'hand', 'offcuts', ['Both of a weapon’s upgrades can be fitted at once.'], 'Room for Two', 'Every upgrade takes twice the blows and twice the scrap.'),
+    K('measure', 'Measure Once', 'idle', 'fiddle', ['An upgrade needs 3 fewer blows.', 'And 3 fewer again.', 'Upgrades stop costing more scrap the more of them he has made.'], 'Old Hand'),
+    K('start', 'Head Start', 'idle', 'measure', ['An upgrade needs 2 fewer blows.', 'And 2 fewer again.', 'The first upgrade for any weapon needs no scrap.'], 'First One Free'),
+    K('string', 'Held Together with String', 'idle', 'start', ['Upgrades work twice as hard.'], 'Held Together with String', 'The weapon in his hand loses its own effect. A skill it teaches stays.'),
   ] },
 };
 const ALL = new Map<KnotId, { job: WorkId; knot: Knot }>((Object.keys(ROOTS) as WorkId[]).flatMap((job) => ROOTS[job].knots.map((knot) => [knot.id, { job, knot }] as const)));

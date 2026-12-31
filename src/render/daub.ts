@@ -50,8 +50,8 @@ export class Still {
     const g = poured(k, o.tint), s = o.s ?? 1; g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.y, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.lean ?? 0, o.turn ?? 0, o.tilt ?? 0)), new THREE.Vector3(s, s, s)));
     this.all.push({ g, shadow: o.shadow !== false }); return this;
   }
-  /** eye: the camera in the scene's own space. mirror: height of the water, if there is any. edge: how far left, right and up any screen can see. */
-  *done(eye: THREE.Vector3, mirror?: number, edge = [-10, 13, 10]): Generator<void, THREE.Group> {
+  /** eye: the camera in the scene's own space. mirror: height of the water, if there is any. */
+  *done(eye: THREE.Vector3, mirror?: number): Generator<void, THREE.Group> {
     const out = new THREE.Group(), eyes = mirror === undefined ? [eye] : [eye, new THREE.Vector3(eye.x, 2 * mirror - eye.y, eye.z)], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     for (const shadow of [true, false]) {
       const some = this.all.filter((x) => x.shadow === shadow); if (!some.length) continue;
@@ -61,7 +61,7 @@ export class Still {
         const p = g.attributes.position, ix = g.index!, r = g.drawRange, end = Math.min(ix.count, r.start + r.count);
         for (let i = r.start; i < end; i += 3) {
           const [q, w, e] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; a.fromBufferAttribute(p, q); b.fromBufferAttribute(p, w); c.fromBufferAttribute(p, e); n.copy(b).sub(a).cross(c.sub(a));
-          if (p.getY(q) > 0) { let over = true; for (const j of [q, w, e]) { const k = eye.z / Math.max(0.1, eye.z - p.getZ(j)), X = eye.x + (p.getX(j) - eye.x) * k; if (X > edge[0] && X < edge[1] && eye.y + (p.getY(j) - eye.y) * k < edge[2]) over = false; } if (over) continue; }
+          if (p.getY(q) > 0) { let over = true; for (const j of [q, w, e]) { const k = eye.z / Math.max(0.1, eye.z - p.getZ(j)), X = eye.x + (p.getX(j) - eye.x) * k; if (X > -10 && X < 13 && eye.y + (p.getY(j) - eye.y) * k < 10) over = false; } if (over) continue; }
           if (eyes.some((v) => (v.x - a.x) * n.x + (v.y - a.y) * n.y + (v.z - a.z) * n.z > 0)) idx.push(q + at, w + at, e + at);
         }
         at += p.count; g.dispose(); yield;
@@ -146,15 +146,15 @@ export function motes(n: number, b: [number, number, number, number, number, num
 }
 
 /** What a figure is painted with. It writes a mark in the alpha channel, by which the lens knows to leave it nearly clean. */
-function hideOf(rim: string, k: number, from: V, u: Tints, panes: number) {
+function hideOf(rim: string, k: number, from: V, u: Tints) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, fog: true, blending: THREE.NoBlending });
   m.onBeforeCompile = (q) => {
-    Object.assign(q.uniforms, { uFlash: u.flash, uTint: u.tint, uGone: u.gone, uGlow: u.glow, uPanes: { value: panes }, uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
+    Object.assign(q.uniforms, { uFlash: u.flash, uTint: u.tint, uGone: u.gone, uGlow: u.glow, uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 color;attribute vec2 kind;varying vec3 c,p,on;varying vec2 k;').replace('#include <begin_vertex>', '#include <begin_vertex>\nc=color;k=kind;p=position;on=normal;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 c,p,on;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow,uPanes;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}${SURFACE}`)
+      varying vec3 c,p,on;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}${SURFACE}`)
       .replace('#include <color_fragment>', `if(uGone>0.&&hh(floor(p*16.))<uGone)discard;vec3 b=c;float q=hh(floor(p*9.+3.));if(k.x>2.5&&k.x<3.5)b*=.88+.2*q;else if(k.x<.5)b=mix(b,b*vec3(.86,.92,.78),step(.78,q));else b*=.96+.06*q;
-        if(k.x>17.5){facing=on;panes=uPanes;b=worn(p,k.x,b);}
+        if(k.x>17.5){facing=on;b=worn(p,k.x,b);}
         {float l=dot(b,vec3(.3,.6,.1));b=min(max(mix(vec3(l),b,1.12),0.)*1.75,vec3(.95));}
         // amber lamps push green towards lime, so his skin starts out deeper and cooler than it should end up
         if(k.x>17.5&&k.x<18.5&&c.g>c.r)b*=vec3(.56,.76,.74);diffuseColor.rgb=b;`)
@@ -162,7 +162,6 @@ function hideOf(rim: string, k: number, from: V, u: Tints, panes: number) {
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else{
           // light falls on him in a few flat steps, each with a clean pixel edge, cool where it is dark and warm where it is bright, and a thin cold edge from behind
           vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5),Q=exp2(s*.85);
-          if(uPanes>2.)li=L*floor(li/L*4.+.5)/4.; // on a big body the colour of the light goes in steps too
           Q=max(Q,.75); // his dark side never sinks into the dark behind him
           outgoingLight+=diffuseColor.rgb*li*(Q/L*mix(vec3(.84,.92,1.2),vec3(1.06,1.,.9),clamp((s+2.)*.33,0.,1.))-1.);
           if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-clamp(normal.z,0.,1.),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
@@ -177,7 +176,7 @@ export class Figure {
   readonly group = new THREE.Group(); readonly mesh = this.group; readonly tall: number;
   readonly u: Tints = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, gone: { value: 0 }, glow: { value: 0 } }; private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined;
   constructor(private model: Creature, rim = '#2f8f94', k = 1.1, from: V = [0.2, 0.9, 0]) {
-    this.hide = hideOf(rim, k, from, this.u, (model.root.userData.panes as number | undefined) ?? 1.7); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, hair: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    this.hide = hideOf(rim, k, from, this.u); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, hair: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
     this.tip = model.root.getObjectByName('tip');
   }
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }

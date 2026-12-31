@@ -56,14 +56,19 @@ export const SKILLS: Record<SkillId, Skill> = {
   rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 16, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
 
   // Each belongs to a weapon and is his only while he holds it.
-  grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Paid in Full hits twice as hard.', quip: 'Measured by eye.' },
+  grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Heavy Throw hits twice as hard.', quip: 'Measured by eye.' },
   reel: { id: 'reel', name: 'Reel In', unlock: 0, arm: 'hook', cd: 15, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'trapped'], text: 'Hits, and drags the foe’s next big move forward to right now. He waits until your answer to it is rested.', quip: 'I would like to get this over with.' },
   change: { id: 'change', name: 'Loose Change', unlock: 0, arm: 'sock', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'Hits harder for every swing since the last time, up to six.', quip: 'It adds up.' },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
 /** The core skill has no cooldown. It fires whenever its energy is full. */
-export const CORE = { name: 'Paid in Full', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
+/** What every won fight ends with. Only for show. */
+export const FLOURISH = 'Paid in Full';
+/** And what he says over a creep. */
+export const SENDOFF = 'No Refunds';
+/** A plain throw since the flourish took its name. Stand-in name; it goes when the row of gear skills comes. */
+export const CORE = { name: 'Heavy Throw', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
 
 /** Use it and it gets better. Uses needed for each tally mark: the first takes minutes, the last takes weeks. */
 export const MARKS = [20, 45, 100, 220, 480, 1000, 2200, 4800, 10500, 23000];
@@ -162,7 +167,7 @@ export const FOES: Record<FoeId, Foe> = {
 export type GearId = 'blade' | 'sack' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string; quip: string }> = {
   blade: { name: 'Grip', text: 'Swings, blows and most throws, whatever he holds', quip: 'Spit on both hands. Not mine.' },
-  sack: { name: 'Throwing Arm', text: 'Paid in Full, whatever he throws', quip: 'The other arm holds the bag.' },
+  sack: { name: 'Throwing Arm', text: 'Heavy Throw, whatever he throws', quip: 'The other arm holds the bag.' },
   coat: { name: 'Patchwork Coat', text: '', quip: 'Nine coats, in a sense.' },
   lantern: { name: 'Borrowed Lantern', text: 'Fire and traps', quip: 'Borrowed. The owner has stopped asking.' },
 };
@@ -178,7 +183,7 @@ export const LOOK_NOTES: Record<GearId, [string, string, string]> = {
   lantern: ['The lantern has brass on it now. Still borrowed.', 'A second flame, in case the first is asked for.', 'A church lamp. They have others.'],
 };
 
-/** One goes in his hand and one, if he likes, on top of the sack to be thrown by Paid in Full. He always goes back for it.
+/** One goes in his hand and one, if he likes, on top of the sack to be thrown by Heavy Throw. He always goes back for it.
     Each does one thing held and another thrown, and both should give some skill a new partner. Never a bigger number alone. */
 export type WeaponId = 'cleaver' | 'spade' | 'hook' | 'sock' | 'club' | 'pick' | 'fish';
 /** What is thrown: a weapon, or whatever is on top. */
@@ -201,21 +206,22 @@ export const WEAPONS: Record<WeaponId, Weapon> = {
 };
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const JUNK = { name: 'Generic Trash', quip: 'Whatever is on top. I do not look.', thrown: 'No tricks, but there is a lot of it. Hits hardest.' };
-/** Paid in Full, as a multiple of his throwing power: trash, then anything with an effect of its own. */
+/** Heavy Throw, as a multiple of his throwing power: trash, then anything with an effect of its own. */
 export const HEAVY = { junk: 3.6, weapon: 2.9 };
 
-/** One thing at a time. Fighting is the main one; the other three each make him better at it. */
-export type JobId = 'fight' | 'forage' | 'dig' | 'tinker';
+/** One thing at a time. Fighting is the main one; the others each make him better at it. */
+export type JobId = 'fight' | 'forage' | 'dig' | 'cook' | 'tinker';
 export type WorkId = Exclude<JobId, 'fight'>;
 export const JOBS_LEVEL = 3;
 /** time: seconds from one haul, or one blow of the hammer, to the next. */
 export const JOBS: Record<JobId, { name: string; place: string; doing: string; time: number; text: string; quip: string }> = {
   fight: { name: 'Fight', place: '', doing: 'Fighting', time: 0, text: 'Gold, levels and new skills.', quip: 'They started it. Broadly.' },
-  forage: { name: 'Forage', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub to eat, and something rare for supper.', quip: 'Gone fishing. Keep my place.' },
-  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, for changing what a weapon does.', quip: 'Finders, keepers. Diggers, owners.' },
-  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Cooks suppers and alters weapons.', quip: 'It is not broken. It is waiting.' },
+  forage: { name: 'Gather', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub, and something rare for the pot.', quip: 'Gone fishing. Keep my place.' },
+  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, and something rare for the bench.', quip: 'Finders, keepers. Diggers, owners.' },
+  cook: { name: 'Cook', place: 'The Dinner Bell', doing: 'Cooking', time: 2, text: 'Suppers. Each one changes how he fights for a while.', quip: 'It still rings if you stir it wrong.' },
+  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Upgrades for weapons. Two for each.', quip: 'It is not broken. It is waiting.' },
 };
-export const WORK_IDS: WorkId[] = ['forage', 'dig', 'tinker'];
+export const WORK_IDS: WorkId[] = ['forage', 'dig', 'cook', 'tinker'];
 /** Every tally mark on a job makes it this much quicker. */
 export const JOB_PACE = 0.05;
 /** Eaten below half health in a fight, one at a time. */

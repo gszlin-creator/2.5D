@@ -1,4 +1,5 @@
-import type { PersonId } from '../sim/people';
+/** The first six people of the city. Gloomreach's passers-by still borrow their bodies. */
+export type PersonId = 'dray' | 'tallow' | 'marrow' | 'latch' | 'peep' | 'hob';
 import { Clay, stuff, type Stuff } from './clay';
 import { bigPerson, fatPerson, smallPerson, tallPerson } from './frames/library';
 import { placeOf, type Reach } from './frames/motion';

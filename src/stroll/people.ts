@@ -1,5 +1,4 @@
-import type { PersonId } from '../sim/people';
-import { FOLK } from '../render/folk';
+import { FOLK, type PersonId } from '../render/folk';
 import { citizen, doctor, gaolbird, madame, pell, vane, widow } from './cast';
 import type { StopId } from './gloomreach';
 import type { Extra } from './stage';

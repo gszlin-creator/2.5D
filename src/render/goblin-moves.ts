@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ACTS, STROKE } from './acts';
 import { dodger, type Bar } from './dodge';
-import { type Bones, FA, SH, type Side, SOLE, TH, UA, type V } from './goblin-bones';
+import { type Bones, FA, SH, type Side, SIZE, SOLE, TH, UA, type V } from './goblin-bones';
 import { limber } from './limber';
 import type { Joint, Pose } from './rig';
 
@@ -25,10 +25,10 @@ function lie(root: Joint, j: Joint, x: number, y: number, z = 0) {
 }
 
 /** Where a foot is in its stride. On the ground it travels straight back at the speed of the floor. */
-export const stride = (u: number, on: number, amp: number, lift: number): [number, number, number] => { u -= Math.floor(u); if (u < on) return [amp - (2 * amp * u) / on, 0, 0]; const k = (u - on) / (1 - on), e = k * k * (3 - 2 * k); return [-amp + 2 * amp * e, lift * Math.sin(k * Math.PI), Math.sin(k * Math.PI)]; };
+const stride = (u: number, on: number, amp: number, lift: number): [number, number, number] => { u -= Math.floor(u); if (u < on) return [amp - (2 * amp * u) / on, 0, 0]; const k = (u - on) / (1 - on), e = k * k * (3 - 2 * k); return [-amp + 2 * amp * e, lift * Math.sin(k * Math.PI), Math.sin(k * Math.PI)]; };
 
 /** Everything there is to say about one moment. */
-export interface Stance {
+interface Stance {
   hip: V; lean: number; turn: number; roll: number;
   footL: V; footR: V; /** Heel up, or toes up when less than nothing. */ heelL: number; heelR: number; splay: number;
   handL: V; handR: V; gripL: number; gripR: number;
@@ -41,7 +41,7 @@ export interface Stance {
   /** The sack thrown forward or hung back. */ sack: V;
   /** The whole of him: off the ground, forward, toppled. */ lift: number; on: number; tip: number;
 }
-export const REST: Stance = {
+const REST: Stance = {
   hip: [0, 0.47, -0.05], lean: 0.52, turn: 0, roll: 0, footL: [0.18, 0, 0.07], footR: [-0.17, 0, -0.07], heelL: 0, heelR: 0, splay: 0.45,
   handL: [0.37, 0.46, 0.2], handR: [-0.38, 0.43, 0.12], gripL: 0.35, gripR: 1.5, aim: [0.05, 0.1, 1], hold: 0, face: [0.05, 0, 0], jaw: 0.04, ears: 0, sack: [-0.28, 0, 0], lift: 0, on: 0, tip: 0, two: 0, haft: 0, slide: 0, chin: 0, hit: 0, cock: 0,
 };
@@ -56,8 +56,8 @@ function mix(a: Stance, b: Stance, k: number): Stance {
   return o as unknown as Stance;
 }
 /** Runs through moments, each at its own time. He settles into each one, unless a third number says how he gets there: above 1 he gathers speed and goes straight through. */
-export type Beat = [number, Stance, number?];
-export function play(k: number, beats: Beat[]): Stance {
+type Beat = [number, Stance, number?];
+function play(k: number, beats: Beat[]): Stance {
   if (k <= beats[0][0]) return beats[0][1];
   for (let i = 1; i < beats.length; i++) if (k < beats[i][0]) { const [a, x] = beats[i - 1], [b, y] = beats[i], u = (k - a) / (b - a), p = beats[i][2]; return mix(x, y, p ? u ** p : u * u * (3 - 2 * u)); }
   return beats[beats.length - 1][1];
@@ -83,6 +83,11 @@ const AFTER = { ...LOOSE, lean: 0.92, handL: [0.06, 0.49, 0.66] as V, hip: [0, 0
 const SIDE = F({ turn: 0.6, handL: [0.47, 0.6, -0.1], face: [0, -0.35, 0] });
 const RUMMAGE = F({ lean: 0.3, turn: 0.15, hold: 1, gripL: 0.9, handR: [-0.42, 0.72, 0.3], aim: [0, 0.4, 1], gripR: 0.5, face: [-0.05, 0.25, -0.1], jaw: 0.45, sack: [-0.18, 0, 0.12] });
 const HEAVE = F({ lean: 1.0, hip: [0, 0.38, 0.1], footL: [0.18, 0, 0.3], heelR: 0.6, handL: [0.19, 0.6, 0.74], handR: [-0.19, 0.6, 0.74], gripL: 0.5, gripR: 0.5, face: [-0.1, 0, 0], jaw: 0.5, ears: 0.08, sack: [0.2, 0, 0] });
+/** Dusting off his hands: one goes up as the other comes down. */
+const DUSTED = (up: number) => F({ lean: 0.3, turn: 0.12 * up, hip: [0, 0.47, -0.05], footR: [-0.19, 0, -0.06], heelR: 0, handL: [0.13, 0.8 + 0.09 * up, 0.5], handR: [-0.13, 0.8 - 0.09 * up, 0.5], gripL: 0.1, gripR: 0.1, face: [-0.1, 0.2, 0.08 * up], jaw: 0.3, ears: 0.05, sack: [-0.22, 0, 0] });
+/** To the gallery: arms wide, one foot behind, and down. */
+const TADA = F({ lean: 0.02, hip: [0, 0.53, -0.04], footL: [0.17, 0, 0.12], footR: [-0.17, 0, -0.08], heelR: 0, handL: [0.6, 1.0, 0.14], handR: [-0.6, 1.0, 0.14], gripL: 0, gripR: 0, face: [-0.24, 0, 0.1], jaw: 0.45, ears: 0.08, sack: [-0.05, 0, 0] });
+const BOW = F({ lean: 1.02, hip: [0, 0.4, -0.16], footL: [0.16, 0, 0.24], footR: [-0.2, 0, -0.2], heelL: -0.3, heelR: 0.2, handL: [0.12, 0.42, 0.5], handR: [-0.58, 0.78, -0.14], gripL: 0.4, gripR: 0.1, face: [0.5, 0, 0], jaw: 0.3, ears: 0.04, sack: [-0.5, 0, 0] });
 const BRACED = F({ lean: 0.72, turn: -0.15, hip: [0, 0.37, -0.06], footR: [-0.19, 0, -0.2], heelR: 0.5, handL: [0.14, 0.66, 0.5], gripL: 1.6, handR: [-0.46, 0.45, -0.04], face: [0.12, 0.1, 0], ears: -0.1 });
 const REEL = F({ lean: -0.02, turn: 0.3, roll: 0.16, hip: [0, 0.48, -0.12], footL: [0.18, 0, 0.18], heelL: -0.4, handL: [0.5, 0.92, 0.24], gripL: 0, handR: [-0.52, 0.66, 0.06], aim: [-0.7, 0.3, 0.6], face: [-0.25, 0, 0.25], jaw: 0.5, ears: -0.14, sack: [-0.5, 0, 0], on: -0.12 });
 const SPREAD: Stance = { ...REST, lean: 0.06, hip: [0, 0.56, 0], footL: [0.14, 0, 0], footR: [-0.13, 0, 0], handL: [0.46, 0.98, 0.2], handR: [-0.46, 0.94, 0.2], gripL: 0, aim: [-0.4, 0.9, 0.1], face: [-0.35, 0.5, 0], tip: 1.36, lift: 0.2, on: -0.55, sack: [-0.05, 0, 0.1] };
@@ -122,7 +127,7 @@ export const EDGE = 48, STONE = 0.04;
 const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], footR: [-0.2, 0, 0.06], heelL: 0.25, heelR: 0.25, splay: 0.6, face: [0.2, 0, 0.08], jaw: 0.06, sack: [-0.42, 0, 0] });
 
 /** What he enjoys doing. */
-const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook']);
+const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow']);
 /** How far through a plain blow it lands. The stage starts one early enough for that to be the moment the rules say it hit. */
 export const LANDS = 0.42;
 /** How close he has come to the foe, k of the way through a plain blow. */
@@ -138,6 +143,8 @@ const ONCE: Record<string, [number, Stance][]> = {
   butt: [[0, LOW], [0.26, FLYING], [0.5, LANDED], [0.7, LANDED], [1, FIGHT]],
   fling: [[0, SIDE], [0.2, F({ lean: 0.5, turn: 0.1, handL: [0.58, 0.86, 0.46], gripL: 0.6, face: [0, 0, 0], sack: [-0.2, 0, 0] })], [0.36, LOOSE], [0.6, LOOSE], [1, FIGHT]],
   haul: [[0, FIGHT], [0.24, RUMMAGE], [0.5, RUMMAGE], [0.64, HEAVE], [0.82, HEAVE], [1, FIGHT]],
+  dust: [[0, HEAVE], [0.2, DUSTED(1)], [0.36, DUSTED(-1)], [0.52, DUSTED(1)], [0.68, DUSTED(-1)], [1, REST]],
+  bow: [[0, HEAVE], [0.16, TADA], [0.36, TADA], [0.55, BOW], [0.78, BOW], [1, REST]],
   guard: [[0, FIGHT], [0.1, BRACED], [0.85, BRACED], [1, FIGHT]],
   cast: [[0, FIGHT], [0.38, F({ lean: 0.16, turn: 0.3, handL: [0.34, 1.06, 0.4], gripL: 1.5, handR: [-0.46, 0.5, 0], face: [-0.12, -0.2, 0], jaw: 0.35 })]],
   hurt: [[0, FIGHT], [0.16, REEL], [0.55, REEL], [1, FIGHT]],
@@ -154,9 +161,7 @@ export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
-/** own: how another body carries itself: moves of its own first, and its own way of standing for all the rest. */
-export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance; /** Fights with his fists, so there is nothing to sharpen. */ bare?: boolean }
-export function poser(b: Bones, kit?: Kit, own?: Bearing) {
+export function poser(b: Bones, kit?: Kit) {
   const { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots } = b;
   const settle = limber([[b.swing, 17, 0.75], [b.lamp, 11, 0.9], [jaw, 34, 0.5]]);
   const arms = [L, R].flatMap((a): Bar[] => [[a.up, [0, -0.02, 0], [0, -UA, 0], 0.075], [a.fore, [0, 0, 0], [0, -FA, 0], 0.07], [a.hand, [0, 0, 0], [0, -0.16, 0.02], 0.085], [a.collar, [0.16 * a.s, 0, 0], [0.23 * a.s, 0, 0], 0.09]]);
@@ -168,7 +173,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   const arm = (a: Side, to: V, grip: number, elbow?: V) => {
     // elbows out and down when the hand is low, out and forward when it is over his head
     const up = THREE.MathUtils.smoothstep(to[1], 0.75, 1.05);
-    reach(root, a.up, a.fore, b.arm[0], b.arm[1], to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
+    reach(root, a.up, a.fore, UA, FA, to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
     a.hand.rotation.set(0.1, -1.1 * a.s, 0); a.fingers.rotation.set(-grip * 0.75, 0, 0); a.tips.rotation.set(-grip * 1.25, 0, 0); a.thumb.rotation.set(-grip * 0.5, 0, -grip * 0.5 * a.s);
   };
   /** Turns the right hand so that what it holds points along `aim`. Pointing behind him, he holds it the other way round. */
@@ -248,7 +253,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
 
   return (p: Pose) => {
     const { t, anim, k, walk } = p, dt = t - last, fresh = !(dt >= 0 && dt < 0.2); last = t;
-    doze = 0; let o = own ? own.moves(p) ?? own.carry(stance(p)) : stance(p);
+    doze = 0; let o = stance(p);
     // he plays to the gallery, less so while an arm is swinging past his ears
     if (p.look) o = { ...o, face: [o.face[0], THREE.MathUtils.clamp(o.face[1] * 0.5 + p.look * (ARMS_UP.has(anim) ? 0.4 : 1), -0.85, 0.85), o.face[2]] };
     if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend', 'stir'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
@@ -257,7 +262,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     prev = o;
     if (p.ground) { const g = p.ground, on = (f: V): V => [f[0], f[1] + g(f[0], f[2]), f[2]]; o = { ...o, footL: on(o.footL), footR: on(o.footR) }; }
     const { lean, turn, roll } = o;
-    root.position.set(0, o.lift * b.size, o.on * b.size); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
+    root.position.set(0, o.lift * SIZE, o.on * SIZE); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
     hips.rotation.set(lean * 0.4, turn * 0.25, roll * 0.3); waist.rotation.set(lean * 0.3, turn * 0.35, roll * 0.35); chest.rotation.set(lean * 0.3, turn * 0.4, roll * 0.35);
     // his face stays where it is put, however far the body has folded or turned under it
     const [fx, fy, fz] = o.face; neck.rotation.set(0.35 - lean * 0.25, fy * 0.35, 0); head.rotation.set(fx - lean * 0.75 - 0.35, fy * 0.65, fz, 'YXZ');
@@ -293,8 +298,8 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   /** Each tool is out of the sack only while it is wanted. */
   function show(g: Kit, anim: string, k: number) {
     g.lid.visible = anim === 'guard'; g.flask.visible = anim === 'lob' && k < 0.42; g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
-    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone' && !own?.bare; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
-    g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul');
+    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
+    g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul' || anim === 'dust' || anim === 'bow');
   }
   /** Held level in front of him and worked with both hands, so that it points at what it is blowing on. */
   /** Moves the wrist to wherever it must be for the palm to be on `v3`, in his root's space. */

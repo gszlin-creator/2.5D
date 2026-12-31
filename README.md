@@ -13,7 +13,7 @@ npm run build   # one self-contained dist/index.html
 
 ## How a fight works
 
-- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack, and the player picks what.
+- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Heavy Throw** (a stand-in name, called Paid in Full until that became the flourish below) drops something enormous out of the sack, and the player picks what.
 - He carries up to four skills, each resting on its own clock. There is no queue and no order to set (`FIRST` settles ties). Each has a rule: as soon as ready, when the foe casts, while it burns, staggers or is trapped, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
@@ -44,16 +44,6 @@ Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit B
 
 Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). There are ten tally marks per skill, from 20 uses to 23,000, and each takes 2% off its rest. The third mark offers two twists: one at a time, free to change, chosen in the Skills screen. A twist must change what the skill does for the others or when it is worth using. A bigger number alone does not qualify.
 
-## His roots (trial, not live)
-
-What a level is for once the skills are learnt (`src/sim/roots.ts`). He has only ever seen a tree from underneath, so his grows down: six roots, each with the same ten knots in the same places, 33 steps to a root and 198 in all, for one point a level. A knot is one thing to press and holds up to four steps; the last is a rule. Rules may change how strong or long a condition is, what counts as one, or who he is. Causing one condition with another belongs to the Warren. The deepest knots carry a price, and only those with a price that changes how he fights really change which skills win (`sim.ts` in the project's `passive-tree` folder), so a new deep knot needs one.
-
-A door half way down opens when someone in the city trusts him (`bonds`), and each deepest knot wants a deed done elsewhere (`Deed`), so that the tree keeps sending him to the other parts of the game. `aimAt` saves for a knot however far off, and points then spend themselves at every level, also while the game is closed. Giving back is free outside a boss fight.
-
-A temper (`TEMPERS`) sits in a slot of its own after the four skills, fills in a fight and lets go when it is full. Hobgoblin and Fomorian have bodies of their own (`Temper.body`, `Stage.become`); Puffed Up is himself a little larger (`Stage.grow`).
-
-`src/ui/roots.ts` draws any tree made of knots and knows no rules. Menus: four doors (Goblin, Sack, Jobs, Places) and never a fifth; behind a door are shelves, on a shelf are things, and that is as deep as it goes. A shelf shows once there is something on it, and a list gets words to narrow it by once it is long. The words (`src/ui/vocab.ts`) are the same everywhere, and pressing one shows everything it touches. `VITE_TRY=1 npx vite build` makes the trial copy, with three points in a long game to jump to; its city and its extra skills and things (`ideas.ts`) are stand-ins.
-
 ## The sack
 
 Gold improves four slots, never the thing in them: Grip, Throwing Arm, Patchwork Coat and Borrowed Lantern (`GEAR`). A new find is therefore as strong as the old one at once, and swapping is free. Two slots hold things: his hand, and the top of the sack, which is what Paid in Full throws. Generic trash is always there to throw and hits hardest; a weapon hits less hard and does something (`WEAPONS` in `src/sim/data.ts`). One weapon cannot be in both places.
@@ -61,7 +51,7 @@ Gold improves four slots, never the thing in them: Grip, Throwing Arm, Patchwork
 | Weapon | From | Held | Thrown |
 | --- | --- | --- | --- |
 | Notched Cleaver | the start | Swings hit a sixth harder | Three times as hard on a staggered foe |
-| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Paid in Full hits twice as hard) | Traps the foe for 6 seconds |
+| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Heavy Throw hits twice as hard) | Traps the foe for 6 seconds |
 | Boat Hook | The Undertow | Skill: Reel In (brings the next big move on once his answer is rested) | Goes through shells, 5 seconds off every rest |
 | Sock of Pennies | The Takings | Skill: Loose Change (harder for every swing since the last) | Refills a third of the lantern |
 | Nailed Branch | The Old Growth | Swings keep a burn going | Sets the foe alight for 8 seconds |
@@ -78,17 +68,21 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 `RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
-## Four jobs
+## The jobs
 
-He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage for grub, eaten below half health; dig for scrap; tinker, which turns both into something. The rule that keeps it one game: **gold buys strength, jobs change how the skills go together.** So scrap no longer buys gear ranks (`src/sim/work.ts` has everything below, `test/work.test.ts` holds it to it).
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; tinker with weapons. The rule that keeps it one game: **gold buys strength, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
 
-- **Places** (`SPOTS`). Forage at Tallow Quay, the Loft (after the Toll Toad) or the Top Shelf (after the Moth); dig in Penny Pit, Paupers' Row (after the Watchman) or at Low Tide (after the Ferryman). All pay the same grub or scrap. What differs is the rare find, which comes every twelfth haul, always, with no luck in it.
-- **Suppers** (`SUPPERS`), cooked at the Dinner Bell: 10 grub and one find, for 40 fights. **Alterations** (`ALTERS`), made inside the sack: 40 scrap, 20 more for each one already made, and three finds, for one weapon for good. Each suits some skills and not others.
-- **Roots** (`ROOTS`). Each job's ten tally marks grow its own small root: a trunk, then one side that pays when you tap and one that pays in fights, each ending in a knot with a price. Tap a knot and the marks spend themselves on the way there; taking them back is free, except against a boss.
+**Go** on any job opens its page, and every page has the same three parts, always in sight: where, collection, skill tree. The levels are made of different things (`src/ui/levels.ts`): the list is green, a job's page oak and gold, a weapon on the bench wine velvet. Whatever leads down wears the colour of where it goes, and Back is always top left.
+
+- **Places** (`SPOTS`). The activity belongs to the place: fishing at Tallow Quay, egg fishing in the Loft, foraging on the Top Shelf; digging in Penny Pit and Paupers' Row, salvage at Low Tide. All pay the same grub or scrap. What differs is what turns up.
+- **Collections** (`SETS`, `KEEPS`). A rare thing every twelfth haul, which feeds the pot or the bench, and three to keep, at 10, 50 and 150 hauls. No luck in any of it. A finished place gives 1 more a haul. A new place needs its three before it ships.
+- **Suppers** (`SUPPERS`): grub and one or two rare finds, for 40 fights.
+- **Upgrades** (`ALTERS`): two for each weapon, made for that weapon, at work only while he holds it. Once made they are his; one is fitted at a time and changing over is free. Coats and things in the sack have none. A new weapon needs its two before it ships.
+- **Trees** (`ROOTS`). Each job's ten tally marks grow its own small tree: a trunk, one side that pays when you tap and one that pays while you do not, each ending in a knot with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere, and a test says so.
 - **Lend a hand.** In the last quarter of a haul a tap anywhere on the picture brings in one more. Nothing is lost by not tapping.
 - **One ribbon** (`nextUp`, `want`). When a boss has beaten him it says which supper would help; a tap takes him to where the missing thing is; when there is enough it offers to cook; then he goes back to the fight by himself.
 
-The pages are in `src/ui/trades.ts`, the root's drawing in `src/ui/roots.ts`, the places in `src/render/places.ts` and `sites.ts`. `tools/job-pictures.mjs` makes the small pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
+The pages are in `src/ui/trades.ts`, the tree's drawing in `src/ui/roots.ts`, the places in `src/render/places.ts` and `sites.ts`, the small things in `src/render/props.ts`. `tools/job-pictures.mjs` makes the pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
 
 ### The clarity rule
 
@@ -118,6 +112,8 @@ Underneath is the one-colour look: black, one green and a near white, with hard 
 It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dots (`dots.ts`); `Look` in `index.ts` is all that `kit.ts`, `panel.ts` and `numbers.ts` know of it. `look.css` holds sizes, colours and entry timings, laid over `style.css`, which holds the layouts. `icons.ts` cuts the skill drawings in `kit.ts` into dots, and `pictures.json` holds the item pictures. `tools/looks.html` lays out the transition and the call-outs frame by frame.
 
 Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
+
+Every won fight ends with a flourish, for show only (`src/render/payoff.ts`, played by `pay` in `stage.ts`): one enormous thing out of the sack and a torn paper ticket, No Refunds, for a creep; everything he owns, a rubber stamp and a small theatre, Paid in Full, for a boss. The rules are done with the foe before it starts, so it changes no damage or reward; a creep's goes quicker when the picture is running behind, and a boss win holds the road for 9.4 seconds so that the receipt and the next place's title card each get their turn. `VITE_COMPARE=paid npx vite build` makes a copy with two buttons, Creep and Boss, for watching it.
 
 The look in the game is the storybook, chosen by George on 31 December (`src/ui/look/fable.ts`, `fable.css`, laid over the one-colour look described above, whose layouts, lettering and helpers it keeps): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build has no such buttons. `tools/looks.html` lays out every animation frame by frame.
 
@@ -202,7 +198,6 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
 - `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
 - `goblin-trim.ts` is what his gear gains as it is improved. Each of the four slots changes how he looks at ranks 3, 9 and 18 (`LOOKS` in `data.ts`), with a line for each in `LOOK_NOTES`. Pieces are big and plain, because he is sixty pixels tall, and red, gold and green stay his colours.
-- `goblin-forms.ts` is what he can turn into: new flesh over the same skeleton, so every move works at once. `stage.become('hobgoblin')`, `stage.become('fomorelin')` and `stage.become(null)` switch it, looks only; `stage.fetch(id)` builds one ahead of time.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
 - `tools/things.html` lays out everything he throws or holds. To add something for the sack: a line in `SMALL` in `src/render/props.ts` and its name in `JUNK`; for the lantern, `BIG` and `STOCK`. Shape it in clay and it gets the paint, the outline and the pixels by itself.
 - Effects are sparks and motes, never drawn lines: use `trail` in `fx.ts` for light running from one place to another.

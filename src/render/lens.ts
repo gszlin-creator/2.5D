@@ -34,10 +34,6 @@ export interface View extends Air {
   eye: THREE.Vector3; aim: THREE.Vector3; fov: number; at: readonly [number, number];
   /** How many units have to fit across and up the free part of the screen. */
   room: readonly [number, number];
-  /** The most units a wide screen may show from side to side. Left out, thirteen. */
-  wide?: number;
-  /** What `at` is measured to, where that is not his feet. */
-  pin?: THREE.Vector3;
   back: THREE.Color; fog: THREE.FogExp2;
 }
 /** The picture's grid: canvas size in device pixels, and how many of those make one of ours. pad: a border of spare pixels for a picture that slides. */
