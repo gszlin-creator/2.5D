@@ -5,12 +5,14 @@ import './ui/roots.css';
 import { begin, offer } from './ui/try';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, formOf, handOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, formOf, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
 import { TEMPERS } from './sim/roots';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
+import { sound } from './sound';
+import { ears } from './ui/ears';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 const TRY = !!import.meta.env.VITE_TRY, KEY = TRY ? 'underdeep.trial' : 'lanternroad.v2';
@@ -80,6 +82,7 @@ if (moved) {
 }
 
 panel.pay();
+ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(); }
@@ -105,6 +108,7 @@ function frame(now: number) {
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
+  sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   requestAnimationFrame(frame);
 }
@@ -114,4 +118,4 @@ if (TRY) offer({ state, panel, again: () => stage.restore(state) });
 // Only in a copy built to compare interface looks.
 if (!TRY && (import.meta.env.VITE_COMPARE || import.meta.env.DEV)) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
 
-if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });
+if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step, sound } });
