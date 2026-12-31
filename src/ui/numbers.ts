@@ -1,7 +1,7 @@
 import type { Combo, Status } from '../sim/engine';
 import { look } from './look';
 import { Sheet } from './look/dots';
-import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
+import { CORE, FOES, SENDOFF, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
    on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
@@ -27,7 +27,7 @@ interface Look {
   size: 0 | 1 | 2 | 3;
   ink: Ink;
   way: Way; life: number;
-  /** Written on a little scroll instead of outlined: the name of a skill as he uses it. grand: the finisher's. */
+  /** Written on a little scroll instead of outlined: the name of a skill as he uses it, or No Refunds over a creep. grand: Paid in Full over a boss. */
   scroll?: 'plain' | 'grand';
   /** Colour of the jagged flash behind it and of the sparks it throws. */
   flash?: string;
@@ -59,7 +59,8 @@ export const KINDS = {
   broken: { size: 1, ink: INK.violet, way: 'stamp', life: 0.9 },
   word: { size: 3, ink: INK.lime, way: 'slam', life: 1.3 },
   call: { size: 1, ink: INK.bone, way: 'unroll', life: 1.2, scroll: 'plain' },
-  callcore: { size: 1, ink: INK.bone, way: 'unroll', life: 1.4, scroll: 'grand' },
+  paid: { size: 1, ink: INK.bone, way: 'unroll', life: 1.15, scroll: 'plain' },
+  paidboss: { size: 1, ink: INK.bone, way: 'unroll', life: 1.55, scroll: 'grand' },
   // conditions, each in the colour of what causes it
   hot: { size: 1, ink: INK.fire, way: 'stamp', life: 1.1 },
   hotter: { size: 1, ink: INK.white, way: 'stamp', life: 1.1 },
@@ -110,7 +111,7 @@ const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice
 
 /** A skill's name, called out in the look's own way. How big its dots are depends on the room. */
 const CALL = (wide: number, grand: boolean) => (grand ? wide < 390 ? 1.25 : wide < 900 ? 2 : 2.5 : wide < 900 ? 1 : 1.5);
-const idOf = (name: string) => Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
+const idOf = (name: string) => name === SENDOFF ? 'paid' : name === CORE.name ? 'core' : Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {

@@ -13,7 +13,7 @@ npm run build   # one self-contained dist/index.html
 
 ## How a fight works
 
-- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack, and the player picks what.
+- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Heavy Throw** (a stand-in name, called Paid in Full until that became the flourish below) drops something enormous out of the sack, and the player picks what.
 - He carries up to four skills, each resting on its own clock. There is no queue and no order to set (`FIRST` settles ties). Each has a rule: as soon as ready, when the foe casts, while it burns, staggers or is trapped, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
@@ -51,7 +51,7 @@ Gold and scrap improve four slots, never the thing in them: Grip, Throwing Arm, 
 | Weapon | From | Held | Thrown |
 | --- | --- | --- | --- |
 | Notched Cleaver | the start | Swings hit a sixth harder | Three times as hard on a staggered foe |
-| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Paid in Full hits twice as hard) | Traps the foe for 6 seconds |
+| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Heavy Throw hits twice as hard) | Traps the foe for 6 seconds |
 | Boat Hook | The Undertow | Skill: Reel In (brings the next big move on once his answer is rested) | Goes through shells, 5 seconds off every rest |
 | Sock of Pennies | The Takings | Skill: Loose Change (harder for every swing since the last) | Refills a third of the lantern |
 | Nailed Branch | The Old Growth | Swings keep a burn going | Sets the foe alight for 8 seconds |
@@ -100,6 +100,8 @@ Underneath is the one-colour look: black, one green and a near white, with hard 
 It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dots (`dots.ts`); `Look` in `index.ts` is all that `kit.ts`, `panel.ts` and `numbers.ts` know of it. `look.css` holds sizes, colours and entry timings, laid over `style.css`, which holds the layouts. `icons.ts` cuts the skill drawings in `kit.ts` into dots, and `pictures.json` holds the item pictures. `tools/looks.html` lays out the transition and the call-outs frame by frame.
 
 Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
+
+Every won fight ends with a flourish, for show only (`src/render/payoff.ts`, played by `pay` in `stage.ts`): one enormous thing out of the sack and a torn paper ticket, No Refunds, for a creep; everything he owns, a rubber stamp and a small theatre, Paid in Full, for a boss. The rules are done with the foe before it starts, so it changes no damage or reward; a creep's goes quicker when the picture is running behind, and a boss win holds the road for 9.4 seconds so that the receipt and the next place's title card each get their turn. `VITE_COMPARE=paid npx vite build` makes a copy with two buttons, Creep and Boss, for watching it.
 
 The look in the game is the storybook, chosen by George on 31 December (`src/ui/look/fable.ts`, `fable.css`, laid over the one-colour look described above, whose layouts, lettering and helpers it keeps): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build has no such buttons. `tools/looks.html` lays out every animation frame by frame.
 
