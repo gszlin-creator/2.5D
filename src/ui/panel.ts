@@ -128,7 +128,7 @@ export class Panel {
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'gear' && e.job !== 'forage')) this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (region !== regionAt(e.mile - 1)) this.arrive(e.mile); break; }
+      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
       case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” Hold it or throw it, under Sack.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
@@ -315,6 +315,8 @@ export class Panel {
   }
 
   private foeMax = 1;
+  /** A new place, to be announced once the boss has been seen to fall. */
+  private due = 0;
   /** Per-frame readouts: text and widths only. */
   /** owed: damage and healing the rules have settled but the eye has not seen land yet. */
   frame(owed = { foe: 0, hero: 0, dying: false }) {
@@ -334,6 +336,7 @@ export class Panel {
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
+    if (this.due && !owed.dying && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }
     // the last foe keeps its name until it has been seen to fall
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {
