@@ -96,7 +96,8 @@ function frame(now: number) {
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.arm(handOf(state), loadOf(state));
-  const form = formOf(state); stage.grow(form ? TEMPERS[form].size : 1);
+  const form = formOf(state); stage.grow(form ? TEMPERS[form].size : 1); stage.become((form && TEMPERS[form].body) ?? null);
+  const due = state.temper && TEMPERS[state.temper].body; if (due) stage.fetch(due);
   if (stage.wear(looksOf(state))) panel.dressed(stage.face());
   stage.setFight(state.enemy, state.party[0], debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));

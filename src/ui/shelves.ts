@@ -126,7 +126,7 @@ export class Shelves {
     const all = make('<div class="twists things"></div>');
     for (const t of TEMPER_IDS) { const T: Temper = TEMPERS[t], own = has(s, T.knot), k = KNOTS[T.knot]; if (t === s.temper) continue;
       const b = make<HTMLButtonElement>(`<button class="slab twist${own ? '' : ' far'}" data-fill="var(--soot2)"><b>${disc(t, own ? '' : 'cool')}${T.name}</b><span>${T.text}${T.price ? ` <em>${T.price}</em>` : ''}</span><small>${own ? T.fills : `Down in ${ROOTS[k.root].name}: ${count(wayTo(s, k.id).cost, 'point')} away`}</small></button>`);
-      b.onclick = () => { if (own) this.h.act(setTemper(s, t)); else { this.shelf = 'roots'; this.root = k.root; this.knot = k.id; this.h.redraw(); this.show(); } }; all.append(b); }
+      b.onclick = () => { if (own) { const ok = setTemper(s, t); if (ok && trial.on) s.party[0].fury = 90; this.h.act(ok); } else { this.shelf = 'roots'; this.root = k.root; this.knot = k.id; this.h.redraw(); this.show(); } }; all.append(b); }
     body.append(all);
   }
 
