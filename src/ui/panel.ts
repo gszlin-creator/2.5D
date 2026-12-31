@@ -5,10 +5,10 @@ import {
 import { type Event, type State, type Away, clearedOf, formOf, giftIn, placeOf, setPlace, looksOf, jobMarks, jobOf, paceOf, setJob, challenge, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, tapForm, tapGift, tapMove, twist } from '../sim/engine';
 import { FORM_RULES, MOVES, type MoveId } from '../sim/cards';
 import { type Loadout, Cabinet } from './cabinet/cabinet';
-import { FORMS, PAGE, spare as points } from '../sim/library';
+import { FORMS, PAGE, pageOf, spare as points, works as suits } from '../sim/library';
 import { shelfOf } from '../sim/shelf';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
-import { findsOf, fit, goTo, help, nextFind, nextUp, priceOf, ripe, spare, spotOf, want } from '../sim/engine';
+import { findsOf, fit, goTo, help, nextFind, nextUp, priceOf, rackOf, ripe, spare, spotOf, want } from '../sim/engine';
 import { type Part, Trades, lacks, mendedSay, nameOf, standing } from './trades';
 import { dive, stuffs } from './levels';
 import { find, burst, chips, cut, cutAll, disc, itemIco, piece, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
@@ -97,7 +97,8 @@ export class Panel {
   private lend() { if ($('game').inert) return; const s = this.get(), job = jobOf(s); if (job !== 'fight' && help(s)) this.onHelp(job); }
   private room = make('<div id="cab"></div>');
   private cabinet = new Cabinet(this.room, { get: () => shelfOf(this.get()), body: () => structuredClone(this.get()), keep: () => this.save(), sets: [] as Loadout[], out: () => { if (this.wide) this.cabinet.draw(); else this.turn(null); }, more: (page) => this.inUse(page) });
-  private sack = new Sack({ get: () => this.get(), act: (ok) => { this.act(ok); if (ok) this.restand(); }, trade: (job, part, weapon) => this.trade(job, part, weapon) });
+  private sack = new Sack({ get: () => this.get(), keep: () => { this.save(); this.restand(); }, close: () => this.turn(null), beside: () => this.wide, mend: (id) => this.wish({ what: 'mend', id }), cook: () => this.trade('cook'),
+    fitted: (id) => rackOf(this.get(), ITEMS[id].grip!).map((k) => ALTERS[k].name), idle: (id) => this.get().party[0].slots.flatMap((x) => { const p = x && pageOf(x.skill); return p && !suits(p.id, id) ? p.name : []; }) });
   /** Every picture of him again, with what he now holds. */
   private restand() { document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); }
   private trades = new Trades({
@@ -161,7 +162,7 @@ export class Panel {
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'goblin';
     const fresh = t !== this.tab, s = this.get();
-    if (fresh && t === 'sack') { this.sack.newly = s.freshThings ?? []; s.freshThings = []; }
+    if (fresh && t === 'sack') { this.sack.reset(s.freshThings); s.freshThings = []; }
     if (t !== 'jobs' || (fresh && this.tab === 'jobs')) this.trades.open(null); this.tab = t;
     if (t) this.seen.delete(t);
     for (const b of $('tabs').querySelectorAll<HTMLElement>('[aria-controls]')) {
@@ -278,14 +279,14 @@ export class Panel {
   /** Rebuild the open sheet. Called on changes only, never per frame. */
   private draw(fresh = false) {
     const s = this.get(), sheet = $('sheet'), top = fresh ? 0 : sheet.querySelector('.body')?.scrollTop ?? 0;
-    if (!this.tab) { sheet.replaceChildren(); return; }
+    $('game').classList.toggle('sacked', this.tab === 'sack'); if (!this.tab) { sheet.replaceChildren(); return; }
     const deep = this.tab === 'jobs' ? this.trades.level : 1; sheet.classList.remove('lv1', 'lv2', 'lv3'); sheet.classList.add(`lv${deep}`);
     if (deep > 1) { const width = sheet.querySelector('.body')?.clientWidth; sheet.replaceChildren(...this.trades.page(s)); if (width === undefined) sheet.replaceChildren(...this.trades.page(s)); cutAll(sheet); this.trades.after(); sheet.querySelector('.body')!.scrollTop = top; return; }
     if (this.tab === 'goblin') { sheet.classList.remove('lv1'); if (this.room.parentElement !== sheet) sheet.replaceChildren(this.room); this.cabinet.open = true; this.cabinet.draw(); return; }
+    if (this.tab === 'sack') { sheet.classList.remove('lv1'); if (this.sack.root.parentElement !== sheet) sheet.replaceChildren(this.sack.root); this.sack.draw(fresh ? 'swap' : undefined); return; }
     const body = make('<div class="body"></div>');
-    sheet.replaceChildren(this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `He has ${this.stockOf(s, 'forage')} and ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
-      : this.head('Sack', 'One of everything. No refunds.', 'swing'), body);
-    if (this.tab === 'jobs') this.drawJobs(body, s); else this.sack.draw(body, s);
+    sheet.replaceChildren(this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `He has ${this.stockOf(s, 'forage')} and ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp'), body);
+    this.drawJobs(body, s);
     this.back(sheet); cutAll(sheet); body.scrollTop = top;
     if (fresh) this.enter(sheet);
   }
