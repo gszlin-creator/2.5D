@@ -24,6 +24,8 @@
 
 /* a chosen card is cream, so its small print is dark */
 [data-tone=fable] .twist[aria-pressed=true] small { color: var(--soot); } .info.places { margin-bottom: 22px; } .twist small + small { margin-top: 5px; }
+/* what to do about a boss is not a quip: it stands upright, in gold */
+[data-tone=fable] #foeNote.trick { font-style: normal; font-weight: 800; color: #f0c050; }
 
 /* the volume: a small note by his health, and a slip of parchment */
 #note { position: absolute; right: 26px; top: 45px; width: 44px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; pointer-events: auto; cursor: pointer; touch-action: manipulation; } #note canvas { width: 27px; height: 27px; image-rendering: pixelated; } #note:active canvas { translate: 0 2px; } #note:focus-visible { outline: 2px solid #f8e8c0; }

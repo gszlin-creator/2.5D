@@ -19,6 +19,8 @@ npm run build   # one self-contained dist/index.html
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
 - Time away is played out by the same rules, up to eight hours, and never starts a boss fight.
 
+Two bosses have a trick of their own, in their entry in `FOES`, and `trick` says it under the name for as long as the fight lasts. The Takings is covered in coins (`hoard`) that turn most of every blow until it staggers, so block, then spend everything at once; Throw Anchor and a thrown Boat Hook go through. The Old Growth grows back (`regrow`) every second it is not on fire, so keep a burn going and mind that Patched Bellows ends it.
+
 ## The skills
 
 The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that take turns between cleaver, fist, boot and whatever is in the sack), tinkers (Patched Bellows, Quick Stitches, Pot Lid) and throws things (Lit Bottle, Jaw Trap, Pocket Sand). Test for a new one: if a knight would do it the same way, it is not goblin yet. Skill ids in the code are older than the names and stay, so saves keep working.
@@ -74,7 +76,7 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 ## Pace
 
-`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day two, room 40 about day seven, room 60 about day twelve, room 100 about day twenty-two. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
+`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
 ## Four jobs
 
