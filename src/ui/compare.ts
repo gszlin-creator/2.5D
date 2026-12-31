@@ -3,7 +3,7 @@ import type { Panel } from './panel';
 import type { Numbers } from './numbers';
 import type { State } from '../sim/engine';
 import type { Stage } from '../render/stage';
-import { FLOURISH, SKILLS } from '../sim/data';
+import { FLOURISH, SENDOFF, SKILLS } from '../sim/data';
 
 /* Two interface looks beside each other while he fights, and the big moments on demand. Only in a copy built with VITE_COMPARE=1. */
 export function compare({ state, panel, numbers, stage }: { state: State; panel: Panel; numbers: Numbers; stage: Stage }) {
@@ -25,7 +25,7 @@ export function compare({ state, panel, numbers, stage }: { state: State; panel:
   }
   add('Live now', () => pick('mono'), 'mono'); add('Storybook', () => pick('fable'), 'fable'); e.append(document.createElement('hr'));
   add('Skill', () => { clear(); const own = state.party[0].slots.filter((x) => !!x); numbers.say(SKILLS[own[n++ % own.length]!.skill].name, 'call', 0, view.clientHeight); });
-  add('Creep paid', () => { clear(); numbers.say(FLOURISH, 'paid', 0, 0); }); add('Boss paid', () => { clear(); numbers.say(FLOURISH, 'paidboss', 0, 0); });
+  add('Creep paid', () => { clear(); numbers.say(SENDOFF, 'paid', 0, 0); }); add('Boss paid', () => { clear(); numbers.say(FLOURISH, 'paidboss', 0, 0); });
   add('Boss', () => { clear(); panel.meet(state.mile); }); add('New place', () => { clear(); panel.arrive(state.mile); });
   document.getElementById('game')!.append(e); pick(new URLSearchParams(location.search).get('look') === 'mono' ? 'mono' : 'fable');
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, type State, type Status, placeOf } from '../sim/engine';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
-import { CORE, FLOURISH, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
+import { CORE, FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
@@ -749,7 +749,7 @@ export class Stage {
   /** Paid in Full. The foe has lost and is still on its feet, just. See payoff.ts for what happens when. */
   private pay() {
     const foe = this.foe; if (this.dying === null || !foe) return; const end = this.ending = { foe }, boss = foe.boss, p = this.foeAt, h = this.heroAt; this.won = this.t; this.burning = false;
-    this.number(FLOURISH, boss ? 'paidboss' : 'paid', h, 2.55);
+    this.number(boss ? FLOURISH : SENDOFF, boss ? 'paidboss' : 'paid', h, 2.55);
     const on = (t: number, f: () => void) => this.later(t, () => { if (this.ending === end) f(); });
     if (calm) return on(0.35, () => this.fell());
     const from = h.clone(); from.y += 1.6; const vast = foe.giant ? 1 : 0, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);

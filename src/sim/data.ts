@@ -65,6 +65,8 @@ export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 /** The core skill has no cooldown. It fires whenever its energy is full. */
 /** What every won fight ends with. Only for show. */
 export const FLOURISH = 'Paid in Full';
+/** And what he says over a creep. */
+export const SENDOFF = 'No Refunds';
 /** A plain throw since the flourish took its name. Stand-in name; it goes when the row of gear skills comes. */
 export const CORE = { name: 'Heavy Throw', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
 

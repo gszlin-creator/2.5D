@@ -1,7 +1,7 @@
 import { Sheet, clamp, ease, glide, hash, ramp } from './dots';
 import type { Board, Look } from './index';
 import { bigIcon } from './icons';
-import { FLOURISH } from '../../sim/data';
+import { FLOURISH, SENDOFF } from '../../sim/data';
 import { ears, fill, fits, mono, mug, poster, spring, tone } from './mono';
 
 /* The storybook: bottle green on ink, candlelit cream for what matters now, and old gold kept for rules, haloes and the great moments. Everything is
@@ -82,7 +82,7 @@ function drape(x: number, y: number, h: number, edge: number, side: number) {
 
 export const fable: Look = {
   dot: 1, bleed: B, snug: true, board,
-  measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : text === FLOURISH ? { w: Math.min(room, poster(text, false).w + 84), h: 96 } : mono.measure(text, grand, room); },
+  measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : text === SENDOFF ? { w: Math.min(room, poster(FLOURISH, false).w + 84), h: 96 } : mono.measure(text, grand, room); },
   ground(w, h, top, him) {
     const s = new Sheet(w, h), hill = (x: number) => (top ? top - 4 - 30 * Math.sin((x / w) * 1.75) : -9), cx = w * 0.86, cy = top + Math.min(h * 0.3, 240), R = Math.max(w, 300) * 0.74;
     s.fill((x, y) => { const v = y - hill(x); if (v < 0) return 0; if (top) { if (v < 2) return INK; if (v < 6) return GOLD; if (v < 8) return INK; if (v < 10) return BRASS; }
@@ -118,7 +118,7 @@ export const fable: Look = {
     // a fringe along the top holds the two halves together
     const drop = 15 * (out ? 1 - glide(u) : ease(u * 1.6)); if (drop > 1) s.fill((x, y) => { const d = drop + Math.abs(Math.sin(x / 13)) * drop * 0.6 - y; return d < 0 ? 0 : d < 1.5 ? INK : d < 4 ? GOLD : d < 5.5 ? INK : BOTTLE; }, 0, 0, w, 30);
   },
-  shout(s, text, t, life, grand, id) { if (grand || id === 'paid') finisher(s, text, t, life); else call(s, text, t, life, id); },
+  shout(s, text, t, life, grand, id) { if (grand) finisher(s, text, t, life); else if (id === 'paid') ticket(s, text, t, life); else call(s, text, t, life, id); },
   card,
 };
 
@@ -134,7 +134,7 @@ function call(s: Sheet, text: string, t: number, life: number, id: string | null
   // what the ribbon shakes off
   if (u > 0) for (let i = 0; i < 12; i++) { const x = from - 8 - hash(i, 1) * 60, y = cy + (hash(i, 2) - 0.5) * 56; star(s, x, y, 2 + hash(i, 3) * 8 * (1 - u), i % 3 ? BRIGHT : CREAM); }
 }
-/** Paid in Full is a whole theatre, a toy one for a creep: the curtain parts on him in a blaze of gold, and drops when he has been paid. */
+/** Paid in Full is a whole theatre: the curtain parts on him in a blaze of gold, and drops when he has been paid. */
 function finisher(s: Sheet, text: string, t: number, life: number) {
   const { w, h } = s, large = h > 110 && fits(text, true, w), { w: tw, h: th, on, from } = poster(text, large), u = clamp((t - life + 0.3) / 0.3), a = spring(t / 0.18), shut = clamp((u - 0.55) / 0.45), cy = h * 0.5, half = (x: number) => (h * 0.46 - Math.abs(x / w - 0.5) * h * 0.14) * Math.min(1.04, a) * (1 - shut * shut), cx = w * 0.68, hy = h * 0.4;
   const o = new Sheet(w, h), stage = (x: number, y: number) => half(x) - Math.abs(y - cy); o.fill((x, y) => (stage(x, y) > 0 ? (hatch(x, y, Math.hypot(x - cx, y - hy) / w * 0.9 - 0.12) ? INK : DEEP) : 0));
@@ -146,6 +146,29 @@ function finisher(s: Sheet, text: string, t: number, life: number) {
   o.fill((x, y) => { const d = stage(x, y); return d <= 0 ? 0 : d < 3 ? GOLD : d < 5 ? INK : 0; }); o.edge(INK, 2); s.stamp(o);
   if (u > 0.3) return; const l = new Sheet(w, h), tx = Math.round((w - tw) / 2), ty = Math.round(low - (large ? 12 : 7)); from.forEach((q, n) => { const v = clamp((t - 0.16 - n * 0.018) / 0.12), z = from[n + 1] ?? tw; if (v <= 0) return; const dy = Math.round((1 - spring(v)) * 30 - Math.sin(((q + z) / 2 / tw) * Math.PI) * 5); for (let j = 0; j < th; j++) for (let i = q; i < z; i++) if (on[j * tw + i]) l.set(tx + i, ty + j + dy, CREAM); });
   const back = new Sheet(w, h); for (let k = 3; k > 0; k--) back.stamp(tone(l, k > 1 ? BRASS : GOLD), 0, k); back.stamp(l); back.edge(INK, 3); s.stamp(back);
+}
+/** What a creep gets instead of the theatre: a paper ticket, wound out of the machine in three clicks, clipped with his teeth, and torn along the holes. */
+function ticket(s: Sheet, text: string, t: number, life: number) {
+  const { w, h } = s, p = poster(text, false), W = w - 10, H = 74, stub = 53, u = clamp((t - life + 0.3) / 0.3), o = new Sheet(w, h), x0 = 3, y0 = Math.round((h - H) / 2), x1 = x0 + W, y1 = y0 + H, tear = x0 + stub;
+  // paper, with a bite out of each end where the next one was
+  const notch = (x: number, y: number) => { const v = ((y - y0) % 9) - 4; return x < x0 + 3 - Math.abs(v) * 0.75 || x > x1 - 4 + Math.abs(v) * 0.75; };
+  o.fill((x, y) => { if (notch(x, y)) return 0; const e = Math.min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y); return x < tear ? (e > 6 && x < tear - 5 ? BOTTLE : CREAM) : e === 6 || (e > 6 && x === tear + 5) ? BRASS : hatch(x, y, (y - y1 + 16) / 40, 4) ? GOLD : CREAM; }, x0, y0, x1, y1);
+  // his own face is the maker's mark
+  const cx = x0 + stub / 2, cy = y0 + H / 2; sun(o, cx, cy, 12, 25, 20, Math.min(t, 0.5) * 0.7, GOLD, BRASS); for (let y = y0; y < y1; y++) for (let x = x0; x < tear; x++) if (Math.min(x - x0, y - y0, y1 - 1 - y) <= 6 && o.get(x, y)) o.set(x, y, CREAM);
+  if (mug) { const m = mug, k = Math.max(1, Math.round(H * 1.2 / m.h)), mx = cx - m.w * k * 0.5, my = cy - m.h * k * 0.4; o.fill((x, y) => (x > x0 + 6 && x < tear - 5 && y > y0 + 6 && y < y1 - 7 ? m.get(Math.floor((x - mx) / k), Math.floor((y - my) / k)) : 0)); }
+  // the words, printed as it comes
+  const tx = Math.round(tear + 7 + (x1 - 7 - tear - 7 - p.w) / 2), ty = Math.round(y0 + H / 2 - 24), ink = new Sheet(w, h); for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) if (p.on[j * p.w + i]) ink.set(tx + i, ty + j, INK);
+  o.stamp(tone(ink, GOLD), 1, 2); o.stamp(tone(ink, GOLD), 1, 1); o.stamp(ink);
+  // holes to tear along
+  for (let y = y0 + 3; y < y1; y += 7) o.fill(() => INK, tear - 1, y, tear + 1, y + 3);
+  // clipped: three teeth's worth of the top corner
+  const bit = t > 0.26 ? [[x1 - 20, y0 - 2, 8], [x1 - 9, y0 + 5, 8], [x1 + 1, y0 + 15, 7], [x1, y0, 12]] : []; for (const [a, b, r] of bit) for (let y = y0; y < b + r; y++) for (let x = a - r; x < a + r; x++) if (x >= 0 && x < w && Math.hypot(x + 0.5 - a, y + 0.5 - b) < r) o.d[y * w + x] = 0;
+  // three clicks out of the machine, a kick when it is clipped, then the stub is torn off and the rest whipped out after it
+  const step = [0, 0.4, 0.72, 1], q = t / 0.075, n = Math.min(3, Math.floor(q)), out = n > 2 ? 1 : step[n] + (step[n + 1] - step[n]) * ease((q - n) * 1.7), from = Math.round((out - 1) * (W + 8)), kick = t > 0.26 ? 1 - ease((t - 0.26) / 0.16) : 0, g = u * u;
+  if (u < 1) for (const part of [0, 1]) {  const half = new Sheet(w, h), lean = -0.03 - (part ? kick * 0.05 : 0) + (part ? 0.16 * Math.sin(Math.min(1, u * 1.6) * Math.PI) : -u * 0.5), dx = from + Math.round(part ? Math.sin(Math.min(1, u * 2.4) * Math.PI) * 9 - clamp((u - 0.36) / 0.64) ** 2 * (w + 12) : -(clamp(u * 1.7) ** 2) * (stub + 12)), dy = Math.round(part ? 0 : g * 26), pv = part ? (tear + x1) / 2 : cx;
+    half.fill((X, Y) => { const x = X - dx, y = Math.round(Y - dy - (x - (u > 0 ? pv : w / 2)) * lean - (u > 0 ? (pv - w / 2) * -0.03 : 0)); return x < 0 || x >= w || (part ? x < tear : x >= tear) ? 0 : o.get(x, y); }); half.edge(INK, 2); s.stamp(half); }
+  // crumbs
+  if (t > 0.26 && t < 0.5) for (let i = 0; i < 9; i++) { const v = (t - 0.26) / 0.24, a = -2.4 + hash(i, 1) * 2.6, d = (8 + hash(i, 2) * 26) * ease(v), x = x1 - 12 + Math.cos(a) * d, y = y0 + 6 + Math.sin(a) * d + v * v * 30, r = 1 + (i % 2); s.fill(() => (i % 3 ? CREAM : GOLD), x, y, x + r + 1, y + r); }
 }
 /** The overture: a new place, under a moon with ears, or a boss, with something in front of it. */
 function card(s: Sheet, title: string, boss: boolean, t: number, life: number) {
