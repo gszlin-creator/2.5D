@@ -144,7 +144,7 @@ export class Cabinet {
   private rack(s: Shelf) {
     const p = this.picked && s.known.includes(this.picked) ? this.picked : null, e = make(`<div class="rack${p ? ' ask' : ''}" role="group" aria-label="His four"></div>`), now = p ? this.worth(this.now).power : 0;
     s.slots.forEach((k, i) => { const q = k ? PAGE[k] : null, idle = !!k && !works(k, s.kit.hand), to = p && p !== k ? this.into(this.now, p, i) : null, then = to ? this.worth(to).power : 0, d = then - now, tag = then ? `<u class="${same(then, now) ? '' : d > 0 ? 'up' : 'down'}">${same(then, now) ? 'Same' : `${d > 0 ? '+' : '−'}${Math.round(Math.abs(d))}`}</u>` : idle && !p ? `<u class="down">${GRIPS[needs(k!)!].name}</u>` : s.places[i] > 1 && !p ? `<sup>${s.places[i]}</sup>` : '';
-      const b = but('', `${medal(q?.ico ?? '', p === k || this.hinted === i ? 'on' : idle ? 'cool' : 'ready')}<span>${q?.name ?? 'Empty'}</span>${tag}`, () => (p ? this.put(p, i) : this.beside(i))); b.setAttribute('aria-label', p ? `Put ${PAGE[p].name} in place of ${q?.name ?? 'nothing'}, power ${Math.round(then || now)}` : `${q?.name}: see what could go here`); e.append(b); });
+      const b = but('', `${medal(q?.ico ?? '', !q ? 'cool' : p === k || this.hinted === i ? 'on' : idle ? 'cool' : 'ready')}<span>${q?.name ?? 'Empty'}</span>${tag}`, () => (p ? this.put(p, i) : this.beside(i))); b.setAttribute('aria-label', p ? `Put ${PAGE[p].name} in place of ${q?.name ?? 'nothing'}, power ${Math.round(then || now)}` : `${q?.name}: see what could go here`); e.append(b); });
     return e;
   }
   /** The second row: what he carries, and the skill each brings. Pictures alone in a fight, with names where he chooses them. */
@@ -221,7 +221,7 @@ export class Cabinet {
     const grip = gripOf(at.id); if (about || grip) { const fits = !grip || gripHeld(s.kit.hand) === grip, w = grip && s.things.find((h) => ITEMS[h].place === 'hand' && gripHeld(h) === grip), e = make(`<div class="instead"><p>${[about, grip ? `Works with ${GRIPS[grip].needs}${fits ? ', as he has now' : ''}.${!fits && !w ? ' He has none yet.' : ''}` : ''].filter(Boolean).join(' ')}</p></div>`); if (!fits && w) e.append(but('', `Take up the ${ITEMS[w].name}`, () => { const to = { ...this.now, kit: { ...s.kit, hand: w } }; this.set(to, this.wearing(this.now, to)); })); b.append(e); }
     const g = make('<div class="line-up"></div>'); for (const q of born) g.append(s.known.includes(q.id) ? this.skill(s, q, q.level! > 1 ? 'He has it' : 'Born with it') : make(`<article class="mc no" data-skill="${q.id}"><div class="face">${medal(q.ico, 'cool')}<span><b>${q.name}</b><small class="st">Skill. ${q.where}</small><small>${q.text}</small></span></div></article>`)); line.forEach((e, i) => g.append(this.entry(s, at.id, e, i, n))); b.append(g);
     if (did.length) { const h = make('<div class="line-up"></div>'); for (const q of did) h.append(this.skill(s, q, q.where)); b.append(make('<h3>Earned, not bought</h3>'), h); }
-    if (more) b.append(make(`<p class="shutter">${more} more in here that points can’t buy. He has to do something first.</p>`)); if (at.rungs.length) b.append(make('<p class="none">Power does not count passives.</p>'));
+    if (more) b.append(make(`<p class="shutter">${more} more in here that points can’t buy. He has to do something first.</p>`));
   }
   /** A card for a skill he has. */
   private skill(s: Shelf, p: Page, how: string) {

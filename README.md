@@ -13,13 +13,14 @@ npm run build   # one self-contained dist/index.html
 
 ## How a fight works
 
-- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Heavy Throw** (a stand-in name, called Paid in Full until that became the flourish below) drops something enormous out of the sack, and the player picks what.
+- The Merchant swings on his own. What he carries gives a second row of up to four small buttons under his learnt skills, each with a long rest (45 to 90 seconds). He uses them himself, keeps one for bosses if told to, and a tap asks for one now.
+- He can turn into something bigger. A medal fills in a fight and a tap (or a setting) lets it out. While it lasts he has only the form's own moves (`MOVES` in `src/sim/cards.ts`); his skills and gear are put away.
 - He carries up to four skills, each resting on its own clock. There is no queue and no order to set (`FIRST` settles ties). Each has a rule: as soon as ready, when the foe casts, while it burns, staggers or is trapped, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
 - Time away is played out by the same rules, up to eight hours, and never starts a boss fight.
 
-Two bosses have a trick of their own, in their entry in `FOES`, and `trick` says it under the name for as long as the fight lasts. The Takings is covered in coins (`hoard`) that turn most of every blow until it staggers, so block, then spend everything at once; Throw Anchor and a thrown Boat Hook go through. The Old Growth grows back (`regrow`) every second it is not on fire, so keep a burn going and mind that Patched Bellows ends it.
+Two bosses have a trick of their own, in their entry in `FOES`, and `trick` says it under the name for as long as the fight lasts. The Takings is covered in coins (`hoard`) that turn most of every blow until it staggers, so block, then spend everything at once; the Ferry Anchor goes through. The Old Growth grows back (`regrow`) every second it is not on fire, so keep a burn going and mind that Patched Bellows ends it.
 
 ## The skills
 
@@ -32,10 +33,8 @@ There is one list of skills and no second system beside it. Some come with level
 | Skill | From | What it does to the others |
 | --- | --- | --- |
 | Hot Coals | Candle End | Doubles a burn already going, so it belongs between Lit Bottle and Patched Bellows |
-| Skull Toss | Old Bones | Hits twice as hard on a foe in the Jaw Trap |
 | Sharpen | The Sexton | Doubles whichever damaging skill comes next |
 | Bite | Blocked Drain | Heals for half its damage, and twice that from a burning foe |
-| Throw Anchor | Salvage | Ignores shells and holds back the next big move, which buys time for a counter |
 | Rummage | The Undertow | Takes 6 seconds off every other skill's rest |
 
 Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit Bottle, then Patched Bellows. Pocket Sand also blinds, softening the next hit.
@@ -44,21 +43,15 @@ Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit B
 
 Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). There are ten tally marks per skill, from 20 uses to 23,000, and each takes 2% off its rest. The third mark offers two twists: one at a time, free to change, chosen in the Skills screen. A twist must change what the skill does for the others or when it is worth using. A bigger number alone does not qualify.
 
-## The sack
+## The filing cabinet
 
-Gold improves four slots, never the thing in them: Grip, Throwing Arm, Patchwork Coat and Borrowed Lantern (`GEAR`). A new find is therefore as strong as the old one at once, and swapping is free. Two slots hold things: his hand, and the top of the sack, which is what Paid in Full throws. Generic trash is always there to throw and hits hardest; a weapon hits less hard and does something (`WEAPONS` in `src/sim/data.ts`). One weapon cannot be in both places.
+Everything he can learn is under Goblin (`src/ui/cabinet/`, rules in `src/sim/library.ts`): drawers, then folders side by side as dividers, each one line of cards in order. He gets one point a level (`cards` in the save). A skill joins by itself once it is in `SKILLS` and has a card; `src/sim/shelf.ts` is the cabinet looking straight at the save, so nothing is kept twice. A folder can ask for a sort of weapon (`HOLDS`), and a skill held with the wrong one rests until he changes.
 
-| Weapon | From | Held | Thrown |
-| --- | --- | --- | --- |
-| Notched Cleaver | the start | Swings hit a sixth harder | Three times as hard on a staggered foe |
-| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Heavy Throw hits twice as hard) | Traps the foe for 6 seconds |
-| Boat Hook | The Undertow | Skill: Reel In (brings the next big move on once his answer is rested) | Goes through shells, 5 seconds off every rest |
-| Sock of Pennies | The Takings | Skill: Loose Change (harder for every swing since the last) | Refills a third of the lantern |
-| Nailed Branch | The Old Growth | Swings keep a burn going | Sets the foe alight for 8 seconds |
-| Miner's Pick | 45 hauls digging | Swings hit twice as hard on a trapped foe | Staggers the foe for 2.5 seconds |
-| Large Dead Pike | 45 hauls foraging | Swings heal a little | Softens the foe's next two hits |
+Each of the four slots has a level of its own, paid in study notes (`placeCost`), which come from bosses, rare finds at work and regions with nothing left to find. `measure.ts` fights a few rounds to say what a change is worth.
 
-A skill that belongs to a weapon (`arm` in `SKILLS`) leaves its slot when the weapon is put away, and whatever was there before comes back. To add a weapon: an entry in `WEAPONS`, a shape in `src/render/arms.ts` (drawn once, used in his hand and, five times the size, for the throw), a glyph in `kit.ts`, and its effects in `land` or the swing in `engine.ts`. Held and thrown must each give some skill a new partner.
+## The Sack
+
+One of everything, never two (`ITEMS` in `src/sim/hoard.ts`): a weapon, a set of clothes and two oddities. Each gives one skill or one effect of its own, only while he has it on him, and never changes a learnt skill. They come from foes, bosses, jobs and the people of Gloomreach (`src/sim/till.ts`), and nothing has ranks to buy: his level makes him stronger (`grown` in `engine.ts`). To add one: an entry in `ITEMS`, what it does in `give` or where `works` is asked, and a shape in `src/render/arms.ts` for a weapon.
 
 ## Where he fights
 
@@ -66,18 +59,18 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 ## Pace
 
-`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
+`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A rank multiplies, so it is always worth the same share, and his level brings them. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured before his strength came from levels, with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Not measured again since; the first three bosses now fall at about the same time or sooner. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
 ## The jobs
 
-He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; tinker with weapons. The rule that keeps it one game: **gold buys strength, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; tinker with weapons. The rule that keeps it one game: **fighting makes him stronger, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
 
 **Go** on any job opens its page, and every page has the same three parts, always in sight: where, collection, skill tree. There are two levels, made of different things (`src/ui/levels.ts`): the list is green, a job's page oak and gold. Whatever leads down wears the colour of where it goes, and the way back is always top left and says where it goes.
 
 - **Places** (`SPOTS`). The activity belongs to the place: fishing at Tallow Quay, egg fishing in the Loft, foraging on the Top Shelf; digging in Penny Pit and Paupers' Row, salvage at Low Tide. All pay the same grub or scrap. What differs is what turns up.
 - **Collections** (`SETS`, `KEEPS`). A rare thing every twelfth haul, which feeds the pot or the bench, and three to keep, at 10, 50 and 150 hauls. No luck in any of it. A finished place gives 1 more a haul. A new place needs its three before it ships.
 - **Suppers** (`SUPPERS`): grub and one or two rare finds, for 40 fights.
-- **Repairs** (`MENDS`, `State.broken`). Every weapon he finds comes home broken. He can hold it, but it teaches no skill and has no effect until it is mended at the bench. A weapon with no price of its own costs `PLAIN`. The bench lists only what is waiting, so it stays short however many weapons there are.
+- **Repairs** (`MENDS`, `State.broken`). Every weapon he finds comes home broken. He can hold it, but it gives no skill and no effect until it is mended at the bench. A weapon with no price of its own costs `PLAIN`. The bench lists only what is waiting, so it stays short however many weapons there are.
 - **Racks** (`ALTERS`, `State.racks`). Upgrades belong to a sort of weapon (`Grip`: one hand, two hands, fists), never to one weapon, and work on every weapon of that sort. A rack holds two at once. Once made they are his, and changing over is free. A new weapon needs no upgrades of its own.
 - **Skill trees** (`ROOTS`). Ten points, earned by doing the job, unlock steps one at a time, laid out like his skill drawers: the Basics, then one side that pays when you tap and one that pays while you do not, each ending in a step with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere.
 - **Lend a hand.** In the last quarter of a haul a tap anywhere on the picture brings in one more. Nothing is lost by not tapping.
@@ -201,7 +194,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-trim.ts` is what his gear gains as it is improved. Each of the four slots changes how he looks at ranks 3, 9 and 18 (`LOOKS` in `data.ts`), with a line for each in `LOOK_NOTES`. Pieces are big and plain, because he is sixty pixels tall, and red, gold and green stay his colours.
 - `goblin-forms.ts` is what he can turn into: new flesh over the same skeleton, so every move works at once. `stage.become('hobgoblin')`, `stage.become('fomorelin')` and `stage.become(null)` switch it, looks only; `stage.fetch(id)` builds one ahead of time.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
-- `tools/things.html` lays out everything he throws or holds. To add something for the sack: a line in `SMALL` in `src/render/props.ts` and its name in `JUNK`; for the lantern, `BIG` and `STOCK`. Shape it in clay and it gets the paint, the outline and the pixels by itself.
+- `tools/things.html` lays out everything he throws or holds. To add something for the sack: a line in `SMALL` in `src/render/props.ts`; for the lantern, `BIG` and `STOCK`. Shape it in clay and it gets the paint, the outline and the pixels by itself.
 - Effects are sparks and motes, never drawn lines: use `trail` in `fx.ts` for light running from one place to another.
 - Creeps get their outline in `solid.ts`, thinner than his. A model can set its own with `root.userData.ink`.
 - Creeps stand on a library of bodies in `src/render/frames/`: quadruped, amphibian, dragon, wyvern, bird, small, tall, big and fat person, undead, crawler, snake and slime. Pick one in `library.ts`, give it a `size`, leave off what it has not got (`tail`, `wings`, `fore`, `hind`), sculpt on its joints and return `b.model(...)`. It then walks, strikes, reels, looks about and falls with no more code. `heft` is its weight, and slows everything with its square root; odd proportions pass their own plan to `beast()`, `person()`, `crawler()`, `snake()` or `slime()`. `tools/frames.html` films the plain bodies (`?type=dragon`) or finished creeps (`?foe=hound`). `test/frames.test.ts` checks that feet hold the ground and nothing jumps.

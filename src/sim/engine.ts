@@ -468,7 +468,8 @@ const cut = (e: Enemy, seconds: number, power: number) => { if ((e.bleed ?? 0) >
 function worthIt(s: State, f: Fighter, e: Enemy, spot: Spot, id: ItemId) {
   if (s.keeps?.[spot] && !s.bossRun) return false;
   if (e.hp < e.maxHp * 0.3 && !s.bossRun) return false;
-  if (STOPS.includes(id)) return !(e.stagger > 0);
+  // the ones that stop a foe wait for a big move, if it has one
+  if (STOPS.includes(id)) return !(e.stagger > 0) && (!!e.cast || !FOES[e.id].casts.length);
   if (id === 'hook') return !e.cast && !(e.stagger > 0) && !bait(s, f, e).wait;
   if (id === 'sock') return (f.coins ?? 0) >= 12;
   if (id === 'orb') return !e.miss && !(e.stagger > 0);
@@ -485,7 +486,7 @@ function nextGift(s: State, f: Fighter, e: Enemy): { id: ItemId; manual: boolean
 /** What each gear skill does when it lands. */
 function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev: Event[]) {
   const blade = might(s), big = blade, lamp = blade, left: Status[] = [], like = ITEMS[item].like!; let amount = 0, flare = false;
-  const stop = (seconds: number, as: Status) => { e.stagger = Math.max(e.stagger, seconds + (manual ? 0.5 : 0)); e.cast = null; left.push(as); };
+  const stop = (seconds: number, as: Status) => { e.stagger = Math.max(e.stagger, seconds + (manual ? 0.5 : 0)); if (e.cast) roped(s, f); e.cast = null; left.push(as); };
   switch (item) {
     case 'sock': { const n = Math.min(40, f.coins ?? 0); flare = n >= 30; amount = hurt(e, blade * (4 + 0.6 * n), 'blade'); f.coins = 0; break; }
     case 'jotunn': amount = hurt(e, blade * 20, 'crush'); if (e.hp > 0) stop(4, 'frozen'); break;

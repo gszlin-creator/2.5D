@@ -5,8 +5,8 @@ import {
 import { type Event, type State, type Away, clearedOf, formOf, giftIn, placeOf, setPlace, looksOf, jobMarks, jobOf, paceOf, setJob, challenge, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, tapForm, tapGift, tapMove, twist } from '../sim/engine';
 import { FORM_RULES, MOVES, type MoveId } from '../sim/cards';
 import { type Loadout, Cabinet } from './cabinet/cabinet';
-import { FORMS, PAGE, spare as points } from '../sim/library';
-import { shelfOf } from '../sim/shelf';
+import { FORMS, GRIPS, PAGE, needs, pageOf, spare as points } from '../sim/library';
+import { heldFor, shelfOf } from '../sim/shelf';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
 import { findsOf, fit, goTo, help, nextFind, nextUp, priceOf, ripe, spare, spotOf, want } from '../sim/engine';
 import { type Part, Trades, lacks, mendedSay, nameOf, standing } from './trades';
@@ -65,6 +65,7 @@ export class Panel {
         const x = s.party[0].slots[i - 1];
         if (!x) this.turn('goblin');
         else if (jobOf(s) !== 'fight') return;
+        else if (!heldFor(s, x.skill)) this.hint(`${SKILLS[x.skill].name} needs ${GRIPS[needs(pageOf(x.skill)!.id)!].needs}. See the Sack.`, 4);
         else if (!tap(s, x.skill) && s.mode === 'fight') this.hint(`${SKILLS[x.skill].name} is not ready yet.`, 1.5);
       };
       $('skills').append(root);
@@ -170,7 +171,7 @@ export class Panel {
       b.setAttribute('aria-expanded', String(on)); b.dataset.fill = on ? 'var(--green)' : b.dataset.rest; if (on) b.dataset.key = 'var(--bone)'; else delete b.dataset.key;
       cut(b);
     }
-    $('sheet').hidden = !t; $('game').classList.toggle('open', !!t);
+    $('sheet').hidden = !t; $('game').classList.toggle('open', !!t); $('game').classList.toggle('goblin', t === 'goblin');
     this.draw(fresh);
     if (fresh) this.onArrange();
   }
@@ -209,8 +210,8 @@ export class Panel {
   /** After a lost boss fight, name the thing that was missing. */
   private advice() {
     const s = this.get(), foe = FOES[bossFor(s.mile)], mine = s.party[0].slots.filter((x, i) => x && slotOpen(s, i)).map((x) => x!.skill);
-    if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
-    if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it.`;
+    if (foe.casts.some((c) => c.kind === 'channel') && !(mine.includes('sand') && heldFor(s, 'sand'))) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
+    if (foe.casts.some((c) => c.kind === 'heavy') && !(mine.includes('guard') && heldFor(s, 'guard'))) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it${heldFor(s, 'guard') ? '' : ', and a weapon for one hand'}.`;
     if (foe.hoard) return 'Its coins turn blows until it staggers. Block the red cast, and save your big hits for then: set them to While the foe staggers.';
     if (foe.regrow && !mine.includes('kindle')) return `It grows back unless it burns. Take a ${SKILLS.kindle.name}.`;
     if (foe.regrow && mine.includes('gale') && twist(s, 'gale') !== 0) return `${SKILLS.gale.name} puts the fire out, and then it grows back. Keep it burning.`;
@@ -357,7 +358,7 @@ export class Panel {
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = heavy ? 'guard' : 'sand';
         title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
-        txt('castTip', f.slots.some((x, i) => x?.skill === skill && slotOpen(s, i)) ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
+        txt('castTip', f.slots.some((x, i) => x?.skill === skill && slotOpen(s, i)) && heldFor(s, skill) ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
     }
@@ -380,11 +381,11 @@ export class Panel {
         d.root.setAttribute('aria-label', !id ? 'Empty slot' : !i ? `Turn into the ${FORMS[s.form!].name}` : `Use ${m ? MOVES[m].name : SKILLS[id as SkillId].name} next`);
       }
       if (!i) { const k = `${Math.round((form ? f.turned! / FORM_RULES[form].time : (f.fury ?? 0) / 100) * 50) * 2}%`; if (d.root.dataset.k !== k) { d.root.dataset.k = k; d.root.style.setProperty('--k', k); } }
-      const left = !i || !id ? 0 : m ? f.rested?.[m] ?? 0 : f.cds[id as SkillId] ?? 0, open = left <= 0.05, full = !i || !id ? 1 : m ? MOVES[m].rest : restOf(s, id as SkillId);
+      const left = !i || !id ? 0 : m ? f.rested?.[m] ?? 0 : f.cds[id as SkillId] ?? 0, idle = !!x && !heldFor(s, x.skill), open = left <= 0.05 && !idle, full = !i || !id ? 1 : m ? MOVES[m].rest : restOf(s, id as SkillId);
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
-      const n = !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
+      const n = !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
       const c = casting, answer = !!c && !!id && open && !!i && ((id === 'guard' && c.kind === 'heavy') || (id === 'sand' && c.kind === 'channel') || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
-      const cls = `skill${i ? '' : ' lamp'}${id ? open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}`;
+      const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}`;
       if (d.root.className !== cls) d.root.className = cls;
     });
     const row = $('gifts'), none = !!form; if (row.classList.contains('away') !== none) row.classList.toggle('away', none);

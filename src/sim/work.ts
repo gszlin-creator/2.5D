@@ -50,7 +50,7 @@ export const SETS: Partial<Record<SpotId, KeepId[]>> = { quay: ['boot', 'bottle'
 export type SupperId = 'eel' | 'egg' | 'cap' | 'omelette' | 'devilled' | 'chowder';
 export interface Supper { id: SupperId; needs: FindId[]; name: string; text: string; quip: string; /** Skills that have most use for it. */ suits: SkillId[] }
 export const SUPPERS: Record<SupperId, Supper> = {
-  eel: { id: 'eel', needs: ['eel'], name: 'Eel by Lamplight', text: 'The lantern fills half as fast again.', quip: 'Turn the lamp down and it gets shy.', suits: ['grave', 'change', 'reel'] },
+  eel: { id: 'eel', needs: ['eel'], name: 'Eel by Lamplight', text: 'His gear skills are ready half as fast again.', quip: 'Turn the lamp down and it gets shy.', suits: ['grave', 'change', 'reel'] },
   egg: { id: 'egg', needs: ['egg'], name: 'Egg on Everything', text: 'Tantrum, Sharpen and Rummage need only half their rest.', quip: 'Mostly on me.', suits: ['frenzy', 'sharpen', 'rummage'] },
   cap: { id: 'cap', needs: ['cap'], name: 'Hot Cap Broth', text: 'Every foe starts the fight alight, and whatever he sets alight burns 4 seconds longer.', quip: 'Serves one. Burns several.', suits: ['gale', 'coals', 'bite'] },
   omelette: { id: 'omelette', needs: ['eel', 'egg'], name: 'Eel Omelette', text: 'He starts every fight with all his skills rested.', quip: 'It folds itself.', suits: [] },
@@ -72,7 +72,7 @@ export const ALTERS: Record<AlterId, Alter> = {
   deep: A('deep', 'two', 'nail', 'Dig as You Go', 'Every fifth swing traps the foe for 2.5 seconds.'),
   dirt: A('dirt', 'two', 'penny', 'Dirt in the Eye', 'Every sixth swing softens the foe’s next hit by 60%.'),
   barb: A('barb', 'two', 'nail', 'Barbed Point', 'Every swing holds the foe’s next big move back by a fifth of a second.'),
-  rope: A('rope', 'two', 'flint', 'Tarred Rope', 'Blocking or breaking a big move takes 3 seconds off his skills’ rest.'),
+  rope: A('rope', 'two', 'flint', 'Tarred Rope', 'Stopping a big move, whatever does it, takes 3 seconds off his skills’ rest.'),
   second: A('second', 'two', 'nail', 'Second Point', 'Every swing at a trapped foe holds the trap shut a second longer.'),
   spark: A('spark', 'two', 'flint', 'Spark Point', 'Every swing at a trapped foe sets it alight for 3 seconds.'),
   oil: A('oil', 'two', 'flint', 'Fish Oil', 'Every swing at a burning foe heals him a little.'),
