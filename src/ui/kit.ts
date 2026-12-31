@@ -5,7 +5,7 @@ import { MINOR } from './look/words';
 import { bigIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
 import PLACES from './look/job-pictures.json';
-import type { FindId, SpotId } from '../sim/work';
+import type { FindId, KeepId, SpotId } from '../sim/work';
 import { cue } from '../sound';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
@@ -37,6 +37,7 @@ const G: Record<Glyph, string> = {
   fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
   forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
   dig: '<path d="M3 17C13 5 31 1 46 9l-1 5c-6-2-11-2-15-1l4 5-5 5-6-6C15 20 9 21 5 23z"/><path d="M21 17l6 6L10 45l-7-6z"/>',
+  cook: `<path d="M4 19h40v5h-3l-3 17c-1 3-3 4-6 4H16c-3 0-5-1-6-4L7 24H4z"/><path d="M13 28l2 11" ${LINE} stroke-width="2.6"/><path d="M31 1l5 2-7 15h-5zM12 15c-4-5 3-7 0-13 6 3 7 8 4 13z"/>`,
   tinker: '<path d="M13 5h21l9 8-4 4-6-4v7H13z"/><path d="M19 20h9l2 25h-13z"/>',
   core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT, cleaver: CLEAVER, sack: SACK,
   junk: `<path d="M8 3h11l1 17 11 5c4 2 5 5 4 9H6z"/><path d="M8 26h11" ${LINE} stroke-width="2.4"/><path d="M31 3l12 3-3 14-9-2z"/><path d="M3 37l42 2-4 7H8z"/>`,
@@ -82,7 +83,7 @@ const HAVE = PICS as Record<string, string>, ALIAS: Record<string, string> = { b
 export const thing = (k: Glyph) => { const src = HAVE[k] ?? HAVE[ALIAS[k]]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : `<span class="thing"><canvas class="chip bare" data-bare="1" data-id="${k}"></canvas></span>`; };
 
 /** One of the rare things his jobs turn up, and a picture of a place he works. Both made by tools/job-pictures.mjs. */
-export const find = (id: FindId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;
+export const find = (id: FindId | KeepId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;
 export const shot = (id: SpotId) => `<img class="shot" alt="" src="${PLACES[id]}">`;
 
 /** Ten strokes on a board, crossed off in fives. The tenth is gold. */

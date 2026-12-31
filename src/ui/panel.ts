@@ -1,13 +1,14 @@
 import {
-  CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, PERKS, REGIONS, BOSS_EVERY, killsFor, type RegionId, TWISTS, TWIST_AT,
+  CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, REGIONS, BOSS_EVERY, killsFor, TWISTS, TWIST_AT,
   JUNK, WEAPONS, WEAPON_IDS, type LoadId, type WeaponId,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type Rule, type SkillId,
   placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, bladePower, clearedOf, placeOf, setPlace, carry, handOf, loadOf, looksOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
-import { ALTERS, FINDS, SPOTS, type Make, SUPPERS } from '../sim/work';
-import { alteredOf, findsOf, goTo, help, nextFind, nextUp, priceOf, ripe, spare, spotOf, want } from '../sim/engine';
-import { Trades, lacks, nameOf, standing } from './trades';
+import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
+import { alteredOf, findsOf, fit, goTo, help, nextFind, nextUp, priceOf, ripe, spare, spotOf, want } from '../sim/engine';
+import { type Part, Trades, lacks, nameOf, standing } from './trades';
+import { dive, stuffs } from './levels';
 import { find, burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
 import { look, place } from './look';
 import { overture } from './card';
@@ -60,6 +61,7 @@ export class Panel {
       $('skills').append(root);
     }
     $('next').onclick = () => { const n = nextUp(get()); if (n) this.wish(n.make); };
+    $('sheet').addEventListener('pointerdown', (ev) => { this.press = { x: ev.clientX, y: ev.clientY }; }, true); stuffs();
     // anywhere in the picture will do: he is not to be aimed at
     $('view').addEventListener('pointerdown', (ev) => { if (!(ev.target as HTMLElement).closest('button')) this.lend(); });
     addEventListener('keydown', (ev) => { if (ev.key === ' ' && ev.target === document.body) this.lend(); });
@@ -72,7 +74,14 @@ export class Panel {
   /** A tap at the right moment helps him along. */
   onHelp: (job: WorkId) => void = () => {};
   private lend() { const s = this.get(), job = jobOf(s); if (job !== 'fight' && help(s)) this.onHelp(job); }
-  private trades = new Trades({ get: () => this.get(), act: (ok) => this.act(ok), redraw: (top) => { this.draw(); if (top) $('sheet').querySelector('.body')!.scrollTop = 0; }, go: (id) => this.leave(() => goTo(this.get(), id), () => `${SPOTS[id].quip}`), want: (m) => this.wish(m), sheet: $('sheet') });
+  private trades = new Trades({
+    get: () => this.get(), act: (ok) => this.act(ok), sheet: $('sheet'), want: (m) => this.wish(m), fit: (id) => this.act(fit(this.get(), id)), skills: () => this.turn('rotation'),
+    redraw: (way) => { const top = () => { this.draw(); if (way) { const b = $('sheet').querySelector('.body'); if (b) b.scrollTop = way === 'rise' ? this.slid : 0; } }; if (way === 'dive') this.slid = $('sheet').querySelector('.body')?.scrollTop ?? 0; if (way === 'dive' || way === 'rise') { if (way === 'dive') this.eyes.push(this.press); dive($('sheet'), way, way === 'rise' ? this.eyes.pop() ?? this.press : this.press, top); } else top(); },
+    go: (id) => this.leave(() => goTo(this.get(), id), () => `${SPOTS[id].quip}`),
+    fight: (id) => this.leave(() => { const s = this.get(); return (s.place ?? null) === id ? setJob(s, 'fight') : setPlace(s, id); }, () => ''),
+  });
+  /** Where he last pressed, and where each level was gone into, so that the way back shrinks into the same thing. */
+  private press = { x: innerWidth / 2, y: innerHeight * 0.6 }; private eyes: { x: number; y: number }[] = []; private slid = 0;
   /** Behind the curtain, and off. */
   private leave(f: () => unknown, say: () => string) { slam($('boards'), () => { if (!f()) return; this.onJob(); this.work(); this.save(); this.hint(say(), 6); this.open(null); this.draw(); }); }
   /** Make it if he can, or go and get what is missing. Either way one tap. */
@@ -83,7 +92,10 @@ export class Panel {
   /** Somebody has changed everything at once. */
   reset() { this.trades.open(null); this.had = looksOf(this.get()); this.open(null); this.work(); this.arrange(); this.draw(); }
   /** The page of one job, from anywhere. */
-  trade(job: WorkId) { this.trades.open(job); if (this.tab === 'jobs') { this.draw(); $('sheet').querySelector('.body')!.scrollTop = 0; } else this.turn('jobs'); }
+  trade(job: JobId, part?: Part, weapon?: WeaponId) {
+    if (this.tab !== 'jobs') { this.eyes = []; this.trades.open(job, part, weapon); this.turn('jobs'); return; }
+    this.eyes = [this.press]; this.slid = $('sheet').querySelector('.body')?.scrollTop ?? 0; dive($('sheet'), 'dive', this.press, () => { this.trades.open(job, part, weapon); this.draw(); });
+  }
 
   /** What the phone keeps back at each edge for its clock, camera and so on. */
   private kept() { const c = getComputedStyle($('safe')), n = (v: string) => parseFloat(v) || 0; return { top: n(c.top), right: n(c.right), bottom: n(c.bottom), left: n(c.left) }; }
@@ -124,7 +136,7 @@ export class Panel {
     if (t === null && this.wide) t = this.tab ?? 'rotation';
     const fresh = t !== this.tab, s = this.get();
     if (fresh && t === 'gear') { this.newly = s.fresh ?? []; s.fresh = []; if (this.newly.length) this.pocket = 'sack'; }
-    this.tab = t; if (t !== 'jobs') this.trades.open(null);
+    if (t !== 'jobs' || (fresh && this.tab === 'jobs')) this.trades.open(null); this.tab = t;
     if (t) this.seen.delete(t);
     for (const b of $('tabs').querySelectorAll('button')) {
       const on = b.dataset.tab === t;
@@ -149,6 +161,7 @@ export class Panel {
       case 'job': slam($('boards'), () => { this.onJob(); this.work(); this.draw(); }); if (!ev.some((x) => x.t === 'made')) this.hint('Nothing left to do here. Back to the usual.', 5); break;
       case 'made': { const m = e.make, it = m.what === 'supper' ? SUPPERS[m.id]! : ALTERS[m.id]!; this.hint(`${nameOf(m)}. ${it.text}`, 9); this.draw(); break; }
       case 'rare': this.queue(`${FINDS[e.id].name}. “${FINDS[e.id].quip}”`, 5); if (this.tab) this.draw(); break;
+      case 'kept': this.queue(`${KEEPS[e.id].name}, for the collection. “${KEEPS[e.id].quip}”${e.last ? ` That is all of ${SPOTS[e.from].name}.` : ''}`, 6); if (this.tab) this.draw(); break;
       case 'jobMark': { const n = spare(s, e.job); if (n > 0) { this.queue(`${JOBS[e.job].name} has taught him something. ${n === 1 ? 'A mark' : `${n} marks`} to spend, under Jobs.`, 7); this.seen.add('jobs'); } this.draw(); break; }
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'gear' && e.job !== 'forage')) this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
@@ -202,7 +215,7 @@ export class Panel {
   away(a: Away) {
     const d = $<HTMLDialogElement>('away'), h = Math.floor(a.seconds / 3600), m = Math.floor((a.seconds % 3600) / 60);
     const time = [h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minute${m > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
-    const body = make(`<div class="body tally">${a.gold ? `<b class="big">+${short(a.gold)}</b><span>gold in ${time || 'no time at all'}</span>` : `<b class="big">${JOBS[jobOf(this.get())].doing}</b><span>for ${time || 'no time at all'}</span>`}<ul>${([['Foes beaten', a.kills], ['Rooms cleared', a.miles], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Suppers and alterations', a.made]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]).concat(a.found.map((k) => ['Found', WEAPONS[k].name]), [...new Set(a.rare)].map((k) => [FINDS[k].name, `${a.rare.filter((x) => x === k).length}`])).map(([k, v], i) => `<li style="--n:${i + 1}">${k} <b>${v}</b></li>`).join('')}</ul></div>`);
+    const body = make(`<div class="body tally">${a.gold ? `<b class="big">+${short(a.gold)}</b><span>gold in ${time || 'no time at all'}</span>` : `<b class="big">${JOBS[jobOf(this.get())].doing}</b><span>for ${time || 'no time at all'}</span>`}<ul>${([['Foes beaten', a.kills], ['Rooms cleared', a.miles], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Suppers and upgrades', a.made]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]).concat(a.found.map((k) => ['Found', WEAPONS[k].name]), [...new Set(a.rare)].map((k) => [FINDS[k].name, `${a.rare.filter((x) => x === k).length}`]), a.kept.map((k) => ['For the collection', KEEPS[k].name])).map(([k, v], i) => `<li style="--n:${i + 1}">${k} <b>${v}</b></li>`).join('')}</ul></div>`);
     const b = make<HTMLButtonElement>('<button class="slab go main" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="14">Back to business</button>');
     b.onclick = () => slam(d.querySelector('[data-boards]')!, () => d.close());
     body.append(b);
@@ -238,9 +251,11 @@ export class Panel {
   private draw(fresh = false) {
     const s = this.get(), sheet = $('sheet'), top = fresh ? 0 : sheet.querySelector('.body')?.scrollTop ?? 0;
     if (!this.tab) { sheet.replaceChildren(); return; }
+    const deep = this.tab === 'jobs' ? this.trades.level : 1; sheet.classList.remove('lv1', 'lv2', 'lv3'); sheet.classList.add(`lv${deep}`);
+    if (deep > 1) { const width = sheet.querySelector('.body')?.clientWidth; sheet.replaceChildren(...this.trades.page(s)); if (width === undefined) sheet.replaceChildren(...this.trades.page(s)); cutAll(sheet); this.trades.after(s); sheet.querySelector('.body')!.scrollTop = top; return; }
     const body = make('<div class="body"></div>');
     sheet.replaceChildren(this.tab === 'rotation' ? this.head('Skills', 'Each on its own clock. You say when.', 'hone')
-      : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `In the sack: ${this.stockOf(s, 'forage')}, ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
+      : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `He has ${this.stockOf(s, 'forage')} and ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
       : this.head('Sack', 'Everything in it has a use. Most have two.', 'swing'), body);
     if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
     this.back(sheet); cutAll(sheet); body.scrollTop = top; this.bought = null;
@@ -293,42 +308,18 @@ export class Panel {
     body.append(two);
   }
 
-  private put(job: JobId) {
-    const s = this.get(); if (s.level < JOBS_LEVEL || job === jobOf(s)) return;
-    slam($('boards'), () => { if (!setJob(this.get(), job)) return; this.onJob(); this.work(); this.save(); this.hint(''); this.open(null); this.draw(); });
-  }
   /** Hide what belongs to fighting while he does something else. */
   private work() { $('game').classList.toggle('working', jobOf(this.get()) !== 'fight'); this.onArrange(); }
   private stockOf(s: State, j: WorkId) { return j === 'forage' ? `${short(s.grub ?? 0)} grub` : `${short(s.scrap ?? 0)} scrap`; }
   private drawJobs(body: HTMLElement, s: State) {
-    if (this.trades.job) { this.trades.page(body, s); return; }
     (Object.keys(JOBS) as JobId[]).forEach((id, i) => {
-      const j = JOBS[id], on = jobOf(s) === id, can = s.level >= JOBS_LEVEL, now = id === 'fight' ? null : standing(s, id), left = id === 'fight' || !can ? 0 : spare(s, id), idle = id === 'tinker' && !s.making;
-      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b>${now && can ? '' : `<span class="uses">${j.text}</span>`}${now && can ? `<button class="pocket"><small>${now.note}</small><b>${now.name}</b></button>${left > 0 ? `<span class="more">${left === 1 ? 'A mark' : `${left} marks`} to spend</span>` : ''}` : id === 'fight' && clearedOf(s).length ? `<button class="pocket" aria-expanded="${this.map}"><small>Where</small><b>${this.where(s)}</b></button>` : id === 'fight' ? `<span class="stat">${s.bossReady && !on ? `${FOES[bossFor(s.mile)].name} is waiting` : placeName(s.mile)}</span>` : ''}</div>
-        <button class="price word${on ? ' on' : can ? '' : ' no'}" aria-pressed="${on}" aria-label="${on ? `${j.name}, doing this now` : j.name}" ${can || on ? '' : 'disabled'}>${on ? 'Busy' : can ? (idle ? 'Look' : 'Go') : `Level ${JOBS_LEVEL}`}</button></div>`);
-      e.querySelector<HTMLButtonElement>('.price')!.onclick = () => (idle && !on ? this.trade('tinker') : this.put(id));
-      const more = e.querySelector<HTMLButtonElement>('.pocket'); if (more) more.onclick = () => { if (id === 'fight') this.map = !this.map; else { this.trade(id); return; } this.draw(); };
+      const j = JOBS[id], on = jobOf(s) === id, can = s.level >= JOBS_LEVEL || id === 'fight', left = id === 'fight' || !can ? 0 : spare(s, id);
+      const now = id === 'fight' ? (s.bossReady && !on ? `${FOES[bossFor(s.mile)].name} is waiting` : s.place ? placeOf(s).name : placeName(s.mile)) : can ? standing(s, id) : '';
+      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abcab'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}${on ? '<em>Now</em>' : ''}</b><span class="stat">${now || j.text}</span></div>
+        <button class="price word lv2${can ? '' : ' no'}" aria-label="${can ? `Go to ${j.name}` : `${j.name} opens at level ${JOBS_LEVEL}`}" ${can ? '' : 'disabled'}>${can ? `Go${left > 0 ? `<small>${left === 1 ? '1 mark' : `${left} marks`}</small>` : ''}` : `Level ${JOBS_LEVEL}`}</button></div>`);
+      e.querySelector<HTMLButtonElement>('.price')!.onclick = (ev) => { ev.stopPropagation(); this.trade(id); }; if (can) e.onclick = () => this.trade(id);
       body.append(e);
-      if (id === 'fight' && this.map) this.drawPlaces(body, s);
     });
-  }
-
-  /** Whether the list of places to fight is laid open. */
-  private map = false;
-  private where(s: State) { return s.place ? placeOf(s).name : placeName(s.mile); }
-  /** The way on, and every cleared region: what it is good for, and what there is still to learn there. */
-  private drawPlaces(body: HTMLElement, s: State) {
-    body.append(make('<p class="info places">Foes are as tough everywhere as in your deepest room, and pay as well. Only the way on clears rooms.</p>'));
-    const all = make('<div class="twists things" role="group" aria-label="Where to fight"></div>');
-    [regionAt(s.mile), ...clearedOf(s)].forEach((r, i) => {
-      const id: RegionId | null = i ? r.id : null, on = (s.place ?? null) === id;
-      const lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && r.foes.includes(f) && !unlocked(s, k); })
-        .map((k) => `<small>${SKILLS[k].name}: beat ${FOES[SKILLS[k].from!].name}, ${s.beaten?.[SKILLS[k].from!] ?? 0} of ${SKILLS[k].wins}</small>`).join('');
-      const b = make<HTMLButtonElement>(`<button class="slab twist" aria-pressed="${on}" data-cut="${'ac'[i % 2]}" ${on ? 'data-fill="var(--green)" data-key="var(--bone)"' : 'data-fill="var(--soot2)"'}><b>${id ? r.name : 'Push on'}</b><span>${id ? '' : `${placeName(s.mile)}. `}${PERKS[r.perk].text}</span>${lesson}</button>`);
-      b.onclick = () => { if (on) return; slam($('boards'), () => { if (!setPlace(this.get(), id)) return; this.onJob(); this.work(); this.save(); this.hint(''); this.open(null); this.draw(); }); };
-      all.append(b);
-    });
-    body.append(all);
   }
 
   private bought: GearId | null = null;
@@ -358,16 +349,16 @@ export class Panel {
   }
   private drawGear(body: HTMLElement, s: State) {
     if (s.level >= JOBS_LEVEL) {
-      const eat = s.suppers ?? [], e = make(`<div class="slab item gear" data-cut="a" data-wedge="112" data-alt="var(--soot2)" data-x="#f1e6cc"><span class="ico">${eat.length ? find(eat[0].id) : thing('forage')}</span><div><b>${eat.map((m) => SUPPERS[m.id]!.name).join(' and ') || 'No supper'}</b><span class="stat">${eat.length ? `${eat.map((m) => m.left).join(' and ')} fights left` : 'He is running on nothing'}</span><span class="uses">${eat.map((m) => SUPPERS[m.id]!.text).join(' ') || 'A supper helps in every fight for a while.'}</span></div><button class="price word">Cook</button></div>`);
-      e.querySelector<HTMLButtonElement>('.price')!.onclick = () => this.trade('tinker'); body.append(e);
+      const eat = s.suppers ?? [], e = make(`<div class="slab item gear" data-cut="a" data-wedge="112" data-alt="var(--soot2)" data-x="#f1e6cc"><span class="ico">${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><div><b>${eat.map((m) => SUPPERS[m.id]!.name).join(' and ') || 'No supper'}</b><span class="stat">${eat.length ? `${eat.map((m) => m.left).join(' and ')} fights left` : 'He is running on nothing'}</span><span class="uses">${eat.map((m) => SUPPERS[m.id]!.text).join(' ') || 'A supper helps in every fight for a while.'}</span></div><button class="price word">Cook</button></div>`);
+      e.querySelector<HTMLButtonElement>('.price')!.onclick = () => this.trade('cook'); body.append(e);
     }
     const stat: Record<GearId, [string, (s: State) => number]> = { blade: ['grip', bladePower], sack: ['throw', sackPower], coat: ['health', maxHp], lantern: ['lantern power', lanternPower] };
     (Object.keys(GEAR) as GearId[]).forEach((id, i) => {
       const cost = gearCost(s.gear[id]), no = s.gold < cost, [word, of] = stat[id], then = { ...s, gear: { ...s.gear, [id]: s.gear[id] + 1 } };
       const holds: LoadId | null = id === 'blade' ? handOf(s) : id === 'sack' ? loadOf(s) : null, open = this.pocket === id;
-      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${thing(holds ?? id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div>${holds ? `<button class="pocket" aria-expanded="${open}"><small>${id === 'blade' ? 'In his hand' : 'To throw'}</small><b>${this.thing(holds).name}</b></button>` : `<b>${GEAR[id].name}</b>`}<span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}${id === 'blade' && s.level >= JOBS_LEVEL ? `<button class="patched">${alteredOf(s, handOf(s)).map((k) => ALTERS[k]!.name).join(' and ') || 'Have it altered'}</button>` : `<q>${GEAR[id].quip}</q>`}</div>
+      const e = make(`<div class="slab item gear${this.bought === id ? ' fresh' : ''}" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${no ? '#6d6350' : '#b4cc3c'}"><span class="ico">${thing(holds ?? id)}${s.gear[id] ? `<span class="patch">+${s.gear[id]}</span>` : ''}</span><div>${holds ? `<button class="pocket" aria-expanded="${open}"><small>${id === 'blade' ? 'In his hand' : 'To throw'}</small><b>${this.thing(holds).name}</b></button>` : `<b>${GEAR[id].name}</b>`}<span class="stat">${short(of(s))} to ${short(of(then))} ${word}</span>${GEAR[id].text ? `<span class="uses">${GEAR[id].text}</span>` : ''}${id === 'blade' && s.level >= JOBS_LEVEL ? `<button class="patched">${alteredOf(s, handOf(s)).length ? `Upgrade: ${alteredOf(s, handOf(s)).map((k) => ALTERS[k].name).join(' and ')}` : 'Upgrade this weapon'}</button>` : `<q>${GEAR[id].quip}</q>`}</div>
         <button class="price go${no ? ' no' : ''}" ${no ? 'disabled' : ''} aria-label="Improve ${GEAR[id].name} for ${cost} gold"><i class="coin"></i>${short(cost)}</button></div>`);
-      const bench = e.querySelector<HTMLButtonElement>('.patched'); if (bench) bench.onclick = () => this.trade('tinker');
+      const bench = e.querySelector<HTMLButtonElement>('.patched'); if (bench) bench.onclick = () => this.trade('tinker', 'where', handOf(s));
       e.querySelector<HTMLButtonElement>('.price')!.onclick = () => { const ok = buyGear(s, id); if (ok) this.bought = id; this.act(ok); };
       const swap = e.querySelector<HTMLButtonElement>('.pocket'); if (swap) swap.onclick = () => { this.pocket = open ? null : id as 'blade' | 'sack'; this.draw(); $('sheet').querySelector(`.pocket[aria-expanded=true]`)?.closest('.item')?.scrollIntoView({ block: 'start' }); };
       body.append(e);
@@ -387,7 +378,7 @@ export class Panel {
     // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
     const share = String(Math.max(0, Math.min(1, Math.ceil((life / full) * 40) / 40))), hp = $('hp');
     if (hp.dataset.frac !== share) { hp.dataset.frac = share; cut(hp); }
-    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? this.where(s) : SPOTS[spotOf(s, jobOf(s) as WorkId)].name);
+    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? s.place ? placeOf(s).name : placeName(s.mile) : SPOTS[spotOf(s, jobOf(s) as WorkId)].name);
     const pips = `${s.mile}:${s.kills}:${s.bossReady}:${s.place}`;
     if ($('pips').dataset.k !== pips) {
       $('pips').dataset.k = pips;
@@ -399,7 +390,7 @@ export class Panel {
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     // one ribbon, in one place, and only ever one thing on it
     const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : nextUp(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
-    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${find(next.make.id)}<span><small>${next.say}</small><b>${next.name}</b></span>`; cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
+    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${find(next.make.what === 'supper' ? SUPPERS[next.make.id].needs[0] : ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     if (this.due && !owed.dying && (s.mode !== 'walk' || !owed.bill) && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }
@@ -418,9 +409,9 @@ export class Panel {
     }
     const job = jobOf(s);
     if (job !== 'fight') {
-      const spot = SPOTS[spotOf(s, job)], bar = $('castbar'), k = 1 - (s.work ?? 0) / paceOf(s, job), m = s.making, now = ripe(s), fill = now || s.helped ? 'var(--green)' : 'var(--bone)', short_ = s.goal && job !== 'tinker' ? lacks(s, s.goal) : '';
+      const spot = SPOTS[spotOf(s, job)], bar = $('castbar'), k = 1 - (s.work ?? 0) / paceOf(s, job), m = s.making, now = ripe(s), fill = now || s.helped ? 'var(--green)' : 'var(--bone)', short_ = s.goal && !m ? lacks(s, s.goal) : '';
       title('castName', s.under ? 'Under the roof' : now ? 'Tap!' : s.helped ? 'Nicely' : spot.doing); w('castFill', k); bar.classList.toggle('now', now || !!s.helped);
-      txt('castTip', s.under ? `Out in ${Math.ceil(s.under)}` : job === 'tinker' ? (m ? `${nameOf(m)}, ${Math.floor(m.done)} of ${m.paid.blows}` : '') : s.goal ? (short_ ? `${short_} to go` : 'That is everything') : `${findsOf(s, spot.find!) ? `${findsOf(s, spot.find!)} ${FINDS[spot.find!].name}, next` : FINDS[spot.find!].name} in ${nextFind(s, spot.id)}. ${this.stockOf(s, job)}`);
+      txt('castTip', s.under ? `Out in ${Math.ceil(s.under)}` : job === 'tinker' || job === 'cook' ? (m ? `${nameOf(m)}, ${Math.floor(m.done)} of ${m.paid.blows}` : '') : s.goal ? (short_ ? `${short_} to go` : 'That is everything') : `${findsOf(s, spot.find!) ? `${findsOf(s, spot.find!)} ${FINDS[spot.find!].name}, next` : FINDS[spot.find!].name} in ${nextFind(s, spot.id)}. ${this.stockOf(s, job)}`);
       if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
     } else if (!e?.cast) $('castbar').hidden = true;
     txt('stock', job === 'fight' && s.grub ? `${short(s.grub)} grub` : '');

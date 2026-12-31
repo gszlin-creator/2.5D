@@ -68,17 +68,21 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 `RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
-## Four jobs
+## The jobs
 
-He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; forage for grub, eaten below half health; dig for scrap; tinker, which turns both into something. The rule that keeps it one game: **gold buys strength, jobs change how the skills go together.** So scrap no longer buys gear ranks (`src/sim/work.ts` has everything below, `test/work.test.ts` holds it to it).
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; tinker with weapons. The rule that keeps it one game: **gold buys strength, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
 
-- **Places** (`SPOTS`). Forage at Tallow Quay, the Loft (after the Toll Toad) or the Top Shelf (after the Moth); dig in Penny Pit, Paupers' Row (after the Watchman) or at Low Tide (after the Ferryman). All pay the same grub or scrap. What differs is the rare find, which comes every twelfth haul, always, with no luck in it.
-- **Suppers** (`SUPPERS`), cooked at the Dinner Bell: 10 grub and one find, for 40 fights. **Alterations** (`ALTERS`), made inside the sack: 40 scrap, 20 more for each one already made, and three finds, for one weapon for good. Each suits some skills and not others.
-- **Roots** (`ROOTS`). Each job's ten tally marks grow its own small root: a trunk, then one side that pays when you tap and one that pays in fights, each ending in a knot with a price. Tap a knot and the marks spend themselves on the way there; taking them back is free, except against a boss.
+**Go** on any job opens its page, and every page has the same three parts, always in sight: where, collection, skill tree. The levels are made of different things (`src/ui/levels.ts`): the list is green, a job's page oak and gold, a weapon on the bench wine velvet. Whatever leads down wears the colour of where it goes, and Back is always top left.
+
+- **Places** (`SPOTS`). The activity belongs to the place: fishing at Tallow Quay, egg fishing in the Loft, foraging on the Top Shelf; digging in Penny Pit and Paupers' Row, salvage at Low Tide. All pay the same grub or scrap. What differs is what turns up.
+- **Collections** (`SETS`, `KEEPS`). A rare thing every twelfth haul, which feeds the pot or the bench, and three to keep, at 10, 50 and 150 hauls. No luck in any of it. A finished place gives 1 more a haul. A new place needs its three before it ships.
+- **Suppers** (`SUPPERS`): grub and one or two rare finds, for 40 fights.
+- **Upgrades** (`ALTERS`): two for each weapon, made for that weapon, at work only while he holds it. Once made they are his; one is fitted at a time and changing over is free. Coats and things in the sack have none. A new weapon needs its two before it ships.
+- **Trees** (`ROOTS`). Each job's ten tally marks grow its own small tree: a trunk, one side that pays when you tap and one that pays while you do not, each ending in a knot with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere, and a test says so.
 - **Lend a hand.** In the last quarter of a haul a tap anywhere on the picture brings in one more. Nothing is lost by not tapping.
 - **One ribbon** (`nextUp`, `want`). When a boss has beaten him it says which supper would help; a tap takes him to where the missing thing is; when there is enough it offers to cook; then he goes back to the fight by himself.
 
-The pages are in `src/ui/trades.ts`, the root's drawing in `src/ui/roots.ts`, the places in `src/render/places.ts` and `sites.ts`. `tools/job-pictures.mjs` makes the small pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
+The pages are in `src/ui/trades.ts`, the tree's drawing in `src/ui/roots.ts`, the places in `src/render/places.ts` and `sites.ts`, the small things in `src/render/props.ts`. `tools/job-pictures.mjs` makes the pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
 
 ### The clarity rule
 

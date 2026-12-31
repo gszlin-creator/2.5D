@@ -204,18 +204,19 @@ export const JUNK = { name: 'Generic Trash', quip: 'Whatever is on top. I do not
 /** Paid in Full, as a multiple of his throwing power: trash, then anything with an effect of its own. */
 export const HEAVY = { junk: 3.6, weapon: 2.9 };
 
-/** One thing at a time. Fighting is the main one; the other three each make him better at it. */
-export type JobId = 'fight' | 'forage' | 'dig' | 'tinker';
+/** One thing at a time. Fighting is the main one; the others each make him better at it. */
+export type JobId = 'fight' | 'forage' | 'dig' | 'cook' | 'tinker';
 export type WorkId = Exclude<JobId, 'fight'>;
 export const JOBS_LEVEL = 3;
 /** time: seconds from one haul, or one blow of the hammer, to the next. */
 export const JOBS: Record<JobId, { name: string; place: string; doing: string; time: number; text: string; quip: string }> = {
   fight: { name: 'Fight', place: '', doing: 'Fighting', time: 0, text: 'Gold, levels and new skills.', quip: 'They started it. Broadly.' },
-  forage: { name: 'Forage', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub to eat, and something rare for supper.', quip: 'Gone fishing. Keep my place.' },
-  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, for changing what a weapon does.', quip: 'Finders, keepers. Diggers, owners.' },
-  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Cooks suppers and alters weapons.', quip: 'It is not broken. It is waiting.' },
+  forage: { name: 'Gather', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub, and something rare for the pot.', quip: 'Gone fishing. Keep my place.' },
+  dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, and something rare for the bench.', quip: 'Finders, keepers. Diggers, owners.' },
+  cook: { name: 'Cook', place: 'The Dinner Bell', doing: 'Cooking', time: 2, text: 'Suppers. Each one changes how he fights for a while.', quip: 'It still rings if you stir it wrong.' },
+  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Upgrades for weapons. Two for each.', quip: 'It is not broken. It is waiting.' },
 };
-export const WORK_IDS: WorkId[] = ['forage', 'dig', 'tinker'];
+export const WORK_IDS: WorkId[] = ['forage', 'dig', 'cook', 'tinker'];
 /** Every tally mark on a job makes it this much quicker. */
 export const JOB_PACE = 0.05;
 /** Eaten below half health in a fight, one at a time. */
