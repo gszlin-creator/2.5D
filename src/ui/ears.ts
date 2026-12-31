@@ -22,7 +22,7 @@ export function ears(game: HTMLElement, me: HTMLElement) {
   document.addEventListener('click', (ev) => { const t = ev.target as Element, b = t.closest('button'); if (b?.disabled || b?.id === 'note') return; const c = touched(t); if (c) cue(c); }, true);
   document.addEventListener('change', (ev) => { if (ev.target instanceof HTMLSelectElement) cue('quill'); }, true);
 
-  const b = document.createElement('button'), pic = document.createElement('canvas'); b.id = 'note'; b.append(pic); me.append(b);
+  const b = document.createElement('button'), pic = document.createElement('canvas'); b.id = 'note'; b.append(pic); (me.querySelector('.hp p') ?? me).append(b); // after his health, however long that gets
   const show = () => { const { on, music, effects } = sound.levels, any = on && music + effects > 0; draw(pic, any); b.setAttribute('aria-label', any ? 'Sound' : 'Sound, off'); };
   let sheet: HTMLElement | null = null;
   const away = (ev: Event) => { if (sheet && !sheet.contains(ev.target as Node) && !b.contains(ev.target as Node)) close(); }, esc = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { close(); b.focus(); } };
