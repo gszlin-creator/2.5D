@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { SKILLS, SKILL_IDS } from '../src/sim/data';
+import { newGame, restOf } from '../src/sim/engine';
+import { type Kit, firstKit } from '../src/sim/hoard';
+import * as LIB from '../src/sim/library';
+import { FILE_IDS, FORMS, FORM_IDS, LIMBS, LINE, PAGE, PAGES, type Shelf, WISHES, answers, byLevel, canTurn, cardId, entryName, find, fits, folderOf, foldersOf, giveBack, goes, handFor, needs, open, pageOf, pathTo, playedBy, raise, settle, shown, spare, standing, stepsLeft, stuck, unlock, use, want, working } from '../src/sim/library';
+import { measure } from '../src/sim/measure';
+
+const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt', 'jaw-trap', 'pot-lid'], fresh: [], slots: ['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid'], uses: {}, unlocked: [], points: 8, met: [], wanted: null, places: [1, 1, 1, 4], notes: 100, rare: [], kit: firstKit(), things: ['cleaver', 'merchant'], broken: [], form: null, auto: 'tap' });
+/** Unlocks everything there is, and says how many cards that was. */
+const buyAll = (L: typeof LIB, s: Shelf) => { for (let go = true; go;) { go = false; for (const l of Object.keys(L.LIMBS)) if (L.unlock(s, l)) go = true; } return s.unlocked.length; };
+/** The cabinet as it will be when every agreed skill is in the game. */
+const UNBUILT = ['Rusty Nail', 'Wind-Up Rat', 'Hold My Drink', 'The Five Slaps', 'Standing Very Still', 'Run-Up', 'Next, Please', 'Low Blow', 'Souvenir', 'Last Straw', 'Lean On It', 'Timber', 'Round and Round', 'It’s Stuck', 'Glue Pot', 'Bad Eggs', 'Wrong Bottle', 'Swig', 'Tripwire', 'Kettle', 'Loose Screw', 'Pass It On', 'Also On Fire', 'Put It Out', 'Everything Burns'];
+async function later(names: string[]): Promise<typeof LIB> {
+  vi.resetModules(); vi.doMock('../src/sim/data', async () => { const D = await vi.importActual<typeof import('../src/sim/data')>('../src/sim/data'), more = Object.fromEntries(names.map((name, i) => [`x${i}`, { ...D.SKILLS.bonk, name }])); return { ...D, SKILLS: { ...D.SKILLS, ...more }, SKILL_IDS: [...D.SKILL_IDS, ...Object.keys(more)] }; });
+  const L = await import('../src/sim/library'); vi.doUnmock('../src/sim/data'); vi.resetModules(); return L;
+}
+describe('the cabinet', () => {
+  it('holds every skill of the game but those that come with gear', () => { const gone = ['Shallow Grave', 'Reel In', 'Loose Change', 'Throw Anchor', 'Skull Toss']; expect(PAGES.map((p) => p.name).sort()).toEqual(SKILL_IDS.map((k) => SKILLS[k].name).filter((n) => !gone.includes(n)).sort()); for (const p of PAGES) expect(pageOf(p.skill)).toBe(p); });
+  it('has nothing unfinished on any page', () => { for (const p of PAGES) { expect(p.text.length, p.name).toBeGreaterThan(8); expect(p.where, p.name).toBeTruthy(); } for (const l of Object.values(LIMBS)) for (const r of l.rungs) { expect(r.text.length, r.name).toBeGreaterThan(12); expect(r.line, r.name).toBeTruthy(); } expect(JSON.stringify([PAGES, LIMBS])).not.toMatch(/To be written|To be decided|undefined|Passive \d/); });
+  it('shows no drawer or folder that is empty', () => { expect(FILE_IDS).toEqual(['unarmed', 'armed', 'alchemy', 'tinker', 'mend', 'hob', 'arson']); for (const f of FILE_IDS) for (const l of foldersOf(f)) expect(LINE[l.id].length + PAGES.filter((p) => folderOf(p.id) === l.id).length, l.id).toBeGreaterThan(0); expect(foldersOf('armed').map((l) => l.id)).toEqual(['armed', 'armed/one-handed/scrapping']); });
+  it('knows which comes first', () => { const g = goes(PAGE['patched-bellows'], PAGE['lit-bottle'])!; expect([g.first.name, g.then.name, g.tie]).toEqual(['Lit Bottle', 'Patched Bellows', 'burn']); });
+  it('swaps, and trades places', () => { const s = shelf(); expect(use(s, 'patched-bellows', 1)).toBe(true); expect(s.slots[1]).toBe('patched-bellows'); use(s, 'pot-lid', 0); expect(s.slots).toEqual(['pot-lid', 'patched-bellows', 'jaw-trap', 'lit-bottle']); expect(use(s, 'bite', 0)).toBe(false); expect(fits(s, PAGE['hot-coals'])).toBe(2); });
+  it('finds by name first', () => { expect(find('coal', PAGES)[0].name).toBe('Hot Coals'); expect(find('burning', PAGES).length).toBeGreaterThan(1); expect(find('zzz', PAGES)).toEqual([]); });
+  it('says what a level will bring, but nothing of what foes teach until it is his', () => { const s = shelf(); expect(shown(s, PAGE.tantrum)).toBe(true); expect(PAGE.tantrum.where).toBe('Comes at level 16'); expect(byLevel(1).sort()).toEqual(['headbutt', 'lit-bottle']); expect(byLevel(16)).toContain('tantrum'); expect(shown(s, PAGE.bite)).toBe(false); s.known.push('bite'); expect(shown(s, PAGE.bite)).toBe(true); });
+  it('keeps a hidden drawer shut until he opens it, or has a skill from it', () => { const s = shelf(); expect(open(s, 'arson')).toBe(false); expect(unlock(s, 'arson')).toBeNull(); s.met.push('arson'); expect(open(s, 'arson')).toBe(true); const q = shelf(); q.known.push('hot-coals'); expect(open(q, 'arson')).toBe(true); expect(FILE_IDS.filter((f) => !open(shelf(), f))).toEqual(['arson']); });
+  it('counts only what works with what he holds, and finds him something that will do', () => { expect([needs('pocket-sand'), needs('headbutt')]).toEqual(['one', null]); expect(working(['headbutt', 'pot-lid', null, null], 'spade')).toEqual(['headbutt', null, null, null]); expect(handFor(['spade'], 'spade', 'pot-lid')).toBeNull(); expect(handFor(['merchant', 'spade', 'sock'], 'spade', 'pot-lid')).toBe('sock'); expect(handFor(['cleaver'], 'hook', 'headbutt')).toBe('hook'); });
+  it('raises a place for notes, and stops at a breakpoint without the rare thing', () => { const s = shelf(); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([2, 88]); expect(raise(s, 3)).toBe(false); s.rare.push('The Sexton’s Ledger'); expect(raise(s, 3)).toBe(true); expect(s.rare).toEqual([]); });
+});
+describe('folders', () => {
+  it('put every passive and every skill points can buy in one line, once', () => { const all = Object.values(LINE).flat(), skills = all.flatMap((e) => ('skill' in e ? [e.skill] : [])); expect(skills.sort()).toEqual(PAGES.filter((p) => p.from === 'tree').map((p) => p.id).sort()); expect(all.length - skills.length).toBe(40); const ids = Object.keys(LINE).flatMap((l) => LINE[l].map((e) => cardId(l, e))); expect(new Set(ids).size).toBe(ids.length); });
+  it('file every skill in a folder of its own drawer', () => { for (const p of PAGES) expect(folderOf(p.id).split('/')[0], p.name).toBe(p.file); });
+  it('unlock in order, for a point each, out of one pool', () => {
+    const s = shelf(); expect(unlock(s, 'unarmed/battering-ram')).toBeNull(); expect(standing(s, 'unarmed/battering-ram', 0)).toEqual({ after: 'Not Fair', folder: 'Basics' }); expect(standing(s, 'unarmed', 1)).toEqual({ after: 'Not Fair' });
+    expect(unlock(s, 'unarmed')).toEqual({ rung: 0 }); expect(unlock(s, 'unarmed/battering-ram')).toEqual({ rung: 0 }); expect(s.unlocked).toEqual(['not-fair', 'running-start']); expect(spare(s)).toBe(6); s.points = 2; expect(unlock(s, 'tinker')).toBeNull();
+  });
+  it('ask for what comes before a folder, even through one that is not there yet', () => { const s = shelf(); expect(standing(s, 'armed/one-handed/scrapping', 0)).toEqual({ after: 'Fourth Time Lucky', folder: 'Basics' }); expect(unlock(s, 'armed/one-handed/scrapping')).toBeNull(); unlock(s, 'armed'); expect(unlock(s, 'armed/one-handed/scrapping')).toEqual({ skill: 'pocket-sand' }); expect(s.known).toContain('pocket-sand'); });
+  it('give the last card back with its point, unless something needs it', () => {
+    const s = shelf(), at = 'armed/one-handed/scrapping'; unlock(s, 'armed'); unlock(s, at); expect(stuck(s, 'armed')).toBeTruthy(); use(s, 'pocket-sand', 0); expect(giveBack(s, at)).toBe(false); use(s, 'lit-bottle', 0);
+    expect(giveBack(s, at)).toBe(true); expect(s.known).not.toContain('pocket-sand'); expect(giveBack(s, 'armed')).toBe(true); expect(spare(s)).toBe(8); expect(giveBack(s, 'armed')).toBe(false);
+  });
+  it('can all be unlocked, with nothing left over', () => { const s = { ...shelf(), points: 200, met: [...FILE_IDS] }; expect(buyAll(LIB, s)).toBe(Object.values(LINE).flat().length); expect(FORM_IDS.every((f) => canTurn(s, f))).toBe(true); });
+  it('end with whatever has a price, so it can always be given back', () => { for (const l of Object.values(LIMBS)) l.rungs.forEach((r, i) => { if (r.price && !r.form) expect(i, r.name).toBe(l.rungs.length - 1); }); });
+  it('teach each form where the form says, put the first on, and take it off when it is given back', () => { for (const f of FORM_IDS) expect(LIMBS[FORMS[f].limb].rungs[FORMS[f].step - 1].form).toBe(f); const s = shelf(); unlock(s, 'hob'); expect(s.form).toBe('hob'); expect(giveBack(s, 'hob')).toBe(true); expect(s.form).toBeNull(); });
+});
+describe('a skill that has just been built', () => {
+  it('turns up in its folder by itself, and leaves his cards alone', async () => { const L = await later(['Glue Pot']), s = shelf(); expect(L.PAGE['glue-pot'].file).toBe('alchemy'); expect(L.LINE['alchemy/throwing-it'].map((e) => L.entryName('alchemy/throwing-it', e))).toEqual(['Topped Up', 'Glue Pot', 'Warm Arm']); s.unlocked = ['topped-up']; expect(L.standing(s, 'alchemy/throwing-it', 0)).toBe('his'); expect(L.standing(s, 'alchemy/throwing-it', 1)).toBe('next'); expect(entryName('alchemy/throwing-it', LINE['alchemy/throwing-it'][1] ?? { rung: 0 })).toBe('Topped Up'); });
+  it('has its place kept, all 25 of them', async () => {
+    const L = await later(UNBUILT); for (const n of UNBUILT) expect(L.PAGES.some((p) => p.name === n), n).toBe(true); for (const p of L.PAGES) expect(L.folderOf(p.id).split('/')[0], p.name).toBe(p.file);
+    const s: Shelf = { ...shelf(), points: 200, met: [...L.FILE_IDS] }; expect(buyAll(L, s)).toBe(Object.values(L.LINE).flat().length); expect(Object.values(L.LINE).flat().length).toBeGreaterThan(Object.values(LINE).flat().length + 10);
+    for (const p of L.PAGES.filter((q) => q.from === 'tree')) { const q: Shelf = { ...shelf(), points: 60, met: [...L.FILE_IDS] }; L.want(q, p.id); expect(q.known.includes(p.id), p.name).toBe(true); }
+  });
+});
+describe('wanting a skill', () => {
+  it('leads there through every folder on the way, and only them', () => { expect([...new Set(pathTo(shelf(), 'pocket-sand').map((q) => q.limb))]).toEqual(['armed', 'armed/one-handed/scrapping']); });
+  it('spends his points on the way there, and ends when it is his', () => { const s = shelf(); s.points = 1; expect(want(s, 'pocket-sand')).toEqual([]); expect(spare(s)).toBe(0); expect(stepsLeft(s, 'pocket-sand')).toBe(1); s.points++; expect(settle(s)).toEqual(['pocket-sand']); expect(s.wanted).toBeNull(); });
+  it('never offers what points cannot buy', () => { for (const p of PAGES.filter((q) => q.from !== 'tree')) { const s = shelf(); s.points = 60; want(s, p.id); expect(s.wanted).toBeNull(); } for (const w of WISHES) expect(answers(shelf(), w.id).every((x) => x.p.from === 'tree')).toBe(true); });
+});
+describe('measuring four skills', () => {
+  const at = () => Object.assign(newGame(7), { level: 20, mile: 20, gear: { blade: 10, sack: 10, coat: 10, lantern: 10 } }), m = (four: string[], uses = 0, kit?: Kit) => measure(at(), playedBy(four).map((k) => k && { skill: k, uses }), 'all', kit), some = ['lit-bottle', 'headbutt', 'pot-lid', 'quick-stitches'];
+  it('is the same every time, and leaves his game alone', () => { const s = at(), was = JSON.stringify(s); const a = measure(s, [{ skill: 'kindle' }, null, null, null]); expect(measure(s, [{ skill: 'kindle' }, null, null, null])).toEqual(a); expect(JSON.stringify(s)).toBe(was); });
+  it('counts what skills do for each other', () => { expect(m(['patched-bellows', 'lit-bottle', 'pot-lid', 'quick-stitches']).damage).toBeGreaterThan(m(['patched-bellows', 'pocket-sand', 'pot-lid', 'quick-stitches']).damage); });
+  it('gives a lid to defence and stitches to sustain', () => { const a = m(['lit-bottle', 'headbutt', 'jaw-trap', 'pot-lid']), b = m(['lit-bottle', 'headbutt', 'jaw-trap', 'quick-stitches']); expect(a.defence).toBeGreaterThan(b.defence); expect(b.sustain).toBeGreaterThan(a.sustain); });
+  it('counts what he has on him, unless it is broken', () => { const club: Kit = { ...firstKit(), hand: 'jotunn' }, orb: Kit = { ...firstKit(), sack1: 'orb' }, plain = m(some, 0, firstKit()); expect(m(some, 0, club).damage).toBeGreaterThan(plain.damage); expect(m(some, 0, orb).defence).toBeGreaterThan(plain.defence); const s = at(); s.broken = ['jotunn']; expect(measure(s, playedBy(some).map((k) => k && { skill: k }), 'all', club).damage).toBeLessThan(plain.damage * 1.02); });
+  it('goes up with practice', () => { expect(restOf(at(), 'bonk')).toBeGreaterThan(0); expect(m(some, 23000).power).toBeGreaterThan(m(some).power); });
+});

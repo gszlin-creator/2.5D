@@ -23,8 +23,10 @@ export interface Skill {
   /** How many wins over that foe it takes. One, if not said. */
   wins?: number;
   said?: string;
-  /** He only knows it while this is in his hand. */
+  /** It comes with a weapon, and is his only while he holds it. */
   arm?: WeaponId;
+  /** The card in the cabinet that teaches it, for a point. `unlock` is then only when it used to come by itself. */
+  card?: string;
   /** Seconds. */
   cd: number;
   cast: number;
@@ -43,7 +45,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   guard: { id: 'guard', name: 'Pot Lid', unlock: 2, cd: 8, cast: 0, power: 'none', kind: 'Brawling', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.', quip: 'Dented by experts.' },
   gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
   snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a fifth of your health.', quip: 'Most of me is original.' },
-  sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
+  sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, card: 'pocket-sand', cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
   frost: { id: 'frost', name: 'Jaw Trap', unlock: 10, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
   frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 16, cd: 20, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 
@@ -62,13 +64,10 @@ export const SKILLS: Record<SkillId, Skill> = {
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
-/** The core skill has no cooldown. It fires whenever its energy is full. */
 /** What every won fight ends with. Only for show. */
 export const FLOURISH = 'Paid in Full';
 /** And what he says over a creep. */
 export const SENDOFF = 'No Refunds';
-/** A plain throw since the flourish took its name. Stand-in name; it goes when the row of gear skills comes. */
-export const CORE = { name: 'Heavy Throw', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
 
 /** Use it and it gets better. Uses needed for each tally mark: the first takes minutes, the last takes weeks. */
 export const MARKS = [20, 45, 100, 220, 480, 1000, 2200, 4800, 10500, 23000];
@@ -83,15 +82,15 @@ export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: st
   bonk: [{ name: 'Second Opinion', text: 'After hitting a staggered foe, it is ready again in 2 seconds.' }, { name: 'Ringing Ears', text: 'The foe’s next hit does 60% less.' }],
   kindle: [{ name: 'Good Oil', text: 'Burns for 10 seconds, not 6.' }, { name: 'Cooped Up', text: 'Burns twice as hot on a trapped foe.' }],
   guard: [{ name: 'Spiked Lid', text: 'Whatever it blocks gets hurt.' }, { name: 'Quick Wrists', text: 'A block takes 3 seconds off your other skills’ rest.' }],
-  gale: [{ name: 'Slow Pump', text: 'The flare is a third smaller, but the fire keeps burning.' }, { name: 'Backdraught', text: 'A flare fills a quarter of the lantern.' }],
+  gale: [{ name: 'Slow Pump', text: 'The flare is a third smaller, but the fire keeps burning.' }, { name: 'Backdraught', text: 'A flare makes his gear ready 5 seconds sooner.' }],
   snack: [{ name: 'Double Thread', text: 'Heals half as much again below half health.' }, { name: 'Padding', text: 'The foe’s next hit does 60% less.' }],
-  sand: [{ name: 'Coarse Grit', text: 'Softens three hits, not one.' }, { name: 'Glitter', text: 'Breaking a cast fills half the lantern.' }],
+  sand: [{ name: 'Coarse Grit', text: 'Softens three hits, not one.' }, { name: 'Glitter', text: 'Breaking a cast makes his gear ready 10 seconds sooner.' }],
   frost: [{ name: 'Strong Spring', text: 'Holds for 8 seconds, not 5.' }, { name: 'Ball and Chain', text: 'Holds back the next big move by 2 seconds.' }],
   frenzy: [{ name: 'Long Grudge', text: 'Lasts 9 seconds, not 6.' }, { name: 'Flailing', text: 'Swings hit 60% harder while it lasts.' }],
   coals: [{ name: 'Firelighter', text: 'Starts a burn if there is none to double.' }, { name: 'Hot Handles', text: 'Takes 5 seconds off the rest of Patched Bellows and Bite.' }],
   skulls: [{ name: 'Loose Jaws', text: 'Also hits twice as hard on a staggered foe.' }, { name: 'Good Grip', text: 'Keeps a trapped foe trapped for 3 more seconds.' }],
   sharpen: [{ name: 'Both Edges', text: 'Covers two damaging skills, each hitting 70% harder.' }, { name: 'And the Cleaver', text: 'Your next four swings hit twice as hard too.' }],
-  bite: [{ name: 'Tenderised', text: 'A staggered foe counts as cooked.' }, { name: 'Lamp Oil Finish', text: 'Used above 90% health, it fills a third of the lantern.' }],
+  bite: [{ name: 'Tenderised', text: 'A staggered foe counts as cooked.' }, { name: 'Lamp Oil Finish', text: 'Used above 90% health, it makes his gear ready 6 seconds sooner.' }],
   anchor: [{ name: 'Snagged', text: 'Also traps the foe for 4 seconds.' }, { name: 'Long Chain', text: 'Holds back the next big move by 7 seconds, not 4.' }],
   rummage: [{ name: 'Found It', text: 'The skill with the longest left to rest is ready at once.' }, { name: 'Spare Whetstone', text: 'The next skill that does damage hits twice as hard.' }],
   grave: [{ name: 'Overtime', text: 'Digging fills a quarter of the lantern.' }, { name: 'Mind the Step', text: 'Also traps the foe for 3 seconds.' }],
@@ -104,7 +103,7 @@ export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: st
 export const FIRST: SkillId[] = ['guard', 'sand', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'sharpen', 'gale', 'skulls', 'change', 'bonk', 'anchor', 'bite', 'rummage'];
 
 /** Levels at which each skill slot opens. */
-export const SLOT_LEVELS = [1, 1, 2, 5];
+export const SLOT_LEVELS = [1, 1, 1, 1];
 
 export const TICK = 0.1;
 export const RAGE_AFTER = 50;
@@ -186,8 +185,6 @@ export const LOOK_NOTES: Record<GearId, [string, string, string]> = {
 /** One goes in his hand and one, if he likes, on top of the sack to be thrown by Heavy Throw. He always goes back for it.
     Each does one thing held and another thrown, and both should give some skill a new partner. Never a bigger number alone. */
 export type WeaponId = 'cleaver' | 'spade' | 'hook' | 'sock' | 'club' | 'pick' | 'fish';
-/** What is thrown: a weapon, or whatever is on top. */
-export type LoadId = WeaponId | 'junk';
 /** What sort of weapon it is. Upgrades go by this, never by the weapon, so there are three racks however many weapons there are. */
 export type Grip = 'one' | 'two' | 'fist';
 export const GRIPS: Record<Grip, string> = { one: 'One-handed', two: 'Two-handed', fist: 'Fists' };
@@ -196,21 +193,18 @@ export interface Weapon {
   /** Where it comes from: the first win over a boss, or enough hauls at a job. Neither means he starts with it. */
   foe?: FoeId; job?: WorkId; hauls?: number;
   /** Holding it either does something to his swings or teaches a skill. */
-  skill?: SkillId; held: string; thrown: string;
+  skill?: SkillId; held: string;
 }
 export const WEAPONS: Record<WeaponId, Weapon> = {
-  cleaver: { id: 'cleaver', grip: 'one', name: 'Notched Cleaver', quip: 'One previous owner. Briefly.', held: 'Swings hit a sixth harder.', thrown: 'Hits three times as hard on a staggered foe.' },
-  spade: { id: 'spade', grip: 'two', name: 'Sexton’s Spade', quip: 'He will not need it. He is in it.', foe: 'watchman', skill: 'grave', held: 'Digs a hole for whatever you throw next.', thrown: 'Traps the foe for 6 seconds.' },
-  hook: { id: 'hook', grip: 'two', name: 'Boat Hook', quip: 'Reaches things that are not mine yet.', foe: 'ferryman', skill: 'reel', held: 'Makes the foe’s big move come when you are ready.', thrown: 'Goes through shells, and takes 5 seconds off every skill’s rest.' },
-  sock: { id: 'sock', grip: 'one', name: 'Sock of Pennies', quip: 'My savings. And a sock.', foe: 'toad', skill: 'change', held: 'Saves up swings for one big hit.', thrown: 'Bursts. A third of the lantern fills again.' },
-  club: { id: 'club', grip: 'one', name: 'Nailed Branch', quip: 'The nails were its idea.', foe: 'moth', held: 'Every swing keeps a burn going a little longer.', thrown: 'Soaked in lamp oil. The foe burns for 8 seconds.' },
-  pick: { id: 'pick', grip: 'two', name: 'Miner’s Pick', quip: 'Pointy both ways. No wrong end.', job: 'dig', hauls: 45, held: 'Swings hit twice as hard on a trapped foe.', thrown: 'Staggers the foe for 2.5 seconds.' },
-  fish: { id: 'fish', grip: 'two', name: 'Large Dead Pike', quip: 'Still fresher than the soup.', job: 'forage', hauls: 45, held: 'Every swing heals you a little.', thrown: 'The foe’s next two hits do 60% less.' },
+  cleaver: { id: 'cleaver', grip: 'one', name: 'Notched Cleaver', quip: 'One previous owner. Briefly.', held: 'Swings hit a sixth harder.' },
+  spade: { id: 'spade', grip: 'two', name: 'Sexton’s Spade', quip: 'He will not need it. He is in it.', foe: 'watchman', skill: 'grave', held: 'Digs a hole for whatever you throw next.' },
+  hook: { id: 'hook', grip: 'two', name: 'Boat Hook', quip: 'Reaches things that are not mine yet.', foe: 'ferryman', skill: 'reel', held: 'Makes the foe’s big move come when you are ready.' },
+  sock: { id: 'sock', grip: 'one', name: 'Sock of Pennies', quip: 'My savings. And a sock.', foe: 'toad', skill: 'change', held: 'Saves up swings for one big hit.' },
+  club: { id: 'club', grip: 'one', name: 'Nailed Branch', quip: 'The nails were its idea.', foe: 'moth', held: 'Every swing keeps a burn going a little longer.' },
+  pick: { id: 'pick', grip: 'two', name: 'Miner’s Pick', quip: 'Pointy both ways. No wrong end.', job: 'dig', hauls: 45, held: 'Swings hit twice as hard on a trapped foe.' },
+  fish: { id: 'fish', grip: 'two', name: 'Large Dead Pike', quip: 'Still fresher than the soup.', job: 'forage', hauls: 45, held: 'Every swing heals you a little.' },
 };
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
-export const JUNK = { name: 'Generic Trash', quip: 'Whatever is on top. I do not look.', thrown: 'No tricks, but there is a lot of it. Hits hardest.' };
-/** Heavy Throw, as a multiple of his throwing power: trash, then anything with an effect of its own. */
-export const HEAVY = { junk: 3.6, weapon: 2.9 };
 
 /** One thing at a time. Fighting is the main one; the others each make him better at it. */
 export type JobId = 'fight' | 'forage' | 'dig' | 'cook' | 'tinker';
@@ -234,10 +228,9 @@ export const RANK = 1.1;
 /** How a foe's health and blows grow from room to room: steeply for the first twenty, gently after. */
 export const growth = (mile: number, steep: number, gentle: number) => steep ** Math.min(19, mile - 1) * gentle ** Math.max(0, mile - 20);
 /** [first, steep, gentle, where it bends] */
-export const PRICE = { gear: [15, 2.2, 1.3, 12], xp: [30, 1.75, 1.25, 12] };
+export const PRICE = { xp: [30, 1.75, 1.25, 12] };
 const climb = ([first, steep, gentle, bend]: number[], n: number) => Math.round(first * steep ** Math.min(bend, n) * gentle ** Math.max(0, n - bend));
 export const xpFor = (level: number) => climb(PRICE.xp, level - 1);
-export const gearCost = (rank: number) => climb(PRICE.gear, rank);
 export const TOUGHER = { hp: [1.18, 1.06], dmg: [1.12, 1.04] } as const;
 export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;
 

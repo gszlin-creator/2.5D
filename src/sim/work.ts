@@ -1,5 +1,6 @@
 /** What his jobs are for. Gold makes him stronger; a job gets him something gold cannot buy, and each thing it gets changes which skills
     belong together. No DOM here. The rules that use these are in engine.ts. */
+import type { ItemId } from './hoard';
 import { type FoeId, GRIPS, type Grip, type SkillId, type WeaponId, type WorkId } from './data';
 
 /** Where he works. A new region may add a place to a job, never a new job or a new material. */
@@ -91,7 +92,7 @@ export const RACK = 2;
 /** What it takes to mend each weapon. A new weapon comes home broken and needs a line here, or takes PLAIN. */
 export interface Mend { scrap: number; finds: Partial<Record<FindId, number>> }
 export const PLAIN: Mend = { scrap: 20, finds: {} };
-export const MENDS: Partial<Record<WeaponId, Mend>> = {
+export const MENDS: Partial<Record<ItemId, Mend>> = {
   spade: { scrap: 15, finds: { nail: 1 } }, hook: { scrap: 25, finds: { flint: 1 } }, sock: { scrap: 35, finds: { penny: 2 } }, club: { scrap: 45, finds: { nail: 2 } },
   pick: { scrap: 20, finds: { penny: 1 } }, fish: { scrap: 20, finds: { eel: 1 } },
 };
@@ -100,7 +101,7 @@ export const FIT = { scrap: 40, more: 20, finds: 3, blows: 20 };
 export const MEND_BLOWS = 14;
 
 /** Something he is after, or has on the bench. */
-export type Make = { what: 'supper'; id: SupperId } | { what: 'alter'; id: AlterId } | { what: 'mend'; id: WeaponId };
+export type Make = { what: 'supper'; id: SupperId } | { what: 'alter'; id: AlterId } | { what: 'mend'; id: ItemId };
 
 /* ---- What a job teaches him. One short tree each, growing downwards: a trunk, then two ways on. Paid for by the job's own ten tally
    marks, and about that job alone: what makes him a better fighter is learnt elsewhere. One side pays when you tap, the other while you

@@ -21,6 +21,7 @@ import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Site, SITES } from './sites';
 import { FINDS, KEEPS, type SpotId } from '../sim/work';
+import { ITEMS } from '../sim/hoard';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { BOSS, CREEP, HUSH, hurry, Payoff } from './payoff';
@@ -327,7 +328,7 @@ export class Stage {
   private busy(waiting = false) { return this.acts.some((a) => (a.from >= 0 || waiting) && this.t < a.from + a.act.end * a.pace && !ANSWERS.includes(a.id)); }
   private begin(a: Showing<Event>, waiting: number) {
     a.from = this.t; a.pace = ANSWERS.includes(a.id) ? 1 : paceFor(waiting); this.anim.until = Math.min(this.anim.until, this.hard ? this.anim.until : this.t);
-    this.wind(a); const p = this.heroAt; p.x -= 0.2; this.number(a.id === 'core' ? CORE.name : SKILLS[a.id].name, 'call', p, 2.55);
+    this.wind(a); const p = this.heroAt; p.x -= 0.2; this.number(a.gift ? ITEMS[a.gift].gives : SKILLS[a.id].name, a.gift ? 'callcore' : 'call', p, 2.55);
   }
   private reveal(a: Showing<Event>) { if (a.shown) return; a.shown = true; this.hit(a.id, a.amount, a.flare, 'cut', a.crit); this.tell(a.left); const next = a.after; a.after = []; this.emit(next); }
   private acting() {
@@ -407,7 +408,7 @@ export class Stage {
     for (const e of evs) if (e.t === 'land') { const a = this.acts.find((x) => x.id === e.id && !x.landed); if (a) Object.assign(a, { landed: true, amount: e.amount, flare: e.flare, crit: e.crit, left: e.left }); }
     for (const e of evs) {
       if (e.t === 'cast') {
-        const a: Showing<Event> = { id: e.id, act: ACTS[e.id], from: -1, pace: 1, lit: this.raw.burn, held: this.raw.slow, landed: false, shown: false, amount: 0, flare: false, after: [] };
+        const a: Showing<Event> = { id: e.id, act: ACTS[e.id], from: -1, pace: 1, lit: this.raw.burn, held: this.raw.slow, landed: false, shown: false, amount: 0, flare: false, after: [], gift: e.gift };
         const l = evs.find((x) => x.t === 'land' && x.id === e.id); if (l?.t === 'land') Object.assign(a, { landed: true, amount: l.amount, flare: l.flare, crit: l.crit, left: l.left });
         this.emit(now.splice(0)); this.acts.push(a); if (ANSWERS.includes(a.id)) this.begin(a, 0); continue;
       }
@@ -438,9 +439,10 @@ export class Stage {
       case 'land': this.hit(e.id, e.amount, e.flare, 'cut', e.crit); this.tell(e.left); break;
       // a burn that has been stoked says so in every tick
       case 'burn': if (this.foe) { this.firstBurn ||= e.amount; this.number(e.amount, e.amount > this.firstBurn * 1.5 ? 'hotburn' : 'burn', this.foeAt, Math.min(1.5, this.foe.tall * 0.6)); } break;
+      case 'bleed': if (this.foe) this.number(e.amount, 'bleed', this.foeAt, Math.min(1.3, this.foe.tall * 0.5)); break;
       case 'heal': { this.art.embers(this.heroAt, 0.7, 40, 0.5, MINT, 1.6); this.pulse(this.heroAt, 0x70ffb0, 6); this.art.seal('ward', this.heroAt, 2.2, MINT, 1.2, 0.9); this.number(e.amount, 'heal', this.heroAt, 2.2); const p = this.heroAt; for (let i = 0; i < 16; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 1.3, p.y + Math.random(), p.z + 0.2, 0, 1 + Math.random(), 0, MINT, 1.8, 0.08, 0.9, 0); break; }
-      case 'foeSwing': this.struck(e.amount, false, e.blocked); break;
-      case 'foeHeavy': this.struck(e.amount, true, e.blocked); break;
+      case 'foeSwing': if (e.missed) { this.number('Miss!', 'block', this.heroAt, 2); break; } this.struck(e.amount, false, e.blocked); break;
+      case 'foeHeavy': if (e.missed) { this.number('Miss!', 'block', this.heroAt, 2); break; } this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { this.omen(e.kind); break; }
       case 'regrow': if (this.foe) { const p = this.foeAt, up = Math.min(2.4, this.foe.tall * 0.7); this.number(e.amount, 'regrow', p, up); for (let i = 0; i < 14; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 2.6, p.y + Math.random() * up, p.z + 0.4, 0, 0.8 + Math.random(), 0, MINT, 1.6, 0.08, 0.9, 0); } break;
       case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.trail(a, b, VIOLET, { c, time: 0.55, wait: i * 0.06, fat: true }); } this.hero.flash(0xc070ff, 0.45); this.number(e.amount, 'drain', h, 1.9); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }

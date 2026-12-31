@@ -47,6 +47,7 @@ export const KINDS = {
   regrow: { size: 0, ink: INK.life, way: 'climb', life: 0.95 },
   spike: { size: 1, ink: INK.ice, way: 'fly', life: 0.8 },
   burn: { size: 0, ink: INK.fire, way: 'climb', life: 0.95 },
+  bleed: { size: 0, ink: INK.bite, way: 'climb', life: 0.95 },
   hotburn: { size: 2, ink: INK.white, way: 'climb', life: 0.95 },
   core: { size: 3, ink: INK.coin, way: 'slam', life: 1.5, flash: '#8a4c14', roll: true },
   ouch: { size: 1, ink: INK.blood, way: 'drop', life: 0.75 },
@@ -87,6 +88,9 @@ export const SAYS: Record<Status, { text: string; kind: Kind; on: 'foe' | 'hero'
   staggered: { text: 'Staggered', kind: 'dazed', on: 'foe' },
   baited: { text: 'Baited', kind: 'hooked', on: 'foe' },
   hurried: { text: 'Hurried', kind: 'quick', on: 'hero' },
+  bleeding: { text: 'Bleeding', kind: 'rage', on: 'foe' },
+  frozen: { text: 'Frozen', kind: 'held', on: 'foe' },
+  fooled: { text: 'Sure to miss', kind: 'dirt', on: 'foe' },
 };
 
 const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', sand: 'earth', grave: 'earth', bite: 'bite' };

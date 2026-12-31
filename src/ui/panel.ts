@@ -10,6 +10,7 @@ import { isBroken, findsOf, fit, goTo, help, nextFind, nextUp, priceOf, ripe, sp
 import { type Part, Trades, fitted, lacks, mendedSay, nameOf, standing } from './trades';
 import { dive, stuffs } from './levels';
 import { find, burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
+import { ITEMS } from '../sim/hoard';
 import { look, place } from './look';
 import { overture } from './card';
 import { setMug } from './look/mono';
@@ -168,7 +169,9 @@ export class Panel {
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Fight, under Jobs.', 8); this.seen.add('jobs'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
-      case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” It is broken. Mend it under Jobs, at the bench.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
+      case 'thing': { const k = ITEMS[e.id]; this.queue(`Found: ${k.name}. ${s.broken?.includes(k.id) ? 'It is broken. Mend it under Jobs, at the bench.' : `${k.gives}: ${k.says}`}`, 7); this.draw(); break; }
+      case 'notes': this.queue(e.gold ? `Nothing left to find here. ${e.amount} study notes and ${e.gold} gold instead.` : `${e.amount} study notes. They make his skill slots stronger, under Goblin.`, 5); break;
+      case 'rareThing': this.queue(`${e.name}. A skill slot can go further with this.`, 6); break;
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
     }
   }
