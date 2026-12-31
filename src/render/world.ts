@@ -66,8 +66,16 @@ float sh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
         vec3 lW=vW;float stone=uClear*paved*(1.-steep),mid=big.b;
         if(stone>.5){vec2 P=fract(flat2);float r=floor((P.y+.022*sin(P.y*18.85))*10.),n=7.+floor(sh(vec2(r,7.))*1.99),hx=sh(vec2(r,3.)),c=floor(P.x*n+hx),id=sh(vec2(mod(c,n)+r*17.,5.));
           vec2 o=vec2((c+.5-hx)/n,(r+.5)/10.);o.y-=.022*sin(o.y*18.85);o=(o-P)*${TILE}.;lW=vec3(vW.x+o.x,vW.y,vW.z+o.y+roadZ(vW.x+o.x)-roadZ(vW.x));
-          mid=texture2D(uCloud,lW.xz*.036).b;float dev=dot(textureLod(uSkin,vec3(flat2,${layer('flag')}.),2.).rgb-textureLod(uSkin,vec3(flat2,${layer('flag')}.),5.).rgb,vec3(.333));
-          float top=smoothstep(.14,.36,pv0.a);pv.rgb=vec3(.48+.18*id)*mix(vec3(.94,1.,1.07),vec3(1.06,1.,.94),fract(id*7.3))*(1.+.10*(step(.06,dev)-step(dev,-.09)));pv.rgb*=mix(.52,1.,top);pv.a=pv0.a;ps.xy=mix(ps.xy,vec2(.5),.8);}
+          mid=texture2D(uCloud,lW.xz*.036).b;
+          // the mess is painted on, never worked out from the light, so it stays where it is however he and his lamp move: wear in flat patches,
+          // pale where feet have been, dirt drifted across from one stone to the next, and joints that are choked in places
+          vec3 at0=vec3(flat2,${layer('flag')}.);float dev=dot(textureLod(uSkin,at0,2.3).rgb-textureLod(uSkin,at0,5.).rgb,vec3(.333))*3.;
+          vec4 dr=texture2D(uCloud,vW.xz*.17+.31),dq=texture2D(uCloud,vW.xz*.62);float dirt=dr.r*.62+dq.g*.38+dev*.5,rub=dr.b*.55+dq.a*.45-dev*.55;
+          float top=smoothstep(.14,.36,pv0.a);top=max(top,step(.56,dq.r*.6+dr.g*.4)*.72);
+          float wear=.12*(step(.09,dev)-step(dev,-.09)-step(dev,-.24));
+          pv.rgb=vec3(.55+.13*id)*mix(vec3(.95,1.,1.06),vec3(1.05,1.,.95),fract(id*7.3))*(1.+wear)*(1.+.16*step(rub,.42)+.10*step(rub,.34));
+          pv.rgb=mix(pv.rgb,vec3(.42,.39,.34)*(1.+wear*.7),step(.58,dirt)*.5+step(.65,dirt)*.3);
+          pv.rgb*=mix(.58,1.,top);pv.a=pv0.a;ps.xy=mix(ps.xy,vec2(.5),.8);}
         paved*=1.-steep;vec4 slope=mix(sl,ps,paved);vec3 px=mix(un.rgb,pv.rgb,paved);
         vec3 hue=mix(mix(mix(uDirt,uMoss,green),uRock,steep),uPaving,paved);
         // moss creeps along the joints of the paving
