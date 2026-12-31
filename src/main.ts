@@ -1,5 +1,6 @@
 import './ui/style.css';
 import './ui/look/look.css';
+import './ui/look/fable.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
 import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
@@ -99,5 +100,8 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// Only in a copy built to compare interface looks.
+if (import.meta.env.VITE_COMPARE || import.meta.env.DEV) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
 
 if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });

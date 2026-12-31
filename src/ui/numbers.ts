@@ -113,10 +113,10 @@ const idOf = (name: string) => Object.values(SKILLS).find((k) => k.name === name
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
   readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private mid: number; private box = [0, 0]; private dot: number;
-  constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400) {
+  constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400, tall = 999) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'), own = look.measure(text, grand, Math.ceil(room / d) + 2); this.s = new Sheet(own.w, own.h); this.said = [text, grand];
+      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'), own = look.measure(text, grand, Math.ceil(room / d) + 2, tall / d); this.s = new Sheet(own.w, own.h); this.said = [text, grand];
       el.className = grand ? 'shout grand' : 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
@@ -156,7 +156,7 @@ export class Numbers {
     this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
   }
   private box = [0, 0]; private wide = 1;
-  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell, this.wide * this.cell); }
+  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell, this.wide * this.cell, this.box[1]); }
   private drop(p: Pop) { p.s.el.remove(); p.over?.el.remove(); }
 
   /** x, y in CSS pixels. amount: say a number instead of a text. */
@@ -182,7 +182,7 @@ export class Numbers {
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
     }
     // the finisher's crosses the whole view, along the floor below the two of them
-    if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.68 : 0.64); } else
+    if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.68 : 0.64); p.y = Math.min(p.y, this.h - s.h / 2 - 2); } else
     // a skill's name comes in from the left edge, low down, under the two of them and over the controls
     if (k.scroll) this.low(p);
     p.nx = p.x; p.ny = p.y;

@@ -1,8 +1,10 @@
 <body style="margin:0;background:#46525a"><style>canvas{image-rendering:pixelated;margin:3px}</style><script type="module">
-// The transition and the call-outs, a frame at a time.
-import '/src/ui/style.css';import '/src/ui/look/look.css';import {look} from '/src/ui/look/index.ts';import {Sheet} from '/src/ui/look/dots.ts';import {ready} from '/src/ui/kit.ts';
-document.body.style.overflow='auto';document.body.style.background='#46525a';await ready;
+// The transition, the call-outs and the title cards, a frame at a time. ?look=mono shows the live look; ?w= is the width of the view.
+import '/src/ui/style.css';import '/src/ui/look/look.css';import {look,setLook} from '/src/ui/look/index.ts';import {setMug} from '/src/ui/look/mono.ts';import {Sheet} from '/src/ui/look/dots.ts';import {ready} from '/src/ui/kit.ts';
+const q=new URLSearchParams(location.search),W=+(q.get('w')||402);setLook(q.get('look')||'fable');document.body.style.overflow='auto';document.body.style.background='#46525a';await ready;
 const row=()=>{const r=document.createElement('div');document.body.append(r);return r},put=(r,s,k)=>{const c=document.createElement('canvas');s.to(c);c.style.width=s.w*k+'px';r.append(c)};
-const a=row();for(const [u,o] of [[.2,0],[.45,0],[.75,0],[1,0],[.15,1],[.35,1],[.6,1]]){const s=new Sheet(134,291);look.wipe(s,u,!!o);put(a,s,1.4)}
-for(const [text,grand,life,times] of [['Skull Toss',false,1.2,[.04,.08,.12,.16,.2,.26,.5,1.0,1.06,1.12,1.17]],['Paid in Full',true,1.4,[.06,.12,.4,1.2,1.27,1.34]]]){const r=row();for(const t of times){const m=look.measure(text,grand,268),s=new Sheet(m.w,m.h);look.shout(s,text,t,life,grand,grand?null:'skulls');put(r,s,1.5)}}
+{const s=new Sheet(60,60);for(let i=0;i<3600;i++){const x=i%60,y=i/60|0;if(Math.hypot(x-30,y-22)<16)s.d[i]=0xff3a8a4a}setMug(s)}
+const a=row();for(const [u,o] of [[.2,0],[.45,0],[.75,0],[1,0],[.15,1],[.35,1],[.6,1],[.8,1]]){const s=new Sheet(134,291);look.wipe(s,u,!!o);put(a,s,1)}
+for(const [text,grand,life,times] of [['Skull Toss',false,1.2,[.04,.08,.12,.16,.2,.26,.5,1.0,1.06,1.12,1.17]],['Paid in Full',true,1.4,[.06,.12,.2,.4,1.2,1.27,1.34]]]){const r=row();for(const t of times){const m=look.measure(text,grand,grand?W/(W<900?2:2.5)+2:W),s=new Sheet(m.w,m.h);look.shout(s,text,t,life,grand,grand?null:'skulls');put(r,s,1)}}
+if(look.card)for(const [n,b] of [['Drowned Undercroft',false],['The Ferryman',true]]){const r=row();for(const t of [.15,.35,.6,1.5,2.5]){const s=new Sheet(W,290);look.card(s,n,b,t,2.7);put(r,s,1)}}
 document.title='done'</script></body>

@@ -7,6 +7,7 @@ import {
 import { type Event, type State, type Away, benchOf, bladePower, canTinker, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
 import { burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
 import { look, place } from './look';
+import { overture } from './card';
 import { setMug } from './look/mono';
 import { Sheet } from './look/dots';
 import { type Layout, layoutFor, roomy } from './layout';
@@ -42,7 +43,7 @@ export class Panel {
     let hold = 0; const mug = $('face'), drop = () => clearTimeout(hold); mug.oncontextmenu = (ev) => ev.preventDefault();
     mug.onpointerdown = () => { drop(); hold = window.setTimeout(() => this.report(), 700); }; for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mug.addEventListener(ev, drop);
     $('bossFace').innerHTML = thing('boss'); chips($('boss'));
-    $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.work(); this.hint(''); } }); };
+    $('boss').onclick = () => { if (get().bossReady && !get().bossRun) slam($('boards'), () => { if (challenge(get())) { this.open(null); onBoss(); this.work(); this.hint(''); this.meet(get().mile); } }); };
     for (let i = 0; i < 5; i++) {
       const root = make<HTMLButtonElement>('<button class="skill"></button>');
       this.discs.push({ root, num: document.createElement('em'), key: '' });
@@ -127,12 +128,16 @@ export class Panel {
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'gear' && e.job !== 'forage')) this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); break; }
+      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (region !== regionAt(e.mile - 1)) this.arrive(e.mile); break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
       case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” Hold it or throw it, under Sack.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
     }
   }
+
+  /** Title cards, in a look that has them. */
+  arrive(mile: number) { const r = regionAt(mile), n = Math.ceil(mile / 5); overture($('view'), r.name, `Room ${mile}, the ${['first', 'second', 'third', 'fourth'][(n - 1) % 4]} deep`, r.quip); }
+  meet(mile: number) { const id = bossFor(mile); overture($('view'), FOES[id].name, `${regionAt(mile).name}, last room`, NOTES[id][0], true, 2.3); }
 
   /** After a lost boss fight, name the thing that was missing. */
   private advice() {
@@ -180,7 +185,10 @@ export class Panel {
     const id = `${w}|${h}|${over}`; let s = this.walls.get(id); if (!s) { if (this.walls.size > 5) this.walls.clear(); this.walls.set(id, s = look.ground(w, h, over, him)); }
     let c = host.querySelector<HTMLCanvasElement>(':scope > canvas.wall'); if (!c) { c = document.createElement('canvas'); c.className = 'wall'; host.prepend(c); } place(c, s, 0); c.style.top = `${-over * DOT}px`;
     const m = host.querySelector<HTMLCanvasElement>('canvas.shard'); if (m?.clientWidth) look.shard(Math.round(m.clientWidth / DOT), Math.round(m.clientHeight / DOT)).to(m);
+    host.querySelector('.rim')?.remove(); if (m?.clientWidth && look.rim) { const r = document.createElement('canvas'); r.className = 'shard rim'; m.parentElement!.querySelector('.pose')!.after(r); look.rim(Math.round(m.clientWidth / DOT), Math.round(m.clientHeight / DOT)).to(r); }
   }
+  /** Everything again, after a change of look. */
+  repaint() { this.walls.clear(); cutAll($('game')); $('game').querySelectorAll<HTMLElement>('.slab').forEach(cut); chips($('game')); this.arrange(); }
   /** His face for the finisher's call, ready before it is wanted. */
   pay() { const src = this.cut(handOf(this.get()), 'swing'), c = document.createElement('canvas'); if (this.paid) return; this.paid = true; c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); const m = new Sheet(c.width, c.height); m.d.set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)); setMug(m); }
   private paid = false;

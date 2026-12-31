@@ -91,6 +91,8 @@ It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dot
 
 Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
+A second look is there to be compared, not chosen: the storybook (`src/ui/look/fable.ts`, `fable.css`): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build never shows it. `tools/looks.html` lays out every animation frame by frame.
+
 ## Layout
 
 | Path | Holds |
