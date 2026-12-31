@@ -101,7 +101,7 @@ export class Sound {
   }
 
   cue(name: Cue, how: How = {}) {
-    if (!TURNS[name]) this.sing(name, how); else if (this.ctx) this.queue.push({ name, how: { ...how, wait: 0 }, due: this.ctx.currentTime + (how.wait ?? 0) });
+    if (!TURNS[name]) this.sing(name, how); else if (this.ctx?.state === 'running' && this.levels.on) this.queue.push({ name, how: { ...how, wait: 0 }, due: this.ctx.currentTime + (how.wait ?? 0) });
   }
   private sing(name: Cue, how: How) {
     const c = this.ctx; if (!c || !this.takes || c.state !== 'running' || !this.levels.on || !this.levels.effects) return;
