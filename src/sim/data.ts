@@ -45,15 +45,15 @@ export const SKILLS: Record<SkillId, Skill> = {
   snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a fifth of your health.', quip: 'Most of me is original.' },
   sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
   frost: { id: 'frost', name: 'Jaw Trap', unlock: 10, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
-  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 16, cd: 22, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
+  frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 16, cd: 20, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 
   // Learnt by beating a foe. Each one is there for what it does to the others, never as a bigger version of them.
   coals: { id: 'coals', name: 'Hot Coals', unlock: 0, from: 'cutpurse', wins: 8, said: 'It was not using all of them.', cd: 13, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['burning', 'ready', 'stagger'], text: 'Doubles a burn that is already going and starts its time again. Does little on its own.', quip: 'Best served on something already on fire.' },
   skulls: { id: 'skulls', name: 'Skull Toss', unlock: 0, from: 'knucklebone', wins: 40, said: 'It had spares.', cd: 11, cast: 0.6, power: 'blade', kind: 'Throwing', rules: ['trapped', 'ready', 'stagger'], text: 'Throws three skulls. Hits twice as hard on a trapped foe.', quip: 'Previous owners unlikely to contest it.' },
-  sharpen: { id: 'sharpen', name: 'Sharpen', unlock: 0, from: 'watchman', said: 'Very sharp, for a spade.', cd: 15, cast: 0.7, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'burning', 'trapped'], text: 'The next skill that does damage hits twice as hard.', quip: 'I also do headbutts.' },
+  sharpen: { id: 'sharpen', name: 'Sharpen', unlock: 0, from: 'watchman', said: 'Very sharp, for a spade.', cd: 12, cast: 0.7, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'burning', 'trapped'], text: 'The next skill that does damage hits twice as hard.', quip: 'I also do headbutts.' },
   bite: { id: 'bite', name: 'Bite', unlock: 0, from: 'leechling', wins: 120, said: 'Learnt from a professional.', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'hurt', 'stagger'], text: 'Heals half the damage it does. Heals twice as much from a burning foe.', quip: 'Better cooked.' },
   anchor: { id: 'anchor', name: 'Throw Anchor', unlock: 0, from: 'crab', wins: 300, said: 'Heavy. Good.', cd: 17, cast: 0.8, power: 'blade', kind: 'Throwing', rules: ['ready', 'stagger'], text: 'Goes straight through shells and holds back the foe’s next big move by 4 seconds.', quip: 'The boat was not using it.' },
-  rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 21, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
+  rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 16, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
 
   // Each belongs to a weapon and is his only while he holds it.
   grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Paid in Full hits twice as hard.', quip: 'Measured by eye.' },
@@ -121,6 +121,12 @@ export interface Foe {
   ramp?: number;
   /** Damage it takes from blade skills and swings, and from the lantern. */
   shell?: [number, number];
+  /** Covered in something that turns blows: the share of each hit it takes until it staggers. Then it lies open, and for longer than others do. */
+  hoard?: number;
+  /** Share of its health it grows back every second that it is not on fire. */
+  regrow?: number;
+  /** What to say about that while it holds, and while the player has the better of it. */
+  trick?: [string, string];
   /** Share of health the Merchant gets back for beating it. */
   mend?: number;
 }
@@ -145,9 +151,9 @@ export const FOES: Record<FoeId, Foe> = {
   cairn: { id: 'cairn', name: 'Loose Ceiling', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Cave In', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
   crow: { id: 'crow', name: 'The Canary', hp: 1, dmg: 0.8, swing: 1.3, reward: 1.2, casts: [{ name: 'Early Warning', kind: 'heavy', time: 1.2, first: 4, every: 9, mult: 2.4 }] },
   cap: { id: 'cap', name: 'Night Shift', hp: 1.5, dmg: 1, swing: 2.1, reward: 1.5, casts: [{ name: 'Lights Out', kind: 'channel', time: 2.5, first: 4, every: 10, mult: 2.4 }] },
-  toad: { id: 'toad', name: 'The Takings', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
+  toad: { id: 'toad', name: 'The Takings', hp: 10, dmg: 1.25, swing: 2.2, reward: 14, boss: true, hoard: 0.4, trick: ['Its coins turn blows. Stagger it.', 'It is wide open. Now!'], casts: [
     { name: 'Hands Off', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
-  moth: { id: 'moth', name: 'The Old Growth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
+  moth: { id: 'moth', name: 'The Old Growth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, regrow: 0.012, trick: ['It is growing back. Burn it.', 'It cannot grow while it burns.'], casts: [
     { name: 'Drink the Light', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
     { name: 'Timber', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
 };
