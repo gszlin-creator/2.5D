@@ -1,9 +1,14 @@
 import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
+import './ui/trades.css';
+import './ui/cabinet/cabinet.css';
+import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { ITEMS } from './sim/hoard';
+import { SPOT_IDS } from './sim/work';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
@@ -12,7 +17,8 @@ import { sound } from './sound';
 import { ears } from './ui/ears';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
-const KEY = 'lanternroad.v2';
+// The trial copy keeps its own, and never touches the real one.
+const TRIAL = !!import.meta.env.VITE_TRIAL || (import.meta.env.DEV && location.search.includes('trial')), KEY = TRIAL ? 'underdeep.jobs-trial.v1' : 'lanternroad.v2';
 
 function load(): Saved | null {
   try {
@@ -20,8 +26,10 @@ function load(): Saved | null {
     return d?.state?.v === 2 ? d : null;
   } catch { return null; }
 }
+/** When he left the road for the city, or 0. The road waits, and is caught up when he is back, just as if the game had been shut. */
+let inTown = 0;
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ state, at: inTown || Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
 await ready;
@@ -29,6 +37,8 @@ const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
+const trial = TRIAL ? await import('./ui/trial') : null;
+if (trial && !saved) trial.begin(state);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -49,7 +59,8 @@ const frameFight = () => {
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
 stage.wear(looksOf(state));
-const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
 new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
@@ -64,7 +75,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
+if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
 stage.restore(state);
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.
@@ -76,16 +87,28 @@ if (moved) {
   document.getElementById('foot')!.prepend(a);
 }
 
+trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.restore(state); save(); } });
+
 panel.pay();
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
+panel.onPlaces = async () => {
+  if (inTown) return; inTown = Date.now(); save(); const game = document.getElementById('game')!, job = jobOf(state); game.inert = true; stage.rest();
+  const home = () => { const at = inTown; inTown = 0; game.inert = false; hiddenAt = 0; stage.wake(); resume(at); save(); last = performance.now(); debt = 0; requestAnimationFrame(frame); };
+  try {
+    const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]);
+    await visit({ looks: looksOf(state), shop: shopFor(state, save), back: { text: job === 'fight' ? 'To the road' : 'To work', go: home } });
+  } catch (e) { console.error(e); document.getElementById('town')?.remove(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
+};
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
+  if (inTown) return save();
   if (document.hidden) { hiddenAt = Date.now(); save(); }
   else { if (hiddenAt) resume(hiddenAt); last = performance.now(); debt = 0; }
 });
 addEventListener('pagehide', save);
 
 function frame(now: number) {
+  if (inTown) return;
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now; debt += dt;
   while (debt >= TICK) {
@@ -93,11 +116,11 @@ function frame(now: number) {
     const ev = step(state);
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
-  stage.arm(handOf(state), loadOf(state));
+  stage.arm(shapeOf(state) ?? 'fists');
   if (stage.wear(looksOf(state))) panel.dressed(stage.face());
-  stage.setFight(state.enemy, state.party[0], debt);
+  stage.setFight(state, debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
-  stage.hurry = panel.showing === 'jobs';
+  stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
@@ -108,6 +131,6 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Only in a copy built to compare interface looks.
-if (import.meta.env.VITE_COMPARE || import.meta.env.DEV) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers, stage }));
+if (import.meta.env.VITE_COMPARE || (import.meta.env.DEV && !TRIAL)) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers, stage }));
 
 if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step, sound } });

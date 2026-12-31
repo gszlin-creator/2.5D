@@ -1,9 +1,14 @@
-import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
+import THINGS from './sack-pictures.json';
+import type { FormId, MoveId } from '../sim/cards';
+import { ITEMS, type ItemId } from '../sim/hoard';
+import type { SkillId, WeaponId, GearId, JobId } from '../sim/data';
 import { Sheet } from './look/dots';
 import { type Board, type DiscState, type Role, look, place, seedOf, under } from './look';
 import { MINOR } from './look/words';
 import { bigIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
+import PLACES from './look/job-pictures.json';
+import type { FindId, KeepId, SpotId } from '../sim/work';
 import { cue } from '../sound';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
@@ -30,11 +35,23 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | GearId | JobId | LoadId | 'core' | 'boss';
+export type Glyph = SkillId | GearId | JobId | WeaponId | 'junk' | 'core' | 'boss' | FormId | MoveId | 'goblin' | 'places';
 const G: Record<Glyph, string> = {
+  goblin: `<path d="M1 12l14 5c5-6 13-6 18 0l14-5-10 15c0 10-7 17-13 17S11 37 11 27z"/><path d="M15 25l7 3-6 2zM33 25l-7 3 6 2zM16 35h16l-3 3-2-2-3 3-3-3-2 2z" ${HOLE}/>`,
+  places: `<path d="M4 46V22C4 9 13 2 24 2s20 7 20 20v24z"/><path d="M12 46V24c0-9 5-14 12-14s12 5 12 14v22z" ${HOLE}/><path d="M17 46V25c0-6 3-9 7-9s7 3 7 9v21z"/><path d="M27 30h3v5h-3z" ${HOLE}/>`,
+  hob: `<path d="M10 20C10 9 16 3 24 3s14 6 14 17l9-6-6 14c0 11-8 18-17 18S7 39 7 28L1 14z"/><path d="M10 17h28v3H10zM13 24l8 3-7 3zM35 24l-8 3 7 3zM15 36h18v3H15z" ${HOLE}/><path d="M17 38l1-9 4 9zM31 38l-1-9-4 9z"/>`,
+  fomor: `<path d="M9 14C5 11 3 6 4 0c4 5 8 6 13 6h14c5 0 9-1 13-6 1 6-1 11-5 14l5 14-3 18H7L4 28z"/><path d="M10 19h28l-3 5-8-1-3 3-3-3-8 1zM13 27l8 1-6 3zM35 27l-8 1 6 3zM12 36h24l-2 5-3-3-3 4-4-4-4 4-3-4-3 3z" ${HOLE}/>`,
+  wait: `<path d="M7 5l19-2 15 13-6 13-14-6L8 45l-6-3 12-24z"/><path d="M37 32l8-3 1 3-8 3zM35 38l9 3-1 3-9-3z"/>`,
+  belly: `<circle cx="24" cy="25" r="20"/><circle cx="24" cy="31" r="3" ${HOLE}/><path d="M10 17c4 4 8 5 14 5s10-1 14-5" ${LINE} stroke-width="2.6"/>`,
+  stamp: `<path d="M13 2h17v22c8 2 15 6 15 14H13z"/><path d="M1 41h46v5H1zM31 31v7M37 32v6" /><path d="M31 30v8M37 31v7" ${LINE} stroke-width="2.2"/>`,
+  sit: `<path d="M5 9h38c6 15 0 31-11 31-4 0-7-2-8-5-1 3-4 5-8 5C5 40-1 24 5 9z"/><path d="M24 15v19" ${LINE} stroke-width="3"/><path d="M4 44h40v3H4z"/>`,
+  slam: `<path d="M3 8h17v22H6l-3-5zM28 8h17v17l-3 5H28z"/><path d="M8 9v9M14 9v9M34 9v9M40 9v9" ${LINE} stroke-width="2.2"/><path d="M8 46l4-11 5 7 7-10 7 10 5-7 4 11z"/>`,
+  lift: `<path d="M24 1l14 14h-8v12H18V15h-8zM3 25l8 4v7h26v-7l8-4-3 18-7 4H13l-7-4z"/>`,
+  beat: `<path d="M13 12h22l4 14-6 15H15L9 26z"/><path d="M24 14v25M15 25h18" ${LINE} stroke-width="2.4"/><path d="M5 12L1 26l4 14h3L4 26 8 12zM43 12l4 14-4 14h-3l4-14-4-14z"/>`,
   fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
   forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
   dig: '<path d="M3 17C13 5 31 1 46 9l-1 5c-6-2-11-2-15-1l4 5-5 5-6-6C15 20 9 21 5 23z"/><path d="M21 17l6 6L10 45l-7-6z"/>',
+  cook: `<path d="M4 19h40v5h-3l-3 17c-1 3-3 4-6 4H16c-3 0-5-1-6-4L7 24H4z"/><path d="M13 28l2 11" ${LINE} stroke-width="2.6"/><path d="M31 1l5 2-7 15h-5zM12 15c-4-5 3-7 0-13 6 3 7 8 4 13z"/>`,
   tinker: '<path d="M13 5h21l9 8-4 4-6-4v7H13z"/><path d="M19 20h9l2 25h-13z"/>',
   core: LAMP, lantern: LAMP, blade: CLEAVER, coat: COAT, cleaver: CLEAVER, sack: SACK,
   junk: `<path d="M8 3h11l1 17 11 5c4 2 5 5 4 9H6z"/><path d="M8 26h11" ${LINE} stroke-width="2.4"/><path d="M31 3l12 3-3 14-9-2z"/><path d="M3 37l42 2-4 7H8z"/>`,
@@ -78,6 +95,13 @@ export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${
 /** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */
 const HAVE = PICS as Record<string, string>, ALIAS: Record<string, string> = { blade: 'cleaver', sack: 'junk' };
 export const thing = (k: Glyph) => { const src = HAVE[k] ?? HAVE[ALIAS[k]]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : `<span class="thing"><canvas class="chip bare" data-bare="1" data-id="${k}"></canvas></span>`; };
+/** Something from the collection: its own picture, or that of its place until it has one. */
+export const itemIco = (id: ItemId): Glyph => ITEMS[id].shape ?? ITEMS[id].like ?? ({ hand: 'fight', wear: 'coat', sack: 'junk' } as const)[ITEMS[id].place];
+export const piece = (id: ItemId) => { const src = (THINGS as Record<string, string>)[id]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : thing(itemIco(id)); };
+
+/** One of the rare things his jobs turn up, and a picture of a place he works. Both made by tools/job-pictures.mjs. */
+export const find = (id: FindId | KeepId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;
+export const shot = (id: SpotId) => `<img class="shot" alt="" src="${PLACES[id]}">`;
 
 /** Ten strokes on a board, crossed off in fives. The tenth is gold. */
 export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => {

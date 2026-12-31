@@ -1,3 +1,4 @@
+import type { ItemId } from '../sim/hoard';
 import type { SkillId } from '../sim/data';
 import type { Combo, Status } from '../sim/engine';
 
@@ -8,7 +9,7 @@ import type { Combo, Status } from '../sim/engine';
 export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp';
 /** pose: what he does, from when to when. hit: when the result shows. end: when he is free for the next. All in seconds. */
 export interface Act { pose: readonly (readonly [Move, number, number])[]; hit: number; end: number }
-export const ACTS: Record<SkillId | 'core', Act> = {
+export const ACTS: Record<SkillId, Act> = {
   kindle: { pose: [['lob', 0, 1.3]], hit: 0.92, end: 1.25 },
   coals: { pose: [['lobJar', 0, 1.3]], hit: 0.92, end: 1.25 },
   frost: { pose: [['lobTrap', 0, 0.95]], hit: 0.92, end: 1.25 },
@@ -17,7 +18,6 @@ export const ACTS: Record<SkillId | 'core', Act> = {
   bonk: { pose: [['charge', 0, 0.6], ['butt', 0.6, 1.05]], hit: 0.74, end: 1.05 },
   bite: { pose: [['charge', 0, 0.45], ['butt', 0.45, 0.95]], hit: 0.6, end: 1 },
   anchor: { pose: [['haul', 0, 1.1]], hit: 1, end: 1.3 },
-  core: { pose: [['haul', 0, 1.1]], hit: 1, end: 1.35 },
   rummage: { pose: [['haul', 0, 1.35]], hit: 1.05, end: 1.3 },
   sharpen: { pose: [['hone', 0, 1.15]], hit: 1, end: 1.15 },
   snack: { pose: [['mend', 0, 1.2]], hit: 0.9, end: 1.2 },
@@ -34,6 +34,6 @@ export const ANSWERS: readonly string[] = ['sand', 'guard'];
 export const STROKE = 0.35, STROKES = [0.3, 0.65, 1] as const;
 
 /** One skill being played out. It waits for the rules (`landed`) and for the eye (`hit`), whichever is later. */
-export interface Showing<E> { id: SkillId | 'core'; act: Act; from: number; pace: number; lit: boolean; held: boolean; landed: boolean; shown: boolean; amount: number; flare: boolean; crit?: Combo; left?: Status[]; after: E[] }
+export interface Showing<E> { id: SkillId; act: Act; from: number; pace: number; lit: boolean; held: boolean; landed: boolean; shown: boolean; amount: number; flare: boolean; crit?: Combo; left?: Status[]; after: E[]; gift?: ItemId }
 /** With others waiting he hurries, but never so much that it cannot be read. */
 export const paceFor = (waiting: number) => (waiting > 1 ? 0.62 : waiting ? 0.78 : 1);

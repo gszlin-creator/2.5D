@@ -1,0 +1,33 @@
+import { SKILLS, type SkillId } from './data';
+import { type State, unlocked, wear } from './engine';
+import { SPOTS4 } from './hoard';
+import { PAGE, PAGES, type Shelf, pageOf, settle, works as suits } from './library';
+
+/* The filing cabinet, looking straight at his save. Nothing is kept twice: what the cabinet changes here is changed in the save itself. */
+export function shelfOf(s: State): Shelf {
+  s.cards ??= []; s.places ??= [1, 1, 1, 1]; s.rares ??= []; s.freshSkills ??= [];
+  const f = s.party[0];
+  return {
+    get known() { return PAGES.filter((p) => unlocked(s, p.skill)).map((p) => p.id); }, set known(_) { /* follows from his level, his cards and the foes he has beaten */ },
+    get fresh() { return s.freshSkills!; }, set fresh(v) { s.freshSkills = v; },
+    get slots() { return f.slots.map((x) => (x && pageOf(x.skill)?.id) ?? null); },
+    set slots(v) { const was = f.slots; f.slots = v.map((id) => { const k = id ? PAGE[id]?.skill : null; return k ? was.find((x) => x?.skill === k) ?? { skill: k, rule: SKILLS[k].rules[0] } : null; }); if (f.queued && !f.slots.some((x) => x?.skill === f.queued)) f.queued = null; },
+    get uses() { return Object.fromEntries(PAGES.map((p) => [p.id, s.used?.[p.skill] ?? 0])); }, set uses(_) { /* only fights add to these */ },
+    get unlocked() { return s.cards!; }, set unlocked(v) { s.cards = v; },
+    get points() { return s.level - 1; }, set points(_) { /* one a level */ },
+    get met() { return s.used?.kindle && s.used.gale ? ['arson' as const] : []; }, set met(_) { /* opened by what he has done */ },
+    get wanted() { return s.wanted ?? null; }, set wanted(v) { s.wanted = v; },
+    get places() { return s.places!; }, set places(v) { s.places = v; },
+    get notes() { return s.notes ?? 0; }, set notes(v) { s.notes = v; },
+    get rare() { return s.rares!; }, set rare(v) { s.rares = v; },
+    get kit() { return s.kit; }, set kit(v) { for (const p of SPOTS4) wear(s, p, v[p]); },
+    get things() { return s.things; }, set things(_) { /* found, never given back */ },
+    get broken() { return s.broken ?? []; }, set broken(_) { /* the bench's business */ },
+    get form() { return s.form ?? null; }, set form(v) { if (v === (s.form ?? null)) return; s.form = v; if (!f.turned) f.fury = 0; },
+    get auto() { return s.auto ?? 'tap'; }, set auto(v) { s.auto = v; },
+  };
+}
+/** Spends his points on the way to what he wants, and says which skills that brought. */
+export const chase = (s: State): SkillId[] => settle(shelfOf(s)).map((id) => PAGE[id].skill);
+/** Whether a skill works with what is in his hand. */
+export const heldFor = (s: State, id: SkillId) => { const p = pageOf(id); return !p || suits(p.id, s.kit.hand); };

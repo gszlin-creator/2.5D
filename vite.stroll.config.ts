@@ -1,0 +1,6 @@
+import { defineConfig } from 'vite';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+import { skins } from './vite.config';
+
+/** The walk through Gloomreach on its own page, for trying out: `npx vite build -c vite.stroll.config.ts`. */
+export default defineConfig({ base: './', plugins: [skins(), viteSingleFile()], build: { target: 'es2022', assetsInlineLimit: 1e8, outDir: 'dist-stroll', rollupOptions: { input: 'stroll.html' } } });

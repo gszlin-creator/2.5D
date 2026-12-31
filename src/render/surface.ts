@@ -6,16 +6,18 @@ import { rng } from './textures';
    height in the first, slope and hollows in the second. Because all scenery shares the stack, a whole stretch of road can
    be a single mesh. 64 texels to a unit, a little finer than the Merchant's own pixels (37). */
 
-export const SKINS = ['flag', 'dirt', 'moss', 'rock', 'ashlar', 'wood', 'bark', 'bone', 'iron', 'roof', 'wax', 'cloth', 'coin', 'ring', 'cap', 'books'] as const;
+export const SKINS = ['flag', 'dirt', 'moss', 'rock', 'ashlar', 'wood', 'bark', 'bone', 'iron', 'roof', 'wax', 'cloth', 'coin', 'ring', 'cap', 'books', 'plaster', 'carved', 'block', 'setts', 'glass'] as const;
+/** How many of them the road needs. The rest dress a city, and are only painted when one is asked for. */
+const ROAD = 16;
 export type Skin = (typeof SKINS)[number];
 export const layer = (s: Skin) => SKINS.indexOf(s);
 /** One tile covers this many units. */
 export const TILE = 8;
 const SIZE = 512;
 /** How strongly each surface shines when light grazes it. */
-const GLOSS = [0.5, 0.15, 0.12, 0.35, 0.35, 0.25, 0.2, 0.45, 0.95, 0.4, 0.7, 0.05, 1, 0.55, 0.6, 0.2];
+const GLOSS = [0.5, 0.15, 0.12, 0.35, 0.35, 0.25, 0.2, 0.45, 0.95, 0.4, 0.7, 0.05, 1, 0.55, 0.6, 0.2, 0.18, 0.34, 0.34, 0.36, 0.9];
 /** How deep its relief is. */
-const RELIEF = [4.5, 5, 5, 5, 6, 3.5, 7, 3, 3, 6, 4, 2.5, 6, 5, 4, 5];
+const RELIEF = [4.5, 5, 5, 5, 6, 3.5, 7, 3, 3, 6, 4, 2.5, 6, 5, 4, 5, 3, 2.5, 4, 4, 1];
 
 const PAINT = /* glsl */ `
 varying vec2 v;uniform int which;
@@ -89,6 +91,36 @@ void main(){
     gold=clamp(gold+sp+tick+beam+mast+pan+str+foot,0.,1.)*step(.33,n2);H=mix(H,.5,gold);L=mix(L,.66+(n2-.5)*.4,gold);C=mix(C,vec3(1.35,.92,.45),gold);
   }else if(which==14){ // the skin of a mushroom
     vec4 c=cell(p*20.,vec2(20.),1.);float sp=step(.55,h1(c.zw))*smoothstep(.34,.22,c.x);H=.4+sp*.35+(n2-.5)*.2;L=.40+(n1-.5)*.4+(n2-.5)*.22+sp*.34;W=(n1-.5)*.8-sp*.3;
+  }else if(which==16){ // old plaster, and the brick it was hiding
+    float stain=fb(p*vec2(28.,3.),vec2(28.,3.)),m=fb(p*5.+1.7,vec2(5.))+(n2-.5)*.16+(fb(p*18.,vec2(18.))-.5)*.14,bare=smoothstep(.635,.645,m),lip=smoothstep(.615,.635,m)*(1.-bare);
+    vec3 c=course(p+vec2(ns(p*40.,vec2(40.))-.5)*.002,44.,22.,0.);float e=smoothstep(.006,.022,c.x);float hair=mix(1.,crack(p*6.+3.,vec2(6.),.010),step(.52,n1));
+    L=.60+(n1-.5)*.20+(n2-.5)*.08-smoothstep(.48,.8,stain)*.17+lip*.12;L*=mix(.72,1.,hair);H=.75+lip*.1-(1.-hair)*.1;
+    L=mix(L,mix(.16,.30+.20*c.y+(n2-.5)*.12,e),bare);H=mix(H,e*.45,bare);C=mix(vec3(1.),vec3(1.30,.84,.66),bare*e);W=(n1-.5)*.7*(1.-bare);
+  }else if(which==17){ // pale stone, carved, and rained on by the ceiling
+    float stain=fb(p*vec2(36.,5.),vec2(36.,5.)),pit=smoothstep(.72,.8,fb(p*56.,vec2(56.)));L=.64+(n1-.5)*.12+(n2-.5)*.07-smoothstep(.52,.8,stain)*.14-pit*.07;H=.7+(n2-.5)*.14-pit*.2;W=(n1-.5)*.3;
+  }else if(which==18){ // big squared blocks, laid close
+    vec2 q=p+(vec2(ns(p*18.,vec2(18.)),ns(p*18.+5.,vec2(18.)))-.5)*.0015;vec3 c=course(q,12.,5.,0.);float e=smoothstep(.004,.020,c.x),chip=smoothstep(.62,.72,n2)*(1.-smoothstep(.02,.07,c.x));e*=1.-chip*.7;
+    float stain=fb(p*vec2(30.,3.),vec2(30.,3.));L=mix(.24,.47+.15*c.y+(n2-.5)*.14+(n1-.5)*.18,e)-smoothstep(.5,.8,stain)*.14+.07*smoothstep(.02,.035,c.x)*(1.-smoothstep(.035,.06,c.x));H=e*(.7+.08*c.y)+(n2-.5)*.1;W=.35-c.y*.7+(n1-.5)*.5;
+  }else if(which==19){ // small stones laid in arcs, the way a street is
+    float fx=fract(p.x*7.)-.5,y=p.y*36.+fx*fx*7.,r=floor(y),x=p.x*42.+mod(r,2.)*.5+(h1(vec2(mod(r,36.),2.))-.5)*.3;vec2 id=vec2(mod(floor(x),42.),mod(r,36.));float s=h1(id),dx=min(fract(x),1.-fract(x)),dy=min(fract(y),1.-fract(y));
+    float d=min(dx,dy)-smoothstep(.0,.25,.25-dx)*smoothstep(.0,.25,.25-dy)*.09,e=smoothstep(.05,.13,d+(n2-.5)*.05);float worn=smoothstep(.42,.62,n1);
+    L=mix(.15,.34+.24*s+worn*.08+(n2-.5)*.06,e);H=e*(.6+.25*s)+smoothstep(.1,.4,d)*.2;W=.5-s;C=mix(vec3(.86,.98,.84),vec3(1.),e);
+  }else if(which==20){ // eight windows, each with somebody's room behind it
+    vec2 q=p*vec2(4.,2.),i=floor(q),u=fract(q);float k=i.x+i.y*4.,s=h1(i+3.);vec2 at=vec2(.5+(s-.5)*.3,.34);float gl=exp(-dot((u-at)*vec2(2.1,2.3),(u-at)*vec2(2.1,2.3)));
+    L=.30+.62*gl;C=mix(vec3(1.05,.66,.40),vec3(1.10,1.,.76),gl);
+    // what stands in front of the lamp
+    float o=0.;vec2 c=u-vec2(.5,0.);
+    if(k==0.)o=max(step(length((c-vec2(.05,.20))*vec2(1.,.62)),.085),step(abs(length((c-vec2(.05,.34))*vec2(1.,.7))-.11-.05*sin(atan(c.y-.34,c.x-.05)*7.)),.045)*step(.22,u.y));
+    else if(k==1.)o=max(step(length((c-vec2(-.06,.53))*vec2(1.,.62)),.075),step(abs(c.x+.06),.17-.30*max(0.,u.y-.34))*step(u.y,.46));
+    else if(k==2.)o=max(max(step(abs(c.x),.016)*step(u.y,.42),step(abs(abs(c.x)-.15),.016)*step(.24,u.y)*step(u.y,.40)),step(abs(u.y-.25),.012)*step(abs(c.x),.16));
+    else if(k==3.)o=max(max(step(length((c-vec2(.12,.09))*vec2(1.,.7)),.10),step(length((c-vec2(.06,.19))*vec2(1.,.62)),.055)),step(abs(abs(c.x-.06)-.035),.016)*step(.19,u.y)*step(u.y,.245));
+    else if(k==4.)o=step(.04,fract(u.y*5.))*step(fract(u.y*5.),.55+.35*h1(vec2(floor(u.x*17.),floor(u.y*5.))))*step(.25,h1(vec2(floor(u.x*17.),floor(u.y*5.)+9.)))*step(c.x,.12);
+    else if(k==5.)o=max(step(abs(length((c-vec2(0.,.52))*vec2(1.,.6))-.12),.012),max(step(length((c-vec2(.01,.47))*vec2(1.,.62)),.045),step(abs(c.x),.007)*step(.66,u.y)));
+    L=mix(L,.13+.10*gl,o);
+    float w=.13+.10*s;w*=u.y<.36?mix(1.05,.62,u.y/.36):mix(.62,1.35,smoothstep(.36,.95,u.y));float cu=step(.5-abs(c.x),w)*step(k,6.5);L=mix(L,.20+.16*gl+.07*sin(u.x*95.),cu);C=mix(C,s<.5?vec3(1.35,.50,.38):vec3(1.0,.88,.56),cu);
+    float val=step(.86-.022*abs(sin(u.x*19.)),u.y)*step(k,6.5);L=mix(L,.22+.04*sin(u.x*70.),val);C=mix(C,vec3(1.35,.62,.36),val);
+    float lead=min(min(abs(c.x)-.012,abs(u.y-.30)*.62-.006),abs(u.y-.60)*.62-.006);if(k==7.){vec2 z=fract(vec2(u.x*3.+u.y*3.*1.7,u.x*3.-u.y*3.*1.7));lead=min(min(z.x,1.-z.x),min(z.y,1.-z.y))*.2-.012;C=mix(C,mod(floor(u.x*3.+u.y*5.1)+floor(u.x*3.-u.y*5.1),3.)<1.?vec3(1.2,.6,.4):vec3(.8,1.,.8),.6);}
+    L=mix(.07,L,smoothstep(0.,.008,lead));H=.5;
   }else{ // ledgers, shelved by grievance
     float y=p.y*16.,r=floor(y),f=fract(y);float x=p.x*88.,c=floor(x),fx=fract(x),s=h1(vec2(c,r)),tall=.62+.26*s;float gap=step(.93,h1(vec2(floor(p.x*22.),r+9.)));float bk=step(.10,f)*step(f,.10+tall)*(1.-gap);float rn=1.-pow(abs(fx-.5)*2.,3.);
     H=mix(.05,.5+.4*rn,bk);L=mix(.07,.20+.30*s*rn+(n2-.5)*.2,bk);float band=step(abs(f-.28),.03)+step(abs(f-.10-tall*.8),.025);L+=band*bk*.20;C=mix(vec3(1.),s<.33?vec3(1.2,.74,.62):s<.6?vec3(.84,.96,.76):s<.8?vec3(1.12,.94,.70):vec3(.78,.84,.98),bk);
@@ -131,18 +163,19 @@ function cloud() {
 }
 
 const stack = (mag: THREE.MagnificationTextureFilter) => {
-  const t = new THREE.WebGLArrayRenderTarget(SIZE, SIZE, SKINS.length, { depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: mag, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: 4 });
+  const t = new THREE.WebGLArrayRenderTarget(SIZE, SIZE, ROAD, { depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: mag, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: 4 });
   return t;
 };
 const colour = stack(THREE.NearestFilter), slope = stack(THREE.NearestFilter);
 
 /** Paint every surface. Called once at the start, and again if the phone takes the graphics memory back. */
-export function paintSurfaces(gl: THREE.WebGLRenderer) {
+export function paintSurfaces(gl: THREE.WebGLRenderer, city = false) {
+  const some = city ? SKINS : SKINS.slice(0, ROAD); for (const t of [colour, slope]) t.setSize(SIZE, SIZE, some.length);
   const was = gl.getRenderTarget(), quad = new FullScreenQuad();
   const paint = new THREE.ShaderMaterial({ uniforms: { which: { value: 0 } }, vertexShader: VERT, fragmentShader: PAINT, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   const tilt = new THREE.ShaderMaterial({ uniforms: { which: { value: 0 }, relief: { value: 1 }, src: { value: colour.texture } }, vertexShader: VERT, fragmentShader: SLOPE, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
-  for (const [mat, out] of [[paint, colour], [tilt, slope]] as const) SKINS.forEach((_, i) => {
-    out.texture.generateMipmaps = i === SKINS.length - 1; // the small copies are made once, when the stack is full
+  for (const [mat, out] of [[paint, colour], [tilt, slope]] as const) some.forEach((_, i) => {
+    out.texture.generateMipmaps = i === some.length - 1; // the small copies are made once, when the stack is full
     mat.uniforms.which.value = i; if (mat === tilt) tilt.uniforms.relief.value = RELIEF[i];
     quad.material = mat; gl.setRenderTarget(out, i); quad.render(gl);
   });
@@ -255,7 +288,7 @@ export function sceneryMaterial(o: { local?: boolean } = {}) {
         vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);`)
       .replace('#include <opaque_fragment>', `float shine=uGloss[int(vSkin.x+.5)]*(.25+uWet)*skinC.g;${o.local ? '' : TAIL}
         ${o.local ? 'outgoingLight*=slope.a*1.2;' : ''}
-        if(vSkin.y>.5){vec3 g=vSkin.y<1.5?uFlame:vSkin.y<2.5?uLamp:vSkin.y<3.5?uSpore:vec3(1.);float f=vSkin.x<9.5?skinC.g*skinC.g*2.6:vSkin.y>2.5?skinC.g*1.1:.75+.35*skinC.g;outgoingLight=mix(outgoingLight,g*vTint*f,.92);}
+        if(vSkin.y>.5){vec3 g=vSkin.y<1.5?uFlame:vSkin.y<2.5?uLamp:vSkin.y<3.5?uSpore:vec3(1.);float f=vSkin.x<9.5?skinC.g*skinC.g*2.6:vSkin.y>2.5?skinC.g*1.1:.75+.35*skinC.g;outgoingLight=mix(outgoingLight,vSkin.x>19.5?g*vTint*skinC.rgb*skinC.rgb*1.35:g*vTint*f,.92);}
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `scenery${o.local ? 1 : 0}`;

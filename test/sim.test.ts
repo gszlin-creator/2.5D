@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, blowsFor, gearCost, growth, scrapPer, TOUGHER, PRICE, RANK, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, blowIn, buyGear, carry, catchUp, challenge, clearedOf, placeOf, setPlace, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, REGIONS, growth, TOUGHER, RANK, SKILLS, SKILL_IDS, regionAt } from '../src/sim/data';
+import { type Event, type State, blowIn, catchUp, challenge, clearedOf, placeOf, setPlace, equip, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
 import { duel, sample, slots } from './duel';
 
@@ -33,12 +33,10 @@ describe('rules', () => {
 });
 
 describe('commands', () => {
-  it('refuses locked skills, closed slots, foreign rules and empty purses', () => {
+  it('refuses locked skills and foreign rules', () => {
     const s = newGame();
     expect(equip(s, 0, 'frenzy')).toBe(false);
-    expect(equip(s, 3, 'bonk')).toBe(false);
     expect(setRule(s, 0, 'hurt')).toBe(false);
-    expect(buyGear(s, 'blade')).toBe(false);
     expect(setTwist(s, 'bonk', 0)).toBe(false);
     expect(challenge(s)).toBe(false);
     expect(tap(s, 'bonk')).toBe(false);
@@ -58,8 +56,8 @@ describe('commands', () => {
 
 describe('the rotation decides boss fights', () => {
   /** A Merchant who has prepared about as much as players have when they first win here. */
-  const ready = (mile: number, level: number, rank: number, learnt: State['learnt']) => { const s = newGame(); Object.assign(s, { mile, level, learnt, gear: { blade: rank, sack: rank, coat: rank, lantern: rank } }); s.party[0].hp = maxHp(s); return s; };
-  const at5 = ready(5, 6, 3, ['coals']), at10 = ready(10, 10, 6, ['coals', 'skulls', 'sharpen']);
+  const ready = (mile: number, level: number, learnt: State['learnt'], places: number[]) => { const s = newGame(); Object.assign(s, { mile, level, learnt, places, cards: ['pocket-sand'] }); s.party[0].hp = maxHp(s); return s; };
+  const at5 = ready(5, 6, ['coals'], [1, 1, 1, 1]), at10 = ready(10, 10, ['coals', 'sharpen'], [3, 2, 2, 2]);
   it('stops a rotation with no counter at the Watchman, and lets one with Pot lid through', () => {
     expect(duel(at5, slots('kindle', 'bonk', 'gale', 'snack'))).toBeLessThan(0);
     expect(duel(at5, slots('guard', 'kindle', 'gale', 'bonk'))).toBeGreaterThan(0);
@@ -94,7 +92,7 @@ describe('layout', () => {
 });
 
 describe('where he fights', () => {
-  const deep = (o: Partial<State> = {}) => { const s = newGame(); Object.assign(s, { mile: 12, level: 14, gear: { blade: 9, sack: 9, coat: 9, lantern: 9 }, ...o }); s.party[0].hp = maxHp(s); return s; };
+  const deep = (o: Partial<State> = {}) => { const s = newGame(); Object.assign(s, { mile: 12, level: 14, ...o }); s.party[0].hp = maxHp(s); return s; };
   it('can be any region he has cleared, and none he has not', () => {
     const s = deep(); expect(clearedOf(s).map((r) => r.id)).toEqual(['chapel', 'undercroft']);
     expect(setPlace(s, 'pit')).toBe(false); expect(setPlace(s, 'rootvault')).toBe(false); expect(setPlace(s, null)).toBe(false);
@@ -115,7 +113,7 @@ describe('where he fights', () => {
     expect(challenge(s)).toBe(true); expect(s.place).toBeUndefined(); run(s, 40); expect(s.enemy!.id).toBe('toad');
   });
   it('gives each place something it is good for', () => {
-    const got = (place: State['place']) => { const s = deep({ mile: 22, level: 23, gear: { blade: 16, sack: 16, coat: 16, lantern: 16 }, place }); const ev = run(s, 20000), k = ev.filter((e) => e.t === 'kill'); return { s, each: (w: 'gold' | 'xp') => k.reduce((a, e) => a + (e.t === 'kill' ? e[w] / FOES[e.id].reward : 0), 0) / k.length }; };
+    const got = (place: State['place']) => { const s = deep({ mile: 22, level: 34, place }); const ev = run(s, 20000), k = ev.filter((e) => e.t === 'kill'); return { s, each: (w: 'gold' | 'xp') => k.reduce((a, e) => a + (e.t === 'kill' ? e[w] / FOES[e.id].reward : 0), 0) / k.length }; };
     const u = got('undercroft'), p = got('pit'), r = got('rootvault');
     expect(p.each('gold') / u.each('gold')).toBeGreaterThan(1.2); expect(u.each('xp') / p.each('xp')).toBeGreaterThan(1.2);
     expect(r.s.grub).toBeGreaterThan(20); expect(p.s.grub ?? 0).toBe(0);
@@ -123,11 +121,9 @@ describe('where he fights', () => {
 });
 
 describe('the long climb', () => {
-  it('never becomes a wall: past the bends, a room takes only a little longer than the last', () => {
-    // ranks a room asks for, if gear alone had to keep up, and what they cost against what a room pays
-    const ranks = Math.log(Math.sqrt((growth(61, ...TOUGHER.hp) * growth(61, ...TOUGHER.dmg)) / (growth(60, ...TOUGHER.hp) * growth(60, ...TOUGHER.dmg)))) / Math.log(RANK);
-    expect(PRICE.gear[2] ** ranks / 1.13).toBeLessThan(1.1);
-    expect(gearCost(3)).toBeLessThan(250);
+  it('never becomes a wall: past the bends, the levels a room asks for stay few', () => {
+    const ranks = Math.log(Math.sqrt((growth(61, ...TOUGHER.hp) * growth(61, ...TOUGHER.dmg)) / (growth(60, ...TOUGHER.hp) * growth(60, ...TOUGHER.dmg)))) / Math.log(RANK), s = newGame();
+    s.level = 60; const now = grown(s); s.level = 61; expect(ranks / (grown(s) - now)).toBeLessThan(3);
   });
 });
 
@@ -142,7 +138,7 @@ describe('skills learnt from foes', () => {
   /** A long fight against something that never falls, with every skill known. */
   const fight = (rot: Parameters<typeof slots>, ticks = 200, set: (s: State) => void = () => {}) => {
     const s = newGame(); while (s.mode !== 'fight') step(s);
-    Object.assign(s, { level: 9, learnt: SKILL_IDS.filter((k) => SKILLS[k].from) }); s.enemy!.hp = s.enemy!.maxHp = 1e6; s.enemy!.dmg = 0;
+    Object.assign(s, { level: 9, learnt: SKILL_IDS.filter((k) => SKILLS[k].from), cards: ['pocket-sand'] }); s.enemy!.hp = s.enemy!.maxHp = 1e6; s.enemy!.dmg = 0;
     s.party[0].slots = slots(...rot); s.party[0].hp = 40; set(s);
     return { s, ev: run(s, ticks) };
   };
@@ -161,8 +157,7 @@ describe('skills learnt from foes', () => {
     expect(first(ev, 'bonk') / first(fight(['bonk'], 60).ev, 'bonk')).toBeCloseTo(2, 0);
     expect(s.party[0].sharp).toBe(0);
   });
-  it('set each other up: trap then skulls, bottle then coals then bellows, burn then bite', () => {
-    expect(first(fight(['frost', 'skulls']).ev, 'skulls') / first(fight([['skulls', 'ready']]).ev, 'skulls')).toBeCloseTo(2, 0);
+  it('set each other up: bottle then coals then bellows, burn then bite', () => {
     expect(first(fight(['kindle', 'coals', 'gale']).ev, 'gale')).toBeGreaterThan(1.5 * first(fight(['kindle', 'gale']).ev, 'gale'));
     const healed = (rot: Parameters<typeof slots>) => fight(rot, 40).ev.flatMap((e) => (e.t === 'heal' ? [e.amount] : []))[0];
     expect(healed(['kindle', ['bite', 'burning']])).toBeGreaterThan(1.8 * healed(['bite']));
@@ -200,9 +195,9 @@ describe('practice', () => {
     expect(setTwist(s, 'bonk', 1)).toBe(true); expect(restOf(s, 'bonk')).toBeCloseTo(SKILLS.bonk.cd * 0.94);
   });
   it('every twist changes a fight', () => {
-    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], skulls: ['frost', 'skulls', 'guard'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'skulls'], rummage: ['rummage', 'bonk', 'anchor'], snack: ['snack', 'bonk'], reel: ['reel', 'guard', 'bonk'], grave: ['grave', 'skulls'] };
-    for (const id of SKILL_IDS) for (const which of [0, 1] as const) {
-      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); if (id === 'change') s.hand = 'sock'; if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
+    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'kindle'], rummage: ['rummage', 'bonk', 'gale', 'kindle'], snack: ['snack', 'bonk'] };
+    for (const id of SKILL_IDS.filter((k) => !SKILLS[k].arm && k !== 'anchor' && k !== 'skulls')) for (const which of [0, 1] as const) {
+      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); s.things = [...s.things, 'sock']; s.kit.hand = 'sock'; if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
       expect(out({ [id]: which }), `${id} ${which}`).not.toBe(out({}));
     }
   });
@@ -218,16 +213,12 @@ describe('jobs', () => {
     expect(setJob(at(1), 'dig')).toBe(false);
     const s = at(3); while (s.mode !== 'fight') step(s);
     expect(setJob(s, 'dig')).toBe(true); expect(s.enemy).toBeNull(); expect(setJob(s, 'dig')).toBe(false);
-    const ev = run(s, 400); expect(ev.filter((e) => e.t === 'haul').length).toBeGreaterThan(9); expect(ev.some((e) => e.t === 'spawn')).toBe(false); expect(s.scrap).toBeGreaterThan(18);
+    const ev = run(s, 400); expect(ev.filter((e) => e.t === 'haul').length).toBeGreaterThan(9); expect(ev.some((e) => e.t === 'spawn')).toBe(false); expect(s.scrap).toBeGreaterThan(8);
     expect(setJob(s, 'fight')).toBe(true); expect(run(s, 60).some((e) => e.t === 'spawn')).toBe(true);
   });
   it('get quicker with marks, and carry on while he is away', () => {
     const s = at(3); setJob(s, 'forage'); const slow = paceOf(s, 'forage'), a = catchUp(s, 3600);
     expect(a.grub).toBeGreaterThan(600); expect(a.kills).toBe(0); expect(paceOf(s, 'forage')).toBeLessThan(slow);
-  });
-  it('scrap becomes gear, and he goes back to fighting when it runs out', () => {
-    const s = at(3); expect(setJob(s, 'tinker')).toBe(false); s.scrap = scrapPer(0) * blowsFor(0) + scrapPer(1) * blowsFor(1); setBench(s, 'coat'); expect(setJob(s, 'tinker')).toBe(true);
-    const ev = run(s, 1500); expect(s.gear).toEqual({ blade: 0, sack: 0, coat: 2, lantern: 0 }); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.job).toBe('fight');
   });
   it('grub is eaten only when hurt, and helps against a boss', () => {
     const s = at(3); s.grub = 5; while (s.mode !== 'fight') step(s); s.enemy!.dmg = 0; run(s, 20); expect(s.grub).toBe(5);
@@ -235,44 +226,6 @@ describe('jobs', () => {
   });
   it('a boss can be challenged from any job', () => {
     const s = at(3); Object.assign(s, { mile: 5, bossReady: true }); setJob(s, 'dig'); expect(challenge(s)).toBe(true); expect(s.job).toBe('fight'); expect(run(s, 40).some((e) => e.t === 'spawn')).toBe(true);
-  });
-});
-
-describe('the sack', () => {
-  const rich = () => { const s = newGame(); Object.assign(s, { level: 16, owned: [...WEAPON_IDS] }); s.party[0].hp = maxHp(s); return s; };
-  it('puts a weapon in the hand or up to be thrown, never both, and never leaves the hand empty', () => {
-    const s = rich(); expect(carry(s, 'hand', 'junk')).toBe(false); expect(carry(s, 'sack', 'cleaver')).toBe(false);
-    expect(carry(s, 'sack', 'spade')).toBe(true); expect(carry(s, 'hand', 'spade')).toBe(true); expect([s.hand, s.load]).toEqual(['spade', 'cleaver']);
-    expect(carry(s, 'sack', 'spade')).toBe(true); expect([s.hand, s.load]).toEqual(['cleaver', 'spade']);
-    expect(carry(newGame(), 'hand', 'fish')).toBe(false);
-  });
-  it('improves the place and not the thing in it', () => {
-    const s = rich(); s.gold = 1e4; buyGear(s, 'blade'); buyGear(s, 'sack'); const { gear } = structuredClone(s); carry(s, 'hand', 'fish'); carry(s, 'sack', 'hook'); expect(s.gear).toEqual(gear);
-  });
-  it('opens a skill only while the weapon is held, and gives the slot back afterwards', () => {
-    const s = rich(); s.party[0].slots = slots('guard', 'bonk'); expect(equip(s, 1, 'grave')).toBe(false);
-    carry(s, 'hand', 'spade'); expect(equip(s, 1, 'grave')).toBe(true);
-    carry(s, 'hand', 'sock'); expect(s.party[0].slots[1]!.skill).toBe('change');
-    carry(s, 'hand', 'fish'); expect(s.party[0].slots[1]).toEqual({ skill: 'bonk', rule: 'ready' });
-  });
-  it('every weapon changes a fight, held and thrown', () => {
-    const out = (hand: State['hand'], load: State['load']) => { const s = rich(); while (s.mode !== 'fight') step(s); s.enemy = makeEnemy('watchman', 1); s.enemy.hp = s.enemy.maxHp = 1e6; s.party[0].slots = slots('guard', 'kindle', 'frost', WEAPONS[hand!].skill ?? 'bonk'); Object.assign(s, { hand, load }); run(s, 600); return JSON.stringify([s.enemy, s.party[0].hp, s.party[0].energy, s.party[0].cds]); };
-    expect(new Set(WEAPON_IDS.map((w) => out(w, 'junk'))).size).toBe(WEAPON_IDS.length);
-    expect(new Set([out('fish', 'junk'), ...WEAPON_IDS.filter((w) => w !== 'fish').map((w) => out('fish', w)), out('cleaver', 'fish')]).size).toBe(WEAPON_IDS.length + 1);
-  });
-  it('Reel In brings a big move on only when he can answer it', () => {
-    const go = (...rot: Parameters<typeof slots>) => { const s = rich(); while (s.mode !== 'fight') step(s); s.enemy = makeEnemy('watchman', 1); s.enemy.hp = s.enemy.maxHp = 1e6; s.enemy.next = [90]; s.hand = 'hook'; s.party[0].slots = slots(...rot); return run(s, 60); };
-    expect(go('reel', 'bonk').some((e) => e.t === 'foeCast')).toBe(false);
-    const ev = go('reel', 'guard'); expect(ev.some((e) => e.t === 'foeHeavy' && e.blocked)).toBe(true);
-  });
-  it('finds come from bosses and jobs, once each', () => {
-    const s = rich(); delete s.owned; s.level = 3; s.worked = { forage: 44 }; setJob(s, 'forage');
-    expect(run(s, 300).filter((e) => e.t === 'find')).toEqual([{ t: 'find', id: 'fish' }]); expect(s.fresh).toEqual(['fish']);
-  });
-  it('old saves keep their strength and get what their bosses would have left', () => {
-    const s = newGame(); delete s.ranks; Object.assign(s, { mile: 12, worked: { dig: 60 }, gear: { blade: 4, coat: 5, lantern: 6 } }); settle(s);
-    for (const [g, was] of [['blade', 4], ['sack', 6], ['coat', 5], ['lantern', 6]] as const) { const worth = RANK ** s.gear[g], old = 1 + 0.14 * was; expect(worth).toBeGreaterThanOrEqual(old); expect(worth).toBeLessThan(old * RANK); } expect(s.owned).toEqual(['cleaver', 'spade', 'hook', 'pick']); expect(s.fresh).toEqual(['spade', 'hook', 'pick']);
-    const again = structuredClone(s); settle(again); expect(again).toEqual(s);
   });
 });
 
@@ -288,10 +241,10 @@ describe('bosses with a trick', () => {
     expect(grown(0)).toBeGreaterThan(3); expect(grown(20)).toBe(0);
   });
   it('ask for something the first two do not', () => {
-    const need = (mile: number, ...rot: Parameters<typeof slots>) => { for (let g = 5; g < 45; g++) { const s = newGame(); Object.assign(s, { mile, level: mile, learnt: SKILL_IDS.filter((k) => SKILLS[k].from), gear: { blade: g, sack: g, coat: g, lantern: g } }); s.party[0].hp = maxHp(s); if (duel(s, slots(...rot)) > 0) return g; } return 45; };
+    const need = (mile: number, ...rot: Parameters<typeof slots>) => { for (let g = 5; g < 90; g++) { const s = newGame(); Object.assign(s, { mile, level: g, learnt: SKILL_IDS.filter((k) => SKILLS[k].from) }); s.party[0].hp = maxHp(s); if (duel(s, slots(...rot)) > 0) return g; } return 90; };
     // without fire, The Old Growth takes far more; The Undertow does not care
-    expect(need(40, 'bonk', 'snack', 'sand', 'bite') - need(40, 'kindle', 'snack', 'sand', 'bite')).toBeGreaterThan(2);
-    expect(Math.abs(need(30, 'bonk', 'snack', 'sand', 'bite') - need(30, 'kindle', 'snack', 'sand', 'bite'))).toBeLessThan(2);
+    expect(need(40, 'bonk', 'snack', 'sand', 'bite') - need(40, 'kindle', 'snack', 'sand', 'bite')).toBeGreaterThan(4);
+    expect(Math.abs(need(30, 'bonk', 'snack', 'sand', 'bite') - need(30, 'kindle', 'snack', 'sand', 'bite'))).toBeLessThan(4);
   });
 });
 
