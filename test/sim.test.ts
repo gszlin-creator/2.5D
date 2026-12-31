@@ -272,6 +272,25 @@ describe('the sack', () => {
   });
 });
 
+describe('bosses with a trick', () => {
+  const meet = (id: 'toad' | 'moth' | 'watchman', set: (s: State) => void = () => {}) => { const s = newGame(); while (s.mode !== 'fight') step(s); s.enemy = makeEnemy(id, 1); Object.assign(s.enemy, { hp: 1e5, maxHp: 1e6, next: s.enemy.next.map(() => 99) }); s.enemy.dmg = 0; s.party[0].slots = [null, null, null, null]; set(s); return s; };
+  const swings = (s: State) => run(s, 30).flatMap((e) => (e.t === 'swing' ? [e.amount] : []));
+  it('coins turn blows until The Takings staggers', () => {
+    const plain = swings(meet('watchman'))[0], shut = swings(meet('toad'))[0], open = swings(meet('toad', (s) => { s.enemy!.stagger = 9; }))[0];
+    expect(shut / plain).toBeCloseTo(FOES.toad.hoard!, 0); expect(open).toBeGreaterThan(2.5 * shut);
+  });
+  it('The Old Growth grows back only while nothing burns', () => {
+    const grown = (burn: number) => run(meet('moth', (s) => { s.enemy!.burn = burn; }), 50).filter((e) => e.t === 'regrow').length;
+    expect(grown(0)).toBeGreaterThan(3); expect(grown(20)).toBe(0);
+  });
+  it('ask for something the first two do not', () => {
+    const need = (mile: number, ...rot: Parameters<typeof slots>) => { for (let g = 5; g < 45; g++) { const s = newGame(); Object.assign(s, { mile, level: mile, learnt: SKILL_IDS.filter((k) => SKILLS[k].from), gear: { blade: g, sack: g, coat: g, lantern: g } }); s.party[0].hp = maxHp(s); if (duel(s, slots(...rot)) > 0) return g; } return 45; };
+    // without fire, The Old Growth takes far more; The Undertow does not care
+    expect(need(40, 'bonk', 'snack', 'sand', 'bite') - need(40, 'kindle', 'snack', 'sand', 'bite')).toBeGreaterThan(2);
+    expect(Math.abs(need(30, 'bonk', 'snack', 'sand', 'bite') - need(30, 'kindle', 'snack', 'sand', 'bite'))).toBeLessThan(2);
+  });
+});
+
 describe('foes', () => {
   it('meets each new face of the chapel in order', () => {
     const s = newGame(), first: string[] = [];

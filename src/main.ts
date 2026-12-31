@@ -4,12 +4,14 @@ import './ui/look/fable.css';
 import './ui/trades.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, loadOf, looksOf, newGame, paceOf, settle, spotOpen, step } from './sim/engine';
+import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, spotOpen, step } from './sim/engine';
 import { SPOT_IDS } from './sim/work';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
+import { sound } from './sound';
+import { ears } from './ui/ears';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 // The trial copy keeps its own, and never touches the real one.
@@ -83,6 +85,7 @@ if (moved) {
 trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.restore(state); save(); } });
 
 panel.pay();
+ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(); }
@@ -106,6 +109,7 @@ function frame(now: number) {
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
+  sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   requestAnimationFrame(frame);
 }
@@ -114,4 +118,4 @@ requestAnimationFrame(frame);
 // Only in a copy built to compare interface looks.
 if (import.meta.env.VITE_COMPARE || (import.meta.env.DEV && !TRIAL)) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
 
-if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });
+if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step, sound } });

@@ -6,6 +6,7 @@ import { bigIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
 import PLACES from './look/job-pictures.json';
 import type { FindId, SpotId } from '../sim/work';
+import { cue } from '../sound';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
    angles, crisp outlines, and a few big fixings that each mean something. Everything is drawn here, so it stays
@@ -104,7 +105,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let going = 0;
 /** Something crosses `host`, `then` happens behind it, and it goes. secs: how long each way. cell: the size of its dots. */
 export function sweep(host: HTMLElement, then: () => void, secs: [number, number], cell: number) {
-  const mine = ++going; if (calm.matches) { host.replaceChildren(); then(); return; }
+  const mine = ++going; cue(calm.matches ? 'page' : secs[1] > 0.4 ? 'curtain' : 'drape'); if (calm.matches) { host.replaceChildren(); then(); return; }
   const c = document.createElement('canvas'), W = Math.ceil(host.clientWidth / cell), H = Math.ceil(host.clientHeight / cell), s = new Sheet(W, H); c.style.width = `${W * cell}px`; c.style.height = `${H * cell}px`; host.replaceChildren(c);
   let t0 = performance.now(), out = false, held = 0, was = t0;
   const step = (now: number) => {
