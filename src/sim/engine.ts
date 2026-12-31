@@ -4,6 +4,7 @@ import {
   CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
   BOSS_EVERY, bossFor, regionAt, roomOf, blowsFor, gearCost, isBossMile, scrapPer, xpFor,
 } from './data';
+import { type FindId, type PairId, type PersonId, PEOPLE, before, bossDown, chain, hauled, lodgers } from './people';
 
 /** was: what a weapon's skill took the place of, for when that weapon is put away. */
 export interface Slot { skill: SkillId; rule: Rule; was?: { skill: SkillId; rule: Rule } | null }
@@ -47,6 +48,8 @@ export interface Enemy {
   blind?: number;
   /** A hole has been dug under it. */
   hole?: boolean;
+  /** Seconds until each pair of neighbours in the Warren can answer again. */
+  rest?: Partial<Record<PairId, number>>;
 }
 
 /** Plain JSON. The whole game is `state` plus `step(state)`. */
@@ -94,6 +97,17 @@ export interface State {
   hand?: WeaponId;
   load?: LoadId;
   fresh?: WeaponId[];
+  /** The people he has met and how many marks each friendship has, who is in the sack, and how far along their want is. */
+  bonds?: Partial<Record<PersonId, number>>;
+  rider?: PersonId;
+  favours?: Partial<Record<PersonId, number>>;
+  /** The Warren: who lives in each space, and which are dug. Seconds each lodger has been at it. */
+  rooms?: (PersonId | null)[];
+  dug?: number[];
+  lodge?: Partial<Record<PersonId, number>>;
+  /** Rare things in the sack, and hauls since the last. */
+  finds?: Partial<Record<FindId, number>>;
+  since?: Partial<Record<WorkId, number>>;
 }
 
 /** Why a blow landed far harder than it had to. These are the game's critical hits: earned by a set-up, never by luck. */
@@ -113,6 +127,7 @@ export type Event =
   | { t: 'foeDrain'; amount: number }
   | { t: 'spike'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
+  | { t: 'pair'; id: PairId } | { t: 'favour'; id: PersonId; n: number } | { t: 'bond'; id: PersonId; mark: number } | { t: 'turnup'; id: FindId }
   | { t: 'find'; id: WeaponId } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
   | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; id: GearId; rank: number } | { t: 'eat'; amount: number }
   | { t: 'level'; level: number; unlocked: string[] }
@@ -213,7 +228,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
       const c = foeCast(e);
       if (!c || !e.cast) return false;
       // Pot Lid is short, so it waits for the blow. Sand only answers a channel.
-      if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7;
+      if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
       if (skill === 'sand') return c.kind === 'channel';
       return true;
     }
@@ -469,6 +484,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   }
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
   const on = () => { s.mile++; s.kills = 0; ev.push({ t: 'mile', mile: s.mile }); };
+  if (s.bossRun) bossDown(s, ev);
   if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); s.timer = 6.6; /* long enough to see it fall, be paid, and be told where he is */ }
   else if (!s.bossReady && !s.place && ++s.kills >= killsFor(s.mile)) {
     if (isBossMile(s.mile)) { s.bossReady = true; ev.push({ t: 'bossReady' }); } else on();
@@ -519,6 +535,7 @@ function workTurn(s: State, job: WorkId, ev: Event[]) {
     if (done) { improve(s, id); ev.push({ t: 'made', id, rank: rank + 1 }); }
   }
   ev.push({ t: 'haul', job, amount });
+  hauled(s, job, amount, ev);
   const n = (s.worked?.[job] ?? 0) + 1; s.worked = { ...s.worked, [job]: n };
   finds(s, ev);
   if (MARKS.includes(n)) ev.push({ t: 'jobMark', job, mark: markOf(n) });
@@ -528,6 +545,7 @@ function workTurn(s: State, job: WorkId, ev: Event[]) {
 export function step(s: State): Event[] {
   const ev: Event[] = [], job = jobOf(s);
   if (job !== 'fight') { workTurn(s, job, ev); return ev; }
+  lodgers(s);
   if (s.mode !== 'fight') {
     for (const f of s.party) {
       f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * (s.mode === 'down' ? 0.33 : 0.11) * TICK);
@@ -543,8 +561,10 @@ export function step(s: State): Event[] {
   const e = s.enemy!, me = s.party[0];
   s.full = Math.max(0, (s.full ?? 0) - TICK);
   if (s.grub && !s.full && me.hp < maxHp(s) / 2) { const amount = Math.round(maxHp(s) * GRUB.heals); s.grub--; s.full = GRUB.every; me.hp += amount; ev.push({ t: 'eat', amount }); }
+  const was = before(e);
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
   if (e.hp > 0) foeTurn(s, e, ev);
+  if (s.rider || s.rooms) chain(s, me, e, was, ev, { heal: (k) => mend(s, me, maxHp(s) * k, ev), fill: (n) => fill(me, n), burnPower: lanternPower(s) * 0.55, maxHp: maxHp(s) });
   if (e.hp <= 0) { win(s, e, ev); return ev; }
   if (s.party[0].hp <= 0) {
     const boss = s.bossRun;
@@ -700,6 +720,8 @@ export function settle(s: State & { relics?: string[] }) {
   if (s.hand && !s.owned.includes(s.hand)) delete s.hand;
   if (s.load && s.load !== 'junk' && (!s.owned.includes(s.load) || s.load === handOf(s))) delete s.load;
   regrip(s);
+  if (s.rider && !PEOPLE[s.rider]) delete s.rider;
+  if (s.rooms) s.rooms = s.rooms.map((p) => (p && PEOPLE[p] ? p : null));
   if (s.job && !JOBS[s.job]) s.job = 'fight';
   if (s.enemy && !FOES[s.enemy.id]) Object.assign(s, { enemy: null, mode: 'walk', timer: 2, bossRun: false });
   return s;
