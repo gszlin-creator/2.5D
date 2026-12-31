@@ -25,10 +25,10 @@ function lie(root: Joint, j: Joint, x: number, y: number, z = 0) {
 }
 
 /** Where a foot is in its stride. On the ground it travels straight back at the speed of the floor. */
-const stride = (u: number, on: number, amp: number, lift: number): [number, number, number] => { u -= Math.floor(u); if (u < on) return [amp - (2 * amp * u) / on, 0, 0]; const k = (u - on) / (1 - on), e = k * k * (3 - 2 * k); return [-amp + 2 * amp * e, lift * Math.sin(k * Math.PI), Math.sin(k * Math.PI)]; };
+export const stride = (u: number, on: number, amp: number, lift: number): [number, number, number] => { u -= Math.floor(u); if (u < on) return [amp - (2 * amp * u) / on, 0, 0]; const k = (u - on) / (1 - on), e = k * k * (3 - 2 * k); return [-amp + 2 * amp * e, lift * Math.sin(k * Math.PI), Math.sin(k * Math.PI)]; };
 
 /** Everything there is to say about one moment. */
-interface Stance {
+export interface Stance {
   hip: V; lean: number; turn: number; roll: number;
   footL: V; footR: V; /** Heel up, or toes up when less than nothing. */ heelL: number; heelR: number; splay: number;
   handL: V; handR: V; gripL: number; gripR: number;
@@ -41,7 +41,7 @@ interface Stance {
   /** The sack thrown forward or hung back. */ sack: V;
   /** The whole of him: off the ground, forward, toppled. */ lift: number; on: number; tip: number;
 }
-const REST: Stance = {
+export const REST: Stance = {
   hip: [0, 0.47, -0.05], lean: 0.52, turn: 0, roll: 0, footL: [0.18, 0, 0.07], footR: [-0.17, 0, -0.07], heelL: 0, heelR: 0, splay: 0.45,
   handL: [0.37, 0.46, 0.2], handR: [-0.38, 0.43, 0.12], gripL: 0.35, gripR: 1.5, aim: [0.05, 0.1, 1], hold: 0, face: [0.05, 0, 0], jaw: 0.04, ears: 0, sack: [-0.28, 0, 0], lift: 0, on: 0, tip: 0, two: 0, haft: 0, slide: 0, chin: 0, hit: 0, cock: 0,
 };
@@ -56,8 +56,8 @@ function mix(a: Stance, b: Stance, k: number): Stance {
   return o as unknown as Stance;
 }
 /** Runs through moments, each at its own time. He settles into each one, unless a third number says how he gets there: above 1 he gathers speed and goes straight through. */
-type Beat = [number, Stance, number?];
-function play(k: number, beats: Beat[]): Stance {
+export type Beat = [number, Stance, number?];
+export function play(k: number, beats: Beat[]): Stance {
   if (k <= beats[0][0]) return beats[0][1];
   for (let i = 1; i < beats.length; i++) if (k < beats[i][0]) { const [a, x] = beats[i - 1], [b, y] = beats[i], u = (k - a) / (b - a), p = beats[i][2]; return mix(x, y, p ? u ** p : u * u * (3 - 2 * u)); }
   return beats[beats.length - 1][1];
@@ -154,7 +154,9 @@ export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
-export function poser(b: Bones, kit?: Kit) {
+/** own: how another body carries itself: moves of its own first, and its own way of standing for all the rest. */
+export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance }
+export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   const { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots } = b;
   const settle = limber([[b.swing, 17, 0.75], [b.lamp, 11, 0.9], [jaw, 34, 0.5]]);
   const arms = [L, R].flatMap((a): Bar[] => [[a.up, [0, -0.02, 0], [0, -UA, 0], 0.075], [a.fore, [0, 0, 0], [0, -FA, 0], 0.07], [a.hand, [0, 0, 0], [0, -0.16, 0.02], 0.085], [a.collar, [0.16 * a.s, 0, 0], [0.23 * a.s, 0, 0], 0.09]]);
@@ -166,7 +168,7 @@ export function poser(b: Bones, kit?: Kit) {
   const arm = (a: Side, to: V, grip: number, elbow?: V) => {
     // elbows out and down when the hand is low, out and forward when it is over his head
     const up = THREE.MathUtils.smoothstep(to[1], 0.75, 1.05);
-    reach(root, a.up, a.fore, UA, FA, to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
+    reach(root, a.up, a.fore, b.arm[0], b.arm[1], to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
     a.hand.rotation.set(0.1, -1.1 * a.s, 0); a.fingers.rotation.set(-grip * 0.75, 0, 0); a.tips.rotation.set(-grip * 1.25, 0, 0); a.thumb.rotation.set(-grip * 0.5, 0, -grip * 0.5 * a.s);
   };
   /** Turns the right hand so that what it holds points along `aim`. Pointing behind him, he holds it the other way round. */
@@ -246,7 +248,7 @@ export function poser(b: Bones, kit?: Kit) {
 
   return (p: Pose) => {
     const { t, anim, k, walk } = p, dt = t - last, fresh = !(dt >= 0 && dt < 0.2); last = t;
-    doze = 0; let o = stance(p);
+    doze = 0; let o = own ? own.moves(p) ?? own.carry(stance(p)) : stance(p);
     // he plays to the gallery, less so while an arm is swinging past his ears
     if (p.look) o = { ...o, face: [o.face[0], THREE.MathUtils.clamp(o.face[1] * 0.5 + p.look * (ARMS_UP.has(anim) ? 0.4 : 1), -0.85, 0.85), o.face[2]] };
     if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend', 'stir'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }

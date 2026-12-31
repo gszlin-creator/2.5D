@@ -146,15 +146,15 @@ export function motes(n: number, b: [number, number, number, number, number, num
 }
 
 /** What a figure is painted with. It writes a mark in the alpha channel, by which the lens knows to leave it nearly clean. */
-function hideOf(rim: string, k: number, from: V, u: Tints) {
+function hideOf(rim: string, k: number, from: V, u: Tints, panes: number) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, fog: true, blending: THREE.NoBlending });
   m.onBeforeCompile = (q) => {
-    Object.assign(q.uniforms, { uFlash: u.flash, uTint: u.tint, uGone: u.gone, uGlow: u.glow, uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
+    Object.assign(q.uniforms, { uFlash: u.flash, uTint: u.tint, uGone: u.gone, uGlow: u.glow, uPanes: { value: panes }, uRim: { value: new THREE.Color(rim).multiplyScalar(k) }, uFrom: { value: new THREE.Vector3(...from).normalize() } });
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 color;attribute vec2 kind;varying vec3 c,p,on;varying vec2 k;').replace('#include <begin_vertex>', '#include <begin_vertex>\nc=color;k=kind;p=position;on=normal;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 c,p,on;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}${SURFACE}`)
+      varying vec3 c,p,on;varying vec2 k;uniform vec3 uRim,uFrom,uTint;uniform float uFlash,uGone,uGlow,uPanes;float hh(vec3 q){q=fract(q*.3183+vec3(.71,.113,.419));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}${SURFACE}`)
       .replace('#include <color_fragment>', `if(uGone>0.&&hh(floor(p*16.))<uGone)discard;vec3 b=c;float q=hh(floor(p*9.+3.));if(k.x>2.5&&k.x<3.5)b*=.88+.2*q;else if(k.x<.5)b=mix(b,b*vec3(.86,.92,.78),step(.78,q));else b*=.96+.06*q;
-        if(k.x>17.5){facing=on;b=worn(p,k.x,b);}
+        if(k.x>17.5){facing=on;panes=uPanes;b=worn(p,k.x,b);}
         {float l=dot(b,vec3(.3,.6,.1));b=min(max(mix(vec3(l),b,1.12),0.)*1.75,vec3(.95));}
         // amber lamps push green towards lime, so his skin starts out deeper and cooler than it should end up
         if(k.x>17.5&&k.x<18.5&&c.g>c.r)b*=vec3(.56,.76,.74);diffuseColor.rgb=b;`)
@@ -162,6 +162,7 @@ function hideOf(rim: string, k: number, from: V, u: Tints) {
       .replace('#include <opaque_fragment>', `if(k.x>4.5&&k.x<5.5)outgoingLight=c*vec3(4.,2.6,1.2);else{
           // light falls on him in a few flat steps, each with a clean pixel edge, cool where it is dark and warm where it is bright, and a thin cold edge from behind
           vec3 li=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.002));float L=max(max(li.r,max(li.g,li.b)),.02),s=floor(log2(L)/.85+.5),Q=exp2(s*.85);
+          if(uPanes>2.)li=L*floor(li/L*4.+.5)/4.; // on a big body the colour of the light goes in steps too
           Q=max(Q,.75); // his dark side never sinks into the dark behind him
           outgoingLight+=diffuseColor.rgb*li*(Q/L*mix(vec3(.84,.92,1.2),vec3(1.06,1.,.9),clamp((s+2.)*.33,0.,1.))-1.);
           if(k.x<9.5||k.x>10.5)outgoingLight+=uRim*step(.42,pow(1.-clamp(normal.z,0.,1.),2.4)*max(0.,dot(normal,uFrom)*.6+.4))*(.05+diffuseColor.rgb*.8);}
@@ -176,7 +177,7 @@ export class Figure {
   readonly group = new THREE.Group(); readonly mesh = this.group; readonly tall: number;
   readonly u: Tints = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, gone: { value: 0 }, glow: { value: 0 } }; private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined;
   constructor(private model: Creature, rim = '#2f8f94', k = 1.1, from: V = [0.2, 0.9, 0]) {
-    this.hide = hideOf(rim, k, from, this.u); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, hair: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    this.hide = hideOf(rim, k, from, this.u, (model.root.userData.panes as number | undefined) ?? 1.7); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, hair: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
     this.tip = model.root.getObjectByName('tip');
   }
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }

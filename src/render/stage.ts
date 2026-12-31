@@ -457,8 +457,8 @@ export class Stage {
         // cleaver, fist, boot, and now and then whatever comes out of the sack first
         if (this.busy()) { this.graze(e.amount, e.crit); break; }
         const move = BRAWL[this.blow++ % BRAWL.length];
-        if (move !== 'fling') { if (this.primed !== move || this.anim.name !== move) { this.play(move, BLOW); this.anim.from -= BLOW * LANDS; this.anim.until -= BLOW * LANDS; } this.primed = null; this.hit('swing', e.amount, false, move, e.crit); }
-        else if (evs.some((x) => x.t === 'kill')) { this.play('cut', BLOW); this.anim.from -= BLOW * LANDS; this.anim.until -= BLOW * LANDS; this.hit('swing', e.amount, false, 'cut', e.crit); }
+        if (move !== 'fling') { if (this.primed !== move || this.anim.name !== move) { this.play(move, this.stroke); this.anim.from -= this.stroke * LANDS; this.anim.until -= this.stroke * LANDS; } this.primed = null; this.hit('swing', e.amount, false, move, e.crit); if (this.shape) this.thump(); }
+        else if (evs.some((x) => x.t === 'kill')) { this.play('cut', this.stroke); this.anim.from -= this.stroke * LANDS; this.anim.until -= this.stroke * LANDS; this.hit('swing', e.amount, false, 'cut', e.crit); }
         else { this.play('fling', 0.3); this.toss(JUNK[Math.floor(Math.random() * JUNK.length)], 0.17, 0.5); this.later(0.17, () => this.hit('swing', e.amount, false, 'fling', e.crit)); }
         break;
       }
@@ -611,7 +611,7 @@ export class Stage {
     return true;
   }
   /** What he has turned into, if anything, when, and how tall he was before. */
-  shape: FormId | null = null; private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private small = this.hero;
+  shape: FormId | null = null; /** How long a plain blow takes him. */ private get stroke() { return this.shape ? FORMS[this.shape].blow : BLOW; } private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private small = this.hero;
   /** Make a form's body ahead of time, so that turning into it does not hold up the picture. */
   fetch(id: FormId) { let f = this.bodies.get(id); if (!f) { this.bodies.set(id, f = new Figure(form(id))); f.mesh.visible = false; this.scene.add(f.mesh); } return f; }
   /** Turn him into this, or back with null. Looks only: what it does for him is the rules' business. */
@@ -620,6 +620,11 @@ export class Stage {
     this.was = tall(this.shape) / tall(id); this.hero.mesh.visible = false; this.hero.mesh.scale.setScalar(1); this.shape = id; this.hero = next; next.mesh.visible = true; next.hold(this.hand); this.turned = this.t; next.flash(0xffe0a0, 1);
     this.art.seal('crack', p, id ? tall(id) * 1.3 : 2, id ? EMBER : DUST, 1.4, 1.2); this.pulse(p, 0xffb040, id ? 16 : 6); this.shake = Math.max(this.shake, big ? 0.7 : id ? 0.4 : 0.1);
     this.spray(id ? 40 : 18, p.x, p.y + tall(id) * 0.5, p.z + 0.2, id ? GOLD : DUST, 2.6, 4.5, 0.09, 0.9, 5); for (let i = 0; i < 9; i++) { const a = i * 0.7; this.art.puff(p, Math.cos(a) * 2.6, 0.4, Math.sin(a) * 2.6, 0.14, 0.7, DIRT, 0); }
+  }
+  /** The floor hears about it when something this size lands a blow. */
+  private thump() {
+    const big = this.shape === 'fomorelin', p = this.mark.clone(), n = big ? 12 : 7; this.shake = Math.max(this.shake, big ? 0.42 : 0.24); this.stop = Math.max(this.stop, big ? 0.09 : 0.06);
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; this.art.puff(p, Math.cos(a) * (big ? 3 : 2), 0.35, Math.sin(a) * (big ? 3 : 2), big ? 0.15 : 0.11, 0.6, DIRT, 0); } this.loose.spill('rock', p, big ? 9 : 4, big ? 3 : 2, 0, 1);
   }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
@@ -827,11 +832,11 @@ export class Stage {
       // to a boss he goes steadily, so that he arrives when the fight does
       let pace = 1; gait = 'walk';
       if (this.ringX === null) { const way = WAYS[this.way % WAYS.length]; let u = this.wayAt; for (const [g, long, fast] of way) { gait = g; pace = fast; if ((u -= long) < 0) break; } if (u >= 0) { this.way++; this.wayAt = 0; } this.wayAt += dt; }
-      const far = SPEED * pace * Math.min(raw, 0.05); this.x += far; this.legs += far * STEPS[gait];
+      const far = SPEED * pace * Math.min(raw, 0.05); this.x += far; this.legs += far * (this.shape ? (gait === 'idle' ? 0 : 9.7 / FORMS[this.shape].size) : STEPS[gait]);
     }
 
     // hero
-    if (this.foe && this.mine < BLOW * LANDS && !this.primed && !this.busy(true) && (t >= this.anim.until || (this.anim.name === 'hurt' && !this.hard))) { const move = BRAWL[this.blow % BRAWL.length]; if (move !== 'fling') { this.play(move, BLOW); cue('swish', { wait: Math.max(0, this.mine - 0.1) }); const late = BLOW * LANDS - this.mine; this.anim.from -= late; this.anim.until -= late; this.primed = move; } }
+    if (this.foe && this.mine < this.stroke * LANDS && !this.primed && !this.busy(true) && (t >= this.anim.until || (this.anim.name === 'hurt' && !this.hard))) { const move = BRAWL[this.blow % BRAWL.length]; if (move !== 'fling') { this.play(move, this.stroke); cue('swish', { wait: Math.max(0, this.mine - 0.1) }); const late = this.stroke * LANDS - this.mine; this.anim.from -= late; this.anim.until -= late; this.primed = move; } }
     if (this.primed && (t >= this.anim.until || this.anim.name !== this.primed)) this.primed = null;
     const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? this.spot === 'bell' ? 'stir' : ({ forage: 'fish', dig: 'dig', tinker: 'hammer', city: 'stand', warren: 'stand' } as const)[this.job] : gait;
     // three swings of the pick to a load, one blow of the hammer to a blow
@@ -901,12 +906,12 @@ export class Stage {
     // camera
     const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
     // on a tall narrow screen aim nearer to him, or a boss pushes his sack off the edge
-    const ahead = foe ? this.gap * (foe.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) - (this.shape ? (FORMS[this.shape].tall - 1.58) * 0.3 : 0) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
+    const ahead = foe ? this.gap * (foe.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) - (this.shape ? (FORMS[this.shape].tall - 1.58) * (0.27 + Math.max(0, 0.86 - this.cam.aspect) * 0.9) : 0) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
     const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : this.shape ? (FORMS[this.shape].tall - 1.58) * 0.32 : 0) - look.y) * e; }
-    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1) * (this.shape ? 1 + (FORMS[this.shape].tall - 1.58) * (0.17 + Math.max(0, 0.86 - this.cam.aspect) * 0.35) : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + Math.max(foe?.giant ? this.short * 3.4 : 0, this.shape ? (FORMS[this.shape].tall - 1.58) * 0.45 - Math.max(0, (foe?.giant?.look ?? 1.05) - 1.05) : 0) - look.y) * e; }
+    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += (Math.max(foe?.giant?.zoom ?? 0, (foe?.giant && !this.shape ? 0 : boss ? 1.7 : foe ? 1.15 : 1) * (this.shape ? 1 + (FORMS[this.shape].tall - 1.58) * (0.15 + Math.max(0, 0.86 - this.cam.aspect) * 0.25) : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.2] : this.shot);
