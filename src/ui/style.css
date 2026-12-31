@@ -1,22 +1,21 @@
 @import '@fontsource/jersey-15/latin-400.css';
-@import '@fontsource/grenze/latin-800.css';
-@import '@fontsource/grenze/latin-500-italic.css';
+@import '@fontsource/alegreya-sans/latin-500-italic.css';
 @import '@fontsource/alegreya-sans/latin-500.css';
 @import '@fontsource/alegreya-sans/latin-700.css';
 @import '@fontsource/alegreya-sans/latin-800.css';
 
-/* The rules of the style: cobbled by shape, never by clutter. One thing shouts at a time, in green with a bone
-   outline; everything else is flat. Red and violet belong to foes' casts. Names swagger, sentences stay level. */
+/* The rules of the style: cobbled by shape, never by clutter. One thing shouts at a time, in near white;
+   green is what can be done, everything else is black. Sizes here, the look itself in look/look.css. Red and violet belong to foes' casts. Names swagger, sentences stay level. */
 :root { color-scheme: dark; --soot: #16130f; --soot2: #2a251d; --bone: #f1e6cc; --bone2: #d9caa6; --faint: #8d8168; --green: #b4cc3c; --deep: #93ab2c; --red: #d93a2b; --violet: #8b57d8; --coin: #eab042;
   --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --sal: env(safe-area-inset-left); --sar: env(safe-area-inset-right); }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; background: var(--soot); overscroll-behavior: none; }
 body { color: var(--bone); font: 500 17px/1.25 'Alegreya Sans', system-ui, sans-serif; font-variant-numeric: lining-nums; user-select: none; -webkit-user-select: none; overflow: hidden; }
-b, h2, h3 { font-family: Grenze, Georgia, serif; font-weight: 800; margin: 0; } p { margin: 0; }
+b, h2, h3 { font-family: var(--goth); font-weight: 400; margin: 0; } p { margin: 0; }
 button, select { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; touch-action: manipulation; cursor: pointer; }
 button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 button:disabled { cursor: default; }
-q { font: italic 500 17px/1.1 Grenze, serif; quotes: none; }
+q { font: italic 500 17px/1.1 'Alegreya Sans', sans-serif; quotes: none; }
 dialog:focus { outline: none !important; }
 [hidden] { display: none !important; }
 .px { image-rendering: pixelated; display: block; }
@@ -29,7 +28,7 @@ dialog:focus { outline: none !important; }
 .disc > i { display: grid; place-items: center; width: 100%; height: 100%; background: var(--bone); color: var(--soot); }
 .disc svg { width: 72%; height: 72%; }
 .coin { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #0000 2.8px, var(--coin) 3.4px); display: inline-block; flex: none; }
-.patch, #level { position: absolute; background: var(--green); color: var(--soot); font: 800 20px/1 Grenze, serif; padding: 3px 9px 4px 7px; rotate: -7deg; clip-path: polygon(0 8%, 96% 0, 100% 90%, 7% 100%); z-index: 1; }
+.patch, #level { position: absolute; background: var(--green); color: var(--soot); font: 400 20px/1 var(--goth); padding: 3px 9px 4px 7px; rotate: -7deg; clip-path: polygon(0 8%, 96% 0, 100% 90%, 7% 100%); z-index: 1; }
 
 #safe { position: fixed; top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); visibility: hidden; pointer-events: none; }
 #game { height: 100dvh; position: relative; overflow: hidden; }
@@ -63,7 +62,7 @@ dialog:focus { outline: none !important; }
 #foe b { font-size: 42px; line-height: 0.95; display: block; -webkit-text-stroke-width: 9px; text-wrap: balance; } #foe.long b { font-size: 33px; }
 .foehp { display: block; height: 15px; margin: 5px 0 0 auto; width: 90%; background: var(--soot); padding: 3px 4px; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 #foeHp { display: block; height: 100%; background: var(--bone); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-#foeNote { font: italic 500 18px/1.1 Grenze, serif; -webkit-text-stroke-width: 4px; display: block; margin-top: 5px; }
+#foeNote { font: italic 500 18px/1.1 'Alegreya Sans', sans-serif; -webkit-text-stroke-width: 4px; display: block; margin-top: 5px; }
 
 #castbar { position: absolute; left: -14px; right: 44px; bottom: calc(202px + var(--sab) + var(--lift, 0px)); height: 82px; max-width: 400px; rotate: -5deg; color: #fff; padding: 8px 28px 0 calc(36px + var(--sal)); animation: thud .16s cubic-bezier(.2, 0, .2, 1); pointer-events: none; }
 #castName { font-size: 36px; line-height: 1; display: block; white-space: nowrap; } #castTip { font-weight: 800; font-size: 17px; }
@@ -76,32 +75,27 @@ dialog:focus { outline: none !important; }
 /* The boss button. It has a place of its own next to the other buttons, and what was there moves up by --lift while it shows. */
 #game.ready { --lift: 80px; }
 #view #boss { position: absolute; left: calc(18px + var(--sal)); right: calc(34px + var(--sar)); bottom: calc(86px + var(--sab)); height: 64px; max-width: 430px; margin-inline: auto; z-index: 6; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0 20px 2px 14px; text-align: left; color: var(--soot); rotate: -1.5deg; pointer-events: auto; animation: thud .2s cubic-bezier(.1, .7, .2, 1), nudge 3.6s 1s infinite; }
-#boss svg:not(.cut) { width: 46px; height: 46px; display: block; --cut: var(--green); } #boss small { display: block; font-weight: 800; font-size: 16px; line-height: 1; } #boss b { display: block; font: 800 30px/1 Grenze, serif; white-space: nowrap; }
+#boss svg:not(.cut) { width: 46px; height: 46px; display: block; --cut: var(--green); } #boss small { display: block; font-weight: 800; font-size: 16px; line-height: 1; } #boss b { display: block; font: 400 30px/1 var(--goth); white-space: nowrap; }
 #view #boss:active { translate: 3px 4px; } @keyframes nudge { 0%, 88%, 100% { scale: 1; } 93% { scale: 1.045; } }
 #view #boss[hidden], #hud [hidden] { display: none; } #game:has(#castbar:not([hidden])) #hint { visibility: hidden; }
-#view .go { min-height: 54px; padding: 2px 34px 4px 28px; font: 800 27px/1 Grenze, serif; color: var(--soot); rotate: -2deg; animation: thud .2s cubic-bezier(.1, .7, .2, 1); }
+#view .go { min-height: 54px; padding: 2px 34px 4px 28px; font: 400 27px/1 var(--goth); color: var(--soot); rotate: -2deg; animation: thud .2s cubic-bezier(.1, .7, .2, 1); }
 
 /* What the fight says: numbers.ts moves it, and draws the flashes and sparks on the canvas in the picture's own pixels. */
 #pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #pops > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 @font-face { font-family: 'Underdeep Gothic Pixel'; src: url('./gothic-pixel.woff2') format('woff2'); }
 #pops span { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
 /* Three layers: the text itself only takes up the room, then its outline, then its face in three flat bands that end on a pixel. */
-#pops .gothic { font-family: 'Underdeep Gothic Pixel', Grenze, serif; font-weight: 400; line-height: 1; color: transparent; -webkit-font-smoothing: none; }
+#pops .gothic { font-family: 'Underdeep Gothic Pixel', serif; font-weight: 400; line-height: 1; color: transparent; -webkit-font-smoothing: none; }
 .gothic::before, .gothic::after { content: attr(data-t); position: absolute; left: 0; top: 0; padding-bottom: .16em; }
 .gothic::before { color: var(--soot); -webkit-text-stroke: calc(2 * var(--dot)) var(--soot); }
 .gothic::after { background: linear-gradient(var(--ink0) .24em, var(--ink1) .24em .56em, var(--ink2) .56em); -webkit-background-clip: text; background-clip: text; } .gothic.struck::after { background: #fff; -webkit-background-clip: text; background-clip: text; }
-/* A skill's name on a scroll. Painted in scroll.ts; only the sliding open is here. */
-@font-face { font-family: 'Underdeep Blackletter'; src: url('./blackletter.woff2') format('woff2'); }
-#pops .scroll { --open: 1; display: flex; align-items: center; }
-.scroll canvas { position: relative; flex: none; display: block; } .scroll :nth-child(2) { margin: 0 calc(var(--end) * -.5); clip-path: inset(0 calc((1 - var(--open)) * 50%)); }
-.scroll :first-child, .scroll :last-child { z-index: 1; transform: translateX(calc((1 - var(--open)) * var(--half, 0px))); } .scroll :last-child { transform: scaleX(-1) translateX(calc((1 - var(--open)) * var(--half, 0px))); }
 #pops .grand { z-index: 3; }
 
 /* The rotation */
 #skills { position: absolute; left: var(--sal); right: var(--sar); bottom: calc(92px + var(--sab) + var(--lift, 0px)); display: flex; justify-content: center; gap: 11px; z-index: 5; pointer-events: none; }
 .skill { position: relative; pointer-events: auto; } .skill .disc { filter: drop-shadow(3px 4px 0 var(--soot)); transition: scale .12s; }
 .skill:nth-child(1), .skill:nth-child(5) { translate: 0 9px; } .skill:nth-child(3) { translate: 0 -4px; }
-.disc em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 30px Grenze, serif; color: var(--bone); }
+.disc em { position: absolute; inset: 0; display: grid; place-items: center; font: 400 30px var(--goth); color: var(--bone); }
 .skill.lamp .disc > i { background: conic-gradient(var(--green) var(--k, 0%), var(--bone2) 0); }
 .cool { --cut: var(--soot2); } .cool.disc > i, .cool .disc > i, .shut .disc > i { background: var(--soot2); color: #5d5444; } .shut .disc em { color: #5d5444; }
 .skill.cast { z-index: 1; } .skill.cast .disc { scale: 1.16; } .skill.cast .disc > i { background: #fff; color: var(--soot); --cut: #fff; } .skill.cast em { visibility: hidden; }
@@ -111,7 +105,7 @@ dialog:focus { outline: none !important; }
 @keyframes jab { to { scale: 1.1; rotate: 5deg; } }
 
 #tabs { position: absolute; left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); bottom: calc(18px + var(--sab)); display: grid; grid-template-columns: 1.14fr .93fr .93fr; gap: 3px; z-index: 7; align-items: end; }
-#tabs button { height: 52px; font: 800 27px Grenze, serif; color: var(--soot); } #tabs button:nth-child(2) { height: 47px; } #tabs button[aria-expanded=true] { height: 58px; font-size: 30px; z-index: 1; margin-inline: 3px; }
+#tabs button { height: 52px; font: 400 27px var(--goth); color: var(--soot); } #tabs button:nth-child(2) { height: 47px; } #tabs button[aria-expanded=true] { height: 58px; font-size: 30px; z-index: 1; margin-inline: 3px; }
 #tabs button.dot { z-index: 2; } #tabs .dot::after { content: ''; position: absolute; right: 4px; top: -7px; width: 20px; height: 17px; rotate: -7deg; background: var(--green); box-shadow: 0 0 0 3px var(--soot); }
 
 /* Panels: he leans over the top edge, the title is nailed on, and the rest is a list */
@@ -122,7 +116,7 @@ dialog:focus { outline: none !important; }
 .pose { right: 10px; bottom: 82px; height: 236px; clip-path: inset(-9px -9px 46px -9px); filter: drop-shadow(3px 0 0 #16130f) drop-shadow(-3px 0 0 #16130f) drop-shadow(0 3px 0 #16130f) drop-shadow(0 -3px 0 #16130f); }
 .title { left: 12px; top: -46px; rotate: -5deg; padding: 0 50px 8px 16px; color: var(--soot); z-index: 2; }
 .title h2 { font-size: 62px; line-height: 1.1; white-space: nowrap; } .title.long h2 { font-size: 54px; } .title h2 span { display: inline-block; } .title h2 i { display: inline-block; width: .24em; }
-.say { left: 22px; right: 12px; top: 58px; font: italic 500 19px/1.1 Grenze, serif; color: var(--bone2); z-index: 2; }
+.say { left: 22px; right: 12px; top: 58px; font: italic 500 19px/1.1 'Alegreya Sans', sans-serif; color: var(--bone2); z-index: 2; }
 .body { overflow: hidden auto; overscroll-behavior: contain; padding: 8px 16px calc(100px + var(--sab)); scrollbar-width: none; }
 .body h3 { font-size: 24px; margin: 14px 0 8px; }
 
@@ -138,7 +132,7 @@ dialog:focus { outline: none !important; }
 /* The sack: each place a weapon can go opens onto everything he owns. */
 .pocket { display: block; width: 100%; min-height: 44px; text-align: left; color: inherit; padding: 0; } .pocket small { display: block; font-size: 15px; line-height: 1; font-weight: 700; color: #5a4f3a; } .pocket b { text-decoration: underline 2px; text-underline-offset: 3px; } .pocket[aria-expanded=true] b { text-decoration: none; }
 .things { margin: 8px 4px 18px 0; } .things .twist { min-height: 84px; } .things b { display: flex; gap: 7px; align-items: center; } .things svg { width: 26px; height: 26px; flex: none; } .things .twist > small { display: block; font-size: 14.5px; line-height: 1.1; margin-top: 4px; color: var(--green); font-weight: 700; } .things .twist:disabled { color: var(--faint); } .things .twist:disabled small { color: var(--faint); }
-.things .later { color: var(--faint); font-size: 16px; line-height: 1.15; padding: 10px 11px 10px 13px; } .learn { display: block; width: calc(100% - 22px); min-height: 48px; margin: 8px 0 2px; color: var(--soot); font: 800 23px/1 Grenze, serif; }
+.things .later { color: var(--faint); font-size: 16px; line-height: 1.15; padding: 10px 11px 10px 13px; } .learn { display: block; width: calc(100% - 22px); min-height: 48px; margin: 8px 0 2px; color: var(--soot); font: 400 23px/1 var(--goth); }
 .row small i { font-style: normal; font-weight: 700; color: var(--green); margin-left: 8px; }
 .item.job { min-height: 82px; margin-bottom: 9px; padding-block: 5px; } .item.job b { display: flex; gap: 10px; align-items: center; } .job .stat { margin-top: 2px; } .job .marks { width: 84px; height: 19px; } .job .marks path[fill='#4a4436'] { fill: #a89a7a; } .job .marks path[fill='#b4cc3c'] { fill: #16130f; }
 .mend { position: relative; display: block; width: 100%; min-height: 34px; margin-top: 5px; background: var(--bone2); color: var(--soot); font-weight: 800; font-size: 16px; text-align: left; padding: 0 10px; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); } .mend i { position: absolute; inset: 0 auto 0 0; background: var(--green); } .mend span { position: relative; } .mend:disabled { color: #6d6350; }
@@ -150,14 +144,14 @@ dialog:focus { outline: none !important; }
 .item { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; color: var(--soot); padding: 9px 112px 9px 15px; margin: 4px 4px 13px 0; min-height: 104px; }
 .ico { position: relative; display: block; width: 52px; height: 52px; } .ico > svg { width: 100%; height: 100%; display: block; } .ico .patch { right: -5px; bottom: -9px; }
 .item b { font-size: 24px; line-height: 1; display: block; } .stat { font-weight: 800; line-height: 1.12; display: block; margin: 3px 0 2px; } .uses { display: block; font-size: 15px; line-height: 1.1; margin-bottom: 2px; } .item q { display: block; color: #5a4f3a; }
-.price { position: absolute; right: 0; top: 0; bottom: 0; width: 102px; color: var(--bone); font: 800 31px Grenze, serif; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.price { position: absolute; right: 0; top: 0; bottom: 0; width: 102px; color: var(--bone); font: 400 31px var(--goth); display: flex; gap: 6px; align-items: center; justify-content: center; }
 .price.word { font-size: 29px; } .price.on { color: var(--soot); } .price.no { color: var(--faint); } .price.no.word { font-size: 24px; } .price.no .coin { filter: grayscale(1) brightness(.7); }
 .fresh .patch { animation: stamp .24s cubic-bezier(.3, 0, .3, 1); } @keyframes stamp { from { scale: 3.2; opacity: 0; } }
 
 dialog.panel { position: fixed; margin: 0; border: 0; width: auto; height: auto; max-width: none; max-height: none; overflow: visible; } dialog:not([open]) { display: none; } dialog::backdrop { background: #16130f90; }
 .tally .big { font-size: 96px; line-height: 1; color: var(--green); display: block; margin: 0 0 -6px; rotate: -3deg; transform-origin: 0 50%; letter-spacing: -.02em; } .tally > span { font-size: 20px; font-weight: 700; }
 .tally ul { list-style: none; margin: 10px 0 18px; padding: 0; } .tally li { display: flex; justify-content: space-between; align-items: baseline; font-size: 21px; font-weight: 700; } .tally li b { font-size: 40px; line-height: 1.1; }
-.main { width: calc(100% - 24px); height: 64px; font: 800 33px Grenze, serif; color: var(--soot); rotate: -2deg; margin-left: 4px; }
+.main { width: calc(100% - 24px); height: 64px; font: 400 33px var(--goth); color: var(--soot); rotate: -2deg; margin-left: 4px; }
 
 [data-boards] { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; display: none; } [data-boards]:is(.slam, .drop) { display: block; }
 dialog [data-boards] { position: fixed; }

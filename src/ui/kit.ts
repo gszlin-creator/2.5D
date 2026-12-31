@@ -1,57 +1,26 @@
 import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
+import { Sheet } from './look/dots';
+import { type Board, type DiscState, type Role, look, place, seedOf, under } from './look';
+import { MINOR } from './look/words';
+import { bigIcon, learnIcons } from './look/icons';
+import PICS from './look/pictures.json';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
    angles, crisp outlines, and a few big fixings that each mean something. Everything is drawn here, so it stays
    sharp on any screen and needs no image files. */
 
-type Pt = [number, number];
-const path = (a: Pt[]) => `M${a.map((p) => p.map((n) => +n.toFixed(1)).join(' ')).join('L')}Z`;
-const SOOT = '#16130f', SVG = 'http://www.w3.org/2000/svg';
-
-/** Corner offsets, clockwise from the top left. Three boards and one slanted tab, and no others. */
-const CUTS: Record<string, Pt[]> = { a: [[0, 5], [-3, 0], [0, -4], [9, 0]], b: [[8, 0], [0, 4], [-9, 0], [0, -3]], c: [[3, 0], [-9, 3], [0, 0], [0, -5]], n: [[11, 0], [0, 0], [-11, 0], [0, 0]] };
-function board(w: number, h: number, c = 'a', point = 0): Pt[] {
-  const q = ([[0, 0], [w, 0], [w, h], [0, h]] as Pt[]).map(([x, y], i): Pt => [x + CUTS[c][i][0], y + CUTS[c][i][1]]);
-  if (point) q.splice(1, 2, [w - 6, 0], [w + point, h * 0.46], [w - 14, h]);
-  return q;
-}
-/** One big cross-stitch. */
-const cross = (x: number, y: number, c: string, r = 7) => `<path d="M${x - r} ${y - r * 0.8}L${x + r} ${y + r * 0.8}M${x + r} ${y - r * 0.8}L${x - r} ${y + r * 0.8}" stroke="${c}" stroke-width="4"/>`;
-
-/** Health: six odd slats on a pole. The one being hit splinters, then goes dark. */
-function slats(w: number, h: number, share: number) {
-  const n = 6, k = share * n, sw = w / n, sk = 10, tone = ['#b4cc3c', '#93ab2c', '#c9e055'], up = [0, 5, -4, 3, -3, 2];
-  const slat = (i: number, q: number): Pt[] => {
-    const x = i * sw, W = sw * q, t = up[i], b = h + up[(i + 2) % 6];
-    return q < 1 ? [[x + sk, t], [x + W + sk - 1, t], [x + W + 3, h * 0.36], [x + W + sk + 2, h * 0.46], [x + W - 5, b], [x, b]] : [[x + sk, t], [x + W + sk, t], [x + W, b], [x, b]];
-  };
-  let o = `<path d="${path([[-6, h * 0.4], [w + 20, h * 0.36], [w + 16, h * 0.64], [-6, h * 0.62]])}" fill="${SOOT}"/>`;
-  for (let i = 0; i < n; i++) o += `<path d="${path(slat(i, 1))}" fill="#2a251d" stroke="${SOOT}" stroke-width="5"/>`;
-  for (let i = 0; i < Math.ceil(k); i++) { const q = Math.min(1, k - i); if (q * sw > 7) o += `<path d="${path(slat(i, q))}" fill="${tone[i % 3]}" stroke="${SOOT}" stroke-width="3"/>`; }
-  return o;
-}
-
-/** Draw the board behind a `.slab`, from its data attributes:
-    cut (a, b, c, n), fill, key (an outline: the one loud thing), point (a shard to the right), mend (a green patch on
-    the right end), wedge + alt + x (a second board stitched on, its colour, its thread), frac (a health bar instead). */
+const ROLES: Record<string, Role> = { 'var(--green)': 'hot', 'var(--bone)': 'card', 'var(--bone2)': 'card', 'var(--soot2)': 'dim', 'var(--red)': 'heavy', 'var(--violet)': 'channel' };
+/** Draw the board behind a `.slab`, from its data attributes: fill (what it is for), key (the one loud thing), point (it
+    sticks out to the right), wedge and alt (a second piece joined on, for a price), frac (his health instead). */
 export function cut(e: HTMLElement) {
-  const w = e.offsetWidth, h = e.offsetHeight, d = e.dataset;
-  if (!w) return;
-  let v = e.querySelector<SVGSVGElement>(':scope > svg.cut');
-  if (!v) { v = document.createElementNS(SVG, 'svg'); v.setAttribute('class', 'cut'); v.setAttribute('aria-hidden', 'true'); e.prepend(v); }
-  if (d.frac) { v.innerHTML = slats(w, h, +d.frac); return; }
-  const p = path(board(w, h, d.cut, +(d.point ?? 0)));
-  let o = '';
-  if (d.key) o += `<path d="${p}" fill="${SOOT}" stroke="${SOOT}" stroke-width="15" transform="translate(3 4)"/><path d="${p}" fill="${d.key}" stroke="${d.key}" stroke-width="7"/>`;
-  const m = +(d.mend ?? 0), g = +(d.wedge ?? 0);
-  if (m) o += `<path d="${path([[w - m, -9], [w + 9, -5], [w + 3, h + 8], [w - m - 9, h + 5]])}" fill="#93ab2c" stroke="${SOOT}" stroke-width="3"/>`;
-  o += `<path d="${m ? path([[0, 5], [w - m + 10, 0], [w - m - 2, h], [9, h]]) : p}" fill="${d.fill ?? 'var(--bone)'}"/>`;
-  if (g) o += `<path d="${path([[w - g + 18, -4], [w + 5, -1], [w - 1, h + 4], [w - g, h + 1]])}" fill="${d.alt ?? SOOT}" stroke="${SOOT}" stroke-width="3"/>${[0.27, 0.73].map((t) => cross(w - g + 18 - 18 * t, h * t, d.x ?? '#93ab2c')).join('')}`;
-  if (m) o += [0.27, 0.73].map((t) => cross(w - m + 4 - 8 * t, h * t, SOOT)).join('');
-  v.innerHTML = o;
+  const D = look.dot, bleed = look.bleed, w = Math.round(e.offsetWidth / D), h = Math.round(e.offsetHeight / D), d = e.dataset; if (!w || d.fill === 'transparent') { if (w) e.querySelector(':scope > canvas.cut')?.remove(); return; }
+  const s = new Sheet(w + bleed * 2 + Math.round(+(d.point ?? 0) * 1.2 / D), h + bleed * 2), what: Board['what'] = e.classList.contains('title') ? 'title' : d.tab ? 'tab' : e.classList.contains('row') ? 'row' : e.classList.contains('item') || e.classList.contains('twist') ? 'card' : 'button';
+  if (d.frac) look.health(s, w, h, +d.frac);
+  else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round(+(d.wedge ?? 0) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2 }[d.tab ?? ''] || 0) });
+  place(under(e), s);
 }
 const fit = new ResizeObserver((es) => es.forEach((e) => cut(e.target as HTMLElement)));
-export function cutAll(root: HTMLElement) { root.querySelectorAll<HTMLElement>('.slab').forEach((e) => fit.observe(e)); }
+export function cutAll(root: HTMLElement) { root.querySelectorAll<HTMLElement>('.slab').forEach((e) => fit.observe(e)); root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); }
 
 /** One soot picture on a scrap of bone. `var(--cut)` is the scrap showing through. */
 const HOLE = 'fill="var(--cut,#f1e6cc)"', LINE = 'fill="none" stroke="var(--cut,#f1e6cc)"';
@@ -94,10 +63,19 @@ const G: Record<Glyph, string> = {
 };
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 
-/** Three outlines for the discs, all cut clean. A skill always gets the same one. */
-const SCRAPS = ['50% 0,83% 9%,100% 42%,94% 80%,62% 100%,22% 95%,0 62%,8% 20%', '36% 2%,78% 5%,100% 34%,97% 72%,70% 98%,28% 97%,2% 74%,3% 32%', '58% 0,92% 20%,100% 60%,80% 92%,42% 100%,10% 82%,0 44%,20% 10%'];
-const KEYS = Object.keys(G);
-export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}"><i style="clip-path:polygon(${SCRAPS[Math.max(0, KEYS.indexOf(k ?? ''))  % 3]})">${k ? glyph(k) : ''}</i></span>`;
+/** Every picture has to be learnt before it can be drawn small. */
+export const ready = Promise.all([learnIcons(G, 40), document.fonts.load('25px "Underdeep Gothic Pixel"'), ...['Small', 'Middle', 'Large', 'Huge'].map((n) => document.fonts.load(`40px "Underdeep Poster ${n}"`))]).then(() => { document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });
+/** A skill on its counter. Both its faces are drawn, at rest and ready, so that nothing is painted in a fight. */
+const DISC = 34;
+export const chips = (root: HTMLElement) => root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip);
+function chip(c: HTMLCanvasElement) {
+  const id = c.dataset.id || null, was = `${id}|${c.dataset.state}`; const s = new Sheet(DISC * 2 / look.dot, DISC * 2 / look.dot);
+  if (c.dataset.bare) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else look.disc(s, id, c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
+}
+export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${(['cool', 'ready', 'on'] as DiscState[]).filter((x) => k || x === 'cool').map((x) => `<canvas class="chip ${x}" data-id="${k ?? ''}" data-state="${k ? x : 'empty'}"></canvas>`).join('')}</span>`;
+/** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */
+const HAVE = PICS as Record<string, string>, ALIAS: Record<string, string> = { blade: 'cleaver', sack: 'junk' };
+export const thing = (k: Glyph) => { const src = HAVE[k] ?? HAVE[ALIAS[k]]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : `<span class="thing"><canvas class="chip bare" data-bare="1" data-id="${k}"></canvas></span>`; };
 
 /** Ten strokes on a board, crossed off in fives. The tenth is gold. */
 export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => {
@@ -105,29 +83,31 @@ export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" ari
   return `<path d="${d}" fill="${i >= n ? '#4a4436' : i === 9 ? '#eab042' : '#b4cc3c'}"/>`;
 }).join('')}</svg>`;
 
-const noise = (s: number) => { const x = Math.sin(s * 127.1) * 43758.5453; return x - Math.floor(x); };
 /** The answer to a cast bursts out of the row. */
-export const burst = () => `<svg class="burst" viewBox="0 0 126 126" aria-hidden="true"><path fill="currentColor" d="${path(Array.from({ length: 22 }, (_, i): Pt => { const a = (i / 22) * 6.283, r = i % 2 ? 30 : 46 + noise(i) * 16; return [63 + Math.cos(a) * r, 63 + Math.sin(a) * r]; }))}"/></svg>`;
-const EDGE = 'M0 81V54L148 42V30L286 18V26L402 12V81Z';
-/** The top of a panel: three big planks climbing to the right. */
-export const edge = () => `<svg class="edge" viewBox="0 0 402 80" preserveAspectRatio="none" aria-hidden="true"><path d="${EDGE}" fill="#93ab2c" transform="translate(0 -8)"/><path d="${EDGE}" fill="${SOOT}"/></svg>`;
-/** The slab of light the Merchant stands against. */
-export const shard = () => `<svg class="shard" viewBox="0 0 240 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260L64 26L108 18L44 260Z" fill="#b4cc3c"/><path d="M50 260L112 14L240 -4V260Z" fill="#f1e6cc"/><path d="M50 260L112 14L118 13L56 260Z" fill="${SOOT}"/></svg>`;
-/** Painted letter by letter to a set beat. For names of a word or two; sentences stay level. */
-export const sign = (t: string) => `<h2 aria-label="${t}">${[...t].map((c, i) => (c === ' ' ? '<i></i>' : `<span aria-hidden="true" style="rotate:${[-3, 3, -2, 4, -4][i % 5]}deg;translate:0 ${[0, -3, 3, -2, 2][i % 5]}px${i ? '' : ';font-size:1.28em'}">${c}</span>`)).join('')}</h2>`;
+export const burst = () => '<span class="burst"></span>';
+export const edge = () => '';
+/** What the Merchant stands against. */
+export const shard = () => '<canvas class="shard" aria-hidden="true"></canvas>';
+/** A title, its letters climbing in whole dots, never turned: a turned dot is not a dot. */
+export const sign = (t: string) => `<h2 aria-label="${t}">${[...t].map((c, i) => (c === ' ' ? '<i></i>' : `<span aria-hidden="true"${!i || (t[i - 1] === ' ' && c < 'a') ? ' class="cap"' : ''} data-t="${c}" style="--i:${i}">${c}</span>`)).join('')}</h2>`;
+/** A name set like a playbill: a great first letter on each word, and the little words small. Only some looks make use of it. */
+export const lockup = (t: string) => t.split(' ').map((w) => (MINOR.test(w) ? `<i class="lo">${w}</i>` : `<span class="cap">${w[0]}</span>${w.slice(1)}`)).join(' ');
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-/** Boards slam across the screen, `then` happens behind them, and they drop. Kept for the big moments. */
-export function slam(host: HTMLElement, then: () => void) {
-  if (calm.matches) { then(); return; }
-  host.innerHTML = `<div>${['#16130f', '#b4cc3c', '#f1e6cc', '#16130f', '#b4cc3c', '#93ab2c', '#16130f'].map((c, i) => `<svg style="--i:${i};--d:${i % 2 ? 1 : -1}" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="${path(i % 2 ? [[0, 0], [400, 6], [400, 100], [0, 92]] : [[0, 4], [400, 0], [400, 94], [0, 100]])}" fill="${c}"/></svg>`).join('')}</div>`;
-  host.className = 'slam';
-  const drop = () => { host.className = 'drop'; setTimeout(() => { host.className = ''; host.replaceChildren(); }, 430); };
-  setTimeout(() => {
-    then();
-    // what is behind them may need a moment, the first time. They stay shut until the picture is moving again.
-    let n = 0, was = performance.now();
-    const look = () => { const now = performance.now(), gap = now - was; was = now; if ((++n > 2 && gap < 50) || n > 3) drop(); else requestAnimationFrame(look); };
-    requestAnimationFrame(look);
-  }, 360);
+let going = 0;
+/** Something crosses `host`, `then` happens behind it, and it goes. secs: how long each way. cell: the size of its dots. */
+export function sweep(host: HTMLElement, then: () => void, secs: [number, number], cell: number) {
+  const mine = ++going; if (calm.matches) { host.replaceChildren(); then(); return; }
+  const c = document.createElement('canvas'), W = Math.ceil(host.clientWidth / cell), H = Math.ceil(host.clientHeight / cell), s = new Sheet(W, H); c.style.width = `${W * cell}px`; c.style.height = `${H * cell}px`; host.replaceChildren(c);
+  let t0 = performance.now(), out = false, held = 0, was = t0;
+  const step = (now: number) => {
+    if (mine !== going) { if (!out) then(); c.remove(); return; }
+    const gap = now - was; was = now; if (held) { if (--held && gap > 50) { requestAnimationFrame(step); return; } held = 0; t0 = now; }
+    const u = Math.max(0, now - t0) / 1000 / secs[+out]; s.d.fill(0); look.wipe(s, Math.min(1, u), out); s.to(c);
+    if (u >= 1) { if (out) { c.remove(); return; } out = true; then(); held = 5; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
+/** Kept for the big moments: the whole screen. */
+export const slam = (host: HTMLElement, then: () => void) => sweep(host, then, [0.34, 0.5], innerWidth >= 1100 ? 4 : 3);

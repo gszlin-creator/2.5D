@@ -1,0 +1,120 @@
+/* The look, laid over style.css, which keeps the layouts. Two kinds of lettering and no more: gothic pixels for names, titles, buttons and numbers, always at a whole
+   number of dots (12.5px is one), and one plain face for anything longer. */
+:root { --goth: 'Underdeep Gothic Pixel', Georgia, serif; --o: 2px; --chip: 68px; --hi: #fffaf0; --mid: #f1e6cc; --lo: #cdb98c; --on: #10140a; --card: #f1e6cc; --card2: #c9bfa6; --stat: #ffd46a; --tag: #f6ecd0; }
+
+
+
+canvas.cut { position: absolute; z-index: -1; image-rendering: pixelated; pointer-events: none; max-width: none; }
+canvas.wall { position: absolute; left: 0; z-index: -1; image-rendering: pixelated; pointer-events: none; }
+.panel { background: none; isolation: isolate; } #sheet.panel { background: none; }
+#curtain { z-index: 6; pointer-events: none; background: none !important; display: block; --lift: 40px; margin-top: 0; padding: 0 !important; overflow: visible !important; } #curtain canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+[data-boards] { display: block; transform: none; } [data-boards] > canvas { position: absolute; inset: 0 auto auto 0; image-rendering: pixelated; }
+.outline, #hud b, #foeName, #castName, .disc em { text-shadow: var(--o) 0 var(--soot), calc(0px - var(--o)) 0 var(--soot), 0 var(--o) var(--soot), 0 calc(0px - var(--o)) var(--soot), var(--o) var(--o) var(--soot), calc(0px - var(--o)) var(--o) var(--soot), var(--o) calc(0px - var(--o)) var(--soot), calc(0px - var(--o)) calc(0px - var(--o)) var(--soot), 0 calc(var(--o) * 2) var(--soot), var(--o) calc(var(--o) * 2) var(--soot); }
+b, h2, h3, #tabs button, .price, .main, .go { -webkit-font-smoothing: none; letter-spacing: 0; } :is(#hud, #foe) b { -webkit-text-stroke: 0; }
+:is(#hud, #foe) :is(small, p, #mile, #stock, #foeNote) { -webkit-text-stroke-width: 4px; }
+
+/* head-up */
+#face { clip-path: none; background: none; overflow: visible; } #face canvas { image-rendering: pixelated; } #face::before { content: none; }
+.hp { rotate: 0deg; top: 8px; height: 32px; } .hp p { top: 35px; } .hp b { font-size: 25px; } .hp small { font-size: 16px; }
+#hud #level { rotate: 0deg; font-size: 25px; line-height: 1; background: none; padding: 0; clip-path: none; color: var(--green); left: 2px; top: 60px; } #xpBar { left: 34px; top: 76px; height: 8px; clip-path: none; padding: 2px; } #xp { background: var(--green); }
+.purse b { font-size: 25px; color: #ffd860; } .coin { border-radius: 0; width: 18px; height: 20px; background: conic-gradient(#fff0b0 25%, #c47a14 0 50%, #e8a828 0 75%, #ffd860 0); box-shadow: 0 0 0 2px var(--soot); clip-path: polygon(33% -20%, 67% -20%, 67% 0, 100% 0, 100% 20%, 120% 20%, 120% 80%, 100% 80%, 100% 100%, 67% 100%, 67% 120%, 33% 120%, 33% 100%, 0 100%, 0 80%, -20% 80%, -20% 20%, 0 20%, 0 0, 33% 0); }
+#pips i, #pips i::after { clip-path: none; } #pips i { height: 10px; width: 14px; } #pips i::after { inset: 2px; } #pips i.on::after { background: var(--bone); } #pips i.boss.on::after { background: var(--green); }
+#foe { rotate: 0deg; } #foe b { font-size: 37.5px; } #foe.long b { font-size: 25px; } .foehp { clip-path: none; height: 16px; padding: 4px; margin-top: 8px; box-shadow: 0 0 0 0 #000; } #foeHp { clip-path: none; background: linear-gradient(#ffc4a0 2px, #e0503c 2px 6px, #982420 6px); } #foeNote { font-size: 17px; }
+#castbar { rotate: 0deg; z-index: 4; height: 90px; bottom: calc(196px + var(--sab) + var(--lift, 0px)); animation: none; padding-top: 12px; } #castName { font-size: 37.5px; line-height: 34px; --o: 3px; } #castbar.long #castName { line-height: 30px; } #castbar.long #castName { font-size: 25px; } #castTip { text-shadow: 0 1px 2px #000a; } #castbar .t { bottom: 6px; height: 8px; background: #0008; } #castFill { background: #fff; }
+#castbar:not([hidden]) { animation: jolt .22s steps(5); } @keyframes jolt { from { translate: -110% 0; } 70% { translate: 14px 0; } }
+#view #boss { rotate: 0deg; color: var(--on); } #boss b { font-size: 25px; } #boss small { font-size: 15px; } .thing { display: block; width: auto; image-rendering: pixelated; } #bossFace .thing, #bossFace canvas { width: 52px; height: 52px; display: block; image-rendering: pixelated; } #bossFace { display: block; margin: -4px 0 0 -6px; }
+#hint { -webkit-text-stroke-width: 4px; font-size: 17px; }
+
+/* the skills */
+.disc { width: 58px; height: 58px; } .chip { position: absolute; left: 50%; top: 50%; width: var(--chip); height: var(--chip); margin: calc(var(--chip) / -2) 0 0 calc(var(--chip) / -2); image-rendering: pixelated; } .skill .disc { filter: none; }
+.chip.on { visibility: hidden; } .skill .chip.ready { clip-path: inset(calc((1 - var(--cd, 1)) * 100%) 0 0 0); } .skill.lamp .chip.ready { clip-path: inset(calc(100% - var(--k, 0%)) 0 0 0); } .disc.cool .chip.ready { visibility: hidden; }
+.skill.cool .chip.ready { opacity: .55; } .skill:is(.cast, .queued, .answer) .chip.on, .row.sel .chip.on { visibility: visible; } .skill em, .disc em { font-size: 25px; font-family: var(--goth); font-weight: 400; color: #fff; padding-top: 4px; } .shut .disc em { color: var(--faint); } .bare { position: static; margin: 0; width: 68px; height: 68px; }
+.skill.cast .disc { scale: 1; animation: kick .28s steps(6); } @keyframes kick { 30% { translate: 0 -16px; } 60% { translate: 0 3px; } } .skill.answer .disc { scale: 1; animation: hop .36s steps(4) infinite alternate; } @keyframes hop { to { translate: 0 -10px; } }
+.burst, .skill.answer .burst { inset: 50% auto auto 50%; width: 88px; height: 88px; margin: -44px; background: conic-gradient(from 8deg, currentColor 12%, #0000 0 20%, currentColor 0 34%, #0000 0 45%, currentColor 0 58%, #0000 0 66%, currentColor 0 80%, #0000 0 90%, currentColor 0); filter: none; clip-path: polygon(50% 0, 64% 22%, 94% 14%, 82% 42%, 100% 62%, 74% 70%, 70% 100%, 48% 80%, 20% 96%, 22% 66%, 0 50%, 24% 36%, 12% 8%, 40% 20%); animation: none !important; } .disc { z-index: 1; }
+
+/* tabs */
+#tabs button, #tabs button:nth-child(2) { height: 52px; font-size: 25px; color: var(--tabink); } #tabs button[aria-expanded=true] { height: 58px; font-size: 25px; color: var(--on); margin-inline: 0; } #tabs button:active { translate: 0 4px; }
+#tabs .dot::after { rotate: 0deg; width: 14px; height: 14px; top: 0; background: var(--green); box-shadow: 0 0 0 2px var(--soot); clip-path: none; animation: blip 1.2s steps(2) infinite; } @keyframes blip { 50% { translate: 0 -4px; } }
+
+/* panels */
+.panel { grid-template-rows: 66px minmax(0, 1fr); } .head { z-index: 2; } .title { rotate: 0deg; top: -58px; left: 14px; padding: 10px 26px 10px 20px; height: 76px; } .title h2 { font-size: 62.5px; line-height: 56px; } .title.long h2 { font-size: 37.5px; } .title h2 { padding-top: 12px; } .title.long h2 { padding-top: 4px; } .title h2 span { translate: 0 calc(var(--i) * -1.5px); } .shout canvas { image-rendering: pixelated; display: block; } :is([data-layout=tall], [data-layout=rail], [data-layout=strip]).open #pops { display: none; }
+.ico img.thing { width: calc(var(--w) * 2px); margin: 0 -8px; } .things img.thing { width: calc(var(--w) * 1.5px); height: auto !important; }
+.title { color: var(--on); } .say { top: 32px; font-size: 18px; text-shadow: 0 2px var(--soot); } .shard { image-rendering: pixelated; } .pose { image-rendering: pixelated; }
+#game:not([data-layout=rail]) #sheet::after { background: linear-gradient(#0000, var(--soot) 40%); height: calc(92px + var(--sab)); }
+.body h3 { font-size: 18.75px; color: var(--stat); } .row b, .row.sel b { font-size: 25px; } .row b { color: var(--mid); } .row.sel b, .row.sel small, .row.sel select { color: var(--on); } .row.sel { rotate: 0deg; } .row.sel .disc { width: 50px; height: 50px; } .row.sel .what { padding-top: 7px; } .row.sel + .info { padding-top: 6px; } .row small { font-size: 16.5px; } .row small i { color: var(--stat); }
+.info { text-shadow: 0 1px 2px var(--soot); } .info span { color: var(--faint); }
+.item { color: var(--card); } .item q, .uses, .pocket small { color: var(--card2) !important; } .item b, .pocket b { font-size: 18.75px; line-height: 1.1; color: var(--mid); } .pocket b { text-decoration-thickness: 2px; text-decoration-color: var(--stat); } .stat { color: var(--stat); }
+.ico { width: 60px; height: 64px; display: grid; place-items: center; } .item { grid-template-columns: 60px minmax(0, 1fr); } .ico .thing:not(span) { max-width: none; } .ico .bare { margin: 0 -4px; }
+.ico .patch { rotate: 0deg; clip-path: none; font-size: 18.75px; background: none; color: var(--green); padding: 0; right: -4px; bottom: -4px; text-shadow: 2px 0 var(--soot), -2px 0 var(--soot), 0 2px var(--soot), 0 -2px var(--soot), 2px 2px var(--soot), -2px 2px var(--soot), 2px -2px var(--soot), -2px -2px var(--soot); }
+.price { font-size: 25px; color: var(--tagink); } .price.word { font-size: 25px; } .price.no.word { font-size: 18.75px; } .price.no { color: var(--card2); opacity: .8; } .price.on { color: var(--on); } .price:not(:disabled):active { translate: 0 4px; }
+.mend { clip-path: none; background: #0007; color: var(--card); } .mend i { background: #0000; box-shadow: inset 400px 0 var(--green); opacity: .5; } .mend:disabled { color: var(--faint); }
+.twist { color: var(--card); } .twist b { font-size: 18.75px; line-height: 1.1; color: var(--mid); } .twist[aria-pressed=true], .twist[aria-pressed=true] b { color: var(--on); } .things b { align-items: center; } .things .thing:not(span) { height: 40px; } .things .bare { width: 34px; height: 34px; }
+.bag .disc { width: 52px; height: 52px; } .bag button .disc > i { background: none; } .learn, .main { font-size: 25px; rotate: 0deg; color: var(--on); }
+.tally .big { font-size: 100px; rotate: 0deg; line-height: 1; margin: 0; letter-spacing: 0; } .tally li b { font-size: 25px; }
+.practice b { font: 800 16px/1.15 'Alegreya Sans', sans-serif; color: var(--mid); }
+
+/* they come in the way they were made */
+.enter :is(.row, .item, .tally li) { animation: shoot .24s calc(var(--n, 4) * 50ms) steps(7) both; } .enter .title { animation: titlein .22s steps(6) both; } .enter .pose { animation: shoot .28s 60ms steps(7) both; } .enter .title h2 span { animation: letter .2s calc(.12s + var(--i) * 26ms) steps(5) both; } @keyframes letter { from { transform: translateY(-40px); opacity: 0; } 60% { transform: translateY(6px); opacity: 1; } }
+@keyframes hang { from { translate: 0 -90px; rotate: -7deg; opacity: 0; } 45% { translate: 0 6px; rotate: 2.4deg; opacity: 1; } 70% { translate: 0 -2px; rotate: -1deg; } }
+@keyframes flare { from { translate: 34px 0; filter: brightness(0); } 60% { filter: brightness(2.2); } }
+@keyframes paint { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -40px -20px -20px); } }
+
+/* closed Duo: the same pieces with less room */
+[data-layout=strip] { --chip: 51px; } [data-layout=strip] .disc { width: 46px; height: 46px; } [data-layout=strip] :is(.skill, .disc) em { font-size: 25px; }
+#game[data-layout=strip] #tabs button { font-size: 18.75px; } [data-layout=strip] .hp { height: 26px; top: 4px; } [data-layout=strip] .hp p { top: 28px; } [data-layout=strip] .hp b, [data-layout=strip] .purse b, [data-layout=strip] #foe.long b { font-size: 18.75px; } [data-layout=strip] #foe b { font-size: 25px; } [data-layout=strip] #hud #level { font-size: 18.75px; top: 48px; }
+[data-layout=strip] #castName, [data-layout=strip] #castbar.long #castName { font-size: 25px; --o: 2px; } [data-layout=strip] #castbar { rotate: 0deg; } [data-layout=strip] #boss b { font-size: 18.75px; } #game[data-layout=strip] .panel { grid-template-rows: 54px minmax(0, 1fr); } [data-layout=strip] .title { top: -36px; height: 58px; padding: 6px 20px 6px 16px; } [data-layout=strip] .title h2 { font-size: 50px; line-height: 44px; } [data-layout=strip] .title.long h2 { font-size: 25px; } [data-layout=strip] .say { top: 28px; font-size: 16px; }
+[data-layout=strip] .row b, [data-layout=strip] .row.sel b { font-size: 18.75px; }
+
+/* open Duo and desktop */
+#game[data-layout=book] .panel { grid-template-rows: 164px minmax(0, 1fr); } [data-layout=book] .title { top: 34px; } [data-layout=book] .say { top: 124px; } [data-layout=book] .shard { top: 0; right: 0; } [data-layout=book] #castbar { bottom: calc(126px + var(--sab) + var(--lift, 0px)); }
+@media (min-width: 1100px) { [data-layout=book] #foe b { font-size: 50px; } [data-layout=book] #foe.long b { font-size: 37.5px; } [data-layout=book] { --chip: 68px; } }
+
+
+
+
+[data-layout=strip][data-layout=strip] .title.long h2 { font-size: 25px; }
+#boss > span:last-of-type { padding-top: 4px; }
+[data-layout=strip] #castbar { height: 70px; padding-top: 7px; } [data-layout=strip] #castbar #castName { line-height: 26px; }
+
+dialog[data-layout=strip] .pose { height: 128px; bottom: 64px; } dialog[data-layout=strip] .shard { height: 116px; top: -114px; width: 170px; } dialog[data-layout=strip] { --top: 128px; grid-template-rows: 54px minmax(0, 1fr); } dialog[data-layout=strip] .big { font-size: 62.5px; }
+
+/* One colour: near white for what matters now, green for what can be done, black for the rest. Red and violet are a foe's, and nobody else's. */
+:root[data-look=mono] { --soot: #060805; --hi: #f4fbe0; --mid: #f4fbe0; --bone: #f4fbe0; --bone2: #cfe0a0; --faint: #8ba65a; --green: #b4dc30; --stat: #b4dc30; --card: #f4fbe0; --card2: #b4c890; --tagink: #060805; --tabink: #f4fbe0; --on: #060805; }
+[data-look=mono] #foeHp { background: #f4fbe0; } [data-look=mono] .foehp { height: 18px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+[data-look=mono] .title { color: #f4fbe0; } [data-look=mono] .say { color: #f4fbe0; }
+[data-look=mono] .skill .disc em { font-size: 37.5px; --o: 3px; } [data-look=mono] .skill.cool .chip.ready { opacity: .4; } [data-look=mono] .skill .burst { display: none; } [data-look=mono] .practice .marks path[fill='#eab042'] { fill: #f4fbe0; } [data-look=mono] .marks path[fill='#4a4436'] { fill: #5d8420; }
+[data-look=mono] #game .mend, [data-look=mono] .mend { background: #2b4014; } [data-look=mono] .price.no { color: #8ba65a; opacity: 1; }
+[data-look=mono] .enter :is(.row, .item, .tally li) { animation: knife .2s calc(var(--n, 4) * 42ms) cubic-bezier(.1, .8, .2, 1) both; } @keyframes knife { from { translate: 105% -14px; } 70% { translate: -10px 0; } } [data-look=mono] .enter .title { animation: titlein .2s cubic-bezier(.1, .8, .2, 1.2) both; } [data-look=mono] .enter .pose { animation: knife .26s 40ms cubic-bezier(.1, .8, .2, 1) both; }
+[data-layout=strip] #tabs { gap: 6px; } [data-look=mono] [data-layout=strip] .skill .disc em { font-size: 25px; --o: 2px; }
+[data-look=mono] .say { background: #060805; width: fit-content; padding: 1px 8px 2px; margin-left: -8px; clip-path: polygon(4px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+
+[data-look=mono] [data-layout=strip] .item { grid-template-columns: 52px minmax(0, 1fr); padding-right: 88px; } [data-look=mono] [data-layout=strip] .price { width: 76px; } [data-look=mono] [data-layout=strip] .mend { font-size: 14.5px; padding-inline: 8px; } [data-look=mono] [data-layout=strip] .ico { width: 52px; }
+[data-look=mono] .row.sel .what { padding-left: 6px; } [data-look=mono] #castTip { position: relative; top: 4px; } [data-look=mono] .skill.cool .chip.ready { filter: sepia(1) hue-rotate(35deg) saturate(3) brightness(.8); }
+[data-look=mono] [data-layout=strip] .ico .patch { right: auto; left: 0; bottom: -10px; }
+
+/* The playbill: names and titles in Underdeep Poster (tools/poster.py), a great first letter hanging below the line. 40px, or 20px for the small cut, is one dot to a pixel; numbers keep the gothic pixels. */
+@font-face { font-family: 'Underdeep Poster Small'; src: url('./poster-s.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Middle'; src: url('./poster-m.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Large'; src: url('./poster-l.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Huge'; src: url('./poster-x.woff2') format('woff2'); }
+:root[data-look=mono] { --post: 'Underdeep Poster Middle', var(--goth); --fine: 'Underdeep Poster Small', var(--goth); --great: 'Underdeep Poster Large', var(--goth); }
+[data-look=mono] :is(.title h2, #foeName, #castName, #bossName, #tabs button, .row b, .body h3, .main, .learn, .go:not(.price), .price.word) { font-family: var(--post); -webkit-font-smoothing: none; } [data-look=mono] :is(.item b, .pocket b, .twist b) { font: 400 20px/20px var(--fine); }
+[data-look=mono] .cap { font-family: var(--great); position: relative; top: .2em; } [data-look=mono] .lo { font: 400 .5em/1 var(--fine); position: relative; top: -.14em; }
+[data-look=mono] #game#game :is(.row b, .row.sel b, .body h3, #tabs button), [data-look=mono] #game #bossName, [data-look=mono] :is(.main, .learn, .go:not(.price)) { font-size: 40px; line-height: 30px; } [data-look=mono] .price.word { font-size: 40px; } [data-look=mono] .price.no.word { font: 400 20px/1 var(--fine); }
+[data-look=mono][data-look] .title h2 { font-size: 80px; line-height: 56px; padding-top: 0; text-shadow: 2px 2px #5d8420, 4px 4px #5d8420, 6px 6px #5d8420; } [data-look=mono][data-look] .title.long h2 { font-size: 60px; line-height: 50px; padding-top: 0; text-shadow: 1.5px 1.5px #5d8420, 3px 3px #5d8420, 4.5px 4.5px #5d8420; } [data-look=mono] .title h2 span { translate: 0 calc(var(--i) * -2px); }
+[data-look=mono] #foe #foeName { font-size: 60px; line-height: 50px; } [data-look=mono] #foe.long #foeName { font-size: 40px; line-height: 36px; } [data-look=mono] .foehp { margin-top: 14px; }
+[data-look=mono] #castbar #castName { font-size: 60px; line-height: 36px; } [data-look=mono] #castbar.long #castName { font-size: 40px; line-height: 30px; }
+[data-look=mono] .pose { filter: drop-shadow(3px 0 0 #060805) drop-shadow(-3px 0 0 #060805) drop-shadow(0 -3px 0 #060805) drop-shadow(3px 0 0 #f4fbe0) drop-shadow(-3px 0 0 #f4fbe0) drop-shadow(0 -3px 0 #f4fbe0); }
+[data-look=mono] [data-layout=strip] .title h2 { font-size: 60px; line-height: 42px; } [data-look=mono] [data-layout=strip] .title.long h2 { font-size: 40px; line-height: 40px; } [data-look=mono] [data-layout=strip] #foe#foe #foeName { font-size: 40px; line-height: 36px; } [data-look=mono] [data-layout=strip] #castbar#castbar #castName { font-size: 40px; line-height: 28px; }
+@media (min-width: 1100px) { [data-look=mono] [data-layout=book] #foe #foeName { font-size: 80px; line-height: 64px; } [data-look=mono] [data-layout=book] #foe.long #foeName { font-size: 60px; } }
+[data-look=mono] #boss small { display: block; margin-bottom: 7px; } [data-look=mono] #boss #bossName { padding-bottom: 5px; }
+[data-look=mono] #game#game[data-layout=strip] #tabs button { font: 400 20px/1 var(--fine); } [data-look=mono] [data-layout=strip] .item { column-gap: 9px; } [data-look=mono] [data-layout=strip] .ico .patch { bottom: -14px; }
+[data-look=mono] #castbar { height: 98px; padding-top: 8px; } [data-look=mono] [data-layout=strip] #castbar { height: 74px; padding-top: 5px; } [data-look=mono] #castbar #castTip { top: 9px; } [data-look=mono] [data-layout=strip] #castbar #castTip { top: 7px; } [data-look=mono] #castbar.long #castTip { top: 5px; }
+[data-look=mono] .price:not(.word), [data-look=mono] .price:not(.word) b { font: 400 25px/1 var(--goth); }
+/* the finisher's call has the floor to itself for as long as it lasts; the skills can still be pressed */
+[data-look=mono] #game:has(.shout.grand) #skills { opacity: 0; }
+.lo { font-style: normal; }
+[data-look=mono] [data-layout=strip] .stat { font-size: 15.5px; letter-spacing: -.2px; }
+[data-look=mono] .purse b { color: #f4fbe0; } .panel > canvas.wall { padding: 0; }
+[data-layout=rail] .ico .patch { right: auto; left: 0; bottom: -10px; } [data-look=mono] [data-layout=rail] .row.sel .what { padding-left: 14px; }
+@media (max-height: 499px) { [data-look=mono][data-look] [data-layout=rail] .title h2 { font-size: 60px; line-height: 42px; } [data-look=mono] [data-layout=rail] .title { height: 58px; padding: 6px 20px 6px 16px; } }
+[data-look=mono] [data-layout=rail] .item { grid-template-columns: 54px minmax(0, 1fr); } [data-look=mono] [data-layout=rail] .ico { width: 54px; } @media (max-height: 499px) { [data-look=mono] [data-layout=rail] .title { top: 24px; } }
+#game.working #castName { text-shadow: none; } #game.working #castTip { text-shadow: none; }
+#game.working #castbar { rotate: 0deg; padding-top: 14px; } [data-layout=strip].working #castbar#castbar { padding-top: 9px; }

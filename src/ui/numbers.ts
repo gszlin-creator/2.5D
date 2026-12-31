@@ -1,6 +1,7 @@
 import type { Combo, Status } from '../sim/engine';
-import { ready, scroll } from './scroll';
-import { FOES, type FoeId, SKILLS, type SkillId, CORE } from '../sim/data';
+import { look } from './look';
+import { Sheet } from './look/dots';
+import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
    on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
@@ -56,7 +57,7 @@ export const KINDS = {
   block: { size: 1, ink: INK.ice, way: 'stamp', life: 0.9 },
   broken: { size: 1, ink: INK.violet, way: 'stamp', life: 0.9 },
   word: { size: 3, ink: INK.lime, way: 'slam', life: 1.3 },
-  call: { size: 1, ink: INK.bone, way: 'unroll', life: 1.05, scroll: 'plain' },
+  call: { size: 1, ink: INK.bone, way: 'unroll', life: 1.2, scroll: 'plain' },
   callcore: { size: 1, ink: INK.bone, way: 'unroll', life: 1.4, scroll: 'grand' },
   // conditions, each in the colour of what causes it
   hot: { size: 1, ink: INK.fire, way: 'stamp', life: 1.1 },
@@ -105,27 +106,29 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** A darker one of the same colour, so that a number stands clear of its own flash. */
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
-/** Size of the script on a skill's scroll, in CSS pixels. The finisher's is larger. */
-const SCRIPT = (wide: number, grand: boolean) => Math.round((wide < 480 ? 27 : wide < 900 ? 31 : 36) * (grand ? 1.25 : 1));
+/** A skill's name, called out in the look's own way. How big its dots are depends on the room. */
+const CALL = (wide: number, grand: boolean) => (grand ? wide < 390 ? 1.25 : wide < 900 ? 2 : 2.5 : wide < 900 ? 1 : 1.5);
+const idOf = (name: string) => Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
   readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private mid: number; private box = [0, 0]; private dot: number;
-  constructor(host: HTMLElement, text: string, private k: Look, private cell: number) {
+  constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      // copies, because the same name can be on its way out while it comes in again
-      const p = scroll(text, SCRIPT(host.clientWidth, k.scroll === 'grand'), cell, dpr()), copy = (c: HTMLCanvasElement, w: number) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.style.width = `${w}px`; n.style.height = `${p.h}px`; return n; };
-      el.className = 'scroll'; el.setAttribute('aria-label', text); el.append(copy(p.ends[0], p.end), copy(p.sheet, p.w), copy(p.ends[1], p.end)); st.setProperty('--end', `${p.end}px`);
-      const w = el.offsetWidth; this.box = [w, el.offsetHeight]; st.setProperty('--half', `${(w - p.end) / 2}px`); this.w = w / cell; this.h = p.h / cell;
+      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'), own = look.measure(text, grand, Math.ceil(room / d) + 2); this.s = new Sheet(own.w, own.h); this.said = [text, grand];
+      el.className = grand ? 'shout grand' : 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
+  private c?: HTMLCanvasElement; private s?: Sheet; private said: [string, boolean] = ['', false]; private still = '';
+  /** Draws a call-out as it is t seconds in. In between its coming and going it stands still and is left alone. */
+  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1], idOf(this.said[0])); this.s.to(this.c); }
   set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {
     const { el, k } = this, st = el.style; st.transform = `translate(${snap(x * this.cell - this.box[0] / 2)}px, ${snap(y * this.cell - this.box[1] * this.mid)}px)${big === 1 ? '' : ` scale(${big.toFixed(3)})`}`;
     const now = `${white}${show.toFixed(2)}`; if (now === this.was) return; this.was = now;
-    st.visibility = 'visible'; if (k.scroll) st.setProperty('--open', show.toFixed(2)); else { st.opacity = show.toFixed(2); el.classList.toggle('struck', white); }
+    st.visibility = 'visible'; if (!k.scroll) { st.opacity = show.toFixed(2); el.classList.toggle('struck', white); }
   }
 }
 
@@ -138,9 +141,9 @@ const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-
 
 export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
-  /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
+  /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. floor: where the controls along the bottom begin. */
   private c = document.createElement('canvas');
-  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0, private floor: () => number = () => Infinity) { host.append(this.c); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */
@@ -151,15 +154,15 @@ export class Numbers {
     this.box = [w, h]; this.cell = cell;
     this.w = Math.ceil(w / cell); this.h = Math.ceil(h / cell); this.c.width = this.w; this.c.height = this.h;
     this.c.style.width = `${this.w * cell}px`; this.c.style.height = `${this.h * cell}px`; this.clean = true;
-    const at = `${SCRIPT(this.host.clientWidth, false)}|${cell}|${dpr()}`; if (at !== this.inked) { this.inked = at; void ready([...Object.values(SKILLS).map((s): [string, number] => [s.name, SCRIPT(this.host.clientWidth, false)]), [CORE.name, SCRIPT(this.host.clientWidth, true)]], cell, dpr()); }
   }
-  private box = [0, 0]; private wide = 1; private inked = '';
-  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell); }
+  private box = [0, 0]; private wide = 1;
+  private label(text: string, k: Look) { return new Label(this.host, text, k, this.cell, this.wide * this.cell); }
   private drop(p: Pop) { p.s.el.remove(); p.over?.el.remove(); }
 
   /** x, y in CSS pixels. amount: say a number instead of a text. */
   say(what: string | number, kind: Kind, x: number, y: number, o: Told = {}) {
-    let k: Look = KINDS[kind]; if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
+    let k: Look = KINDS[kind]; if (k.scroll === 'plain' && this.live.some((p) => p.k.scroll === 'grand' && p.t < p.k.life - 0.2)) return; // nothing talks over the finisher
+    if (k.scroll) this.live = this.live.filter((p) => { if (p.k.scroll) this.drop(p); return !p.k.scroll; }); // one scroll at a time
     const value = typeof what === 'number' ? what : undefined;
     if (o.crit) k = { ...k, size: 3, way: 'slam', life: 1.3, flash: k.flash ?? deep(k.ink[Math.min(2, k.ink.length - 1)]) };
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
@@ -178,11 +181,10 @@ export class Numbers {
       const to = going < 0 ? hit.ny - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.ny + hit.s.h / 2 + top + 1;
       if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
     }
-    // a scroll only ever moves up, or it would come down over him: to where it hides least of what is already there
-    if (k.scroll) {
-      const hides = (y: number) => this.live.reduce((n, q) => n + (q.t < q.k.life * 0.8 ? Math.max(0, Math.min(p.x + hw, q.nx + Math.max(q.s.w, q.over?.w ?? 0) / 2) - Math.max(p.x - hw, q.nx - Math.max(q.s.w, q.over?.w ?? 0) / 2)) * Math.max(0, Math.min(y + s.h / 2, q.ny + q.s.h / 2) - Math.max(y - s.h / 2, q.ny - q.s.h / 2 - (q.over?.h ?? 0))) : 0), 0);
-      let best = p.y, least = hides(best); for (let y = p.y - 2; y >= roof && least > 0; y -= 2) { const n = hides(y); if (n < least) { least = n; best = y; } } p.y = best;
-    }
+    // the finisher's crosses the whole view, along the floor below the two of them
+    if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.68 : 0.64); } else
+    // a skill's name comes in from the left edge, low down, under the two of them and over the controls
+    if (k.scroll) this.low(p);
     p.nx = p.x; p.ny = p.y;
     if (this.live.length > 24) this.drop(this.live.shift()!);
     this.live.push(p);
@@ -203,6 +205,7 @@ export class Numbers {
     for (const s of this.sparks) { s.t += dt; s.vy += 260 * dt; s.x += s.vx * dt; s.y += s.vy * dt; const n = s.big && s.t < s.life * 0.5 ? 2 : 1; g.fillStyle = s.c; g.fillRect(Math.round(s.x), Math.round(s.y), n, n); }
     this.sparks = this.sparks.filter((s) => s.t < s.life);
   }
+  private low(p: Pop) { p.x = p.s.w / 2; p.y = Math.min(this.h, this.floor() / this.cell) - p.s.h * 0.46; }
   private draw(p: Pop): void {
     const { t, k, dir, seed } = p; let dx = 0, dy = 0, big = 1, white = false, show = k.scroll ? 1 : Math.min(1, (k.life - t) / 0.2); const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3;
     if (!STILL) switch (k.way) {
@@ -219,12 +222,12 @@ export class Numbers {
         if (u > 0.72) dy -= 26 * (u - 0.72) ** 2 * 10; break; }
       case 'stamp': big = 1 + 0.7 * Math.max(0, 1 - t / 0.08); white = t < 0.05; break;
       // snaps open, and rolls up again when it is done
-      case 'unroll': show = Math.min(1, ease(t / 0.16), (k.life - t) / 0.12); break;
+      case 'unroll': if (k.scroll === 'plain') this.low(p); break;
     }
     const x = p.x + dx; let y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
     // a number on its way up stops under a word that is standing there, or neither can be read
     if (!FIXED.includes(k.way)) for (const q of this.live) if (q !== p && q.k.way === 'stamp' && p.y > q.y - 2 && Math.abs(q.x - x) < q.s.w / 2 + p.s.w / 2) y = Math.max(y, q.y + q.s.h / 2 + p.top);
-    p.nx = x; p.ny = y;
+    p.nx = x; p.ny = y; if (k.scroll) p.s.tell(STILL ? 0.6 : t, k.life);
     if (k.flash && !STILL && t < 0.3) this.star(x, y, p, t / 0.3);
     p.s.put(x, y, big, show, white);
     if (p.over && (STILL || t > 0.1)) p.over.put(x - dir * 3, y - p.s.h / 2 - p.over.h / 2 + 1 + (t < 0.15 && !STILL ? 3 : 0), 1, show, t < 0.15 && !STILL);

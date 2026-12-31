@@ -1,4 +1,6 @@
 import './ui/style.css';
+import './ui/look/look.css';
+import { ready } from './ui/kit';
 import { TICK } from './sim/data';
 import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
@@ -19,6 +21,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
+await ready;
 const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
@@ -26,7 +29,11 @@ const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
-const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidden && x > foe.offsetLeft - 20 ? foe.offsetTop + foe.offsetHeight + 4 : 96));
+const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidden && x > foe.offsetLeft - 20 ? foe.offsetTop + foe.offsetHeight + 4 : 96), () => {
+  // the highest of whatever stands along the bottom, on the left where a skill's name comes in
+  const view = document.getElementById('view')!.getBoundingClientRect(), tops = ['castbar', 'boss', 'skills', ...(view.height < 500 ? [] : ['hint'])].map((id) => document.getElementById(id)!.getBoundingClientRect()).filter((r) => r.height && r.top > view.top + view.height * 0.45 && r.left < view.left + view.width * 0.6).map((r) => r.top);
+  return Math.min(view.bottom, ...tops) - view.top;
+});
 const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o));
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
@@ -65,6 +72,7 @@ if (moved) {
   document.getElementById('foot')!.prepend(a);
 }
 
+panel.pay();
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(); }
