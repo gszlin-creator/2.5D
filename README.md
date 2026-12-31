@@ -13,7 +13,7 @@ npm run build   # one self-contained dist/index.html
 
 ## How a fight works
 
-- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Paid in Full** drops something enormous out of the sack, and the player picks what.
+- The Merchant swings on his own. Swings and blocks fill the lantern; when full, **Heavy Throw** (a stand-in name, called Paid in Full until that became the flourish below) drops something enormous out of the sack, and the player picks what.
 - He carries up to four skills, each resting on its own clock. There is no queue and no order to set (`FIRST` settles ties). Each has a rule: as soon as ready, when the foe casts, while it burns, staggers or is trapped, or below half health.
 - Foes announce big moves on a cast bar. **Red** is one huge blow: block it with Pot Lid. **Violet** is a drain: break it with Pocket Sand. A counter staggers the foe, and one you tap yourself staggers it for longer.
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
@@ -51,7 +51,7 @@ Gold and scrap improve four slots, never the thing in them: Grip, Throwing Arm, 
 | Weapon | From | Held | Thrown |
 | --- | --- | --- | --- |
 | Notched Cleaver | the start | Swings hit a sixth harder | Three times as hard on a staggered foe |
-| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Paid in Full hits twice as hard) | Traps the foe for 6 seconds |
+| Sexton's Spade | The Sexton | Skill: Shallow Grave (next Heavy Throw hits twice as hard) | Traps the foe for 6 seconds |
 | Boat Hook | The Undertow | Skill: Reel In (brings the next big move on once his answer is rested) | Goes through shells, 5 seconds off every rest |
 | Sock of Pennies | The Takings | Skill: Loose Change (harder for every swing since the last) | Refills a third of the lantern |
 | Nailed Branch | The Old Growth | Swings keep a burn going | Sets the foe alight for 8 seconds |

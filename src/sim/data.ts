@@ -56,7 +56,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   rummage: { id: 'rummage', name: 'Rummage', unlock: 0, from: 'ferryman', said: 'You should see what it had swallowed.', cd: 16, cast: 0.8, power: 'none', kind: 'Tinkering', rules: ['ready', 'stagger', 'hurt'], text: 'Turns out the sack. Your other skills are ready 6 seconds sooner.', quip: 'It is all in there. That is the problem.' },
 
   // Each belongs to a weapon and is his only while he holds it.
-  grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Paid in Full hits twice as hard.', quip: 'Measured by eye.' },
+  grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Heavy Throw hits twice as hard.', quip: 'Measured by eye.' },
   reel: { id: 'reel', name: 'Reel In', unlock: 0, arm: 'hook', cd: 15, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'trapped'], text: 'Hits, and drags the foe’s next big move forward to right now. He waits until your answer to it is rested.', quip: 'I would like to get this over with.' },
   change: { id: 'change', name: 'Loose Change', unlock: 0, arm: 'sock', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'Hits harder for every swing since the last time, up to six.', quip: 'It adds up.' },
 };

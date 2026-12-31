@@ -17,7 +17,7 @@ export function compare({ state, panel, numbers, stage }: { state: State; panel:
   // a copy built with VITE_COMPARE=paid is for watching fights end, and has nothing else in it
   if (import.meta.env.VITE_COMPARE === 'paid') {
     let boss = 0, due = 0;
-    const ripe = () => state.enemy && !state.enemy.cast && state.mode === 'fight'; const finish = (wait: number) => { clearInterval(due); const from = performance.now(); due = window.setInterval(() => { if (performance.now() - from > wait && ripe()) { state.enemy!.hp = Math.min(state.enemy!.hp, 1); clearInterval(due); } }, 100); };
+    const ripe = () => state.enemy && state.mode === 'fight'; const finish = (wait: number) => { clearInterval(due); const from = performance.now(); due = window.setInterval(() => { if (performance.now() - from > wait && ripe()) { state.enemy!.hp = Math.min(state.enemy!.hp, 1); } else if (performance.now() - from > wait + 800 && !state.enemy) clearInterval(due); }, 100); };
     const go = (mile: number, run: boolean) => { clear(); Object.assign(state, { mile, kills: 0, bossReady: false, bossRun: run, enemy: null, mode: 'walk', timer: run ? 3 : 0.8, job: 'fight', place: undefined }); state.party[0].hp = 1e4; stage.restore(state); if (run) { stage.approachBoss(); panel.meet(mile); } };
     add('Creep', () => { if (state.bossRun || !state.enemy) go([1, 2, 3, 4, 6, 7, 8, 9, 12, 13][n++ % 10], false); finish(900); });
     add('Boss', () => { go([5, 10, 15, 20][boss++ % 4], true); finish(5200); });
