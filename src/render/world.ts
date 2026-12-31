@@ -45,7 +45,8 @@ function groundMaterial(tone: Tone) {
     Object.assign(s.uniforms, env, tone);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW,vWN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `${HEAD}varying vec3 vWN;uniform vec3 uDirt,uMoss,uRock,uPaving;uniform float uPave,uWide;${LAND}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `${HEAD}varying vec3 vWN;uniform vec3 uDirt,uMoss,uRock,uPaving;uniform float uPave,uWide;uniform vec3 uStandA,uStandB;${LAND}
+float sh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`)
       .replace('#include <color_fragment>', /* glsl */ `
         vec4 big=texture2D(uCloud,vW.xz*.036),fine=texture2D(uCloud,vW.xz*.31);
         float rag=(fine.r-.5)*1.1+(fine.b-.5)*.5,off=abs(vW.z-roadZ(vW.x));
@@ -59,16 +60,35 @@ function groundMaterial(tone: Tone) {
         float lay=mix(green>.5?${layer('moss')}.:${layer('dirt')}.,${layer('rock')}.,steep);
         vec3 at=vec3(steep>.5?wall:flat2*1.13+.37,lay);
         vec4 un=texture(uSkin,at),sl=texture(uSlope,at),ps=texture(uSlope,vec3(flat2,${layer('flag')}.));
+        vec4 pv0=pv;
         ${CALM(`${layer('flag')}.`, `vec3(flat2,${layer('flag')}.)`, 'pv', 'ps')}${CALM('lay', 'at', 'un', 'sl')}
+        // in the clear look a stone is one flat shape: which stone this is, and where its middle lies, by the same sums that painted it
+        vec3 lW=vW;float stone=uClear*paved*(1.-steep),mid=big.b;
+        if(stone>.5){vec2 P=fract(flat2);float r=floor((P.y+.022*sin(P.y*18.85))*10.),n=7.+floor(sh(vec2(r,7.))*1.99),hx=sh(vec2(r,3.)),c=floor(P.x*n+hx),id=sh(vec2(mod(c,n)+r*17.,5.));
+          vec2 o=vec2((c+.5-hx)/n,(r+.5)/10.);o.y-=.022*sin(o.y*18.85);o=(o-P)*${TILE}.;lW=vec3(vW.x+o.x,vW.y,vW.z+o.y+roadZ(vW.x+o.x)-roadZ(vW.x));
+          mid=texture2D(uCloud,lW.xz*.036).b;
+          // the mess is painted on, never worked out from the light, so it stays where it is however he and his lamp move: wear in flat patches,
+          // pale where feet have been, dirt drifted across from one stone to the next, and joints that are choked in places
+          vec3 at0=vec3(flat2,${layer('flag')}.);float dev=dot(textureLod(uSkin,at0,2.3).rgb-textureLod(uSkin,at0,5.).rgb,vec3(.333))*3.;
+          vec4 dr=texture2D(uCloud,vW.xz*.17+.31),dq=texture2D(uCloud,vW.xz*.62);float dirt=dr.r*.62+dq.g*.38+dev*.5,rub=dr.b*.55+dq.a*.45-dev*.55;
+          float top=smoothstep(.14,.36,pv0.a);top=max(top,step(.56,dq.r*.6+dr.g*.4)*.72);
+          float wear=.12*(step(.09,dev)-step(dev,-.09)-step(dev,-.24));
+          pv.rgb=vec3(.55+.13*id)*mix(vec3(.95,1.,1.06),vec3(1.05,1.,.95),fract(id*7.3))*(1.+wear)*(1.+.16*step(rub,.42)+.10*step(rub,.34));
+          pv.rgb=mix(pv.rgb,vec3(.42,.39,.34)*(1.+wear*.7),step(.58,dirt)*.5+step(.65,dirt)*.3);
+          pv.rgb*=mix(.58,1.,top);pv.a=pv0.a;ps.xy=mix(ps.xy,vec2(.5),.8);}
         paved*=1.-steep;vec4 slope=mix(sl,ps,paved);vec3 px=mix(un.rgb,pv.rgb,paved);
         vec3 hue=mix(mix(mix(uDirt,uMoss,green),uRock,steep),uPaving,paved);
         // moss creeps along the joints of the paving
         hue=mix(hue,uMoss*1.1,paved*step(pv.a,.24+.3*big.r)*.8);
-        vec3 alb=px*px*2.6*hue*(.72+.56*big.b);alb*=mix(1.,.55,bank);diffuseColor.rgb=alb;`)
+        vec3 alb=px*px*2.6*hue*(.72+.56*mid);alb*=mix(1.,.55,bank);
+        // stones close to the fight go a step darker, each as a whole
+        {float k=max(smoothstep(uStandA.z,uStandA.z*.4,length(lW.xz-uStandA.xy)),smoothstep(uStandB.z,uStandB.z*.4,length(lW.xz-uStandB.xy)));alb*=1.-.42*k*uClear*(uStandA.z>0.?1.:0.);}diffuseColor.rgb=alb;`)
       .replace('#include <normal_fragment_maps>', `vec2 bump=slope.xy*2.-1.;vec3 gn=normalize(vWN);
         vec3 wn=normalize(gn+mix(vec3(bump.x,0.,-bump.y),vec3(bump.x,bump.y,0.),steep));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)
-      .replace('#include <opaque_fragment>', `float shine=(paved>.5?.5:bank>.5?.9:.16)*(.2+uWet+smoothstep(.62,.8,big.a)*.5)*px.g;${TAIL}
-        #include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `float shine=(paved>.5?.5:bank>.5?.9:.16)*(.2+uWet+smoothstep(.62,.8,big.a)*.5)*px.g;${TAIL.replaceAll('vW', 'lW')}
+        #include <opaque_fragment>
+        gl_FragColor.a=mix(1.,.9,uClear);`)
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('vec3 geometryPosition = - vViewPosition;', 'vec3 geometryPosition = - vViewPosition + (viewMatrix*vec4(lW-vW,0.)).xyz;'));
   };
   return m;
 }

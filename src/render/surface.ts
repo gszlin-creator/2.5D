@@ -192,6 +192,10 @@ export const env = {
   uSkin: { value: colour.texture }, uSlope: { value: slope.texture }, uCloud: { value: cloud() }, uLight: { value: lightMap.texture },
   uT: { value: 0 }, uFlame: { value: new THREE.Color() }, uLamp: { value: new THREE.Color() }, uSpore: { value: new THREE.Color() },
   uMist: { value: new THREE.Color() }, uHaze: { value: 0.5 }, uWet: { value: 0 }, uGloss: { value: GLOSS }, uRing: { value: new THREE.Vector3() },
+  /** 1: the clear look. Haze keeps to the far distance, and each paving stone is one flat shape that keeps its colour as he walks by. */
+  uClear: { value: 0 },
+  /** Where the two who are fighting stand (x, z) and how wide a circle of stones goes dark round them. */
+  uStandA: { value: new THREE.Vector3() }, uStandB: { value: new THREE.Vector3() },
 };
 
 const LIGHT = /* glsl */ `
@@ -200,10 +204,10 @@ vec4 lightAt(vec2 p){vec4 c=texture2D(uLight,vec2(p.x/${STRIP.len}.,(p.y-(${STRI
 vec3 burn(vec3 l){return uFlame*l.r+uLamp*l.g+uSpore*l.b;}
 `;
 const MIST = /* glsl */ `
-uniform vec3 uMist;uniform float uHaze,uT;
+uniform vec3 uMist;uniform float uHaze,uT,uClear;
 // low mist, drawn into the surfaces themselves so that it costs no extra layers
 vec3 misty(vec3 c,vec3 w,vec3 glow){float a=texture2D(uCloud,w.xz*.045+vec2(uT*.006,uT*.002)).r,b=texture2D(uCloud,w.xz*.10-vec2(uT*.011,-uT*.003)).g;
-  float back=smoothstep(-2.,-10.,w.z)*.85+smoothstep(4.5,9.,w.z)*.3,m=clamp(a*.9+b*.7-.42,0.,1.)*exp(-max(0.,w.y+.3)*.62)*back*uHaze;
+  float back=smoothstep(-2.-6.*uClear,-10.-8.*uClear,w.z)*.85+smoothstep(4.5,9.,w.z)*.3*(1.-uClear),m=clamp(a*.9+b*.7-.42,0.,1.)*exp(-max(0.,w.y+.3)*.62)*back*uHaze;
   return mix(c,uMist+glow*.16,clamp(m,0.,.85));}
 `;
 export { LIGHT, MIST };
