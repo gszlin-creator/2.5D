@@ -245,6 +245,9 @@ export class Stage {
     this.cam.add(this.receipt.mesh);
   }
 
+  /** Give back what graphics memory can be made again, while something else has the screen. Nothing may be drawn until `wake`. */
+  rest() { this.gl.setSize(1, 1, false); this.lens.resize({ w: 8, h: 8, px: 1, pad: 1 }); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+  wake() { paintSurfaces(this.gl); this.stale = true; this.slow = 0; }
   /** Takes effect with the next frame, so the picture never blinks while a phone is being folded. */
   resize() { this.stale = true; }
   /** How much of the right and bottom the controls lie over, in CSS pixels. The fight is framed in what is left. */

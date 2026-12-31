@@ -6,18 +6,9 @@
 <title>Gloomreach: a walk</title>
 <meta name="claude:search" content="A walk through Gloomreach, the city that fell, from the game Underdeep. The Merchant follows a track up broken stairs from the black water to the opera house, stopping to talk to six of its people.">
 <meta name="theme-color" content="#060d0c">
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #060d0c; }</style>
 </head>
 <body>
-<main id="town">
-  <canvas id="stage" role="img" aria-label="The Merchant, a small goblin with a large sack, walking through a crooked, lamplit city underground"></canvas>
-  <div id="names"></div>
-  <div id="arrive" aria-live="polite"></div>
-  <button id="quiet" type="button"></button>
-  <div id="bar"><button id="where" class="slab" type="button" aria-expanded="false" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="18"><b></b><small></small></button></div>
-  <section id="map" class="paper" aria-label="Where to?" hidden></section>
-  <section id="talk" class="paper" aria-live="polite" hidden></section>
-  <div id="wait"><p>Lighting the lamps</p><i><b></b></i></div>
-</main>
 <script type="module" src="/src/stroll/main.ts"></script>
 </body>
 </html>
