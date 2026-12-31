@@ -155,7 +155,7 @@ export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
 /** own: how another body carries itself: moves of its own first, and its own way of standing for all the rest. */
-export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance }
+export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance; /** Fights with his fists, so there is nothing to sharpen. */ bare?: boolean }
 export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   const { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots } = b;
   const settle = limber([[b.swing, 17, 0.75], [b.lamp, 11, 0.9], [jaw, 34, 0.5]]);
@@ -292,7 +292,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   /** Each tool is out of the sack only while it is wanted. */
   function show(g: Kit, anim: string, k: number) {
     g.lid.visible = anim === 'guard'; g.flask.visible = anim === 'lob' && k < 0.42; g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
-    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
+    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone' && !own?.bare; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
     g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul');
   }
   /** Held level in front of him and worked with both hands, so that it points at what it is blowing on. */

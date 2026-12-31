@@ -170,7 +170,7 @@ export class Numbers {
     const sign = kind === 'heal' || kind === 'gold' ? '+' : kind === 'ouch' || kind === 'slam' || kind === 'drain' ? '-' : '', text = value === undefined ? what as string : sign + brief(value);
     let s = this.label(text, k); for (; value === undefined && k.size > 1 && s.w > this.wide * 0.86;) { s.el.remove(); s = this.label(text, k = { ...k, size: k.size === 3 ? 2 : 1 }); }
     const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.label(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, nx: 0, ny: 0, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
-    const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = this.h - s.h / 2 - 1;
+    const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = Math.min(this.h, Math.max(this.h * 0.45, this.floor() / this.cell)) - s.h / 2 - 1; // clear of the controls too
     p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof((p.x + hw) * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y)); p.top = top; p.hw = hw;
     // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
     const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1; let going = step;
