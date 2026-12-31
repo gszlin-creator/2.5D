@@ -96,7 +96,8 @@ export class Panel {
   onHelp: (job: WorkId) => void = () => {};
   private lend() { if ($('game').inert) return; const s = this.get(), job = jobOf(s); if (job !== 'fight' && help(s)) this.onHelp(job); }
   private room = make('<div id="cab"></div>');
-  private cabinet = new Cabinet(this.room, { get: () => shelfOf(this.get()), body: () => structuredClone(this.get()), keep: () => this.save(), sets: [] as Loadout[], out: () => { if (this.wide) this.cabinet.draw(); else this.turn(null); }, more: (page) => this.inUse(page) });
+  private cabinet = this.file();
+  private file() { const kept = (): Loadout[] => { const s = this.get(), one = (name: string, boss?: Loadout['boss']): Loadout => ({ name, four: null, kit: s.kit, form: null, boss }); return (s.sets ??= [one('For the road'), one('Something odd'), one('Spare'), ...(['watchman', 'ferryman', 'toad', 'moth'] as const).map((b) => one('', b))]); }; return new Cabinet(this.room, { get: () => shelfOf(this.get()), body: () => structuredClone(this.get()), keep: () => { this.save(); this.restand(); }, get sets() { return kept(); }, out: () => { if (this.wide) this.cabinet.draw(); else this.turn(null); }, more: (page) => this.inUse(page) }); }
   private sack = new Sack({ get: () => this.get(), act: (ok) => { this.act(ok); if (ok) this.restand(); }, trade: (job, part, weapon) => this.trade(job, part, weapon) });
   /** Every picture of him again, with what he now holds. */
   private restand() { document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); }

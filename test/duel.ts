@@ -1,5 +1,5 @@
-import { type GearId, type Rule, type SkillId, SKILLS, SKILL_IDS, SLOT_LEVELS, gearCost } from '../src/sim/data';
-import { type Slot, type State, buyGear, challenge, maxHp, step, tap, unlocked } from '../src/sim/engine';
+import { type Rule, type SkillId, SKILLS, SKILL_IDS, SLOT_LEVELS } from '../src/sim/data';
+import { type Slot, type State, challenge, maxHp, step, tap, unlocked } from '../src/sim/engine';
 
 export const slots = (...x: (SkillId | [SkillId, Rule])[]): (Slot | null)[] =>
   [0, 1, 2, 3].map((i) => { const k = x[i]; return !k ? null : Array.isArray(k) ? { skill: k[0], rule: k[1] } : { skill: k, rule: SKILLS[k].rules[0] }; });
@@ -31,12 +31,8 @@ export function sample(from: State, n: number) {
   return { share: wins / n, top, best };
 }
 
-export function shop(s: State) {
-  const g = (['blade', 'coat', 'lantern', 'sack'] as GearId[]).sort((a, b) => s.gear[a] - s.gear[b])[0];
-  if (s.gold >= gearCost(s.gear[g])) buyGear(s, g);
-}
 /** Walk to the first time a boss waits on this mile. */
 export function reach(s: State, mile: number) {
-  while (!(s.mile === mile && s.bossReady)) { if (s.bossReady) { s.bossReady = false; s.mile++; s.kills = 0; } step(s); shop(s); }
+  while (!(s.mile === mile && s.bossReady)) { if (s.bossReady) { s.bossReady = false; s.mile++; s.kills = 0; } step(s); }
   return s;
 }

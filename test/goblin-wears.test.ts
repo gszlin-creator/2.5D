@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { goblin } from '../src/render/goblin';
 import { looksOf, newGame } from '../src/sim/engine';
-import { LOOKS } from '../src/sim/data';
 import { ARMS } from '../src/render/arms';
 import { BAGS, CLOTHES, HATS } from '../src/render/goblin-gear';
 
@@ -37,6 +36,5 @@ test('what he has earned shows, and only that', () => {
   m.wear({ coat: 2, lantern: 3, blade: 1 }); expect(shown()).toEqual(['blade1', 'coat1', 'coat2', 'lantern3']);
   m.wear({}); expect(shown()).toEqual([]);
   const s = newGame(); expect(Object.values(looksOf(s))).toEqual([0, 0, 0, 0]);
-  for (const [n, r] of LOOKS.entries()) { s.gear.sack = r - 1; expect(looksOf(s).sack).toBe(n); s.gear.sack = r; expect(looksOf(s).sack).toBe(n + 1); }
-  s.gear.sack = 500; expect(looksOf(s).sack).toBe(3);
+  let was = 0; for (let l = 1; l < 60; l++) { s.level = l; const n = looksOf(s).sack!; expect(n).toBeGreaterThanOrEqual(was); expect(n - was).toBeLessThan(2); was = n; } expect(was).toBe(3);
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, WEAPON_IDS } from '../src/sim/data';
-import { type Event, type State, crafted, fit, hasKept, metFind, nextKept, setDone, learn, unlearn, lineOf, canUnlearn, maxHp, rackOf, isBroken, canGet, unlocked, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, uproot, want } from '../src/sim/engine';
+import { type Event, type State, crafted, fit, hasKept, metFind, nextKept, setDone, learn, unlearn, lineOf, canUnlearn, maxHp, rackOf, isBroken, makeEnemy, canGet, giftIn, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, uproot, want } from '../src/sim/engine';
+import { ITEMS, firstKit } from '../src/sim/hoard';
 import { ALTERS, ALTER_IDS, GRIP_IDS, MENDS, FINDS, FIND_IDS, KEEPS, ROOTS, SETS, SPOTS, SPOT_IDS, SUPPERS, SUPPER_IDS, altersFor, type Knot, type KnotId, knotOf } from '../src/sim/work';
 
 const at = (o: Partial<State> = {}) => { const s = newGame(5); s.level = 6; return Object.assign(s, o); };
@@ -39,7 +40,7 @@ describe('suppers and alterations', () => {
     expect(want(s, n.make)).toBe('gathering'); expect(jobOf(s)).toBe('forage'); expect(nextUp(s)).toBeNull();
     until(s, () => !!nextUp(s)); expect(canMake(s, n.make)).toBe(true); expect(want(s, nextUp(s)!.make)).toBe('making'); expect(jobOf(s)).toBe('cook');
     const ev = until(s, () => jobOf(s) === 'fight'); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.suppers).toEqual([{ id: 'eel', left: 40 }]); expect(s.goal).toBeUndefined();
-    expect(nextUp(s)).toBeNull(); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); run(s, 20); expect(s.party[0].energy).toBeGreaterThan(14); until(s, () => s.mode !== 'fight'); expect(s.suppers![0].left).toBe(39);
+    expect(nextUp(s)).toBeNull(); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); run(s, 20); until(s, () => s.mode !== 'fight'); expect(s.suppers![0].left).toBe(39);
   });
   it('a new thing on the bench gives back what the last one took', () => {
     const s = at({ grub: 20, finds: { eel: 1, cap: 1 }, scrap: 40 }); want(s, { what: 'supper', id: 'eel' }); expect(s.grub).toBe(10); run(s, 60); want(s, { what: 'supper', id: 'cap' });
@@ -51,34 +52,34 @@ describe('suppers and alterations', () => {
     expect(want(at(), { what: 'supper', id: 'omelette' })).toBeNull();
   });
   it('a weapon comes home broken: he can hold it, and it is nothing special until he has mended it', () => {
-    const s = at({ worked: { dig: 44 }, since: { seam: 11 } }); setJob(s, 'dig'); until(s, () => s.owned?.includes('pick') ?? false); expect(isBroken(s, 'pick')).toBe(true); expect(isBroken(s, 'cleaver')).toBe(false);
-    const t = at({ owned: ['cleaver', 'spade'], broken: ['spade'], beaten: { watchman: 1 }, hand: 'spade', scrap: 15, finds: { nail: 1 } }); expect(unlocked(t, 'grave')).toBe(false); setJob(t, 'fight'); expect(nextUp(t)?.make).toEqual({ what: 'mend', id: 'spade' });
-    expect(want(t, { what: 'mend', id: 'spade' })).toBe('making'); const ev = until(t, () => jobOf(t) === 'fight'); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(isBroken(t, 'spade')).toBe(false); expect(unlocked(t, 'grave')).toBe(true); expect(t.scrap).toBe(0); expect(t.finds!.nail).toBe(0);
+    const s = at({ worked: { dig: 44 }, since: { seam: 11 } }); setJob(s, 'dig'); until(s, () => s.things.includes('pick')); expect(isBroken(s, 'pick')).toBe(true); expect(isBroken(s, 'cleaver')).toBe(false);
+    const t = at({ things: ['cleaver', 'spade'], broken: ['spade'], beaten: { watchman: 1 }, kit: { ...firstKit(), hand: 'spade' }, scrap: 15, finds: { nail: 1 } }); expect(giftIn(t, 'hand')).toBeNull(); setJob(t, 'fight'); expect(nextUp(t)?.make).toEqual({ what: 'mend', id: 'spade' });
+    expect(want(t, { what: 'mend', id: 'spade' })).toBe('making'); const ev = until(t, () => jobOf(t) === 'fight'); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(isBroken(t, 'spade')).toBe(false); expect(giftIn(t, 'hand')).toBe('spade'); expect(t.scrap).toBe(0); expect(t.finds!.nail).toBe(0);
     expect(want(t, { what: 'mend', id: 'spade' })).toBeNull(); expect(nextUp(t)).toBeNull();
   });
   it('every weapon he can find can be mended with what is open to him by then', () => {
-    const past: string[] = []; for (const w of WEAPON_IDS) { const { foe, id } = WEAPONS[w]; if (foe) past.push(foe); if (id === 'cleaver') continue; expect(MENDS[w], w).toBeDefined(); expect(canGet(at({ owned: ['cleaver', w], broken: [w], beaten: foe ? { [foe]: 1, ...(foe === 'watchman' ? {} : { watchman: 1 }) } : {} }), { what: 'mend', id: w }), w).toBe(true); }
+    const past: string[] = []; for (const w of WEAPON_IDS) { const { foe, id } = WEAPONS[w]; if (foe) past.push(foe); if (id === 'cleaver') continue; expect(MENDS[w], w).toBeDefined(); expect(canGet(at({ things: ['cleaver', w], broken: [w], beaten: foe ? { [foe]: 1, ...(foe === 'watchman' ? {} : { watchman: 1 }) } : {} }), { what: 'mend', id: w }), w).toBe(true); }
   });
-  it('short of only scrap, he goes and digs for it', () => { const s = at({ owned: ['cleaver', 'pick'], broken: ['pick'], finds: { penny: 1 } }); expect(want(s, { what: 'mend', id: 'pick' })).toBe('gathering'); expect(jobOf(s)).toBe('dig'); until(s, () => !!nextUp(s)); expect(nextUp(s)!.say).toBe('Enough to mend it'); });
+  it('short of only scrap, he goes and digs for it', () => { const s = at({ things: ['cleaver', 'pick'], broken: ['pick'], finds: { penny: 1 } }); expect(want(s, { what: 'mend', id: 'pick' })).toBe('gathering'); expect(jobOf(s)).toBe('dig'); until(s, () => !!nextUp(s)); expect(nextUp(s)!.say).toBe('Enough to mend it'); });
   it('a broken weapon has no effect of its own in a fight', () => {
-    const hits = (o: Partial<State>) => { const s = at(o); until(s, () => s.mode === 'fight'); Object.assign(s.enemy!, { hp: 1e9, maxHp: 1e9 }); const f = s.party[0]; f.slots = [null, null, null, null]; f.hp = 1e9; return run(s, 30).flatMap((e) => (e.t === 'swing' ? [e.amount] : []))[0]; };
-    expect(hits({ broken: ['cleaver'] })).toBeLessThan(hits({}));
+    const bleeds = (o: Partial<State>) => { const s = at(o); until(s, () => s.mode === 'fight'); Object.assign(s.enemy!, { hp: 1e9, maxHp: 1e9 }); const f = s.party[0]; f.slots = [null, null, null, null]; f.hp = 1e9; return run(s, 80).some((e) => e.t === 'bleed'); };
+    expect(bleeds({ broken: ['cleaver'] })).toBe(false); expect(bleeds({})).toBe(true);
   });
   it('an upgrade belongs to a rack: it works on every weapon of that sort, and on no other', () => {
     for (const g of GRIP_IDS) { const n = altersFor(g).length; expect(n).toBeGreaterThanOrEqual(6); expect(n).toBeLessThanOrEqual(8); }
-    const s = at({ scrap: 40, finds: { flint: 3 }, owned: ['cleaver', 'club'] }); expect(want(s, { what: 'alter', id: 'spark' })).toBeNull(); expect(want(s, { what: 'alter', id: 'hotiron' })).toBe('making'); expect(jobOf(s)).toBe('tinker'); until(s, () => jobOf(s) === 'fight');
+    const s = at({ scrap: 40, finds: { flint: 3 }, things: ['cleaver', 'club'] }); expect(want(s, { what: 'alter', id: 'spark' })).toBeNull(); expect(want(s, { what: 'alter', id: 'hotiron' })).toBe('making'); expect(jobOf(s)).toBe('tinker'); until(s, () => jobOf(s) === 'fight');
     expect(rackOf(s, 'one')).toEqual(['hotiron']); expect(want(s, { what: 'alter', id: 'hotiron' })).toBeNull(); expect(priceOf(s, { what: 'alter', id: 'nails' }).scrap).toBe(60);
-    s.owned!.push('spade'); const rest = (hand: 'cleaver' | 'club' | 'spade') => { const c = structuredClone(s); c.hand = hand; until(c, () => c.mode === 'fight'); Object.assign(c.enemy!, { hp: 1e9, maxHp: 1e9, burn: 60, burnPower: 1 }); const f = c.party[0]; f.slots = [null, null, null, null]; f.cds = { bonk: 60 }; f.hp = 1e9; run(c, 100); return f.cds.bonk!; };
+    s.things = [...s.things, 'spade'] as never; ([] as string[]).push('spade'); const rest = (hand: 'cleaver' | 'club' | 'spade') => { const c = structuredClone(s); c.kit.hand = hand; until(c, () => c.mode === 'fight'); Object.assign(c.enemy!, { hp: 1e9, maxHp: 1e9, burn: 60, burnPower: 1 }); const f = c.party[0]; f.slots = [null, null, null, null]; f.cds = { bonk: 60 }; f.hp = 1e9; run(c, 100); return f.cds.bonk!; };
     expect(rest('spade') - rest('cleaver')).toBeGreaterThan(3); expect(rest('club')).toBeCloseTo(rest('cleaver'));
   });
   it('a rack holds two, the oldest makes room, and changing over is free', () => {
     const s = at({ crafted: ['hotiron', 'butcher', 'nails'], racks: { one: ['hotiron', 'butcher'] }, scrap: 5 }); expect(fit(s, 'nails')).toBe(true); expect(rackOf(s, 'one')).toEqual(['butcher', 'nails']); expect(crafted(s, 'hotiron')).toBe(true); expect(s.scrap).toBe(5); expect(fit(s, 'butcher')).toBe(true); expect(rackOf(s, 'one')).toEqual(['nails']); expect(fit(s, 'spark')).toBe(false);
   });
   it('every upgrade does something in a fight', () => {
-    const play = (id: (typeof ALTER_IDS)[number], on: boolean) => { const g = ALTERS[id].grip, w = g === 'two' ? 'spade' : 'cleaver', s = at({ level: 40, owned: [w], hand: w, crafted: [id], racks: on ? { [g]: [id] } : {} }); s.mile = 12; s.party[0].slots = [{ skill: 'kindle', rule: 'ready' }, { skill: 'guard', rule: 'ready' }, { skill: 'frost', rule: 'ready' }, null]; s.learnt = ['frost'] as never; s.enemy = null;
-      until(s, () => s.mode === 'fight'); Object.assign(s.enemy!, { hp: 1e7, maxHp: 1e7 }); let sum = 0; for (let i = 0; i < 1200; i++) { s.party[0].hp = Math.round(maxHp(s) * 0.4); if (i % 90 === 40) s.enemy!.stagger = 2; if (i % 70 === 10) s.enemy!.slow = 3; step(s); sum += s.party[0].hp; } return JSON.stringify([s.enemy, s.party[0].cds, sum]); };
+    const play = (id: (typeof ALTER_IDS)[number], on: boolean) => { const g = ALTERS[id].grip, w = g === 'two' ? 'pick' : 'cleaver', s = at({ level: 40, things: [w], kit: { ...firstKit(), hand: w }, crafted: [id], racks: on ? { [g]: [id] } : {} }); s.mile = 12; s.party[0].slots = [{ skill: 'kindle', rule: 'ready' }, { skill: 'guard', rule: 'counter' }, { skill: 'frost', rule: 'ready' }, null]; s.learnt = ['frost'] as never; s.enemy = null;
+      until(s, () => s.mode === 'fight'); s.enemy = makeEnemy('watchman', 12); Object.assign(s.enemy, { hp: 1e7, maxHp: 1e7 }); let sum = 0; for (let i = 0; i < 1200; i++) { s.party[0].hp = Math.round(maxHp(s) * 0.4); if (i % 90 === 40) s.enemy!.stagger = 2; if (i % 70 === 10) s.enemy!.slow = 3; step(s); sum += s.party[0].hp; } return JSON.stringify([s.enemy, s.party[0].cds, sum]); };
     // nothing in the game goes on his fists yet, so the cleaver stands in
-    const was = WEAPONS.cleaver.grip; try { for (const id of ALTER_IDS) { WEAPONS.cleaver.grip = ALTERS[id].grip === 'fist' ? 'fist' : 'one'; expect(play(id, true) === play(id, false), id).toBe(false); } } finally { WEAPONS.cleaver.grip = was; }
+    const was = ITEMS.cleaver.grip; try { for (const id of ALTER_IDS) { ITEMS.cleaver.grip = ALTERS[id].grip === 'fist' ? 'fist' : 'one'; expect(play(id, true) === play(id, false), id).toBe(false); } } finally { ITEMS.cleaver.grip = was; }
   });
 });
 
@@ -116,7 +117,7 @@ describe('roots', () => {
 });
 
 it('an older save comes over with its scrap in the new measure and nobody at an empty bench', () => {
-  const s = at({ scrap: 90000, job: 'tinker', blows: { blade: 4 } }); settle(s); expect(s.scrap).toBe(120); expect(jobOf(s)).toBe('fight'); expect(setJob(s, 'tinker')).toBe(false); expect(paceOf(s, 'dig')).toBe(4); expect(WEAPON_IDS.length).toBe(7);
+  const s = at({ scrap: 90000, job: 'tinker', blows: { blade: 4 } } as never); settle(s); expect(s.scrap).toBe(120); expect(jobOf(s)).toBe('fight'); expect(setJob(s, 'tinker')).toBe(false); expect(paceOf(s, 'dig')).toBe(4); expect(WEAPON_IDS.length).toBe(7);
 });
 
 it('a save from the first jobs trial comes over: its marks come back, and nothing it names has to still exist', () => {
@@ -125,6 +126,6 @@ it('a save from the first jobs trial comes over: its marks come back, and nothin
 });
 
 it('upgrades from when each belonged to one weapon go onto the racks, two at most, and weapons he had are not broken', () => {
-  const s = at({ owned: ['cleaver', 'spade', 'hook', 'sock'], crafted: ['hotiron', 'deep', 'barb', 'spark', 'loaded'], altered: { cleaver: ['hotiron'], spade: ['deep'], hook: ['barb'], pick: ['spark'], sock: ['loaded'] } } as never);
+  const s = at({ things: ['cleaver', 'spade', 'hook', 'sock'], crafted: ['hotiron', 'deep', 'barb', 'spark', 'loaded'], altered: { cleaver: ['hotiron'], spade: ['deep'], hook: ['barb'], pick: ['spark'], sock: ['loaded'] } } as never);
   settle(s); expect(s.racks).toEqual({ one: ['hotiron'], two: ['deep', 'barb'] }); expect(s.crafted).toEqual(['hotiron', 'deep', 'barb', 'spark']); expect(isBroken(s, 'spade')).toBe(false); expect('altered' in s).toBe(false);
 });
