@@ -2,9 +2,12 @@ import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
 import './ui/trades.css';
+import './ui/cabinet/cabinet.css';
+import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
 import { type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
@@ -56,7 +59,7 @@ const frameFight = () => {
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
 stage.wear(looksOf(state));
-const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
@@ -72,7 +75,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
+if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
 stage.restore(state);
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.

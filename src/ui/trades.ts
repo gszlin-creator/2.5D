@@ -1,4 +1,4 @@
-import { type Glyph, disc, find, piece, shot, thing } from './kit';
+import { type Glyph, disc, find, piece, shot } from './kit';
 import { ITEMS, ITEM_IDS, type ItemId } from '../sim/hoard';
 import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
 import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';

@@ -732,11 +732,6 @@ function study(s: State, ev: Event[], boss: FoeId) {
 }
 /** Whatever his points bring on the way to what he wants. */
 function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id }); }
-/** Buy a thing from somebody in Gloomreach. Weapons come home broken, as they always do. */
-export function buy(s: State, id: ItemId): boolean {
-  const cost = ITEMS[id]?.price; if (!cost || s.things.includes(id) || s.gold < cost) return false;
-  s.gold -= cost; bring(s, id, []); return true;
-}
 /** Every so many foes, a region gives up the next of its things. Once it has none left it pays in study material and gold. */
 function hunt(s: State, ev: Event[]) {
   const land = placeOf(s).id, n = (s.hunts?.[land] ?? 0) + 1; s.hunts = { ...s.hunts, [land]: n % FIND_AFTER };

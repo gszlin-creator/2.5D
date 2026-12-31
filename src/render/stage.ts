@@ -378,7 +378,7 @@ export class Stage {
   /** The Merchant's portrait for the menus. */
   face() { return still(this.gl, goblin({ looks: this.looks }), 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
   /** A cut-out of him, holding this, to paste over the menus. `taller` says how much his crown and swords add, halved, so that his face stays near where it was and they stop short of the gold. */
-  cutout(hand: WeaponId, pose: 'idle' | 'hone' | 'swing' | 'lamp') {
+  cutout(hand: WeaponId | 'fists', pose: 'idle' | 'hone' | 'swing' | 'lamp') {
     const [yaw, how] = ({ idle: [-0.35, { anim: 'stand' }], hone: [-0.5, { anim: 'hone', k: 0.4 }], swing: [0.35, { anim: 'ready', k: 0.6 }], lamp: [-0.4, { anim: 'cast', k: 0.6 }] } as const)[pose];
     const of = (looks: Looks) => trim(still(this.gl, goblin({ weapon: hand, looks }), yaw, how)), him = of(this.looks);
     if (this.looks.sack || this.looks.coat) him.dataset.taller = `${(1 + him.height / of({}).height) / 2}`; return him;
@@ -502,7 +502,7 @@ export class Stage {
 
   /** The first two beats of a skill: what he is holding, and what leaves it. */
   private wind({ id, act, pace, lit }: Showing<Event>) {
-    const lamp = this.heroAt; lamp.y += 2.1 * this.high; const p = this.foeAt, time = act.hit * pace, at = (t: number, f: () => void) => this.later(t * pace, f), chest = () => { const q = this.heroAt; q.x += this.dir.x * 0.45 * this.high; q.z += this.dir.y * 0.45 * this.high; q.y += 0.9 * this.high; return q; };
+    const lamp = this.heroAt; lamp.y += 2.1 * this.high;  const time = act.hit * pace, at = (t: number, f: () => void) => this.later(t * pace, f), chest = () => { const q = this.heroAt; q.x += this.dir.x * 0.45 * this.high; q.z += this.dir.y * 0.45 * this.high; q.y += 0.9 * this.high; return q; };
     const paw = () => { const q = this.heroAt; this.spray(4, q.x - this.dir.x * 0.4, q.y + 0.1, q.z - this.dir.y * 0.4, DUST, 0.45, 2, 0.1, 0.45); }, over = () => { const q = this.heroAt; q.x -= this.dir.x * 0.35; q.z -= this.dir.y * 0.35; q.y += 1.75; return q; };
     for (const [t, c, how] of BEATS[id] ?? []) at(t, () => cue(c, how));
     switch (id) {

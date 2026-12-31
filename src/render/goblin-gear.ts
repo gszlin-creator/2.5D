@@ -85,6 +85,6 @@ export const HATS = {
     h.bar([0, -0.05, -0.01], [0, -0.025, -0.01], 0.235, 0.23, felt, 0.95, 14).bar([0, -0.03, -0.01], [0, 0.03, -0.01], 0.158, 0.156, band, 1, 14).bar([0, 0.02, -0.01], [0.02, 0.26, -0.03], 0.152, 0.176, felt, 1, 14).bar([0.02, 0.26, -0.03], [0.022, 0.275, -0.03], 0.176, 0.15, felt, 1, 14);
   },
 };
-export interface Outfit { weapon?: WeaponId; bag?: keyof typeof BAGS; clothes?: keyof typeof CLOTHES; hat?: keyof typeof HATS; looks?: Looks }
+export interface Outfit { weapon?: WeaponId | 'fists'; bag?: keyof typeof BAGS; clothes?: keyof typeof CLOTHES; hat?: keyof typeof HATS; looks?: Looks }
 /** How many looks each slot has earned, from none to three (goblin-trim.ts). Given to the maker, he can wear only these; left out, `wear` can change them at any time. */
 export type Looks = Partial<Record<GearId, number>>;

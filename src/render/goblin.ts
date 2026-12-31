@@ -116,7 +116,7 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
   b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, b.grin, b.plain, ...b.eyes.flatMap((e) => [e.look, e.brow])]) } satisfies Ink;
-  const arms = wearing === 'bare' ? null : rack(blade), extra = wearing === 'bare' ? null : trim(b, wearing.looks); let first: WeaponId = 'cleaver';
+  const arms = wearing === 'bare' ? null : rack(blade), extra = wearing === 'bare' ? null : trim(b, wearing.looks); let first: WeaponId | 'fists' = 'cleaver';
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
   const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
   const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as WeaponId] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);

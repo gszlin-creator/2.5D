@@ -47,7 +47,7 @@ const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(a, b) * 0.02;
 export interface Loadout { name: string; four: Four | null; kit: Kit; form: TemperId | null; boss?: BossId }
 /** The rest of the game's bar, which this trial does not hold. */
 const ELSEWHERE = { Sack: 'The Sack', Jobs: 'Jobs', Places: 'Places' };
-export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Loadout[]; /** Only in a trial copy: stands in for going and doing it. */ pretend?(q: Step): void; foot?(): HTMLElement }
+export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Loadout[]; /** Only in a trial copy: stands in for going and doing it. */ pretend?(q: Step): void; foot?(): HTMLElement; /** Inside the game: he shuts it, and the game's own bar is under it. */ out?(): void; /** Inside the game: when he uses a skill, and its twists. */ more?(skill: string): HTMLElement[] }
 
 /** How deep a page is, and so what it is made of: lacquer, oak, velvet, then night. Whatever leads down wears the colour of where it goes, and the way back the colour above. */
 const deep = (n: number) => `lv${Math.max(1, Math.min(4, n))}`;
@@ -68,7 +68,7 @@ export class Cabinet {
     root.addEventListener('click', () => this.taps++, true);
     let x = 0, y = 0; root.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
     root.addEventListener('touchend', (e) => { const t = e.changedTouches[0]; if (this.open && x > 28 && t.clientX - x > 80 && Math.abs(t.clientY - y) < 44) this.back(); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.open) this.back(); }); addEventListener('resize', () => this.draw());
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.open && this.root.isConnected) this.back(); }); addEventListener('resize', () => this.draw());
   }
   private hush() { document.getElementById('said')?.remove(); }
   private get stack() { return this.stacks[this.tab]; }
@@ -83,8 +83,8 @@ export class Cabinet {
   }
   /** Opens a drawer at one folder. */
   private folder(limb: string) { const id = treeOf(limb); this.left.set(id, limb); this.stacks.use.forEach((x) => { if (x.at === 'file' && x.id === id) this.scrolls.delete(x); }); this.go({ at: 'file', id }, 'use'); }
-  private home() { this.mark(); this.hush(); this.picked = null; this.open = false; this.draw(); }
-  back() { this.hush(); if (this.picked) { this.picked = null; this.draw(); return; } if (this.stack.length > 1) { this.mark(); this.rise(this.stack.length - 1); } else { this.open = false; this.draw(); } }
+  private home() { this.mark(); this.hush(); this.picked = null; if (this.h.out) { this.h.out(); return; } this.open = false; this.draw(); }
+  back() { this.hush(); if (this.picked) { this.picked = null; this.draw(); return; } if (this.stack.length > 1) { this.mark(); this.rise(this.stack.length - 1); } else this.home(); }
   private turn(tab: Tab) { this.mark(); this.hush(); this.picked = null; if (this.open && this.tab === tab) this.stack.length = 1; this.tab = tab; this.open = true; this.draw('swap'); }
   private mark() { const b = this.root.querySelector<HTMLElement>('.page:last-of-type .leafs'); if (b && this.open) this.scrolls.set(this.here, b.scrollTop); }
 
@@ -103,16 +103,16 @@ export class Cabinet {
   private set(to: Set4, told: string) { const s = this.h.get(), was = this.now, before = this.worth(was).power; s.slots = [...to.four]; s.kit = { ...to.kit }; s.form = hisForm(s, to.form); this.h.keep(); this.draw(); this.say(`${told}${was.form !== to.form && was.four.every((k, n) => k === to.four[n]) ? '' : ` Power ${num('power', before)} to ${num('power', this.worth(to).power)}.`}`, () => { s.slots = was.four; s.kit = was.kit; s.form = was.form; this.h.keep(); this.draw(); }); }
 
   draw(how?: 'dive' | 'rise' | 'swap') {
-    const s = this.h.get(), r = this.root, old = how && how !== 'swap' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? r.querySelector<HTMLElement>('.page:last-of-type') : null, box = old?.getBoundingClientRect(), slid = old?.querySelector('.leafs')?.scrollTop ?? 0; this.run++; if (!how) this.mark();
+    const s = this.h.get(), r = this.root; if (!r.isConnected) return; const old = how && how !== 'swap' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? r.querySelector<HTMLElement>('.page:last-of-type') : null, box = old?.getBoundingClientRect(), slid = old?.querySelector('.leafs')?.scrollTop ?? 0; this.run++; if (!how) this.mark();
     r.className = `${this.open ? 'open' : 'shut'}${this.wide ? ' wide' : ''} in-${this.tab}${this.open && this.here.at === 'file' ? ' in-drawer' : ''}${r.dataset.strip ? ' strip' : ''}`; r.replaceChildren();
     const bar = this.bar(s), rack = make('<div class="racks"></div>'), wearing = this.open && !this.picked && this.here.at === 'wear'; if (!wearing) rack.append(this.rack(s)); if (wearing || !this.open) rack.append(this.carry(wearing));
     if (!this.open) { r.append(this.fight(s), rack, bar); chips(r); this.overHim(); return; }
     const pages = make('<div class="pages"></div>'), top = this.wide ? this.trail(s, this.here) : null, show = this.wide && this.stack.length > 1 ? [this.stack[0], this.here] : [this.here];
     for (const spot of show) { const p = this.page(s, spot); if (how && spot === this.here) p.classList.add(how); p.classList.add(deep(this.stack.indexOf(spot) + 1)); if (!top) p.prepend(this.trail(s, spot)); pages.append(p); } if (top) { top.classList.add(deep(this.stack.length)); pages.prepend(top); }
     if (this.wide && show.length < 2) { const p = this.page(s, this.tab === 'use' ? { at: 'beside', slot: -1 } : { at: 'compare' }); p.classList.add('lv1'); pages.append(p); }
-    r.append(pages); if (this.picked) r.append(this.tray(s, PAGE[this.picked])); r.append(rack, bar); chips(r);
+    r.append(pages); if (this.picked) r.append(this.tray(s, PAGE[this.picked])); if (this.h.out) r.append(rack); else r.append(rack, bar); chips(r);
     // measured only once everything is in place
-    r.style.setProperty('--foot', `${rack.offsetHeight + bar.offsetHeight + 8}px`);
+    r.style.setProperty('--foot', `${rack.offsetHeight + (this.h.out ? 0 : bar.offsetHeight) + 8}px`);
     show.forEach((spot, i) => { const b = pages.querySelectorAll(':scope > .page')[i].querySelector<HTMLElement>('.leafs'); if (b) b.scrollTop = this.scrolls.get(spot) ?? 0; });
     if (how === 'dive' || how === 'rise') { // the page he leaves rushes past, or shrinks back into the thing it came out of
       const p = pages.lastElementChild as HTMLElement, q = p.getBoundingClientRect(); for (const [e, z] of [[p, q], [old, box]] as const) if (e && z) { e.style.setProperty('--ex', `${this.eye.x - z.left}px`); e.style.setProperty('--ey', `${this.eye.y - z.top}px`); }
@@ -174,7 +174,7 @@ export class Cabinet {
     else if (at.at === 'file') { this.drawer(p, b, s, at.id);
     } else if (at.at === 'beside') {
       const k = s.slots[at.slot], others = s.slots.filter((x, i) => x && i !== at.slot) as string[], score = (q: Page) => others.filter((o) => goes(PAGE[o], q)).length;
-      if (k) { head(PAGE[k].name, PAGE[k].text); b.append(this.facts(s, PAGE[k]), this.place(s, at.slot)); b.append(make('<h3>Or in its slot</h3>')); } else head('Best fit', 'What goes with the most of his four.');
+      if (k) { head(PAGE[k].name, PAGE[k].text); b.append(this.facts(s, PAGE[k]), ...(this.h.more?.(k) ?? []), this.place(s, at.slot)); b.append(make('<h3>Or in its slot</h3>')); } else head('Best fit', 'What goes with the most of his four.');
       this.cards(b, s, s.known.filter((x) => !s.slots.includes(x)).map((x) => PAGE[x]).map((q) => ({ q, n: score(q) })).sort((a, c) => c.n - a.n).slice(0, 16).map((x) => x.q), others, k ? at.slot : undefined);
     } else if (at.at === 'with') {
       const a = PAGE[at.skill]; head('Goes together', `What works with ${a.name}, and why.`);
