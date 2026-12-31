@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, blowIn, buyGear, carry, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, REGIONS, blowsFor, gearCost, growth, scrapPer, TOUGHER, PRICE, RANK, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, regionAt } from '../src/sim/data';
+import { type Event, type State, blowIn, buyGear, carry, catchUp, challenge, clearedOf, placeOf, setPlace, equip, makeEnemy, maxHp, newGame, paceOf, restOf, setBench, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
 import { layoutFor } from '../src/ui/layout';
-import { duel, reach, sample, slots } from './duel';
+import { duel, sample, slots } from './duel';
 
 const run = (s: State, ticks: number) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) ev.push(...step(s)); return ev; };
 
@@ -57,7 +57,9 @@ describe('commands', () => {
 });
 
 describe('the rotation decides boss fights', () => {
-  const at5 = reach(newGame(), 5), at10 = reach(newGame(), 10);
+  /** A Merchant who has prepared about as much as players have when they first win here. */
+  const ready = (mile: number, level: number, rank: number, learnt: State['learnt']) => { const s = newGame(); Object.assign(s, { mile, level, learnt, gear: { blade: rank, sack: rank, coat: rank, lantern: rank } }); s.party[0].hp = maxHp(s); return s; };
+  const at5 = ready(5, 6, 3, ['coals']), at10 = ready(10, 10, 6, ['coals', 'skulls', 'sharpen']);
   it('stops a rotation with no counter at the Watchman, and lets one with Pot lid through', () => {
     expect(duel(at5, slots('kindle', 'bonk', 'gale', 'snack'))).toBeLessThan(0);
     expect(duel(at5, slots('guard', 'kindle', 'gale', 'bonk'))).toBeGreaterThan(0);
@@ -91,6 +93,44 @@ describe('layout', () => {
   ])('%s', (_, w, h, side, want) => { expect(layoutFor(w, h, side)).toBe(want); });
 });
 
+describe('where he fights', () => {
+  const deep = (o: Partial<State> = {}) => { const s = newGame(); Object.assign(s, { mile: 12, level: 14, gear: { blade: 9, sack: 9, coat: 9, lantern: 9 }, ...o }); s.party[0].hp = maxHp(s); return s; };
+  it('can be any region he has cleared, and none he has not', () => {
+    const s = deep(); expect(clearedOf(s).map((r) => r.id)).toEqual(['chapel', 'undercroft']);
+    expect(setPlace(s, 'pit')).toBe(false); expect(setPlace(s, 'rootvault')).toBe(false); expect(setPlace(s, null)).toBe(false);
+    expect(setPlace(s, 'undercroft')).toBe(true); expect(placeOf(s).id).toBe('undercroft'); expect(setPlace(newGame(), 'chapel')).toBe(false);
+  });
+  it('meets that region\u2019s foes at the strength of his deepest room, and clears no rooms there', () => {
+    const s = deep({ kills: 3 }); setPlace(s, 'chapel'); const ev = run(s, 6000), met = new Set(ev.flatMap((e) => (e.t === 'spawn' ? [e.id] : [])));
+    expect([...met].sort()).toEqual([...REGIONS[0].foes].sort()); expect([s.mile, s.kills]).toEqual([12, 3]);
+    while (!s.enemy) step(s); expect(s.enemy.maxHp).toBe(makeEnemy(s.enemy.id, 12).maxHp);
+    expect(setPlace(s, null)).toBe(true); run(s, 6000); expect(s.kills !== 3 || s.mile > 12).toBe(true);
+  });
+  it('teaches what he has not learnt yet', () => {
+    const s = deep({ learnt: [], beaten: { leechling: SKILLS.bite.wins! - 1 } }); setPlace(s, 'undercroft');
+    expect(run(s, 6000).some((e) => e.t === 'learn' && e.id === 'bite')).toBe(true);
+  });
+  it('takes him off a job, and a boss brings him back', () => {
+    const s = deep({ mile: 15, bossReady: true }); setJob(s, 'dig'); expect(setPlace(s, 'chapel')).toBe(true); expect(s.job).toBe('fight');
+    expect(challenge(s)).toBe(true); expect(s.place).toBeUndefined(); run(s, 40); expect(s.enemy!.id).toBe('toad');
+  });
+  it('gives each place something it is good for', () => {
+    const got = (place: State['place']) => { const s = deep({ mile: 22, level: 23, gear: { blade: 16, sack: 16, coat: 16, lantern: 16 }, place }); const ev = run(s, 20000), k = ev.filter((e) => e.t === 'kill'); return { s, each: (w: 'gold' | 'xp') => k.reduce((a, e) => a + (e.t === 'kill' ? e[w] / FOES[e.id].reward : 0), 0) / k.length }; };
+    const u = got('undercroft'), p = got('pit'), r = got('rootvault');
+    expect(p.each('gold') / u.each('gold')).toBeGreaterThan(1.2); expect(u.each('xp') / p.each('xp')).toBeGreaterThan(1.2);
+    expect(r.s.grub).toBeGreaterThan(20); expect(p.s.grub ?? 0).toBe(0);
+  });
+});
+
+describe('the long climb', () => {
+  it('never becomes a wall: past the bends, a room takes only a little longer than the last', () => {
+    // ranks a room asks for, if gear alone had to keep up, and what they cost against what a room pays
+    const ranks = Math.log(Math.sqrt((growth(61, ...TOUGHER.hp) * growth(61, ...TOUGHER.dmg)) / (growth(60, ...TOUGHER.hp) * growth(60, ...TOUGHER.dmg)))) / Math.log(RANK);
+    expect(PRICE.gear[2] ** ranks / 1.13).toBeLessThan(1.1);
+    expect(gearCost(3)).toBeLessThan(250);
+  });
+});
+
 describe('regions', () => {
   it('gives each region five miles, then starts again', () => {
     expect([1, 5, 6, 10, 11, 16, 20].map((m) => regionAt(m).id)).toEqual(['chapel', 'chapel', 'undercroft', 'undercroft', 'pit', 'rootvault', 'rootvault']);
@@ -110,8 +150,10 @@ describe('skills learnt from foes', () => {
 
   it('are learnt once, by beating the foe that has them, and only then can be used', () => {
     const s = newGame(); expect(equip(s, 1, 'coals')).toBe(false);
-    const got = run(s, 3000).flatMap((e) => (e.t === 'learn' ? [e.id] : []));
-    expect(got).toEqual(['coals', 'skulls']); expect(equip(s, 1, 'coals')).toBe(true);
+    let at = 0; const got: string[] = [];
+    while (got.length < 1) for (const e of step(s)) if (e.t === 'learn') { got.push(e.id); at = s.beaten!.cutpurse!; }
+    expect(got).toEqual(['coals']); expect(at).toBe(SKILLS.coals.wins); expect(equip(s, 1, 'coals')).toBe(true);
+    expect(run(s, 6000).some((e) => e.t === 'learn' && e.id === 'coals')).toBe(false);
   });
   it('spend an edge on the next skill that does damage, not on a heal', () => {
     const { s, ev } = fight(['sharpen', 'snack', 'bonk'], 60);
@@ -184,7 +226,7 @@ describe('jobs', () => {
     expect(a.grub).toBeGreaterThan(600); expect(a.kills).toBe(0); expect(paceOf(s, 'forage')).toBeLessThan(slow);
   });
   it('scrap becomes gear, and he goes back to fighting when it runs out', () => {
-    const s = at(3); expect(setJob(s, 'tinker')).toBe(false); s.scrap = 30; setBench(s, 'coat'); expect(setJob(s, 'tinker')).toBe(true);
+    const s = at(3); expect(setJob(s, 'tinker')).toBe(false); s.scrap = scrapPer(0) * blowsFor(0) + scrapPer(1) * blowsFor(1); setBench(s, 'coat'); expect(setJob(s, 'tinker')).toBe(true);
     const ev = run(s, 1500); expect(s.gear).toEqual({ blade: 0, sack: 0, coat: 2, lantern: 0 }); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.job).toBe('fight');
   });
   it('grub is eaten only when hurt, and helps against a boss', () => {
@@ -228,8 +270,8 @@ describe('the sack', () => {
     expect(run(s, 300).filter((e) => e.t === 'find')).toEqual([{ t: 'find', id: 'fish' }]); expect(s.fresh).toEqual(['fish']);
   });
   it('old saves keep their strength and get what their bosses would have left', () => {
-    const s = newGame(); Object.assign(s, { mile: 12, worked: { dig: 60 }, gear: { blade: 4, coat: 5, lantern: 6 } }); settle(s);
-    expect(s.gear).toEqual({ blade: 4, sack: 6, coat: 5, lantern: 6 }); expect(s.owned).toEqual(['cleaver', 'spade', 'hook', 'pick']); expect(s.fresh).toEqual(['spade', 'hook', 'pick']);
+    const s = newGame(); delete s.ranks; Object.assign(s, { mile: 12, worked: { dig: 60 }, gear: { blade: 4, coat: 5, lantern: 6 } }); settle(s);
+    for (const [g, was] of [['blade', 4], ['sack', 6], ['coat', 5], ['lantern', 6]] as const) { const worth = RANK ** s.gear[g], old = 1 + 0.14 * was; expect(worth).toBeGreaterThanOrEqual(old); expect(worth).toBeLessThan(old * RANK); } expect(s.owned).toEqual(['cleaver', 'spade', 'hook', 'pick']); expect(s.fresh).toEqual(['spade', 'hook', 'pick']);
     const again = structuredClone(s); settle(again); expect(again).toEqual(s);
   });
 });
