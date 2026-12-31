@@ -1,9 +1,11 @@
 import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
+import './ui/trades.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, spotOpen, step } from './sim/engine';
+import { SPOT_IDS } from './sim/work';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
@@ -12,7 +14,8 @@ import { sound } from './sound';
 import { ears } from './ui/ears';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
-const KEY = 'lanternroad.v2';
+// The trial copy keeps its own, and never touches the real one.
+const TRIAL = !!import.meta.env.VITE_TRIAL || (import.meta.env.DEV && location.search.includes('trial')), KEY = TRIAL ? 'underdeep.jobs-trial.v1' : 'lanternroad.v2';
 
 function load(): Saved | null {
   try {
@@ -29,6 +32,8 @@ const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
+const trial = TRIAL ? await import('./ui/trial') : null;
+if (trial && !saved) trial.begin(state);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -50,6 +55,7 @@ const frameFight = () => {
 };
 stage.wear(looksOf(state));
 const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
 new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
@@ -64,7 +70,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
+if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
 stage.restore(state);
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.
@@ -75,6 +81,8 @@ if (moved) {
   fill(); for (const e of ['pointerdown', 'focus', 'click']) a.addEventListener(e, fill);
   document.getElementById('foot')!.prepend(a);
 }
+
+trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.restore(state); save(); } });
 
 panel.pay();
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
@@ -97,7 +105,7 @@ function frame(now: number) {
   if (stage.wear(looksOf(state))) panel.dressed(stage.face());
   stage.setFight(state.enemy, state.party[0], debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
-  stage.hurry = panel.showing === 'jobs';
+  stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
@@ -108,6 +116,6 @@ function frame(now: number) {
 requestAnimationFrame(frame);
 
 // Only in a copy built to compare interface looks.
-if (import.meta.env.VITE_COMPARE || import.meta.env.DEV) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers, stage }));
+if (import.meta.env.VITE_COMPARE || (import.meta.env.DEV && !TRIAL)) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers, stage }));
 
 if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step, sound } });
