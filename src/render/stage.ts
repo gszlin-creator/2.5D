@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { blowIn, type Combo, type Event, type State, type Status, placeOf } from '../sim/engine';
+import { blowIn, type Combo, type Event, haste, type State, type Status, placeOf } from '../sim/engine';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
-import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
+import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
@@ -459,7 +459,7 @@ export class Stage {
     const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
     this.next = e ? Math.max(0, blowIn(e) - ahead) : 9;
-    this.mine = e && f && !f.casting && e.hp > 0 ? Math.max(0, f.swing / (f.frenzy > 0 ? 1.4 : 1) - ahead) : 9;
+    this.mine = e && f && !f.casting && e.hp > 0 ? Math.max(0, Math.ceil(f.swing / (TICK * haste(f))) * TICK - ahead) : 9;
   }
 
   /** The first two beats of a skill: what he is holding, and what leaves it. */

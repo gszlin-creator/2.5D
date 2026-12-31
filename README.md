@@ -139,6 +139,7 @@ How a region is drawn:
 - `src/render/surface.ts` paints every stone, plank and moss surface on the graphics chip at start-up, at 64 pixels to the unit, so that nothing beside the Merchant looks blurred. It also keeps the light map: any number of candles and lamps for the price of one lookup. Three.js lights are only for the few that must cast shadows.
 - `src/render/models.ts` holds the scenery (`SHOP`), built from the shapes in `scenery.ts`. `DRESS` in `world.ts` says where a region puts it. Each 14-unit stretch is poured into one mesh, so another prop costs triangles but no draw call.
 - Keep the camera side low, and nothing tall within 6 units of the boss ring. A person is 2.6 units tall, the Merchant 1.58.
+- The road camera (`SHOTS` in `stage.ts`) sits low and mostly ahead of him, so the roof, arches and lamps are in the picture and his face shows past the sack. Only things in `LOW` (`world.ts`) may stand on the camera side of the road.
 - With `npm run dev` running, `tools/surfaces.html?s=flag` shows a surface and `tools/scenery.html?m=post,booth&s=3` shows models.
 
 ## The big moments
@@ -177,5 +178,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `test/goblin.test.ts` fails if any part of him, or anything he holds, passes through another part of him in any move, or if a tool reaches past the edge of his sprite.
 - `ink.ts` draws the dark lines round him and between his parts. Any model can have them: set `root.userData.ink = { wide, clear, colour, not }` and `bake` in `rig.ts` adds them. With `hair` the line is exactly one pixel of the picture, near or far; that is how the Merchant is done.
 - A move that strikes something sets `hit`, which puts the working end of the tool on its spot in `TOUCH`. `test/goblin-work.test.ts` checks that the pick and hammer land there, that his body swings more than his wrists, and that the whetstone stays out of the blade.
+- A plain blow is begun early (`mine` and `primed` in `stage.ts`), so that `LANDS` of the way through it falls on the moment the rules deal the damage. He steps in by `STEP`; the stage moves him, not the pose, or he leaves his own picture. Red and gold (`CLOTHES.red`) are his colours: keep them off foes.
+- A new creep is an animal, or what was once a man, that has grown into something valuable: a bell with legs, a bird too big for its cage. One main colour, and its light the brightest thing on it.
 - For a tool held in both hands, set `two: 1` and `haft` (where along it the left hand goes). `slide` moves the right hand up it. The left hand then follows the tool by itself.
 - A build works out his skin and sack beforehand (`baking.ts`, `bake.ts`, `vite.config.ts`), so the game opens without waiting for them. Development and tests model them live. A piece added to his first outfit is packed too if its `build` is given a name.
