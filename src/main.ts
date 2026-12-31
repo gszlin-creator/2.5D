@@ -1,8 +1,6 @@
 import './ui/style.css';
 import './ui/look/look.css';
-import { wear } from './ui/look';
 import { ready } from './ui/kit';
-import { demo } from './ui/look/demo';
 import { TICK } from './sim/data';
 import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
@@ -11,7 +9,7 @@ import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
-const KEY = 'underdeep.looks.v1';
+const KEY = 'lanternroad.v2';
 
 function load(): Saved | null {
   try {
@@ -23,13 +21,11 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
-wear(+(new URLSearchParams(location.search).get('look') ?? 4) - 1);
 await ready;
 const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
-if (!saved) demo.start(state);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -73,7 +69,6 @@ if (moved) {
 }
 
 panel.pay();
-demo.bar(document.getElementById('game')!, () => state, save);
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(); }
@@ -101,4 +96,4 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV || import.meta.env.VITE_LOOKS) Object.assign(window, { game: { state, stage, panel, numbers, step } });
+if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });

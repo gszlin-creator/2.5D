@@ -4,8 +4,8 @@
 @import '@fontsource/alegreya-sans/latin-700.css';
 @import '@fontsource/alegreya-sans/latin-800.css';
 
-/* The rules of the style: cobbled by shape, never by clutter. One thing shouts at a time, in green with a bone
-   outline; everything else is flat. Red and violet belong to foes' casts. Names swagger, sentences stay level. */
+/* The rules of the style: cobbled by shape, never by clutter. One thing shouts at a time, in near white;
+   green is what can be done, everything else is black. Sizes here, the look itself in look/look.css. Red and violet belong to foes' casts. Names swagger, sentences stay level. */
 :root { color-scheme: dark; --soot: #16130f; --soot2: #2a251d; --bone: #f1e6cc; --bone2: #d9caa6; --faint: #8d8168; --green: #b4cc3c; --deep: #93ab2c; --red: #d93a2b; --violet: #8b57d8; --coin: #eab042;
   --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --sal: env(safe-area-inset-left); --sar: env(safe-area-inset-right); }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -85,11 +85,10 @@ dialog:focus { outline: none !important; }
 @font-face { font-family: 'Underdeep Gothic Pixel'; src: url('./gothic-pixel.woff2') format('woff2'); }
 #pops span { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
 /* Three layers: the text itself only takes up the room, then its outline, then its face in three flat bands that end on a pixel. */
-#pops .gothic { font-family: 'Underdeep Gothic Pixel', Grenze, serif; font-weight: 400; line-height: 1; color: transparent; -webkit-font-smoothing: none; }
+#pops .gothic { font-family: 'Underdeep Gothic Pixel', serif; font-weight: 400; line-height: 1; color: transparent; -webkit-font-smoothing: none; }
 .gothic::before, .gothic::after { content: attr(data-t); position: absolute; left: 0; top: 0; padding-bottom: .16em; }
 .gothic::before { color: var(--soot); -webkit-text-stroke: calc(2 * var(--dot)) var(--soot); }
 .gothic::after { background: linear-gradient(var(--ink0) .24em, var(--ink1) .24em .56em, var(--ink2) .56em); -webkit-background-clip: text; background-clip: text; } .gothic.struck::after { background: #fff; -webkit-background-clip: text; background-clip: text; }
-/* A skill's name on a scroll. Painted in scroll.ts; only the sliding open is here. */
 #pops .grand { z-index: 3; }
 
 /* The rotation */

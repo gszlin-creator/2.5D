@@ -74,9 +74,11 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 
 ## Interface
 
-**On this branch only:** four candidate looks for the interface live in `src/ui/look/` (`warpaint.ts`, `swag.ts`, `lamplight.ts`, `mono.ts`, the default), all behind the one `Look` in `index.ts` and drawn on sheets of dots (`dots.ts`). Shared sizes, colours and row timings are in `look.css`; `tools/looks.html` lays out each transition and call-out frame by frame. `demo.ts` (the switcher and the head start) and its three lines in `main.ts`, and the separate save key, are for comparing and must not reach the live game. Two kinds of lettering: gothic pixels for names, titles, buttons and numbers, Alegreya Sans for reading. The skill scroll is gone.
+The look is black, one green and a near white, with hard cuts and no texture. Near white marks only what matters now: the current choice, a ready skill, the way on. Green is what can be done, red and violet belong to foes' casts, and only the world, the Merchant, items and coins are in full colour. The goblin is in the shapes: ears on whatever is chosen, four claws through everything else and across the screen when a menu changes.
 
-`src/ui/kit.ts` draws every board, disc, stitch and glyph in code. The rules of the style are at the top of `style.css`: cobbled by shape and never by clutter, one green thing shouts at a time, red and violet belong to foes' casts, and sentences stay level. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
+It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dots (`dots.ts`); `Look` in `index.ts` is all that `kit.ts`, `panel.ts` and `numbers.ts` know of it. `look.css` holds sizes, colours and entry timings, laid over `style.css`, which holds the layouts. `icons.ts` cuts the skill drawings in `kit.ts` into dots, and `pictures.json` holds the item pictures. `tools/looks.html` lays out the transition and the call-outs frame by frame.
+
+Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
 ## Layout
 
@@ -94,7 +96,7 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 - **The rules can run on a server.** Seeded randomness, fixed 0.1 s steps and JSON state mean a backend can replay a player's commands and check the result. Saves are local for now, so the clock and the save can be tampered with.
 - **All art is original and generated in code.** The references set a direction (light, density, miniature focus; cooldown skills, cast bars, counters). No assets, characters or names come from them.
 
-Fonts: Grenze for names and numbers, our own Underdeep Gothic Pixel for what a fight says, Underdeep Blackletter for skill names, Alegreya Sans for reading, Jersey 15 for paper inside the world. Underdeep Poster (look 4 only, cut from Grenze Gotisch and Grenze by `tools/poster.py`) for its names and titles. All SIL Open Font License.
+Fonts: Underdeep Poster for names and titles, cut from Grenze Gotisch and Grenze by `tools/poster.py`; our own Underdeep Gothic Pixel for numbers and what a fight says; Alegreya Sans for reading; Jersey 15 for paper inside the world. All SIL Open Font License.
 
 ## The underground
 
@@ -124,7 +126,7 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 
 ## What the fight says
 
-Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`. Each effect has its own colours (`INK`), and the condition it leaves is named in the same ones: fire orange, traps blue, sea gear teal, brawling yellow, dirt brown, a bite pink. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name opens on a small scroll of weathered parchment (`src/ui/scroll.ts`), in fat blackletter (cut in `tools/blackletter.py`) with black, red and gold ink. The parchment is in the picture's own pixels; the script on it is the one smooth thing in a fight. Only one is ever out.
+Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`. Each effect has its own colours (`INK`), and the condition it leaves is named in the same ones: fire orange, traps blue, sea gear teal, brawling yellow, dirt brown, a bite pink. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name is called out on a slab cut to its length (`shout` in `src/ui/look/mono.ts`); the finisher's crosses the whole view with his glare in it, and nothing talks over it. Only one is ever out.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 

@@ -1,7 +1,7 @@
 import type { Combo, Status } from '../sim/engine';
-import { look, tintOf } from './look';
-import { Sheet, lettering } from './look/dots';
-import { FOES, type FoeId, SKILLS, type SkillId, CORE } from '../sim/data';
+import { look } from './look';
+import { Sheet } from './look/dots';
+import { FOES, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
    on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
@@ -107,8 +107,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
 /** A skill's name, called out in the look's own way. How big its dots are depends on the room. */
-const CALL = (wide: number, grand: boolean) => (wide < 390 ? 2.5 : wide < 900 ? 3 : 4) + +(grand && wide >= 390);
-const idOf = (name: string) => (name === CORE.name ? 'core' : Object.values(SKILLS).find((k) => k.name === name)?.id ?? null);
+const CALL = (wide: number, grand: boolean) => ((wide < 390 ? 2.5 : wide < 900 ? 3 : 4) + +(grand && wide >= 390)) / 2;
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
@@ -116,13 +115,13 @@ class Label {
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand) / (look.dot ? 2 : 1)), m = look.dot ? 2 : 1, c = this.c = document.createElement('canvas'), own = look.measure?.(text, grand, Math.ceil(room / d) + 2); this.s = own ? new Sheet(own.w, own.h) : new Sheet(grand ? Math.ceil(room / d) + 2 : lettering(text, m).w + 28 * m, (grand ? 50 : 38) * m); this.said = [text, grand];
+      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'), own = look.measure(text, grand, Math.ceil(room / d) + 2); this.s = new Sheet(own.w, own.h); this.said = [text, grand];
       el.className = grand ? 'shout grand' : 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
   private c?: HTMLCanvasElement; private s?: Sheet; private said: [string, boolean] = ['', false]; private still = '';
   /** Draws a call-out as it is t seconds in. In between its coming and going it stands still and is left alone. */
-  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1], tintOf(idOf(this.said[0]))); this.s.to(this.c); }
+  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1]); this.s.to(this.c); }
   set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {

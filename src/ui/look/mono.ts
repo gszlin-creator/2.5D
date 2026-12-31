@@ -1,9 +1,9 @@
-import { Sheet, type Pt, type Ramp, clamp, ease, glide, hash, ramp, shape } from './dots';
+import { Sheet, type Pt, clamp, ease, glide, hash, ramp, shape } from './dots';
 import type { Board, Look } from './index';
 import { bigIcon } from './icons';
 import { MINOR } from './words';
 
-/* Look 4. One colour and no texture: black, one green, and a near white that is only ever for what matters now. Everything
+/* One colour and no texture: black, one green, and a near white that is only ever for what matters now. Everything
    is a hard cut, in finer dots than the world so that it stays crisp. The goblin is in the shapes: ears on whatever is
    chosen, and four claws through everything else. */
 const [INK, DEEP, MOSS, FERN, LEAF, PALE] = ramp('060805 141d0c 2b4014 5d8420 b4dc30 f4fbe0'), RED = ramp('4c0a0c c81e1e ff5a48'), VIOLET = ramp('2a1058 7a34dc b88cff');
@@ -47,7 +47,7 @@ function poster(text: string, big: boolean) {
 }
 const fits = (text: string, grand: boolean, room: number) => grand && room > 230 && poster(text, true).w < room * 0.96;
 export const mono: Look = {
-  name: 'One colour', css: 'mono', dot: 1, bleed: B, board,
+  dot: 1, bleed: B, board,
   measure(text, grand, room) { const p = poster(text, fits(text, grand, room)); return { w: grand ? room : p.w + 44, h: grand ? (room > 230 ? 116 : 84) : 82 }; },
   ground(w, h, top, him) {
     const s = new Sheet(w, h), far = w * 0.9;
@@ -57,7 +57,7 @@ export const mono: Look = {
     claws(s, w * 0.2, top + 96, far * 0.5, 9, INK); return s;
   },
   shard(w, h) { const s = new Sheet(w, h); fill(s, [[w * 0.3, 0], [w, 0], [w, h], [0, h]], LEAF); fill(s, [[w * 0.3, 0], [w, 0], [w, h], [0, h]], (x, y) => (dots(x, y, 1 - x / w * 1.3, 10) ? INK : 0)); claws(s, w * 0.74, h * 0.04, h * 0.95, 8, INK); fill(s, [[w * 0.24, h * 0.12], [w * 0.32, h * 0.1], [w * 0.2, h * 0.62], [w * 0.13, h * 0.64]], PALE); return s; },
-  disc(s, id, _tint, state) {
+  disc(s, id, state) {
     const n = s.w, on = state === 'on' || state === 'answer', off = state === 'cool' || state === 'empty', q = (id ?? '').length % 2, p: Pt[] = q ? [[9, 12], [n - 14, 7], [n - 8, n - 16], [16, n - 9]] : [[13, 8], [n - 8, 12], [n - 14, n - 9], [8, n - 14]];
     if (!off) fill(s, move(p, 4, 5), on ? PALE : LEAF); const e: Pt[][] = on ? [[[14, 24], [2, 1], [30, 10]], [[n - 32, 10], [n - 2, 0], [n - 10, 26]]] : []; const o = new Sheet(n, n); for (const a of [p, ...e]) fill(o, a, off ? INK : on ? LEAF : PALE); o.edge(off ? MOSS : INK, off ? 2 : 3); s.stamp(o);
     if (id && state !== 'empty') bigIcon(s, id, Math.round((n - 40) / 2), Math.round((n - 40) / 2), off ? FERN : INK, off ? INK : on ? LEAF : PALE); s.edge(INK, 2);
@@ -83,4 +83,3 @@ export const mono: Look = {
 };
 /** His face, cut from a pose, for the finisher. */
 export const setMug = (c: Sheet) => { mug = c; };
-export type { Ramp };

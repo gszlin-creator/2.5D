@@ -1,4 +1,4 @@
-# Underdeep Gothic Pixel: the numbers and damage text of a fight, cut by hand to go with the scroll's blackletter.
+# Underdeep Gothic Pixel: the numbers and damage text of a fight, cut by hand.
 # Letters have broken strokes and spurs; the digits are kept plainer, because they are read in a split second.
 # One # is one pixel. A glyph's last row stands on the line; `down` says how many rows hang below it.
 # pip install fonttools brotli; run from the repo's root.

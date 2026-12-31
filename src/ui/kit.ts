@@ -1,8 +1,8 @@
 import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
-import { BLEED, Sheet, ramp } from './look/dots';
-import { type Board, type DiscState, type Role, look, onLook, dotOf, place, seedOf, tintOf, under } from './look';
+import { Sheet } from './look/dots';
+import { type Board, type DiscState, type Role, look, place, seedOf, under } from './look';
 import { MINOR } from './look/words';
-import { bigIcon, drawIcon, learnIcons } from './look/icons';
+import { bigIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
@@ -13,7 +13,7 @@ const ROLES: Record<string, Role> = { 'var(--green)': 'hot', 'var(--bone)': 'car
 /** Draw the board behind a `.slab`, from its data attributes: fill (what it is for), key (the one loud thing), point (it
     sticks out to the right), wedge and alt (a second piece joined on, for a price), frac (his health instead). */
 export function cut(e: HTMLElement) {
-  const D = dotOf(), bleed = look.bleed ?? BLEED, w = Math.round(e.offsetWidth / D), h = Math.round(e.offsetHeight / D), d = e.dataset; if (!w || d.fill === 'transparent') { if (w) e.querySelector(':scope > canvas.cut')?.remove(); return; }
+  const D = look.dot, bleed = look.bleed, w = Math.round(e.offsetWidth / D), h = Math.round(e.offsetHeight / D), d = e.dataset; if (!w || d.fill === 'transparent') { if (w) e.querySelector(':scope > canvas.cut')?.remove(); return; }
   const s = new Sheet(w + bleed * 2 + Math.round(+(d.point ?? 0) * 1.2 / D), h + bleed * 2), what: Board['what'] = e.classList.contains('title') ? 'title' : d.tab ? 'tab' : e.classList.contains('row') ? 'row' : e.classList.contains('item') || e.classList.contains('twist') ? 'card' : 'button';
   if (d.frac) look.health(s, w, h, +d.frac);
   else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round(+(d.wedge ?? 0) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2 }[d.tab ?? ''] || 0) });
@@ -21,7 +21,6 @@ export function cut(e: HTMLElement) {
 }
 const fit = new ResizeObserver((es) => es.forEach((e) => cut(e.target as HTMLElement)));
 export function cutAll(root: HTMLElement) { root.querySelectorAll<HTMLElement>('.slab').forEach((e) => fit.observe(e)); root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); }
-onLook(() => { document.querySelectorAll<HTMLElement>('.slab').forEach(cut); document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });
 
 /** One soot picture on a scrap of bone. `var(--cut)` is the scrap showing through. */
 const HOLE = 'fill="var(--cut,#f1e6cc)"', LINE = 'fill="none" stroke="var(--cut,#f1e6cc)"';
@@ -65,13 +64,13 @@ const G: Record<Glyph, string> = {
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 
 /** Every picture has to be learnt before it can be drawn small. */
-export const ready = Promise.all([learnIcons(G, 26), learnIcons(G, 40), document.fonts.load('25px "Underdeep Gothic Pixel"'), ...['Small', 'Middle', 'Large', 'Huge'].map((n) => document.fonts.load(`40px "Underdeep Poster ${n}"`))]).then(() => { document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });
+export const ready = Promise.all([learnIcons(G, 40), document.fonts.load('25px "Underdeep Gothic Pixel"'), ...['Small', 'Middle', 'Large', 'Huge'].map((n) => document.fonts.load(`40px "Underdeep Poster ${n}"`))]).then(() => { document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });
 /** A skill on its counter. Both its faces are drawn, at rest and ready, so that nothing is painted in a fight. */
 const DISC = 34;
 export const chips = (root: HTMLElement) => root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip);
 function chip(c: HTMLCanvasElement) {
-  const id = c.dataset.id || null, was = `${look.css}|${id}|${c.dataset.state}`; const s = new Sheet(DISC * 2 / dotOf(), DISC * 2 / dotOf());
-  if (c.dataset.bare && look.dot) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else if (c.dataset.bare) drawIcon(s, id!, 4, 4, ramp('0c0a0c 3a2c24 8c7450 f0e0b8')); else look.disc(s, id, tintOf(id), c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
+  const id = c.dataset.id || null, was = `${id}|${c.dataset.state}`; const s = new Sheet(DISC * 2 / look.dot, DISC * 2 / look.dot);
+  if (c.dataset.bare) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else look.disc(s, id, c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
 }
 export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${(['cool', 'ready', 'on'] as DiscState[]).filter((x) => k || x === 'cool').map((x) => `<canvas class="chip ${x}" data-id="${k ?? ''}" data-state="${k ? x : 'empty'}"></canvas>`).join('')}</span>`;
 /** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */
