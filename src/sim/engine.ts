@@ -462,7 +462,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   }
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
   const on = () => { s.mile++; s.kills = 0; ev.push({ t: 'mile', mile: s.mile }); };
-  if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); s.timer = 4.8; /* long enough to see it fall and be told where he is */ }
+  if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); s.timer = 6.6; /* long enough to see it fall, be paid, and be told where he is */ }
   else if (!s.bossReady && ++s.kills >= KILLS_PER_MILE) {
     if (isBossMile(s.mile)) { s.bossReady = true; ev.push({ t: 'bossReady' }); } else on();
   }

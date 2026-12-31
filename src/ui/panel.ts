@@ -315,11 +315,11 @@ export class Panel {
   }
 
   private foeMax = 1;
-  /** A new place, to be announced once the boss has been seen to fall. */
+  /** A new place, to be announced once the boss has been seen to fall and its receipt is out of the way. */
   private due = 0;
   /** Per-frame readouts: text and widths only. */
   /** owed: damage and healing the rules have settled but the eye has not seen land yet. */
-  frame(owed = { foe: 0, hero: 0, dying: false }) {
+  frame(owed = { foe: 0, hero: 0, dying: false, bill: false }) {
     const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s), life = Math.max(0, f.hp - owed.hero);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
     const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; }, title = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.innerHTML = lockup(v); };
@@ -336,7 +336,7 @@ export class Panel {
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
-    if (this.due && !owed.dying && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }
+    if (this.due && !owed.dying && (s.mode !== 'walk' || !owed.bill) && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }
     // the last foe keeps its name until it has been seen to fall
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {

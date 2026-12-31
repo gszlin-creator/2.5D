@@ -322,7 +322,7 @@ export class Stage {
     this.acts = this.acts.filter((a) => a.from < 0 || this.t < a.from + a.act.end * a.pace + (a.shown ? 0 : 1.5));
   }
   /** What the rules have already settled and the eye has not seen yet, so that health bars move with the blow. */
-  get owed() { let foe = 0, hero = 0, dying = false; for (const a of this.acts) if (a.landed && !a.shown) { foe += a.amount; for (const e of a.after) if (e.t === 'heal') hero += e.amount; else if (e.t === 'kill') dying = true; } return { foe, hero, dying }; }
+  get owed() { let foe = 0, hero = 0, dying = false; for (const a of this.acts) if (a.landed && !a.shown) { foe += a.amount; for (const e of a.after) if (e.t === 'heal') hero += e.amount; else if (e.t === 'kill') dying = true; } return { foe, hero, dying, bill: this.billing || this.receipt.mesh.visible }; }
   /** What his body is doing for a skill just now, and how far through it he is. */
   private get acted(): { name: HeroAnim; k: number } | null {
     for (const a of [...this.acts].reverse()) { if (a.from < 0) continue; const t = (this.t - a.from) / a.pace; for (const [name, x, y] of a.act.pose) if (t >= x && t < y) return { name, k: (t - x) / (y - x) }; }
@@ -707,6 +707,7 @@ export class Stage {
     this.later(0.06, () => { this.hero.flash(0xff4030, heavy ? 0.7 : 0.45); if (heavy || !this.busy()) this.play('hurt', heavy ? 0.4 : 0.22, heavy); this.number(amount, heavy ? 'slam' : 'ouch', h, 1.7); this.hurtFx = Math.max(this.hurtFx, heavy ? 0.26 : 0.05); if (heavy) { const big = !!this.foe?.giant; this.shake = big ? 0.6 : 0.4; const m = h.clone(); m.y += 0.7; this.art.star(m, big ? 1.1 : 0.7, WAX, 0.14); this.art.seal('crack', h, big ? 4.6 : 2.8, SAND, 3, 0.25); this.ripple(h, SAND, big ? 1.8 : 0.7); this.loose.spill('rock', h, big ? 24 : 8, big ? 4.4 : 2.6, 0, 1.3); this.art.punch(0.12); } });
   }
   /** The gold a foe leaves, while it is dead by the rules and has not been seen to fall. met: how many foes there have been. */
+  /** A receipt is on its way. */ private billing = false;
   private dying: number | null = null; private met = 0;
   /** When he last saw something off, which he enjoys. */ private won = -9;
   private fell() {
@@ -716,7 +717,7 @@ export class Stage {
     this.spray(big ? 120 : 22, p.x, p.y + 0.7, p.z + 0.2, GOLD, 1.5, big ? 7 : 3.6, 0.09, big ? 1.6 : 0.9, 6);
     // the purse goes up, and most of it comes down where he can reach it
     { const m = p.clone(); m.y += big ? 1.3 : 0.7; this.loose.spill('coin', m, big ? 90 : Math.min(14, 4 + Math.round(Math.log2(1 + gold))), big ? 4.2 : 2.3, big ? 0.55 : 0, big ? 1.15 : 0.65); }
-    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.later(1.75, () => this.receipt.show(name, gold)); }
+    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.billing = true; this.later(1.2, () => { this.billing = false; this.receipt.show(name, gold); }); }
     else { const m = p.clone(); m.y += 0.6; this.papers.toss(m, p.y, 3, 3); }
     this.later(0.75, () => this.number(`+${gold} gold`, 'gold', p, 0.7));
   }
