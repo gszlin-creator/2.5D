@@ -28,7 +28,7 @@ export class Stroll {
   private air: Air = { lamps: [], focus: 11, near: 0.2, far: 0.55, blur: 0.28, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.7, 0.35], steps: [26, 0.7] };
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl);
-    paintSurfaces(this.gl); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl));
+    paintSurfaces(this.gl, true); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl, true));
     const s = this.scene; s.background = new THREE.Color('#123c44'); s.fog = new THREE.FogExp2('#174a53', 0.0125); s.add(new THREE.HemisphereLight('#68a4a8', '#241a16', 1.05), this.hero.mesh, this.cam);
     const cold = new THREE.DirectionalLight('#7cd0d8', 1.3); cold.position.set(-14, 16, -10); const front = new THREE.DirectionalLight('#ffd8b0', 0.55); front.position.set(8, 12, 16); s.add(cold, cold.target, front, front.target);
     this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -0.002; this.key.shadow.normalBias = 0.04; this.key.shadow.camera.near = 1; s.add(this.key, this.key.target);

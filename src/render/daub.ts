@@ -26,11 +26,11 @@ export const daub = (() => {
         vW=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);
       #endif`);
     q.fragmentShader = q.fragmentShader
-      .replace('// moss and dust settle on whatever lies flat', `if(vSkin.y<.5){float iron=step(7.5,vSkin.x)*step(vSkin.x,8.5),calm=vSkin.x>2.5&&vSkin.x<3.5?.78:vSkin.x<.5?.8:mix(.35,.6,iron);
+      .replace('// moss and dust settle on whatever lies flat', `if(vSkin.y<.5){float iron=step(7.5,vSkin.x)*step(vSkin.x,8.5),calm=vSkin.x>2.5&&vSkin.x<3.5?.78:vSkin.x<.5?.8:vSkin.x>19.5?0.:mix(.35,.6,iron);
           skinC=mix(skinC,textureLod(uSkin,vec3(vT,vSkin.x),5.),calm);slope=mix(slope,vec4(.5,.5,slope.z,.83),calm*mix(.92,.75,iron));
           // metal keeps its own colour and shows its dents and wear as flat patches of light and shade
           if(iron>.5){vec3 far=textureLod(uSkin,vec3(vT,vSkin.x),9.).rgb,fine=textureLod(uSkin,vec3(vT,vSkin.x),3.).rgb;float wear=dot(fine,vec3(.3,.6,.1))/max(dot(far,vec3(.3,.6,.1)),.02);skinC.rgb=far*mix(1.,clamp(floor(wear*4.+.5)/4.,.6,1.4),.5);}
-          float m0=max(skinC.r,max(skinC.g,skinC.b));skinC.rgb*=mix(1.,(floor(m0*9.)+.5)/9./max(m0,.02),.8);}`)
+          float m0=max(skinC.r,max(skinC.g,skinC.b));skinC.rgb*=mix(1.,(floor(m0*9.)+.5)/9./max(m0,.02),vSkin.x>15.5?.4:.8);}`)
       .replace('#include <roughnessmap_fragment>', `float gloss=uGloss[int(vSkin.x+.5)],damp=smoothstep(.45,.75,texture2D(uCloud,vW.xz*.11+vW.y*.07).r)*.8;
         float roughnessFactor=clamp(.92-gloss*.75-damp*(vWN.y>.6?.45:.05)-(slope.z-.5)*.2,.24,1.);diffuseColor.rgb*=1.-damp*.2;`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(gloss-.3,0.,.45);');
