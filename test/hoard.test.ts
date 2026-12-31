@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bladePower, grown, might, type Event, type State, carry, giftIn, keepFor, makeEnemy, maxHp, mended, newGame, settle, step, takeUp, tapGift, wear, works } from '../src/sim/engine';
-import { FIRST_THINGS, priceOfItem, EMPTY_PAYS, FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
+import { EMPTY_PAYS, FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
 import { placeOf } from '../src/sim/engine';
 import { slots } from './duel';
 
@@ -99,5 +99,8 @@ describe('growing and buying', () => {
     const t = takeUp(newGame(1)); while (t.mode !== 'fight') step(t); t.beaten = { knucklebone: 39 }; t.enemy = makeEnemy('knucklebone', 1); t.enemy.hp = 0.01; while (t.enemy) step(t);
     expect(t.things).toContain('skulls'); expect(t.learnt ?? []).not.toContain('skulls');
   });
-  it('has a price on everything but what he starts with', () => { for (const id of ITEM_IDS) expect(priceOfItem(id) > 0).toBe(!FIRST_THINGS.includes(id)); });
+  it('has a price on what may be sold, and none on what is earned', () => {
+    for (const id of ITEM_IDS) { const k = ITEMS[id], sold = !!(k.land || k.wins); expect(!!k.price).toBe(sold); if (sold) expect(Number.isInteger(k.price)).toBe(true); }
+    expect(ITEMS.orb.price).toBeGreaterThan(ITEMS.bell.price!);
+  });
 });

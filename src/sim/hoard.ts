@@ -28,6 +28,8 @@ export interface Item {
   rest?: number;
   /** Which move it borrows until it has one of its own, and which weapon it is drawn as. */
   like?: SkillId; shape?: WeaponId;
+  /** What a shop asks for it, in gold. Only on things that may be sold: what a boss or a job gives stays earned. */
+  price?: number;
   /** Where he finds it: a region's foes, the first win over a boss, or enough hauls at a job. None means he starts with it. */
   land?: RegionId; foe?: FoeId; /** How many of that foe it takes, when one is not enough. */ wins?: number; job?: Exclude<JobId, 'fight' | 'tinker'>;
 }
@@ -85,9 +87,8 @@ export const STOPS: ItemId[] = ['jotunn', 'spade', 'duster', 'bell'];
 /** Old learnt skills that come out of the sack now. */
 export const FROM_SACK = ['anchor', 'skulls'] as const satisfies ItemId[];
 
-/** What it costs from somebody who sells it: more for a skill than an effect, and more the deeper its region lies. */
-export const priceOfItem = (id: ItemId) => {
-  if (FIRST_THINGS.includes(id)) return 0;
-  const k = ITEMS[id], n = Math.max(0, REGIONS.findIndex((r) => r.id === k.land || (k.foe && (r.boss === k.foe || r.foes.includes(k.foe)))));
-  return Math.round((k.rest ? 400 : 250) * 1.9 ** n / 10) * 10;
-};
+/* What a shop asks: more for a skill than an effect, and nearly double for each region further in. */
+for (const id of ITEM_IDS) {
+  const k = ITEMS[id], n = REGIONS.findIndex((r) => r.id === k.land || (!!k.foe && r.foes.includes(k.foe)));
+  if (k.land || k.wins) k.price = Math.round((k.rest ? 400 : 250) * 1.9 ** Math.max(0, n) / 10) * 10;
+}
