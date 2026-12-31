@@ -44,6 +44,7 @@ export const KINDS = {
   sea: { size: 2, ink: INK.sea, way: 'fly', life: 0.9 },
   earth: { size: 2, ink: INK.earth, way: 'fly', life: 0.9 },
   bite: { size: 2, ink: INK.bite, way: 'fly', life: 0.9 },
+  regrow: { size: 0, ink: INK.life, way: 'climb', life: 0.95 },
   spike: { size: 1, ink: INK.ice, way: 'fly', life: 0.8 },
   burn: { size: 0, ink: INK.fire, way: 'climb', life: 0.95 },
   hotburn: { size: 2, ink: INK.white, way: 'climb', life: 0.95 },
@@ -89,9 +90,10 @@ export const SAYS: Record<Status, { text: string; kind: Kind; on: 'foe' | 'hero'
 
 const FIRES: string[] = ['kindle', 'coals', 'gale'], OWN: Partial<Record<SkillId | 'core' | 'swing', Kind>> = { core: 'core', swing: 'hit', frost: 'trap', anchor: 'sea', reel: 'sea', sand: 'earth', grave: 'earth', bite: 'bite' };
 /** How a blow of his should look, from what dealt it and how well the foe takes that. */
-export function kindOf(id: SkillId | 'core' | 'swing', foe?: FoeId): Kind {
+export function kindOf(id: SkillId | 'core' | 'swing', foe?: FoeId, shut = false): Kind {
   const by = id === 'anchor' ? null : id === 'swing' || (id !== 'core' && SKILLS[id].power === 'blade') ? 0 : 1, shell = foe && by !== null ? FOES[foe].shell?.[by] ?? 1 : 1;
-  if (id === 'swing' && shell < 1) return 'dull';
+  // whatever lands on something covered up looks like it, a throw through shells aside
+  if ((id === 'swing' && shell < 1) || (shut && id !== 'anchor')) return 'dull';
   return OWN[id] ?? (FIRES.includes(id) ? 'fire' : id !== 'core' && id !== 'swing' && SKILLS[id].kind === 'Brawling' ? 'blow' : 'throw');
 }
 /** Long numbers are cut short, as in the menus. */

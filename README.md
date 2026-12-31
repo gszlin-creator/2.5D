@@ -19,6 +19,8 @@ npm run build   # one self-contained dist/index.html
 - Bosses wait until challenged. Each asks for a different answer, so the four skills that beat the last one should not beat the next. `test/sim.test.ts` holds the game to that.
 - Time away is played out by the same rules, up to eight hours, and never starts a boss fight.
 
+Two bosses have a trick of their own, in their entry in `FOES`, and `trick` says it under the name for as long as the fight lasts. The Takings is covered in coins (`hoard`) that turn most of every blow until it staggers, so block, then spend everything at once; Throw Anchor and a thrown Boat Hook go through. The Old Growth grows back (`regrow`) every second it is not on fire, so keep a burn going and mind that Patched Bellows ends it.
+
 ## The skills
 
 The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that take turns between cleaver, fist, boot and whatever is in the sack), tinkers (Patched Bellows, Quick Stitches, Pot Lid) and throws things (Lit Bottle, Jaw Trap, Pocket Sand). Test for a new one: if a knight would do it the same way, it is not goblin yet. Skill ids in the code are older than the names and stay, so saves keep working.
@@ -64,7 +66,7 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 ## Pace
 
-`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day two, room 40 about day seven, room 60 about day twelve, room 100 about day twenty-two. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
+`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A gear rank multiplies, so it is always worth the same share. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
 ## Four jobs
 
@@ -151,6 +153,17 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`. Each effect has its own colours (`INK`), and the condition it leaves is named in the same ones: fire orange, traps blue, sea gear teal, brawling yellow, dirt brown, a bite pink. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name is called out on a slab cut to its length (`shout` in `src/ui/look/mono.ts`); the finisher's crosses the whole view with his glare in it, and nothing talks over it. Only one is ever out.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
+
+## Sound
+
+Three pieces of our own, played by recordings of real instruments: `road` (an overture in D minor with a bossa nova in the middle), `job` (a bossa nova, for forage, dig and tinker) and `boss`. All three are built on one tune, the Merchant's. The effects are crisp and dry in a fight, and cloth, parchment and leather in the interface.
+
+- `tools/sound/` writes it all: `tunes.py` is the music, note by note, `effects.py` builds every effect, `CREDITS.md` says whose recordings they are. The results go to `public/sound/` and are fetched once the game is running (about 6.5 MB in all, and only what is needed).
+- `src/sound/cues.ts` says which sound goes with what. The stage plays a cue as it *shows* a thing, not when the rules settle it, so the ear and the eye agree. A new skill needs a line in `WIND` and one in `LANDS`; `test/sound.test.ts` fails without either.
+- `src/sound/index.ts` plays them. Pieces of tune take turns (`TURNS`), the music steps back for great moments (`ROOM`), and after two times round a tune rests for a minute. Without sound, as in the tests, every call does nothing.
+- `src/ui/ears.ts` gives every button its sound from one place, and is the little note by his health that opens the volume.
+
+Browsers allow no sound before the first touch. On an iPhone the game keeps to the silent switch and does not stop other music. In a native wrapper the same is `AVAudioSession` category `ambient`.
 
 ## Screens
 
