@@ -79,11 +79,11 @@ He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.
 - **Suppers** (`SUPPERS`): grub and one or two rare finds, for 40 fights.
 - **Repairs** (`MENDS`, `State.broken`). Every weapon he finds comes home broken. He can hold it, but it teaches no skill and has no effect until it is mended at the bench. A weapon with no price of its own costs `PLAIN`. The bench lists only what is waiting, so it stays short however many weapons there are.
 - **Racks** (`ALTERS`, `State.racks`). Upgrades belong to a sort of weapon (`Grip`: one hand, two hands, fists), never to one weapon, and work on every weapon of that sort. A rack holds two at once. Once made they are his, and changing over is free. A new weapon needs no upgrades of its own.
-- **Trees** (`ROOTS`). Each job's ten tally marks grow its own small tree: a trunk, one side that pays when you tap and one that pays while you do not, each ending in a knot with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere, and a test says so.
+- **Skill trees** (`ROOTS`). Ten points, earned by doing the job, unlock steps one at a time, laid out like his skill drawers: the Basics, then one side that pays when you tap and one that pays while you do not, each ending in a step with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere.
 - **Lend a hand.** In the last quarter of a haul a tap anywhere on the picture brings in one more. Nothing is lost by not tapping.
 - **One ribbon** (`nextUp`, `want`). When a boss has beaten him it says which supper would help; a tap takes him to where the missing thing is; when there is enough it offers to cook; then he goes back to the fight by himself.
 
-The pages are in `src/ui/trades.ts`, the tree's drawing in `src/ui/roots.ts`, the places in `src/render/places.ts` and `sites.ts`, the small things in `src/render/props.ts`. `tools/job-pictures.mjs` makes the pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
+The pages are in `src/ui/trades.ts`, the places in `src/render/places.ts` and `sites.ts`, the small things in `src/render/props.ts`. `tools/job-pictures.mjs` makes the pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
 
 ### The clarity rule
 

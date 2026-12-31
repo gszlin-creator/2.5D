@@ -1,8 +1,7 @@
-import { type Glyph, disc, find, shot, tally, thing } from './kit';
-import { type Node, drawRoot } from './roots';
-import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
-import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, jobAimAt, jobMarks, jobOf, jobSteps, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, stepsTo, unlocked, uproot } from '../sim/engine';
-import { ALTERS, ALTER_IDS, type AlterId, COOK, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor, knotOf, wayTo } from '../sim/work';
+import { type Glyph, disc, find, shot, thing } from './kit';
+import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
+import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
+import { ALTERS, ALTER_IDS, type AlterId, COOK, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor } from '../sim/work';
 
 /* What "Go" opens. Every job has the same page: where to do it, what there is to collect, and its tree, always in that order and always
    all three in sight, and nothing lies deeper than that. Holds no rules. */
@@ -15,6 +14,12 @@ const gives = (w: WeaponId) => { const k = WEAPONS[w].skill; return k ? `Skill: 
 export const mendedSay = (w: WeaponId) => `${WEAPONS[w].name}, mended. ${WEAPONS[w].skill ? `It teaches ${SKILLS[WEAPONS[w].skill!].name} while he holds it.` : WEAPONS[w].held}`;
 /** One line on a weapon: its sort, and what its rack does for it. */
 export const fitted = (s: State, w: WeaponId) => { const g = WEAPONS[w].grip, on = rackOf(s, g); return isBroken(s, w) ? 'Broken. Mend it' : `${GRIPS[g]}, with ${on.length ? `${on.map((k) => ALTERS[k].name).join(' and ')} fitted` : 'nothing fitted'}`; };
+/** Folders side by side, as in his skill drawers. A gold stud means there is something to be had in one. */
+export function dividers(list: { name: string; note: string; ready?: boolean; on: boolean; go: () => void }[]) {
+  const e = make('<div class="dividers" role="tablist"></div>');
+  for (const x of list) { const b = button('', `<b>${x.name}</b><small>${x.note}</small>${x.ready ? '<i></i>' : ''}`, x.go); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(x.on)); if (x.ready) b.setAttribute('aria-label', `${x.name}, ${x.note}, something to be had`); e.append(b); }
+  return e;
+}
 export type Part = 'where' | 'kept' | 'tree';
 
 const ICO: Record<KnotId, Glyph> = { patience: 'forage', wrists: 'fish', streak: 'frenzy', small: 'change', nose: 'bite', keepnet: 'sack', nights: 'lantern', elbow: 'dig', crack: 'pick', cart: 'junk', props: 'grave', gravel: 'sand', settled: 'snack', deeper: 'boss', taste: 'cook', stir: 'club', stock: 'skulls', same: 'reel', lunch: 'snack', seconds: 'coat', hot: 'kindle', fiddle: 'tinker', glow: 'kindle', offcuts: 'sock', two: 'rummage', measure: 'spade', start: 'gale', string: 'hook' };
@@ -42,12 +47,12 @@ const foes = () => [...new Set(REGIONS.flatMap((r) => [...r.foes, r.boss]))] as 
 const dish = (id: SupperId) => `<span class="dish n${SUPPERS[id].needs.length}">${SUPPERS[id].needs.map(find).join('')}</span>`;
 
 export class Trades {
-  job: JobId | null = null; private part: Part = 'where'; private rack: Grip | null = null; private toRack = false; private knot: KnotId | null = null; private seen: string | null = null;
+  job: JobId | null = null; private part: Part = 'where'; private rack: Grip | null = null; private toRack = false; private was: JobId | null = null; private side: Knot['side'] = 'trunk'; private fresh = -1; private seen: string | null = null;
   constructor(private h: Hands) {}
   /** 1 is the list of jobs. */
   get level() { return this.job ? 2 : 1; }
-  open(job: JobId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = part; this.rack = rack; this.toRack = !!rack; this.knot = this.seen = null; }
-  back() { this.job = this.rack = null; this.knot = this.seen = null; this.h.redraw('rise'); }
+  open(job: JobId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = part; this.rack = rack; if (job !== this.was) this.side = 'trunk'; this.was = job; this.toRack = !!rack; this.fresh = -1; this.seen = null; }
+  back() { this.job = this.rack = null; this.fresh = -1; this.seen = null; this.h.redraw('rise'); }
 
   /** The whole sheet, below the first level. */
   page(s: State): HTMLElement[] {
@@ -55,8 +60,8 @@ export class Trades {
     trail.prepend(button('goback lv1', '<i></i><span>All jobs</span>', () => this.back()));
     const tabs = make('<div class="parts" role="tablist"></div>'), [n, all] = gathered(s, job), left = job === 'fight' ? 0 : spare(s, job);
     (['where', 'kept', 'tree'] as Part[]).forEach((p, i) => {
-      const note = p === 'kept' ? `${n} of ${all}` : p === 'tree' ? (job === 'fight' ? 'His four' : left ? `<em>${count(left, 'mark')}</em>` : `${jobMarks(s, job)} of 10`) : this.brief(s, job);
-      const b = button('', `<b>${PARTS[job][i]}</b><small>${note}</small>`, () => { if (job === 'fight' && p === 'tree') return this.h.skills(); this.part = p; this.knot = this.seen = null; this.h.redraw('top'); });
+      const note = p === 'kept' ? `${n} of ${all}` : p === 'tree' ? (job === 'fight' ? 'His four' : left ? `<em>${count(left, 'point')}</em>` : `${jobMarks(s, job)} of 10`) : this.brief(s, job);
+      const b = button('', `<b>${PARTS[job][i]}</b><small>${note}</small>`, () => { if (job === 'fight' && p === 'tree') return this.h.skills(); this.part = p; this.fresh = -1; this.seen = null; this.h.redraw('top'); });
       b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(this.part === p)); tabs.append(b);
     });
     if (this.part === 'kept') this.shelf(body, s, job); else if (this.part === 'tree' && job !== 'fight') this.tree(body, s, job); else if (job === 'fight') this.roads(body, s); else if (job === 'cook') this.pot(body, s); else if (job === 'tinker') this.bench(body, s); else this.places(body, s, job);
@@ -111,11 +116,8 @@ export class Trades {
     for (const w of todo) { const e = this.thing(s, { what: 'mend', id: w }, thing(w), gives(w)); if (handOf(s) === w) e.querySelector('b')!.append(make('<em>In his hand</em>')); body.append(e); }
     body.append(make('<h3>Racks<span>Upgrades for good</span></h3>'), make('<p class="note">An upgrade on a rack works on every weapon of that sort, now and later.</p>'));
     // three racks side by side, the one for what he is holding laid open unless another was asked for
-    const held = WEAPONS[handOf(s)].grip, g = this.rack ?? held, on = rackOf(s, g), room = rackRoom(s), open = rackOpen(s, g), row = make('<div class="racks" role="tablist"></div>');
-    for (const k of GRIP_IDS) {
-      const n = rackOf(s, k).length, ready = altersFor(k).some((id) => !crafted(s, id) && canMake(s, { what: 'alter', id }) && rackOpen(s, k)), b = button('', `<b>${GRIPS[k]}</b><small>${ready ? '<em>Ready</em>' : rackOpen(s, k) ? `${n} of ${room} fitted` : 'Shut'}</small>`, () => { this.rack = k; this.h.redraw(); });
-      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === g)); row.append(b);
-    }
+    const held = WEAPONS[handOf(s)].grip, g = this.rack ?? held, on = rackOf(s, g), room = rackRoom(s), open = rackOpen(s, g);
+    const row = dividers(GRIP_IDS.map((k) => ({ name: GRIPS[k], note: rackOpen(s, k) ? `${rackOf(s, k).length} of ${room} fitted` : 'Shut', ready: rackOpen(s, k) && altersFor(k).some((id) => !crafted(s, id) && canMake(s, { what: 'alter', id })), on: k === g, go: () => { this.rack = k; this.h.redraw(); } })));
     body.append(row, make(`<p class="note">${!open ? 'Opens with the first thing he finds to wear on his fists. What it will hold:' : `${on.length} of ${room} fitted. ${g === held ? 'At work now, with what is in his hand.' : 'Waiting until he holds one.'} Once made, an upgrade is his for good, and changing them over is free.${on.length >= room ? ' The rack is full, so the next one takes the place of the oldest.' : ''}`}</p>`));
     const sort = (id: AlterId) => (on.includes(id) ? 0 : crafted(s, id) ? 1 : 2);
     for (const id of altersFor(g).sort((a, b) => sort(a) - sort(b))) {
@@ -167,32 +169,23 @@ export class Trades {
 
   // ---- what the job has taught him
   private tree(body: HTMLElement, s: State, job: WorkId) {
-    const R = ROOTS[job], left = spare(s, job), aim = s.jobAim?.[job], way = new Set(aim ? wayTo(aim).map((k) => k.id) : []), full = (k: Knot) => jobSteps(s, k.id) >= k.steps.length, any = R.knots.some((k) => jobSteps(s, k.id));
-    const top = make(`<div class="purseline"><p>${tally(jobMarks(s, job))}<span><b class="pts">${left}</b> ${left === 1 ? 'mark' : 'marks'} to spend</span></p></div>`);
-    if (aim) top.append(button('aimed', `Growing towards <u>${knotOf(aim)!.knot.name}</u>`, () => this.choose(aim))); else if (any) top.append(button('aimed', 'Take it all back', () => this.h.act(uproot(s, job)), s.bossRun));
-    body.append(top);
-    const X = { trunk: 0, hand: -0.82, idle: 0.82 }, deep = (k: Knot): number => (k.needs ? deep(knotOf(k.needs)!.knot) + 1 : 0);
-    const nodes: Node[] = R.knots.map((k) => ({ id: k.id, name: k.name, ico: ICO[k.id], x: X[k.side], y: deep(k), needs: k.needs ? [k.needs] : [], steps: k.steps.length, taken: jobSteps(s, k.id), big: !!k.price, open: !full(k) && (!k.needs || full(knotOf(k.needs)!.knot)), way: way.has(k.id), aim: aim === k.id }));
-    const st = getComputedStyle(body), wide = (body.clientWidth || this.h.sheet.clientWidth) - (parseFloat(st.paddingLeft) || 16) - (parseFloat(st.paddingRight) || 16), e = drawRoot(Math.floor(wide), nodes, this.knot, (id) => this.choose(this.knot === id ? null : id));
-    e.append(make(`<span class="side l">${R.hand}<small>${R.hint[0]}</small></span>`), make(`<span class="side r">${R.idle}<small>${R.hint[1]}</small></span>`)); body.append(e);
+    const R = ROOTS[job], left = spare(s, job), n = jobMarks(s, job), sides = (['trunk', 'hand', 'idle'] as const), name = (k: Knot['side']) => (k === 'trunk' ? 'Basics' : R[k]), line = lineOf(job, this.side), at = alongOf(s, job, this.side), open = lineOpen(s, job, this.side);
+    const top = make(`<div class="purseline"><p><b class="pts">${left}</b>${left === 1 ? 'point' : 'points'} to spend<small>${n < 10 ? `${JOBS[job].name} earns the next at ${MARKS[n]} ${job === 'cook' ? 'stirs' : job === 'tinker' ? 'blows' : job === 'dig' ? 'loads' : 'hauls'}. ${s.worked?.[job] ?? 0} so far.` : 'All ten earned.'}</small></p></div>`);
+    if (n > left) top.append(button('aimed', 'Take all back', () => this.h.act(uproot(s, job)), s.bossRun)); body.append(top);
+    body.append(dividers(sides.map((k) => ({ name: name(k), note: `${alongOf(s, job, k)} of ${lineOf(job, k).length}`, ready: left > 0 && lineOpen(s, job, k) && alongOf(s, job, k) < lineOf(job, k).length, on: k === this.side, go: () => { this.side = k; this.fresh = -1; this.h.redraw(); } }))));
+    body.append(make(`<p class="note">${this.side === 'trunk' ? 'These come first. After them he can go either way, and ten points reach the end of one.' : `This side ${R.hint[this.side === 'hand' ? 0 : 1]}.${open ? '' : ' It opens when all the Basics are his.'}`}</p>`));
+    line.forEach(({ knot: k, step, text }, i) => {
+      const his = i < at, next = i === at && open, last = step === k.steps.length - 1, title = last ? k.rule : step ? `${k.name} ${step + 1}` : k.name, before = i ? line[i - 1] : null, why = his ? 'He has it' : next ? 'Next' : i ? `After ${before!.step === before!.knot.steps.length - 1 ? before!.knot.rule : before!.step ? `${before!.knot.name} ${before!.step + 1}` : before!.knot.name}` : 'After the Basics';
+      const e = make(`<article class="mc ${his ? 'his' : next ? 'next' : 'no'}${this.fresh === i ? ' landed' : ''}">${disc(ICO[k.id], his ? 'on' : 'cool')}<div><b>${title}</b><small class="st">${last && !k.price ? 'Rule. ' : k.price ? 'End of the line. ' : ''}${why}</small><p>${text}</p>${k.price ? `<p class="cost">But: ${k.price}</p>` : ''}</div></article>`);
+      if (next) { const b = button(`unlock${left ? '' : ' poor'}`, left ? 'Unlock<small>1 point</small>' : 'Locked<small>Needs 1 point</small>', () => { this.fresh = i; this.h.act(learn(s, job, this.side)); }, !left); b.setAttribute('aria-label', `${left ? 'Unlock' : 'Needs 1 point'}: ${title}`); e.append(b); }
+      else if (his && i === at - 1 && canUnlearn(s, job, this.side)) e.append(button('give', 'Give back', () => { this.fresh = -1; this.h.act(unlearn(s, job, this.side)); }));
+      body.append(e);
+    });
   }
   /** Things that can only be put up once the page is in place. */
-  after(s: State) { if (this.toRack) { this.toRack = false; requestAnimationFrame(() => this.to('.racks', true)); } if (this.seen) requestAnimationFrame(() => this.to('.about')); if (this.knot && this.part === 'tree') { this.h.sheet.append(this.card(s, knotOf(this.knot)!.knot)); requestAnimationFrame(() => this.show()); } }
+  after() { if (this.fresh >= 0) requestAnimationFrame(() => this.to('.mc.next')); if (this.toRack) { this.toRack = false; requestAnimationFrame(() => this.to('.dividers', true)); } if (this.seen) requestAnimationFrame(() => this.to('.about')); }
   /** Scrolls the page and nothing round it, which the browser's own way would shift too. */
   private to(what: string, top = false) { const b = this.h.sheet.querySelector<HTMLElement>('.body'), e = b?.querySelector<HTMLElement>(what); if (!b || !e) return; const y = e.getBoundingClientRect(), r = b.getBoundingClientRect(), foot = r.bottom - 100; if (top) b.scrollTop += y.top - r.top - 6; else if (y.bottom > foot) b.scrollTop += y.bottom - foot; }
-  private choose(id: KnotId | null) { this.knot = id; this.h.redraw(); }
-  /** Bring the chosen knot clear of its card. */
-  private show() { const b = this.h.sheet.querySelector<HTMLElement>('.body'), k = b?.querySelector<HTMLElement>('.knot[aria-pressed=true]'), c = this.h.sheet.querySelector<HTMLElement>('.knotcard'); if (!b || !k || !c) return; const y = k.getBoundingClientRect(), room = c.getBoundingClientRect().top - 14, high = b.getBoundingClientRect().top + 20; if (y.bottom > room) b.scrollTop += y.bottom - room; else if (y.top < high) b.scrollTop -= high - y.top; }
-  private card(s: State, k: Knot) {
-    const n = jobSteps(s, k.id), done = n >= k.steps.length, need = stepsTo(s, k.id), job = knotOf(k.id)!.job, left = spare(s, job), aim = s.jobAim?.[job] === k.id;
-    const e = make(`<section class="knotcard lv2"><button class="shut" aria-label="Close">Close</button><b>${k.name}</b><ol>${k.steps.map((t, i) => `<li class="${i < n ? 'has' : ''}">${t}</li>`).join('')}</ol>${k.price ? `<p class="cost">The price: ${k.price}</p>` : ''}<div class="acts"></div></section>`);
-    e.querySelector<HTMLButtonElement>('.shut')!.onclick = () => this.choose(null);
-    const row = e.querySelector('.acts')!;
-    if (done) row.append(make('<span class="stat">All his.</span>'));
-    else if (aim) row.append(make(`<span class="stat">He is growing towards this. ${count(need - left, 'more mark')} to go.</span>`));
-    else row.append(button('loud', left >= need ? `Take it: ${count(need, 'mark')}` : left > 0 ? `Grow this way: ${count(need, 'mark')}, he has ${left}` : `Grow this way: ${count(need, 'mark')}`, () => this.h.act(jobAimAt(s, k.id))));
-    return e;
-  }
 }
 /** What the Jobs list says a job is up to. */
 export const standing = (s: State, job: WorkId) => {
