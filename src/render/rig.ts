@@ -138,7 +138,7 @@ export interface Pose { t: number; anim: string; k: number; walk: number; windup
       its last ordinary and last huge one; go: how far it has come forward; hurt: just hit, easing off; fall: 0..1 dropping dead. */
   ready?: number; rise?: number; due?: number; since?: number; after?: number; go?: number; hurt?: number; fall?: number }
 /** foe: drawn with the surfaces in hide.ts. solid: too big for a sprite, so it stands in the scene itself. */
-export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** How heavy it is, which sets the pace of everything it does. */ heft?: number; /** Comes up through the floor and stays where it came. */ rooted?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void }
+export interface Model { root: Joint; w: number; h: number; pose(p: Pose): void; foe?: boolean; solid?: boolean; /** How heavy it is, which sets the pace of everything it does. */ heft?: number; /** Comes up through the floor and stays where it came. */ rooted?: boolean; /** Put this weapon in his hand. */ hold?(id: string): void; /** Show these looks of his gear. */ wear?(got: Partial<Record<string, number>>): void }
 
 /** World units to a sprite pixel, for him and every foe alike. */
 export const PX = 0.02;

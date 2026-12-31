@@ -152,6 +152,17 @@ Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic p
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 
+## Sound
+
+Three pieces of our own, played by recordings of real instruments: `road` (an overture in D minor with a bossa nova in the middle), `job` (a bossa nova, for forage, dig and tinker) and `boss`. All three are built on one tune, the Merchant's. The effects are crisp and dry in a fight, and cloth, parchment and leather in the interface.
+
+- `tools/sound/` writes it all: `tunes.py` is the music, note by note, `effects.py` builds every effect, `CREDITS.md` says whose recordings they are. The results go to `public/sound/` and are fetched once the game is running (about 6.5 MB in all, and only what is needed).
+- `src/sound/cues.ts` says which sound goes with what. The stage plays a cue as it *shows* a thing, not when the rules settle it, so the ear and the eye agree. A new skill needs a line in `WIND` and one in `LANDS`; `test/sound.test.ts` fails without either.
+- `src/sound/index.ts` plays them. Pieces of tune take turns (`TURNS`), the music steps back for great moments (`ROOM`), and after two times round a tune rests for a minute. Without sound, as in the tests, every call does nothing.
+- `src/ui/ears.ts` gives every button its sound from one place, and is the little note by his health that opens the volume.
+
+Browsers allow no sound before the first touch. On an iPhone the game keeps to the silent switch and does not stop other music. In a native wrapper the same is `AVAudioSession` category `ambient`.
+
 ## Screens
 
 `src/ui/layout.ts` picks a layout from the space available, never from the device, so it also covers split view. Resizing touches no game state: folding mid-fight carries on.
@@ -170,6 +181,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-bones.ts` is his skeleton. It has sixteen named slots (both grips, hip, back, bag, crown, face, belt, shoulders, wrists, feet) for hanging things on him.
 - `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
 - `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
+- `goblin-trim.ts` is what his gear gains as it is improved. Each of the four slots changes how he looks at ranks 3, 9 and 18 (`LOOKS` in `data.ts`), with a line for each in `LOOK_NOTES`. Pieces are big and plain, because he is sixty pixels tall, and red, gold and green stay his colours.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
 - `tools/things.html` lays out everything he throws or holds. To add something for the sack: a line in `SMALL` in `src/render/props.ts` and its name in `JUNK`; for the lantern, `BIG` and `STOCK`. Shape it in clay and it gets the paint, the outline and the pixels by itself.
 - Effects are sparks and motes, never drawn lines: use `trail` in `fx.ts` for light running from one place to another.

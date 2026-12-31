@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SURFACE, type Tints } from './hide';
+import type { Looks } from './goblin-gear';
 import type { Ink } from './ink';
 import { bake, FOOT, type Model as Creature, type Pose } from './rig';
 import { Kit, type Model, Pour } from './scenery';
@@ -181,6 +182,8 @@ export class Figure {
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }
   /** Put this weapon in his hand. */
   hold(id: string) { this.model.hold?.(id); }
+  /** Show what his gear has earned him. */
+  wear(got: Looks) { this.model.wear?.(got); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   /** The end of his rod, if he holds one. */
   rodEnd(v: THREE.Vector3) { if (!this.tip) return null; this.group.updateMatrixWorld(true); return this.tip.getWorldPosition(v); }

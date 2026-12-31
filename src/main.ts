@@ -3,12 +3,14 @@ import './ui/look/look.css';
 import './ui/look/fable.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, handOf, jobOf, loadOf, looksOf, newGame, paceOf, settle, step } from './sim/engine';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
 import { lapStart } from './lap';
 import { type Saved, further, pack, unpack } from './carry';
+import { sound } from './sound';
+import { ears } from './ui/ears';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 // A copy built for trying out the city keeps its own, and starts a little way in.
@@ -49,6 +51,7 @@ const frameFight = () => {
   const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85, stage.haunt ? document.getElementById('next')!.offsetTop + 30 : 0);
 };
+stage.wear(looksOf(state));
 const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight), {
   visit: (p) => stage.visit(p, state), arrange: () => stage.arrange(state), mug: (id) => stage.mug(id), spots: () => stage.spots(),
 });
@@ -79,6 +82,7 @@ if (moved) {
 }
 
 panel.pay();
+ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); save(); }
@@ -96,12 +100,14 @@ function frame(now: number) {
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.arm(handOf(state), loadOf(state));
+  if (stage.wear(looksOf(state))) panel.dressed(stage.face());
   if (!panel.haunt) stage.setFight(state.enemy, state.party[0], debt); stage.ride(state.rider ?? null);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs';
   stage.frame(dt);
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
+  sound.play(panel.haunt ? 'job' : state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   requestAnimationFrame(frame);
 }
@@ -110,4 +116,4 @@ requestAnimationFrame(frame);
 // Only in a copy built to compare interface looks.
 if (import.meta.env.VITE_COMPARE || import.meta.env.DEV) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
 
-if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });
+if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step, sound } });

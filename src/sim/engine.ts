@@ -2,7 +2,7 @@ import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type LoadId, type WeaponId, HEAVY, WEAPONS, WEAPON_IDS,
   CORE, FIRST, FOES, GEAR, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
-  BOSS_EVERY, bossFor, regionAt, roomOf, blowsFor, gearCost, isBossMile, scrapPer, xpFor,
+  BOSS_EVERY, bossFor, lookOf, regionAt, roomOf, blowsFor, gearCost, isBossMile, scrapPer, xpFor,
 } from './data';
 import { type FindId, type PairId, type PersonId, PEOPLE, before, bossDown, chain, hauled, lodgers } from './people';
 
@@ -515,6 +515,8 @@ export const haulOf = (s: State, job: WorkId) => (job === 'forage' ? 1 : job ===
 /** What is on the bench: his choice, or whatever is furthest behind. */
 export const benchOf = (s: State): GearId => s.bench ?? (Object.keys(GEAR) as GearId[]).reduce((a, g) => (s.gear[g] < s.gear[a] ? g : a));
 
+/** How many changes of look each slot has earned. */
+export const looksOf = (s: State) => Object.fromEntries((Object.keys(GEAR) as GearId[]).map((g) => [g, lookOf(s.gear[g])])) as Record<GearId, number>;
 function improve(s: State, id: GearId) { const before = maxHp(s); s.gear[id]++; s.party[0].hp += maxHp(s) - before; }
 
 function workTurn(s: State, job: WorkId, ev: Event[]) {

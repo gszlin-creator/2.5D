@@ -1,10 +1,10 @@
 import {
-  CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, blowsFor, scrapPer, type JobId, type WorkId, MARKS, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, PERKS, REGIONS, BOSS_EVERY, killsFor, type RegionId, TWISTS, TWIST_AT,
+  CORE, DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, blowsFor, scrapPer, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, ROOM_NOTES, RULES, SKILLS, SKILL_IDS, SLOT_LEVELS, PERKS, REGIONS, BOSS_EVERY, killsFor, type RegionId, TWISTS, TWIST_AT,
   JUNK, WEAPONS, WEAPON_IDS, type LoadId, type WeaponId,
   bossFor, gearCost, isBossMile, xpFor, type GearId, type Rule, type SkillId,
   placeName, regionAt,
 } from '../sim/data';
-import { type Event, type State, type Away, benchOf, bladePower, canTinker, clearedOf, placeOf, setPlace, haulOf, carry, handOf, loadOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
+import { type Event, type State, type Away, benchOf, bladePower, canTinker, clearedOf, placeOf, setPlace, haulOf, carry, handOf, loadOf, looksOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setBench, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
 import { burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
 import { look, place } from './look';
 import { overture } from './card';
@@ -38,7 +38,7 @@ export class Panel {
   private lent = false;
 
   constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: (moved: boolean) => void, private onJob: () => void, private save: () => void, private onArrange: () => void, private town: Town) {
-    $('face').append(face);
+    $('face').append(face); this.had = looksOf(this.get());
     (Object.keys(TABS) as Tab[]).forEach((t, i) => {
       const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
       b.dataset.rest = b.dataset.fill;
@@ -188,11 +188,19 @@ export class Panel {
     this.paste(c, pose); h.querySelector('.shard')!.after(c);
     return h;
   }
+  private had: Record<GearId, number>;
+  /** His gear has changed how he looks: new pictures of him everywhere, and a word about it if it is something earned. */
+  dressed(face: HTMLElement) {
+    const now = looksOf(this.get()), won = (Object.keys(GEAR) as GearId[]).filter((id) => now[id] > this.had[id]); this.had = now;
+    $('face').querySelector('canvas')?.replaceWith(face); this.cuts.clear(); this.walls.clear(); this.paid = false;
+    document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); if (this.tab) this.arrange(); else this.pay();
+    if (won.length) this.queue(won.length > 1 ? 'New things to wear. He has put them all on.' : LOOK_NOTES[won[0]][now[won[0]] - 1], 5);
+  }
   private cuts = new Map<string, HTMLCanvasElement>();
   /** Him as he stands now, with whatever he is holding. Each picture is drawn the first time it is wanted. */
   private paste(c: HTMLCanvasElement, pose: Pose) {
     const hand = handOf(this.get()), key = hand + pose; let src = this.cuts.get(key); if (!src) this.cuts.set(key, src = this.cut(hand, pose));
-    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); c.dataset.pose = pose;
+    c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); c.dataset.pose = pose; c.style.setProperty('--taller', src.dataset.taller ?? '1');
   }
 
   away(a: Away) {
