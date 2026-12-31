@@ -29,7 +29,7 @@ type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'c
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
-const STEP = 0.95, JABS = new Set<HeroAnim>(['cut', 'cutUp', 'jab', 'kick']);
+const STEP = 0.6, JABS = new Set<HeroAnim>(['cut', 'cutUp', 'jab', 'kick']);
 /** How he passes the time between skills. */
 const BRAWL: HeroAnim[] = ['cut', 'cutUp', 'kick', 'cut', 'jab', 'cutUp', 'fling'];
 const SPEED = 2.5;
