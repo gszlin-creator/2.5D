@@ -101,6 +101,8 @@ It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dot
 
 Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
+Every won fight ends with Paid in Full, for show only (`src/render/payoff.ts`, played by `pay` in `stage.ts`): one enormous thing out of the sack for a creep, everything he owns and then a rubber stamp for a boss. The rules are done with the foe before it starts, so it changes no damage or reward; a creep's goes quicker when the picture is running behind, and a boss win holds the road for 9.4 seconds so that the receipt and the next place's title card each get their turn. `VITE_COMPARE=paid npx vite build` makes a copy with two buttons, Creep and Boss, for watching it.
+
 The look in the game is the storybook, chosen by George on 31 December (`src/ui/look/fable.ts`, `fable.css`, laid over the one-colour look described above, whose layouts, lettering and helpers it keeps): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build has no such buttons. `tools/looks.html` lays out every animation frame by frame.
 
 ## Layout

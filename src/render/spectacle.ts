@@ -64,7 +64,7 @@ export class Receipt {
   /** tall and wide: how much world the camera sees at this distance. */
   update(dt: number, dist: number, tall: number, wide: number) {
     if (!this.mesh.visible) return;
-    const was = this.t, t = this.t += dt, size = Math.min(tall * 0.42, wide * 0.7), slam = Math.min(1, t / 0.13), out = Math.max(0, (t - 2) / 0.35);
+    const was = this.t, t = this.t += dt, size = Math.min(tall * 0.42, wide * 0.7), slam = Math.min(1, t / 0.13), out = Math.max(0, (t - 1.6) / 0.35);
     if (was < 0.13 && t >= 0.13) this.thud(0.5);
     this.mesh.scale.setScalar(size * (1 + (1 - slam) ** 2 * 1.8));
     this.mesh.position.set(0, tall * (0.03 - out * out * 0.9), -dist); this.mesh.rotation.z = -0.07 - (1 - slam) * 0.6 + out * 0.5;

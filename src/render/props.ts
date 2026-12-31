@@ -61,7 +61,7 @@ export function prop(id: Prop): Model {
 }
 
 /** What he drags out when the lantern is full. All of it larger than the sack, which he does not discuss. */
-export type Heavy = 'bell' | 'safe' | 'anvil' | 'bath' | 'anchor';
+export type Heavy = 'bell' | 'safe' | 'anvil' | 'bath' | 'anchor' | 'stamp';
 export const STOCK: Heavy[] = ['bell', 'safe', 'anvil', 'bath'];
 
 /** The big ones, standing on the floor. A new one is another line, and its name in STOCK. */
@@ -84,6 +84,12 @@ const BIG: Record<Heavy, Make> = {
   anvil: (c, j) => {
     c.beam(j, M.dark, [-0.78, 0.18, 0], [0.78, 0.18, 0], 0.52, 0.2, { seed: 1, k: 0.12 }).beam(j, M.dark, [0, 0.2, 0], [0, 1.1, 0], 0.32, 0.4, { seed: 2, k: 0.22 }).beam(j, M.iron, [-0.95, 1.22, 0], [0.75, 1.22, 0], 0.44, 0.28, { seed: 3, k: 0.12 });
     c.run(j, M.iron, [[0.6, 1.24, 0, 0.36], [1.05, 1.28, 0, 0.24], [1.5, 1.38, 0, 0.13], [1.78, 1.48, 0, 0.04]], { k: 0.1 }).beam(j, M.enamel, [-0.95, 1.52, 0], [0.7, 1.52, 0], 0.42, 0.035, { seed: 5, k: 0.01 }).lump(j, M.hole, [-0.72, 1.56, 0], [0.09, 0.1, 0.09], { cut: true, k: 0.01 });
+  },
+  // for the last of a big bill. The handle is worn where a much larger hand once held it
+  stamp: (c, j) => {
+    c.beam(j, M.fin, [0, 0.09, 0], [0, 0.2, 0], 1.16, 0.78, { seed: 3, k: 0.02 }).beam(j, M.wood, [0, 0.26, 0], [0, 0.66, 0], 1.24, 0.86, { seed: 4, k: 0.06 });
+    round(c, j, M.brass, [[0.68, 0.46], [0.8, 0.44], [0.9, 0.3]]); round(c, j, M.wood, [[0.88, 0.25], [1.15, 0.2], [1.5, 0.22], [1.72, 0.36], [1.95, 0.44], [2.15, 0.38], [2.28, 0.18]]); round(c, j, M.brass, [[1.36, 0.23], [1.41, 0.27], [1.46, 0.23]]);
+    for (const x of [-1, 1]) c.lump(j, M.brass, [1.06 * x, 0.46, 0.84], 0.07, { k: 0.01 }); c.beam(j, M.enamel, [0, 0.36, 0.87], [0, 0.56, 0.87], 0.62, 0.035, { seed: 5, k: 0.01 });
   },
   anchor: (c, j) => {
     c.run(j, M.rust, [[0, 0.2, 0, 0.24], [0, 1.2, 0, 0.17], [0, 2.3, 0, 0.17]], { k: 0.05 }).beam(j, M.wood, [-0.75, 1.95, 0], [0.75, 1.95, 0], 0.13, 0.12, { seed: 4, k: 0.02 }); for (const s of [1, -1]) c.run(j, M.rust, [[0, 0.16, 0, 0.25], [0.6 * s, 0.32, 0, 0.19], [1.02 * s, 0.86, 0, 0.13]], { k: 0.1 }).run(j, M.iron, [[0.78 * s, 0.74, 0, 0.18], [1.12 * s, 0.98, 0, 0.24], [1.14 * s, 1.36, 0, 0.05]], { k: 0.06, flat: [[0, 0, 1], 0.6] });

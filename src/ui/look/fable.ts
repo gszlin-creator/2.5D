@@ -1,6 +1,7 @@
 import { Sheet, clamp, ease, glide, hash, ramp } from './dots';
 import type { Board, Look } from './index';
 import { bigIcon } from './icons';
+import { FLOURISH } from '../../sim/data';
 import { ears, fill, fits, mono, mug, poster, spring, tone } from './mono';
 
 /* The storybook: bottle green on ink, candlelit cream for what matters now, and old gold kept for rules, haloes and the great moments. Everything is
@@ -81,7 +82,7 @@ function drape(x: number, y: number, h: number, edge: number, side: number) {
 
 export const fable: Look = {
   dot: 1, bleed: B, snug: true, board,
-  measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : mono.measure(text, grand, room); },
+  measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : text === FLOURISH ? { w: Math.min(room, poster(text, false).w + 84), h: 96 } : mono.measure(text, grand, room); },
   ground(w, h, top, him) {
     const s = new Sheet(w, h), hill = (x: number) => (top ? top - 4 - 30 * Math.sin((x / w) * 1.75) : -9), cx = w * 0.86, cy = top + Math.min(h * 0.3, 240), R = Math.max(w, 300) * 0.74;
     s.fill((x, y) => { const v = y - hill(x); if (v < 0) return 0; if (top) { if (v < 2) return INK; if (v < 6) return GOLD; if (v < 8) return INK; if (v < 10) return BRASS; }
@@ -117,7 +118,7 @@ export const fable: Look = {
     // a fringe along the top holds the two halves together
     const drop = 15 * (out ? 1 - glide(u) : ease(u * 1.6)); if (drop > 1) s.fill((x, y) => { const d = drop + Math.abs(Math.sin(x / 13)) * drop * 0.6 - y; return d < 0 ? 0 : d < 1.5 ? INK : d < 4 ? GOLD : d < 5.5 ? INK : BOTTLE; }, 0, 0, w, 30);
   },
-  shout(s, text, t, life, grand, id) { if (grand) finisher(s, text, t, life); else call(s, text, t, life, id); },
+  shout(s, text, t, life, grand, id) { if (grand || id === 'paid') finisher(s, text, t, life); else call(s, text, t, life, id); },
   card,
 };
 
@@ -133,7 +134,7 @@ function call(s: Sheet, text: string, t: number, life: number, id: string | null
   // what the ribbon shakes off
   if (u > 0) for (let i = 0; i < 12; i++) { const x = from - 8 - hash(i, 1) * 60, y = cy + (hash(i, 2) - 0.5) * 56; star(s, x, y, 2 + hash(i, 3) * 8 * (1 - u), i % 3 ? BRIGHT : CREAM); }
 }
-/** The finisher is a whole theatre: the curtain parts on him in a blaze of gold, and drops when he has been paid. */
+/** Paid in Full is a whole theatre, a toy one for a creep: the curtain parts on him in a blaze of gold, and drops when he has been paid. */
 function finisher(s: Sheet, text: string, t: number, life: number) {
   const { w, h } = s, large = h > 110 && fits(text, true, w), { w: tw, h: th, on, from } = poster(text, large), u = clamp((t - life + 0.3) / 0.3), a = spring(t / 0.18), shut = clamp((u - 0.55) / 0.45), cy = h * 0.5, half = (x: number) => (h * 0.46 - Math.abs(x / w - 0.5) * h * 0.14) * Math.min(1.04, a) * (1 - shut * shut), cx = w * 0.68, hy = h * 0.4;
   const o = new Sheet(w, h), stage = (x: number, y: number) => half(x) - Math.abs(y - cy); o.fill((x, y) => (stage(x, y) > 0 ? (hatch(x, y, Math.hypot(x - cx, y - hy) / w * 0.9 - 0.12) ? INK : DEEP) : 0));

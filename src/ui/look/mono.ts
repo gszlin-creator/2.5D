@@ -73,7 +73,7 @@ export const mono: Look = {
   shout(s, text, t, life, grand, id) {
     // it goes the way it came: a claw opens it from end to end, and the halves fly apart
     const gone = clamp((t - life + 0.24) / 0.24); if (gone > 0) t = life - 0.25;
-    if (grand) finisher(s, text, t); else call(s, text, t, id);
+    if (grand) finisher(s, text, t); else call(s, text, t, id === 'paid' ? null : id);
     if (gone > 0) slash(s, gone);
   },
 };

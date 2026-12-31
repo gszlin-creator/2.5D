@@ -63,7 +63,10 @@ export const SKILLS: Record<SkillId, Skill> = {
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
 /** The core skill has no cooldown. It fires whenever its energy is full. */
-export const CORE = { name: 'Paid in Full', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
+/** What every won fight ends with. Only for show. */
+export const FLOURISH = 'Paid in Full';
+/** A plain throw since the flourish took its name. Stand-in name; it goes when the row of gear skills comes. */
+export const CORE = { name: 'Heavy Throw', cast: 0.5, energy: 100, text: 'When the lantern is full, something enormous leaves the sack. You pick what, under Sack.', quip: 'It was getting heavy.' };
 
 /** Use it and it gets better. Uses needed for each tally mark: the first takes minutes, the last takes weeks. */
 export const MARKS = [20, 45, 100, 220, 480, 1000, 2200, 4800, 10500, 23000];
@@ -162,7 +165,7 @@ export const FOES: Record<FoeId, Foe> = {
 export type GearId = 'blade' | 'sack' | 'coat' | 'lantern';
 export const GEAR: Record<GearId, { name: string; text: string; quip: string }> = {
   blade: { name: 'Grip', text: 'Swings, blows and most throws, whatever he holds', quip: 'Spit on both hands. Not mine.' },
-  sack: { name: 'Throwing Arm', text: 'Paid in Full, whatever he throws', quip: 'The other arm holds the bag.' },
+  sack: { name: 'Throwing Arm', text: 'Heavy Throw, whatever he throws', quip: 'The other arm holds the bag.' },
   coat: { name: 'Patchwork Coat', text: '', quip: 'Nine coats, in a sense.' },
   lantern: { name: 'Borrowed Lantern', text: 'Fire and traps', quip: 'Borrowed. The owner has stopped asking.' },
 };
@@ -178,7 +181,7 @@ export const LOOK_NOTES: Record<GearId, [string, string, string]> = {
   lantern: ['The lantern has brass on it now. Still borrowed.', 'A second flame, in case the first is asked for.', 'A church lamp. They have others.'],
 };
 
-/** One goes in his hand and one, if he likes, on top of the sack to be thrown by Paid in Full. He always goes back for it.
+/** One goes in his hand and one, if he likes, on top of the sack to be thrown by Heavy Throw. He always goes back for it.
     Each does one thing held and another thrown, and both should give some skill a new partner. Never a bigger number alone. */
 export type WeaponId = 'cleaver' | 'spade' | 'hook' | 'sock' | 'club' | 'pick' | 'fish';
 /** What is thrown: a weapon, or whatever is on top. */
@@ -201,7 +204,7 @@ export const WEAPONS: Record<WeaponId, Weapon> = {
 };
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const JUNK = { name: 'Generic Trash', quip: 'Whatever is on top. I do not look.', thrown: 'No tricks, but there is a lot of it. Hits hardest.' };
-/** Paid in Full, as a multiple of his throwing power: trash, then anything with an effect of its own. */
+/** Heavy Throw, as a multiple of his throwing power: trash, then anything with an effect of its own. */
 export const HEAVY = { junk: 3.6, weapon: 2.9 };
 
 /** One thing at a time. Fighting is the main one; the other three each make him better at it. */

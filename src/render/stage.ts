@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, type State, type Status, placeOf } from '../sim/engine';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
-import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
+import { CORE, FLOURISH, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
@@ -22,13 +22,14 @@ import type { Building } from './painted';
 import { type Site, SITES } from './sites';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
+import { BOSS, CREEP, HUSH, hurry, Payoff } from './payoff';
 import { Papers, Receipt } from './spectacle';
 import { env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
-type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer';
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer' | 'dust' | 'bow';
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
@@ -64,7 +65,9 @@ const SHOTS = {
 const MAX = 700;
 const FIRE: readonly string[] = ['kindle', 'coals', 'gale'];
 /** Events that are the outcome of a skill. */
-const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'mark', 'level', 'mile', 'bossReady', 'walk', 'spawn']);
+const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'find', 'mark', 'level', 'mile', 'bossReady', 'walk', 'spawn']);
+/** Things to be told that a win brings with it. */
+const NEWS = new Set<Event['t']>(['learn', 'find', 'mark', 'level']);
 /** Square pixels with simple physics. */
 class Sparks {
   readonly points: THREE.Points;
@@ -160,6 +163,7 @@ export class Stage {
   private dark = new THREE.WebGLRenderTarget(1, 1);
   private prepare() {
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
+    if (this.t > 1 && !this.near.has(this.soon[0]) && this.payoff.prepare(this.foe ? 2.5 : 4)) return;
     const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
     if (!id) return;
     if (this.solids.has(id)) { this.soon.shift(); return; }
@@ -171,7 +175,7 @@ export class Stage {
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
   private ready = 0; private due = 9; private next = 9; private out = 0; private drawing = false; private woundV = 0; private blowAt = -9; private slamAt = -9;
-  private stood?: { turn: number; pose: Pose }; private corpses: { a: Solid; t: number; /** Killed, rather than left behind, and how it stood when it was. */ fell?: { turn: number; pose: Pose } }[] = [];
+  private stood?: { turn: number; pose: Pose }; private corpses: { a: Solid; t: number; /** Killed, rather than left behind, and how it stood when it was. */ fell?: { turn: number; pose: Pose }; /** Something came down on it. */ flat?: boolean }[] = [];
   private motes: THREE.Points;
   private shafts = new THREE.Group();
   private timers: { t: number; f: () => void }[] = [];
@@ -185,6 +189,8 @@ export class Stage {
   private dir = new THREE.Vector2(1, 0); private turn = Math.PI / 2; private drawn = -1; private wound = 0; private dazed = 0;
   private burning = false; private slowed = false; private channel = false; private stunned = false; private air: Air = air(LOOKS.chapel.lit, LOOKS.chapel.spore);
   private papers = new Papers();
+  /** Paid in Full: who is being seen off, from the last blow until he walks on. The camera stays with them, and the foe stands dazed until it is hit. */
+  private payoff = new Payoff(); private ending: { foe: NonNullable<Stage['foe']> } | null = null;
   /** Coins and rubble. A boss ring stands a step above the road. */
   private loose = new Loose((x, z) => (this.site ? this.site.spot.y : height(x, z) + (this.ringX !== null && Math.abs(x - this.ringX) < 4.3 ? 0.12 : 0.02)));
   private receipt = new Receipt((k) => { this.shake = Math.max(this.shake, k); this.stop = 0.06; cue('stamp'); });
@@ -229,7 +235,7 @@ export class Stage {
       m.position.set(-7 + i * 4.6, 4, -4.5 - (i % 2) * 2); m.rotation.z = -0.62; this.shafts.add(m);
     }
     this.scene.fog = this.haze;
-    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.cam);
+    this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.payoff.group, this.cam);
     this.cam.add(this.receipt.mesh);
   }
 
@@ -292,7 +298,7 @@ export class Stage {
 
   /** Put things where a loaded save says they are, with no effects. */
   restore(s: State) {
-    this.acts = []; this.worker = s.level >= 3;
+    this.acts = []; this.ending = null; this.dying = null; this.billing = false; this.payoff.clear(); this.worker = s.level >= 3;
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
     if (this.job) this.settleIn(null);
@@ -320,7 +326,7 @@ export class Stage {
   private busy(waiting = false) { return this.acts.some((a) => (a.from >= 0 || waiting) && this.t < a.from + a.act.end * a.pace && !ANSWERS.includes(a.id)); }
   private begin(a: Showing<Event>, waiting: number) {
     a.from = this.t; a.pace = ANSWERS.includes(a.id) ? 1 : paceFor(waiting); this.anim.until = Math.min(this.anim.until, this.hard ? this.anim.until : this.t);
-    this.wind(a); const p = this.heroAt; p.x -= 0.2; this.number(a.id === 'core' ? CORE.name : SKILLS[a.id].name, a.id === 'core' ? 'callcore' : 'call', p, 2.55);
+    this.wind(a); const p = this.heroAt; p.x -= 0.2; this.number(a.id === 'core' ? CORE.name : SKILLS[a.id].name, 'call', p, 2.55);
   }
   private reveal(a: Showing<Event>) { if (a.shown) return; a.shown = true; this.hit(a.id, a.amount, a.flare, 'cut', a.crit); this.tell(a.left); const next = a.after; a.after = []; this.emit(next); }
   private acting() {
@@ -333,7 +339,7 @@ export class Stage {
     this.acts = this.acts.filter((a) => a.from < 0 || this.t < a.from + a.act.end * a.pace + (a.shown ? 0 : 1.5));
   }
   /** What the rules have already settled and the eye has not seen yet, so that health bars move with the blow. */
-  get owed() { let foe = 0, hero = 0, dying = false; for (const a of this.acts) if (a.landed && !a.shown) { foe += a.amount; for (const e of a.after) if (e.t === 'heal') hero += e.amount; else if (e.t === 'kill') dying = true; } return { foe, hero, dying, bill: this.billing || this.receipt.mesh.visible }; }
+  get owed() { let foe = 0, hero = 0, dying = false; for (const a of this.acts) if (a.landed && !a.shown) { foe += a.amount; for (const e of a.after) if (e.t === 'heal') hero += e.amount; else if (e.t === 'kill') dying = true; } return { foe, hero, dying: dying || this.dying !== null, bill: this.billing || this.receipt.mesh.visible }; }
   /** What his body is doing for a skill just now, and how far through it he is. */
   private get acted(): { name: HeroAnim; k: number } | null {
     for (const a of [...this.acts].reverse()) { if (a.from < 0) continue; const t = (this.t - a.from) / a.pace; for (const [name, x, y] of a.act.pose) if (t >= x && t < y) return { name, k: (t - x) / (y - x) }; }
@@ -351,7 +357,7 @@ export class Stage {
   private get mark() { const p = this.foeAt, g = this.foe?.giant; if (g) { p.x -= this.dir.x * g.gap * 0.32; p.z -= this.dir.y * g.gap * 0.32; } return p; }
   /** The size of the view, of one of its pixels, and of what lies over its right side, in CSS pixels. */
   get grid(): [number, number, number, number] { return [this.size.w, this.size.h, this.lens.px / Math.min(devicePixelRatio || 1, 3), this.under.right]; }
-  private get gap() { return this.foe?.giant?.gap ?? 2.85; }
+  private get gap() { return (this.foe ?? this.ending?.foe)?.giant?.gap ?? 2.85; }
   /** A fresh angle for the next stretch, but never so soon that it feels restless. */
   private cut(kind: keyof typeof SHOTS, now = false) {
     if (calm || (!now && (this.t - this.shotAt < 7 || this.busy(true)))) return;
@@ -395,6 +401,7 @@ export class Stage {
   }
 
   events(evs: Event[]) {
+    if (evs.some((e) => e.t === 'kill')) this.lost = this.t;
     const now: Event[] = [];
     for (const e of evs) if (e.t === 'land') { const a = this.acts.find((x) => x.id === e.id && !x.landed); if (a) Object.assign(a, { landed: true, amount: e.amount, flare: e.flare, crit: e.crit, left: e.left }); }
     for (const e of evs) {
@@ -411,11 +418,13 @@ export class Stage {
     this.emit(now); this.acting();
   }
   private emit(evs: Event[]) {
+    // good news that came with a win waits until the blow is over
+    if (this.dying !== null || evs.some((e) => e.t === 'kill')) { const kept = evs.filter((e) => NEWS.has(e.t)); if (kept.length) { this.told = true; evs = evs.filter((e) => !NEWS.has(e.t)); this.later(this.foe?.boss ? HUSH.boss : HUSH.creep, () => { const was = this.dying; this.dying = null; this.emit(kept); this.dying = was; }); } }
     for (const e of evs) sound.beats(heard(e));
     for (const e of evs) switch (e.t) {
-      case 'walk': { const met = this.met; this.later(0.35, () => { if (met !== this.met) return; this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break; }
+      case 'walk': { const met = this.met, paid = this.dying !== null && this.foe; this.later(!paid ? 0.35 : calm ? 0.8 : paid.boss ? BOSS.walk : CREEP.walk * hurry(this.t - this.lost), () => { if (met !== this.met) return; this.ending = null; this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break; }
       // on slow frames the rules run ahead of the picture: the last foe falls before the next arrives, or its end is put down to the new one
-      case 'spawn': this.fell(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); break;
+      case 'spawn': this.fell(); this.ending = null; this.payoff.stow(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); break;
       case 'swing': {
         // cleaver, fist, boot, and now and then whatever comes out of the sack first
         if (this.busy()) { this.graze(e.amount, e.crit); break; }
@@ -438,7 +447,7 @@ export class Stage {
       case 'stagger': if (this.foe) { this.number('Staggered!', 'word', this.foeAt, Math.min(2.8, this.foe.tall), e.perfect ? { over: 'Perfect!' } : {}); this.shake = Math.max(this.shake, e.perfect ? 0.5 : 0.35);
         // guard gone, and everything it was holding with it
         const p = this.foeAt, m = p.clone(); m.y += Math.min(1.6, this.foe.tall * 0.6); this.papers.toss(m, p.y, this.foe.boss ? 26 : 16, 5); this.spray(24, m.x, m.y, m.z + 0.2, GOLD, 2, 5, 0.09, 1.1, 8); if (FOES[this.foe.id].hoard) this.loose.spill('coin', m, 60, 4.4, 0.2, 1.5); this.art.burst(m, WHITE, 14, 2.6, 0.08, 0.3); this.art.punch(0.12); this.pulse(p, 0xd0fff0, 11); this.stop = 0.1; this.press(0x1c6860, e.perfect ? 0.2 : 0.12, p); this.close = Math.max(this.close, 0.8); } break;
-      case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.won = this.t; this.later(0.08, () => this.fell()); break;
+      case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.later(0.08, () => this.pay()); break;
       case 'spike': { const p = this.foeAt, m = p.clone(); m.y += 1; this.foe?.flash(0xffffff, 0.5); this.number(e.amount, 'spike', p, 1.8); this.art.burst(m, GOLD, 10, 1.6, 0.06); break; }
       case 'mark': this.later(0.5, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${SKILLS[e.id].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'eat': { const p = this.heroAt; this.number(e.amount, 'heal', p, 2.2); this.spray(7, p.x + this.dir.x * 0.3, p.y + 1.35, p.z + 0.3, DUST, 1.1, 1.8, 0.07, 0.5, 6); break; }
@@ -452,7 +461,7 @@ export class Stage {
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
   }
-  approachBoss() { if (!calm) { this.shot = [-1.05, 0.17, 0]; this.shotAt = this.t; } this.ringX = this.x + 7.9; this.world.showRing(this.ringX); if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.walking = true; }
+  approachBoss() { this.ending = null; this.dying = null; this.payoff.stow(); if (!calm) { this.shot = [-1.05, 0.17, 0]; this.shotAt = this.t; } this.ringX = this.x + 7.9; this.world.showRing(this.ringX); if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.walking = true; }
   /** Lasting conditions come from the state every frame, so they can never drift from the rules. */
   /** ahead: seconds since the rules last moved. They go in tenths of a second, and a body that moved with them would go in jerks. */
   setFight(e: State['enemy'], f?: State['party'][0], ahead = 0) {
@@ -461,7 +470,7 @@ export class Stage {
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
     const fire = this.acts.find((a) => !a.shown && (FIRE.includes(a.id) || (a.id === 'core' && this.load === 'club'))), jaws = this.acts.find((a) => !a.shown && a.id === 'frost'), dig = this.acts.find((a) => !a.shown && a.id === 'grave');
     this.dug = !!this.foe && !dig && (!!e?.hole || (this.raw.slow && !this.jawed)); if (!this.raw.slow && !jaws) this.jawed = false;
-    this.burning = !!this.foe && (fire ? fire.lit : this.raw.burn); this.stunned = !!e && e.stagger > 0; this.slowed = !!this.foe && (jaws ? jaws.held : this.raw.slow);
+    this.burning = !!this.foe && (fire ? fire.lit : this.raw.burn); this.stunned = (!!e && e.stagger > 0) || !!this.ending; this.slowed = !!this.foe && (jaws ? jaws.held : this.raw.slow);
     const c = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.windup = c ? 1 : 0; this.channel = c?.kind === 'channel';
     this.next = e ? Math.max(0, blowIn(e) - ahead) : 9;
@@ -734,16 +743,50 @@ export class Stage {
   }
   /** The gold a foe leaves, while it is dead by the rules and has not been seen to fall. met: how many foes there have been. */
   /** A receipt is on its way. */ private billing = false;
-  private dying: number | null = null; private met = 0;
+  /** When the rules were done with it. */ private lost = 0;
+  /** There is news with this win. */ private told = false; private dying: number | null = null; private met = 0;
   /** When he last saw something off, which he enjoys. */ private won = -9;
+  /** Paid in Full. The foe has lost and is still on its feet, just. See payoff.ts for what happens when. */
+  private pay() {
+    const foe = this.foe; if (this.dying === null || !foe) return; const end = this.ending = { foe }, boss = foe.boss, p = this.foeAt, h = this.heroAt; this.won = this.t; this.burning = false;
+    this.number(FLOURISH, boss ? 'paidboss' : 'paid', h, 2.55);
+    const on = (t: number, f: () => void) => this.later(t, () => { if (this.ending === end) f(); });
+    if (calm) return on(0.35, () => this.fell());
+    const from = h.clone(); from.y += 1.6; const vast = foe.giant ? 1 : 0, sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
+    if (!boss) {
+      const q = hurry(this.t - this.lost), reach = CREEP.reach * q, land = CREEP.land * q, back = CREEP.back * q; on(reach, () => { this.play('haul', 0.62 * q, true); cue('rise', { vol: 0.5 }); this.art.gather(h.clone().add(new THREE.Vector3(0, 2, 0)), GOLD, land - reach, 8, 2); });
+      this.payoff.drop(this.payoff.next(), { from, to: p, leave: reach + 0.06, land, back, high: Math.max(2.3, foe.tall + 0.5 + vast * 0.4), size: 0.8 + vast * 0.35 });
+      on(land, () => { this.fell(); this.crash(p, 0.5); }); on(land + 0.12, () => this.play('dust', 0.62 * q, true)); on(land + back + 0.3, () => cue('jingle', { vol: 0.5 })); return;
+    }
+    // the lamps go down, time all but stops, and the sack is emptied on it
+    const { reach, rain, stamp, back } = BOSS, wide = vast ? 1.9 : 1.2, side = (k: number) => p.clone().add(new THREE.Vector3(sz * k * wide + sx * 1.1, 0, -sx * k * wide + sz * 1.1));
+    this.snuff = 1; this.close = 1; this.stop = 0.22; this.art.punch(0, 0.85, 1.2); this.press(0xb06a1c, 0.5, p);
+    on(reach, () => { this.play('haul', 1.05, true); cue('rise'); this.art.gather(h.clone().add(new THREE.Vector3(0, 2.1, 0)), GOLD, 0.9, 16, 3); });
+    rain.forEach(([id, t, k], i) => {
+      const to = side(k), roll = new THREE.Vector3(sz * k * 0.9 + sx * 0.7, 0, -sx * k * 0.9 + sz * 0.7);
+      this.payoff.drop(id, { from, to, leave: t - 0.72, land: t, high: Math.min(5.4, foe.tall + 1), size: 0.85 + vast * 0.15, top: foe.tall * 0.42, roll, back: stamp - t + back + i * 0.09 });
+      on(t, () => { const m = to.clone(); m.y += foe.tall * 0.42; this.flat = 0.45 + i * 0.12; foe.flash(0xd8d0c0, 0.3); cue('slam', { vol: 0.6 + i * 0.1 }); this.shake = Math.max(this.shake, 0.3 + i * 0.08); this.art.star(m, 1, GOLD, 0.14); this.art.spit(m, this.dir.x, this.dir.y, 24, 4.5, GOLD); this.loose.spill('coin', m, 7, 3.4, 0, 2.2); this.pulse(m, 0xffd080, 10); });
+      on(t + 0.42, () => { const q = to.clone().add(roll); this.art.dust(q, 8, 2, 0.2, DIRT, 0.7); });
+    });
+    // and a breath, in which it looks up
+    on(stamp - 1, () => { this.play('haul', 1, true); cue('rise', { vol: 0.8 }); this.close = Math.max(this.close, 1.2); });
+    this.payoff.drop('stamp', { from, to: side(-0.3), leave: stamp - 0.95, land: stamp, high: Math.min(6, foe.tall + 1.6), size: 1.3 + vast * 0.4, back });
+    on(stamp, () => { this.fell(); this.crash(p, 1); }); on(stamp + 0.3, () => this.play('bow', 1.5, true)); on(stamp + back + 0.4, () => cue('jingle'));
+  }
+  /** The moment it is settled: light, dust, broken floor, and money. k: 1 for a boss. */
+  private crash(p: THREE.Vector3, k: number) {
+    const m = p.clone(), n = (x: number) => Math.round(x * k); m.y += 0.3; cue('paid', { vol: k < 1 ? 0.55 : 1 }); this.stop = 0.05 + 0.11 * k * k; this.shake = Math.max(this.shake, 0.15 + 0.7 * k);
+    this.art.star(m, 2.4 * k, GOLD, 0.2); this.art.burst(m, GOLD, n(28), 1 + 2.8 * k, 0.07, 0.6); this.art.seal('toll', p, 6.5 * k, GOLD, 4 * k, 1.1); this.art.punch(0.25 * k * k); this.ripple(p, GOLD, 1.8 * k); this.art.dust(p, n(14), 1.6, 0.3, DIRT, 1.1); this.pulse(p, 0xffa030, 6 + 8 * k);
+    this.loose.spill('rock', m, n(24), 2 + 2.6 * k, 0, 1.4); this.spray(n(70), p.x, p.y + 0.3, p.z + 0.4, GOLD, 2.4, 3.5 + 4 * k, 0.11, 1.2, 9);
+  }
   private fell() {
-    const gold = this.dying; this.dying = null; if (gold === null || !this.foe) return;
+    const gold = this.dying; this.dying = null; const told = this.told; this.told = false; if (gold === null || !this.foe) return;
     const p = this.foeAt, big = this.foe.boss, name = FOES[this.foe.id].name;
-    cue(big ? 'bossfall' : 'fall'); if (big) cue('win', { wait: 0.15 }); this.corpses.push({ a: this.foe, t: 0, fell: this.stood }); this.foe = null; this.burning = false;
+    cue(big ? 'bossfall' : 'fall'); if (big) cue('win', { wait: 0.15 }); this.corpses.push({ a: this.foe, t: 0, fell: this.stood, flat: !!this.ending && !calm }); this.foe = null; this.burning = false;
     this.spray(big ? 120 : 22, p.x, p.y + 0.7, p.z + 0.2, GOLD, 1.5, big ? 7 : 3.6, 0.09, big ? 1.6 : 0.9, 6);
     // the purse goes up, and most of it comes down where he can reach it
     { const m = p.clone(); m.y += big ? 1.3 : 0.7; this.loose.spill('coin', m, big ? 90 : Math.min(14, 4 + Math.round(Math.log2(1 + gold))), big ? 4.2 : 2.3, big ? 0.55 : 0, big ? 1.15 : 0.65); }
-    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.billing = true; this.later(1.2, () => { this.billing = false; this.receipt.show(name, gold); }); }
+    if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.billing = true; const wait = BOSS.receipt + (told ? BOSS.news : 0); this.later(wait, () => { this.billing = false; this.receipt.show(name, gold); }); }
     else { const m = p.clone(); m.y += 0.6; this.papers.toss(m, p.y, 3, 3); }
     this.later(0.75, () => this.number(`+${gold} gold`, 'gold', p, 0.7));
   }
@@ -780,7 +823,7 @@ export class Stage {
     if (site) { site.update(t, this.toil, site.view ? hero.rodEnd(this.rod) : null); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job !== 'forage') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }
     const swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
     const [rx, rz] = roadDir(this.x);
-    this.turn = swing(this.turn, foe ? Math.atan2(this.dir.x, this.dir.y) : site ? site.turn : Math.atan2(rx, rz), 1 - Math.exp(-dt * 9));
+    this.turn = swing(this.turn, foe ? Math.atan2(this.dir.x, this.dir.y) : site ? site.turn : this.ending ? this.turn : Math.atan2(rx, rz), 1 - Math.exp(-dt * 9));
     this.lunge = Math.max(0, this.lunge - dt * (this.leap ? 2.6 : 5)); hero.u.flash.value = Math.max(0, hero.u.flash.value - dt * 5);
     let reach = Math.sin(this.lunge * Math.PI) * (this.leap ? 1.15 : 0.45); if (!this.lunge) this.leap = 0;
     if (acting && !skill && JABS.has(an as HeroAnim)) reach += STEP * stepIn(Math.min(1, (t - this.anim.from) / (this.anim.until - this.anim.from)));
@@ -819,25 +862,25 @@ export class Stage {
       }
       if (this.stunned && Math.random() < dt * 14) this.sparks.add(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.min(3, tall * 1.05), p.z + 0.2, 0, 0.7, 0, GOLD, 2.6, 0.1, 0.5, 0);
     }
-    for (const c of this.corpses) { c.t += dt; const down = c.fell ? 0.3 * Math.sqrt(c.a.model.heft ?? 1) : 0, over = down * 0.7; if (down) c.a.show(c.fell!.turn, { ...c.fell!.pose, t, ready: 0, windup: 0, stun: 0, due: 9, since: 9, after: 9, hurt: 0, fall: Math.min(1, c.t / down) }); c.a.u.gone.value = Math.max(0, c.t - over) * 1.7; c.a.u.flash.value = Math.max(0, 0.5 - c.t); if (c.t > over + 0.7) { this.scene.remove(c.a.mesh); c.a.dispose(); } }
+    for (const c of this.corpses) { c.t += dt; if (c.flat) { const s = c.a.size * (1 - 0.86 * Math.min(1, c.t / 0.05)), w = c.a.size * (1 + 0.45 * Math.min(1, c.t / 0.05)); c.a.mesh.scale.set(w, s, w); } const down = c.flat ? 0.12 : c.fell ? 0.3 * Math.sqrt(c.a.model.heft ?? 1) : 0, over = down * 0.7; if (down) c.a.show(c.fell!.turn, { ...c.fell!.pose, t, ready: 0, windup: 0, stun: 0, due: 9, since: 9, after: 9, hurt: 0, fall: Math.min(1, c.t / down) }); c.a.u.gone.value = Math.max(0, c.t - over) * (c.flat ? 3.5 : 1.7); c.a.u.flash.value = Math.max(0, 0.5 - c.t); if (c.t > over + 0.7) { this.scene.remove(c.a.mesh); c.a.dispose(); } }
     this.corpses = this.corpses.filter((c) => c.a.mesh.parent);
     if (this.walking && Math.random() < dt * 9) this.sparks.add(at.x - rx * 0.2, at.y + 0.08, at.z + 0.1, -0.5, 0.7, 0, DUST, 0.8, 0.08, 0.5, 1);
 
     this.things(dt, draw); this.top = foe?.giant ? foe.tall * 0.42 : Math.min(1.5, (foe?.tall ?? 1) * 0.5); this.heaved(dt);
     if (this.honed && Math.random() < dt * 9) this.sparks.add(at.x + this.dir.x * 0.4 + Math.random() * 0.5 - 0.25, at.y + 0.8 + Math.random() * 0.6, at.z + 0.3, 0, 0.25, 0, GOLD, 4, 0.1, 0.35, 0);
-    this.papers.update(dt); this.loose.update(dt, this.sackAt);
+    this.payoff.update(dt, t, this.yaw, this.sackAt); this.papers.update(dt); this.loose.update(dt, this.sackAt);
 
     this.sparks.update(dt); this.art.update(dt);
 
     // camera
-    const boss = foe?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
+    const seen = foe ?? this.ending?.foe, boss = seen?.boss || (this.ringX !== null && !this.walking), narrow = Math.min(1.6, Math.max(1, 0.86 / this.cam.aspect)) * (this.cam.aspect > 1 ? 1.12 : 1), snap = t < 0.1 || this.look.x === 0;
     // on a tall narrow screen aim nearer to him, or a boss pushes his sack off the edge
-    const ahead = foe ? this.gap * (foe.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
-    const dx = foe ? this.dir.x : rx, dz = foe ? this.dir.y : rz;
+    const ahead = seen ? this.gap * (seen.giant ? 0.58 - Math.min(0.09, Math.max(0, 0.86 - this.cam.aspect) * 0.27) : 0.5) : 0.7, look = this.look, e = snap ? 1 : 1 - Math.exp(-dt * 3), slow = snap ? 1 : 1 - Math.exp(-dt * 1.1);
+    const dx = seen ? this.dir.x : rx, dz = seen ? this.dir.y : rz;
     if (Math.abs(look.x - at.x) > 9) look.set(at.x, 1.25, at.z);
     if (site) look.copy(at).add(site.look);
-    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (foe?.giant?.look ?? (boss ? 1.65 : 1.05)) + (foe?.giant ? this.short * 3.4 : 0) - look.y) * e; }
-    const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
+    else { look.x += (at.x + dx * ahead - look.x) * e; look.z += (at.z + dz * ahead - 0.2 - look.z) * e; look.y += (at.y + (seen?.giant?.look ?? (boss ? 1.65 : 1.05)) + (seen?.giant ? this.short * 3.4 : 0) - look.y) * e; }
+    const tight = !calm && this.close > 0; const back = seen?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((seen?.giant?.zoom ?? (boss ? 1.7 : seen ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : seen?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
     const shot = site?.shot ?? (calm ? [-0.4, 0.2] : this.shot);
