@@ -4,6 +4,7 @@ import { goblin } from '../render/goblin';
 import { SIZE } from '../render/goblin-bones';
 import { Lens, type Air } from '../render/lens';
 import { Solid } from '../render/solid';
+import type { Looks } from '../render/goblin-gear';
 import { env, paintSurfaces } from '../render/surface';
 import type { Model, Pose } from '../render/rig';
 import { type Scene, STOPS, type StopId, gloomreach, gloomWay, ground } from './gloomreach';
@@ -20,6 +21,14 @@ interface There extends Extra { a: Solid; tall: number; now: number; shade?: boo
 const ease = (a: number, b: number, k: number, least: number) => { const d = b - a, m = Math.max(Math.abs(d) * k, least); return Math.abs(d) <= m ? b : a + Math.sign(d) * m; };
 const swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, POOL = 6;
 
+/** The road and the city share their light. The city has no haze, wet or lamps on the ground of its own, so it sets those aside, and says how to put them back. */
+const DARK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); DARK.needsUpdate = true;
+function borrow() {
+  const { uLight, uFlame, uLamp, uSpore, uMist, uHaze, uWet, uRing, uClear, uStandA, uStandB, uT } = env, vecs = [uFlame, uLamp, uSpore, uMist, uRing, uStandA, uStandB].map((u) => { const v = u.value, was = v.clone(); return () => (v as THREE.Vector3).copy(was as THREE.Vector3); }), nums = [uHaze, uWet, uClear, uT].map((u) => { const was = u.value; return () => { u.value = was; }; }), light = uLight.value;
+  uLight.value = DARK; uHaze.value = 0.5; uWet.value = 0; uClear.value = 0; uMist.value.set(0); for (const u of [uRing, uStandA, uStandB]) u.value.set(0, 0, 0);
+  return () => { uLight.value = light; for (const f of [...vecs, ...nums]) f(); };
+}
+
 export class Stroll {
   readonly route = gloomWay(); readonly walker = new Walker(this.route, 1.2);
   private gl: THREE.WebGLRenderer; private lens: Lens; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(40, 1, 0.3, 160);
@@ -28,7 +37,8 @@ export class Stroll {
   private t = 0; private turn = Math.PI / 2; private look = new THREE.Vector3(); private yaw = NaN; private pitch = 0; private dist = 11; private stepped = -1; private drawn = -1;
   private size = { w: 0, h: 0, one: 1, W: 1, H: 1 }; private ms = 16; private slow = 0; private talk: There | null = null; private lean = 0;
   private air: Air = { lamps: [], focus: 11, near: 0.1, far: 0.24, blur: 0.5, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.62, 0.2], steps: [26, 0.7] };
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement, looks?: Looks) {
+    if (looks) this.hero.wear(looks); this.lent = borrow();
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl);
     paintSurfaces(this.gl, true); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl, true));
     const s = this.scene; s.background = new THREE.Color('#123c44'); s.fog = new THREE.FogExp2('#174a53', 0.0125); s.add(new THREE.HemisphereLight('#68a4a8', '#241a16', 1.05), this.hero.mesh, this.cam);
@@ -36,6 +46,9 @@ export class Stroll {
     this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -0.002; this.key.shadow.normalBias = 0.04; this.key.shadow.camera.near = 1; s.add(this.key, this.key.target);
     for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight('#ffa850', 0, 10, 1.7); s.add(l); this.pool.push({ l, on: null, k: 0 }); }
   }
+  /** Everything goes back: the graphics memory with the picture it belonged to, and the light to whoever had it before. */
+  dispose() { this.gone = true; this.lent(); this.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); this.scene.clear(); this.city = null; this.folk = []; this.gl.dispose(); this.gl.forceContextLoss(); }
+  private lent: () => void; private gone = false;
   /** Puts the city up a piece at a time. told: how far along, 0..1. */
   async raise(extras: Extra[], told: (k: number) => void) {
     const breathe = () => new Promise((f) => setTimeout(f)); let n = 0, since = performance.now(); const building = gloomreach();
@@ -68,7 +81,7 @@ export class Stroll {
     this.air.lamps = this.pool.filter((q) => q.on && q.k > 0).map((q) => ({ p: q.l.position, c: q.l.color, k: q.on!.air * q.k }));
   }
   frame(dt: number) {
-    if (!this.city) return; const raw = dt; dt = Math.min(dt, 0.05); const t = (this.t += dt), { walker: k, route, hero, cam } = this; env.uT.value = t; env.uFlame.value.set(5, 2.4, 0.7); env.uLamp.value.set(5.4, 3, 1.1); env.uSpore.value.set(0.3, 1.5, 1.2);
+    if (!this.city || this.gone) return; const raw = dt; dt = Math.min(dt, 0.05); const t = (this.t += dt), { walker: k, route, hero, cam } = this; env.uT.value = t; env.uFlame.value.set(5, 2.4, 0.7); env.uLamp.value.set(5.4, 3, 1.1); env.uSpore.value.set(0.3, 1.5, 1.2);
     k.step(dt); const at = route.at(k.s), who = this.talk; let to = Math.atan2(at.dx * k.way, at.dz * k.way);
     if (!k.going && who) to = Math.atan2(who.a.mesh.position.x - at.x, who.a.mesh.position.z - at.z);
     this.turn = swing(this.turn, to, 1 - Math.exp(-dt * 8)); hero.mesh.position.set(at.x, at.y + 0.015, at.z);

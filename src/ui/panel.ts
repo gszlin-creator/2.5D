@@ -44,6 +44,9 @@ export class Panel {
       b.onclick = () => { this.lent = false; this.turn(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
     });
+    // a place to go, not a page to open
+    const go = make<HTMLButtonElement>('<button class="slab" id="places" data-tab="places" data-cut="n" data-fill="var(--bone2)">Places</button>'); go.dataset.rest = go.dataset.fill;
+    go.onclick = () => { if (get().bossRun) this.hint('Not in the middle of a boss.', 3); else slam($('boards'), () => { this.open(null); this.onPlaces(); }); }; $('tabs').append(go);
     let hold = 0; const mug = $('face'), drop = () => clearTimeout(hold); mug.oncontextmenu = (ev) => ev.preventDefault();
     mug.onpointerdown = () => { drop(); hold = window.setTimeout(() => this.report(), 700); }; for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mug.addEventListener(ev, drop);
     $('bossFace').innerHTML = thing('boss'); chips($('boss'));
@@ -71,9 +74,10 @@ export class Panel {
   }
   private get wide() { return roomy(this.layout); }
 
+  onPlaces: () => void = () => {};
   /** A tap at the right moment helps him along. */
   onHelp: (job: WorkId) => void = () => {};
-  private lend() { const s = this.get(), job = jobOf(s); if (job !== 'fight' && help(s)) this.onHelp(job); }
+  private lend() { if ($('game').inert) return; const s = this.get(), job = jobOf(s); if (job !== 'fight' && help(s)) this.onHelp(job); }
   private trades = new Trades({
     get: () => this.get(), act: (ok) => this.act(ok), sheet: $('sheet'), want: (m) => this.wish(m), fit: (id) => this.act(fit(this.get(), id)), skills: () => this.turn('rotation'),
     redraw: (way) => { const top = () => { this.draw(); if (way) { const b = $('sheet').querySelector('.body'); if (b) b.scrollTop = way === 'rise' ? this.slid : 0; } }; if (way === 'dive') this.slid = $('sheet').querySelector('.body')?.scrollTop ?? 0; if (way === 'dive' || way === 'rise') { if (way === 'dive') this.eyes.push(this.press); dive($('sheet'), way, way === 'rise' ? this.eyes.pop() ?? this.press : this.press, top); } else top(); },
@@ -138,7 +142,7 @@ export class Panel {
     if (fresh && t === 'gear') { this.newly = s.fresh ?? []; s.fresh = []; if (this.newly.length) this.pocket = 'sack'; }
     if (t !== 'jobs' || (fresh && this.tab === 'jobs')) this.trades.open(null); this.tab = t;
     if (t) this.seen.delete(t);
-    for (const b of $('tabs').querySelectorAll('button')) {
+    for (const b of $('tabs').querySelectorAll<HTMLElement>('[aria-controls]')) {
       const on = b.dataset.tab === t;
       b.setAttribute('aria-expanded', String(on)); b.dataset.fill = on ? 'var(--green)' : b.dataset.rest; if (on) b.dataset.key = 'var(--bone)'; else delete b.dataset.key;
       cut(b);
@@ -438,7 +442,7 @@ export class Panel {
 
     const afford = (Object.keys(GEAR) as GearId[]).some((g) => s.gold >= gearCost(s.gear[g]));
     const choice = f.slots.some((x, i) => x && slotOpen(s, i) && marks(s, x.skill) >= TWIST_AT && twist(s, x.skill) === undefined);
-    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford || !!s.fresh?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : this.seen.has('rotation') || choice));
+    for (const b of $('tabs').querySelectorAll<HTMLElement>('[aria-controls]')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford || !!s.fresh?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : this.seen.has('rotation') || choice));
     // only when something becomes affordable, or stops being
     const purse = (Object.keys(GEAR) as GearId[]).map((g) => +(s.gold >= gearCost(s.gear[g]))).join('');
     if (this.tab === 'gear' && this.lastPurse !== purse) this.draw();

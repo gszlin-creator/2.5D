@@ -23,8 +23,10 @@ function load(): Saved | null {
     return d?.state?.v === 2 ? d : null;
   } catch { return null; }
 }
+/** When he left the road for the city, or 0. The road waits, and is caught up when he is back, just as if the game had been shut. */
+let inTown = 0;
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ state, at: Date.now() })); } catch { /* private mode: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ state, at: inTown || Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
 await ready;
@@ -86,14 +88,24 @@ trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.re
 
 panel.pay();
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
+panel.onPlaces = async () => {
+  if (inTown) return; inTown = Date.now(); save(); const game = document.getElementById('game')!, job = jobOf(state); game.inert = true; stage.rest();
+  const home = () => { const at = inTown; inTown = 0; game.inert = false; hiddenAt = 0; stage.wake(); resume(at); save(); last = performance.now(); debt = 0; requestAnimationFrame(frame); };
+  try {
+    const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]);
+    await visit({ looks: looksOf(state), shop: shopFor(state, save), back: { text: job === 'fight' ? 'To the road' : 'To work', go: home } });
+  } catch (e) { console.error(e); document.getElementById('town')?.remove(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
+};
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
 document.addEventListener('visibilitychange', () => {
+  if (inTown) return save();
   if (document.hidden) { hiddenAt = Date.now(); save(); }
   else { if (hiddenAt) resume(hiddenAt); last = performance.now(); debt = 0; }
 });
 addEventListener('pagehide', save);
 
 function frame(now: number) {
+  if (inTown) return;
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now; debt += dt;
   while (debt >= TICK) {
