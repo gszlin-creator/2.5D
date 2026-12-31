@@ -17,7 +17,7 @@ export interface Look {
   health(s: Sheet, w: number, h: number, k: number): void;
   /** u runs 0 to 1: over the screen, then with `out` off it again. */
   wipe(s: Sheet, u: number, out: boolean): void;
-  shout(s: Sheet, text: string, t: number, life: number, grand: boolean): void;
+  shout(s: Sheet, text: string, t: number, life: number, grand: boolean, id: string | null): void;
 }
 export const look: Look = mono;
 

@@ -57,7 +57,7 @@ export const KINDS = {
   block: { size: 1, ink: INK.ice, way: 'stamp', life: 0.9 },
   broken: { size: 1, ink: INK.violet, way: 'stamp', life: 0.9 },
   word: { size: 3, ink: INK.lime, way: 'slam', life: 1.3 },
-  call: { size: 1, ink: INK.bone, way: 'unroll', life: 1.05, scroll: 'plain' },
+  call: { size: 1, ink: INK.bone, way: 'unroll', life: 1.2, scroll: 'plain' },
   callcore: { size: 1, ink: INK.bone, way: 'unroll', life: 1.4, scroll: 'grand' },
   // conditions, each in the colour of what causes it
   hot: { size: 1, ink: INK.fire, way: 'stamp', life: 1.1 },
@@ -107,7 +107,8 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 
 /** A skill's name, called out in the look's own way. How big its dots are depends on the room. */
-const CALL = (wide: number, grand: boolean) => ((wide < 390 ? 2.5 : wide < 900 ? 3 : 4) + +(grand && wide >= 390)) / 2;
+const CALL = (wide: number, grand: boolean) => (grand ? wide < 390 ? 1.25 : wide < 900 ? 2 : 2.5 : wide < 900 ? 1 : 1.5);
+const idOf = (name: string) => Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
 
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
@@ -121,7 +122,7 @@ class Label {
   }
   private c?: HTMLCanvasElement; private s?: Sheet; private said: [string, boolean] = ['', false]; private still = '';
   /** Draws a call-out as it is t seconds in. In between its coming and going it stands still and is left alone. */
-  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1]); this.s.to(this.c); }
+  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1], idOf(this.said[0])); this.s.to(this.c); }
   set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {
@@ -140,9 +141,9 @@ const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-
 
 export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
-  /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. */
+  /** roof: what to keep clear of along the top, in CSS pixels, for something that reaches as far right as that x. floor: where the controls along the bottom begin. */
   private c = document.createElement('canvas');
-  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0) { host.append(this.c); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
+  constructor(private host: HTMLElement, private roof: (x: number) => number = () => 0, private floor: () => number = () => Infinity) { host.append(this.c); this.g = this.c.getContext('2d')!; void document.fonts.load('25px "Underdeep Gothic Pixel"'); }
 
   /** cell: the size of one of the picture's pixels, in CSS pixels, so that flashes and sparks are drawn on its grid.
       right: how much of the view buttons lie over on that side. */
@@ -182,11 +183,8 @@ export class Numbers {
     }
     // the finisher's crosses the whole view, along the floor below the two of them
     if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.68 : 0.64); } else
-    // a scroll only ever moves up, or it would come down over him: to where it hides least of what is already there
-    if (k.scroll) {
-      const hides = (y: number) => this.live.reduce((n, q) => n + (q.t < q.k.life * 0.8 ? Math.max(0, Math.min(p.x + hw, q.nx + Math.max(q.s.w, q.over?.w ?? 0) / 2) - Math.max(p.x - hw, q.nx - Math.max(q.s.w, q.over?.w ?? 0) / 2)) * Math.max(0, Math.min(y + s.h / 2, q.ny + q.s.h / 2) - Math.max(y - s.h / 2, q.ny - q.s.h / 2 - (q.over?.h ?? 0))) : 0), 0);
-      let best = p.y, least = hides(best); for (let y = p.y - 2; y >= roof && least > 0; y -= 2) { const n = hides(y); if (n < least) { least = n; best = y; } } p.y = best;
-    }
+    // a skill's name comes in from the left edge, low down, under the two of them and over the controls
+    if (k.scroll) this.low(p);
     p.nx = p.x; p.ny = p.y;
     if (this.live.length > 24) this.drop(this.live.shift()!);
     this.live.push(p);
@@ -207,6 +205,7 @@ export class Numbers {
     for (const s of this.sparks) { s.t += dt; s.vy += 260 * dt; s.x += s.vx * dt; s.y += s.vy * dt; const n = s.big && s.t < s.life * 0.5 ? 2 : 1; g.fillStyle = s.c; g.fillRect(Math.round(s.x), Math.round(s.y), n, n); }
     this.sparks = this.sparks.filter((s) => s.t < s.life);
   }
+  private low(p: Pop) { p.x = p.s.w / 2; p.y = Math.min(this.h, this.floor() / this.cell) - p.s.h * 0.46; }
   private draw(p: Pop): void {
     const { t, k, dir, seed } = p; let dx = 0, dy = 0, big = 1, white = false, show = k.scroll ? 1 : Math.min(1, (k.life - t) / 0.2); const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3;
     if (!STILL) switch (k.way) {
@@ -223,7 +222,7 @@ export class Numbers {
         if (u > 0.72) dy -= 26 * (u - 0.72) ** 2 * 10; break; }
       case 'stamp': big = 1 + 0.7 * Math.max(0, 1 - t / 0.08); white = t < 0.05; break;
       // snaps open, and rolls up again when it is done
-      case 'unroll': break;
+      case 'unroll': if (k.scroll === 'plain') this.low(p); break;
     }
     const x = p.x + dx; let y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
     // a number on its way up stops under a word that is standing there, or neither can be read

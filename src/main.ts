@@ -29,7 +29,11 @@ const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
-const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidden && x > foe.offsetLeft - 20 ? foe.offsetTop + foe.offsetHeight + 4 : 96));
+const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidden && x > foe.offsetLeft - 20 ? foe.offsetTop + foe.offsetHeight + 4 : 96), () => {
+  // the highest of whatever stands along the bottom, on the left where a skill's name comes in
+  const view = document.getElementById('view')!.getBoundingClientRect(), tops = ['castbar', 'boss', 'skills', ...(view.height < 500 ? [] : ['hint'])].map((id) => document.getElementById(id)!.getBoundingClientRect()).filter((r) => r.height && r.top > view.top + view.height * 0.45 && r.left < view.left + view.width * 0.6).map((r) => r.top);
+  return Math.min(view.bottom, ...tops) - view.top;
+});
 const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o));
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
