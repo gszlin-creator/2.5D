@@ -764,7 +764,7 @@ export class Stage {
   }
   /** The moment a piece of work pays. */
   private hauled(job: WorkId, amount: number) {
-    const p = this.heroAt, splash = HAUL[job]; if (splash) cue(splash);
+    const p = this.heroAt, splash = this.site?.brings ? 'swish' as const : HAUL[job]; if (splash) cue(splash);
     if (job === 'forage') {
       this.play('hook', 0.9); const from = p.clone(), up = this.site?.catch; if (up) from.add(up); else { from.x += 2.4; from.y -= 0.8; from.z += 0.25; } const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
       this.spray(16, from.x, from.y + 0.1, from.z, this.site?.brings === 'egg' ? GOLD : this.site?.brings ? EMBER : ICE, 1.3, 3, 0.08, 0.6, 8);
@@ -780,7 +780,7 @@ export class Stage {
     if (job !== 'tinker' && amount) this.later(0.35, () => this.number(`+${amount} ${job === 'forage' ? 'grub' : 'scrap'}`, job === 'forage' ? 'heal' : 'scrap', p, 2.2));
   }
   /** Sparks where the pick or the hammer comes down. */
-  private struckWork(hard: boolean) { cue(hard ? 'pick' : 'hammer'); const p = this.heroAt, y = hard ? 0.82 : 0.65, d = hard ? 1.5 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
+  private struckWork(hard: boolean) { if (this.spot === 'bell') cue('splash', { vol: 0.35 }); else cue(hard ? 'pick' : 'hammer'); const p = this.heroAt, y = hard ? 0.82 : 0.65, d = hard ? 1.5 : 1.1; this.spray(hard ? 10 : 9, p.x + this.dir.x * d, p.y + y, p.z + this.dir.y * d + 0.1, hard ? DUST : EMBER, hard ? 0.8 : 3, hard ? 2.8 : 3.2, 0.07, 0.5, 8); if (hard) this.shake = Math.max(this.shake, 0.08); }
   private stepped = -1; private way = 0; private wayAt = 0; private legs = 0;
   private loads = 0;
   private strokes = 0; private lastStroke = 0;
