@@ -7,6 +7,7 @@ import {
 import { type Event, type State, type Away, bladePower, clearedOf, placeOf, setPlace, carry, handOf, loadOf, looksOf, ownedOf, sackPower, jobMarks, jobOf, paceOf, setJob, buyGear, challenge, equip, lanternPower, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, twist, unlocked } from '../sim/engine';
 import { ALTERS, FINDS, SPOTS, type Make, SUPPERS } from '../sim/work';
 import { alteredOf, findsOf, goTo, help, nextFind, priceOf, ripe, spare, spotOf, want } from '../sim/engine';
+import { ITEMS } from '../sim/hoard';
 import { Trades, lacks, nameOf, standing } from './trades';
 import { type Glyph, find, burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
 import { look, place } from './look';
@@ -203,6 +204,8 @@ export class Panel {
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Places.', 8); this.seen.add('places'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
       case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” Hold it or throw it, under Sack.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
+      case 'thing': { const k = ITEMS[e.id]; this.queue(`Found: ${k.name}. ${s.broken?.includes(k.id) ? 'It’s broken. Mend it at the bench.' : `${k.gives}: ${k.says}`}`, 7); if (this.tab === 'gear') this.draw(); break; }
+      case 'notes': this.queue(`Nothing left to find here. ${e.amount} study material and ${e.gold} gold instead.`, 5); break;
       case 'turn': this.hint(`${TEMPERS[e.id].quip}`, 3); break;
       case 'rooted': this.queue(`${KNOTS[e.id].name} is his. ${KNOTS[e.id].rule}`, 7); if (this.tab === 'rotation') this.draw(); break;
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
