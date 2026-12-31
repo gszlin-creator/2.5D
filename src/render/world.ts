@@ -206,6 +206,8 @@ const DRESS: Record<RegionId, (p: Pen) => void> = {
   },
 };
 const p0 = (i: number) => i * CHUNK;
+/** What may lie between the camera and the road. */
+const LOW = new Set<Item>(['rubble0', 'rubble1', 'rubble2', 'bones0', 'bones1', 'slag1', 'tuft0', 'tuft1']);
 
 /** What drifts through the air of each region: rises like embers, falls like drips, or wanders like dust. */
 const AIRS: Record<RegionId, { up: number; down: number; drift: number }> = { chapel: { up: 0.15, down: 0, drift: 0.7 }, undercroft: { up: 0, down: 0.4, drift: 0.35 }, pit: { up: 0.85, down: 0, drift: 0.15 }, rootvault: { up: 0.1, down: 0.05, drift: 0.85 } };
@@ -283,8 +285,8 @@ export class World {
           }
           // what has fallen, rolled or been left
           for (let k = 0; k < look.litter; k++) {
-            const x = r() * CHUNK, front = k % 3 === 0, z = front ? edge(x, 2.9 + r() * 2.6) : edge(x, -2.5 - r() * 5), id = look.scraps[Math.floor(r() * look.scraps.length)] as Item;
-            if (free(x, z, 0.35)) set(id, x, z, { turn: r() * 6.28, s: (front ? 0.75 : 0.85) + r() * 0.35 });
+            const x = r() * CHUNK, front = k % 3 === 0, z = front ? edge(x, 2.9 + r() * 2.6) : edge(x, -2.5 - r() * 5), any = look.scraps[Math.floor(r() * look.scraps.length)] as Item, id = front && !LOW.has(any) ? 'rubble0' : any; // the camera is low: nothing on its side may reach his knees
+            if (free(x, z, 0.35)) set(id, x, z, { turn: r() * 6.28, s: (front ? 0.55 : 0.85) + r() * (front ? 0.2 : 0.35) });
           }
           for (let k = 0; k < 4; k++) { const x = r() * CHUNK, z = riverZ(x + x0) + (k % 2 ? 2.4 : -2.7) + r() * 0.7; set(k % 2 ? 'boulder0' : 'boulder1', x, z, { turn: r() * 6.28, s: 0.6 + r() * 0.7 }); }
           for (let k = 0; k < look.teeth; k++) set(k % 2 ? 'teeth0' : 'teeth1', r() * CHUNK, -6.5 - r() * 8, { y: 0.4 + r() * 2, turn: r() * 6.28, s: 0.9 + r() * 0.4 });
@@ -311,11 +313,11 @@ export class World {
             C.lerpColors(blade[0], blade[1], Math.min(1, Math.max(0, patch * 0.22 + 0.42 + (r() - 0.5) * 0.4)));
             if (t === 5 || t === 7) C.lerp(WHITE, 0.45); if (t === 2) C.lerp(STRAW, 0.5);
             tile.setX(plants.count, t); plants.setColorAt(plants.count, C);
-            put(plants, x, y - 0.03, z, far ? 1.5 : 0.85 + r() * 0.35, r() * 3.1, lift * (d < look.wide + 0.8 ? 0.6 : 1));
+            put(plants, x, y - 0.03, z, far ? 1.5 : 0.85 + r() * 0.35, r() * 3.1, lift * (d < look.wide + 0.8 ? 0.6 : 1) * (z > roadZ(wx) ? 0.55 : 1));
           }
           tile.needsUpdate = true;
           for (let k = 0; k < look.bushes; k++) {
-            const x = r() * CHUNK, front = k % 5 === 4, z = front ? 5.2 + r() * 3 : -3.4 - r() * 4.6, c = palette[Math.floor(r() * palette.length)], v = 0.85 + r() * 0.3;
+            const x = r() * CHUNK, z = -3.4 - r() * 4.6, c = palette[Math.floor(r() * palette.length)], v = 0.85 + r() * 0.3;
             if (!free(x, z, 0.3) || (plot && Math.abs(x + x0 - plot.x) < plot.r)) continue;
             bushes.setColorAt(bushes.count, C.setRGB(c[0] * v, c[1] * v, c[2] * v)); put(bushes, x, height(x + x0, z), z, 0.7 + r() * 0.6, r() * 6.28);
           }

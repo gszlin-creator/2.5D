@@ -45,11 +45,12 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Camera bearings as [yaw, pitch, facing]. Yaw 0 is side on to the road, below 0 follows from behind, above 0 looks back.
     Facing is how the fighters stand to the camera: -1 shows the Merchant's back and the foe's face, 1 the other way round. */
 const SHOTS = {
-  walk: [[-1.0, 0.36, 0], [0.75, 0.25, 0], [-0.5, 0.5, 0], [-1.1, 0.22, 0], [0.95, 0.36, 0], [0.15, 0.34, 0]],
+  // low, so that the roof and whatever stands at the back are in the picture; mostly from ahead, where his face shows past the sack
+  walk: [[0.75, 0.17, 0], [-0.5, 0.22, 0], [0.95, 0.2, 0], [0.15, 0.17, 0], [0.55, 0.14, 0], [-0.85, 0.17, 0]],
   // always from his side of the fight: from the other, the foe stands in front of whatever he is doing
-  fight: [[-0.6, 0.44, -0.8], [-0.25, 0.32, -0.35], [-0.95, 0.46, -0.5], [-0.4, 0.27, -0.6], [0.1, 0.32, -0.1], [-0.7, 0.34, -0.9]],
+  fight: [[-0.5, 0.23, -0.7], [-0.25, 0.19, -0.35], [-0.7, 0.25, -0.5], [-0.4, 0.17, -0.6], [0.1, 0.19, -0.1], [-0.6, 0.2, -0.8]],
   // never from its far side: anything this big would stand between him and the camera
-  boss: [[-0.6, 0.36, -0.75], [-0.3, 0.3, -0.4], [-0.45, 0.24, -0.6]],
+  boss: [[-0.6, 0.2, -0.75], [-0.3, 0.17, -0.4], [-0.45, 0.14, -0.6]],
 } as const;
 
 const MAX = 700;
@@ -811,7 +812,7 @@ export class Stage {
     const tight = !calm && this.close > 0; const back = foe?.giant && boss ? narrow ** 0.55 * (1 + this.short * 0.7) : narrow; this.zoom += ((foe?.giant?.zoom ?? (boss ? 1.7 : foe ? 1.15 : 1)) * (tight ? (this.cam.aspect < 0.75 ? 0.94 : boss ? 0.8 : 0.86) : 1) * (site ? site.shot[2] : foe?.giant ? (1 + this.room) / 2 : this.room) * back - this.zoom) * (tight ? 1 - Math.exp(-dt * 7) : e);
     // Swing gently to the current shot and keep breathing round it. Wide screens see further to the side, so they turn less.
     const wide = this.cam.aspect > 1 ? 0.8 : 1, sway = calm ? 0 : 1;
-    const shot = site?.shot ?? (calm ? [-0.4, 0.36] : this.shot);
+    const shot = site?.shot ?? (calm ? [-0.4, 0.2] : this.shot);
     this.yaw += (shot[0] * wide + Math.sin(t * 0.21) * 0.1 * sway - this.yaw) * slow;
     this.pitch += (shot[1] + Math.sin(t * 0.17 + 1) * 0.025 * sway - this.pitch) * slow;
     this.shake = Math.max(0, this.shake - dt * 1.4); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.6);
@@ -836,8 +837,9 @@ export class Stage {
     this.amb.color.copy(this.air.amb); this.amb.groundColor.copy(this.air.gnd); this.amb.intensity = mix(a.ai, b.ai);
     const el = mix(a.el, b.el), sx = Math.round(look.x * 4) / 4;
     this.sun.target.position.set(sx + 1, 0, -3); this.sun.position.set(sx + 1 - Math.cos(el) * 24, Math.sin(el) * 32, -3 + Math.cos(el) * 15);
-    const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
-    this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); this.haze.color.copy(this.air.low).lerp(this.air.top, 0.35);
+    const su = this.sky.material.uniforms; su.top.value.copy(this.air.top); su.low.value.copy(this.air.low).multiplyScalar(0.5); su.night.value = this.night; su.t.value = t; this.sky.position.copy(this.cam.position);
+    this.art.lit.value.copy(this.air.amb).multiplyScalar(0.75).add(C.copy(this.air.key).multiplyScalar(0.5)).multiplyScalar(0.55 + 0.6 * this.world.lampsLit); this.haze.color.copy(this.air.low).lerp(this.air.top, 0.35).multiplyScalar(0.6); // the far end of a cavern: paler than the fight, never as pale as a sky
+   
     this.world.update(look.x, t, this.night, this.sun.color, this.air.spore, this.haze.color);
     this.lamp.position.set(at.x - 0.7, at.y + 2.1, at.z + 0.9); this.lamp.intensity = (2.6 + this.night * 3.4) * (0.95 + Math.sin(t * 11) * 0.05);
     hero.u.glow.value = 0.35 + this.night * 0.55; if (foe) foe.u.glow.value = 0.35 + this.night * 0.55;
@@ -861,7 +863,7 @@ export class Stage {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); if (b.ink) { p.copy(this.inkAt).project(this.cam); b.spot.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
       if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
-      if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.55 : 0.5; }
+      if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.22 : 0.5; }
       this.art.low = this.stand; (this.motes.geometry as THREE.BufferGeometry).setDrawRange(0, this.stand && foe ? mp.count >> 1 : mp.count); this.world.hush(this.stand && !!foe);
       if (!view) { const s = this.stood2, p1 = this.foeAt; if (this.stand) { s.a.set(at.x, at.z, 2.6); s.b.set(p1.x, p1.z, foe ? 1.8 + (foe.giant ? foe.tall * 0.55 : 1.2) : 0.01); } v.stand = this.stand ? s : undefined; env.uClear.value = this.layered ? 1 : 0; env.uStandA.value.copy(s.a); env.uStandB.value.copy(s.b); if (!this.stand) env.uStandA.value.z = 0; }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
