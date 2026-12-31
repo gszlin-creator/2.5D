@@ -18,7 +18,10 @@ import type { Clay } from './clay';
 import { type Model, type Pose, still } from './rig';
 import { Loose } from './loose';
 import type { Building } from './painted';
-import { type Site, SITES } from './sites';
+import { type Site, type SiteId, SITES } from './sites';
+import type { Haunt, PlaceId, Stand } from './places';
+import { FOLK } from './folk';
+import { FINDS, PAIRS, type PersonId } from '../sim/people';
 import { type Giant, GIANTS } from './giants';
 import { Solid } from './solid';
 import { Papers, Receipt } from './spectacle';
@@ -134,8 +137,8 @@ export class Stage {
   private expect(mile: number, a = regionAt(mile)) { const b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
-  private rising = new Map<WorkId, Building>(); private worker = false;
-  private place(job: WorkId, ms = Infinity) {
+  private rising = new Map<SiteId, Building>(); private worker = false;
+  private place(job: SiteId, ms = Infinity) {
     let site = this.sites.get(job); if (site) return site; let b = this.rising.get(job); if (!b) { const made = SITES[job](); if ('next' in made) this.rising.set(job, b = made); else site = made; }
     for (const end = performance.now() + ms; b && !site && performance.now() < end;) { const q = b.next(); if (q.done) site = q.value; }
     if (site) { this.rising.delete(job); this.sites.set(job, site); site.group.visible = false; this.scene.add(site.group); } return site;
@@ -257,19 +260,19 @@ export class Stage {
       sixty pixels tall. A bigger screen shows more of the place, or enlarges the same pixels further. */
   private sit(v: View, w: number, h: number) {
     const dpr = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * dpr), H = Math.round(h * dpr), free = [Math.max(w * 0.35, w - this.under.right) * dpr, Math.max(h / 2, h - this.under.bottom / 0.85) * dpr];
-    const unit = Math.max(Math.min(free[0] / v.room[0], free[1] / v.room[1]), free[0] / 13), px = Math.max(1, Math.round(unit / 39)), one = unit / px, { cam } = this;
+    const unit = Math.max(Math.min(free[0] / v.room[0], free[1] / v.room[1]), free[0] / (v.wide ?? 13)), px = Math.max(1, Math.round(unit / 39)), one = unit / px, { cam } = this;
     this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.lens.resize({ w: W, h: H, px }); const [lw, lh] = this.lens.size; this.site?.resize?.(lw, lh); this.art.glints.u.res.value.set(lw, lh); this.art.glints.u.cell.value = 1;
     // the film is one unit to `one` pixels where he stands; the screen shows the part of it that puts his feet where they belong
     const film = 2 * v.focus * Math.tan((v.fov * Math.PI) / 360) * one; cam.fov = v.fov; cam.position.copy(v.eye); cam.lookAt(v.aim); cam.aspect = 1; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    const p = this.site!.spot.clone().project(cam); this.film = [film, Math.round((p.x * 0.5 + 0.5) * film - (v.at[0] * free[0]) / px), Math.round((-p.y * 0.5 + 0.5) * film - (v.at[1] * free[1]) / px), lw, lh];
+    const p = (v.pin ?? this.site!.spot).clone().project(cam); this.film = [film, Math.round((p.x * 0.5 + 0.5) * film - (v.at[0] * free[0]) / px), Math.round((-p.y * 0.5 + 0.5) * film - (v.at[1] * free[1]) / px), lw, lh];
     this.sparks.scale.value = film / 2 / Math.tan((v.fov * Math.PI) / 360);
   }
   private film = [1, 0, 0, 1, 1]; private slide: [number, number] = [0, 0];
   /** How the road and its fights look through the Lens, and what a blow does to it. */
   private open: Haze = { lamps: [], focus: 14, near: 0.2, far: 0.14, blur: 0.5, air: 0.022, mist: new THREE.Color(), mistK: 0.5, exposure: 1.15, clear: 0.3, keep: [0.62, 0.35], steps: [26, 0.7] }; private beat = { rush: 0, dim: 0, hurt: 0, ink: 0, dye: this.dye, eye: new THREE.Vector2(), spot: new THREE.Vector2() };
   /** Where he is working, if he is not fighting. Built the first time it is wanted, and kept. */
-  private site: Site | null = null; private job: WorkId | null = null; private toil = 0; private sites = new Map<WorkId, Site>();
-  private settleIn(job: WorkId | null) {
+  private site: Site | null = null; private job: SiteId | null = null; private toil = 0; private sites = new Map<SiteId, Site>();
+  private settleIn(job: SiteId | null) {
     if (this.site) this.site.group.visible = false;
     this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.host(null);
     if (!job) return this.dress(undefined);
@@ -285,10 +288,41 @@ export class Stage {
   }
   /** How far along the work is, 0..1 to the next haul. */
   setWork(k: number) { this.toil = k; }
-  get working() { return !!this.job; }
+  get working() { return !!this.job && !this.haunt; }
+
+  /** Where he has gone to see people, if he has. Nothing is fought or earned meanwhile. */
+  haunt: PlaceId | null = null; private folk = new Map<PersonId, Solid>(); private stands: Stand[] = [];
+  private person(id: PersonId) { let p = this.folk.get(id); if (!p) { this.folk.set(id, p = new Solid(FOLK[id](), 1, true)); } return p; }
+  visit(p: PlaceId | null, s: State) {
+    if (p !== this.haunt) {
+      const back = this.haunt && !p; this.haunt = p; for (const f of this.folk.values()) f.mesh.removeFromParent(); this.stands = []; this.carried = null;
+      if (back) { this.job = null; if (this.site) this.site.group.visible = false; this.site = null; this.settleIn(null); return this.restore(s); }
+      this.acts = []; this.timers = []; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.walking = false; this.ringX = null; this.world.showRing(null); this.settleIn(p);
+    }
+    this.arrange(s);
+  }
+  /** Everyone to their places, after anything has changed. */
+  arrange(s: State) {
+    if (!this.haunt) return; const next = (this.site as Haunt).arrange(s), here = new Set(next.map((q) => q.id)); for (const [id, f] of this.folk) if (!here.has(id)) f.mesh.removeFromParent();
+    this.stands = next.map((q) => ({ ...q })); for (const { id, at } of this.stands) { const f = this.person(id); f.mesh.position.copy(at); f.mesh.scale.setScalar(1); if (!f.mesh.parent) this.scene.add(f.mesh); }
+  }
+  /** Where people and rooms are on the screen, for buttons to lie over. */
+  spots() {
+    const q = new THREE.Vector3(), put = (v: THREE.Vector3, up: number) => { q.copy(v); q.y += up; q.project(this.cam); return [(q.x * 0.5 + 0.5) * this.size.w, (-q.y * 0.5 + 0.5) * this.size.h] as const; };
+    return { folk: this.stands.map(({ id, at }) => { const tall = this.person(id).model.h * 0.86; return { id, foot: put(at, 0), head: put(at, tall) }; }), cells: this.haunt ? ((this.site as Haunt).cells ?? []).map((v) => ({ foot: put(v, 0), head: put(v, 3.6) })) : [] };
+  }
+  /** Whoever rides in the sack, seen from the chest up over the edge of it. */
+  private carried: Solid | null = null;
+  ride(id: PersonId | null) {
+    const want = id && !this.haunt ? this.person(id) : null; if (want === this.carried) return; this.carried?.mesh.removeFromParent(); this.carried = want; if (want) this.scene.add(want.mesh);
+  }
+  /** Somebody's picture for the menus. */
+  mug(id: PersonId) { let c = this.mugs.get(id); if (!c) this.mugs.set(id, c = trim(still(this.gl, FOLK[id](), 0.3, { anim: 'idle' }))); return c; }
+  private mugs = new Map<PersonId, HTMLCanvasElement>();
 
   /** Put things where a loaded save says they are, with no effects. */
   restore(s: State) {
+    if (this.haunt) return this.arrange(s);
     this.acts = []; this.worker = s.level >= 3;
     const job = s.job && s.job !== 'fight' ? s.job : null, moved = job !== this.job; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
@@ -441,6 +475,8 @@ export class Stage {
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'find': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(WEAPONS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
+      case 'pair': { const p = this.mark; this.number(PAIRS[e.id].name, 'word', p, this.foe ? Math.min(3.2, this.foe.tall + 0.7) : 2); this.pulse(p, 0xffc860, 10); break; }
+      case 'turnup': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(FINDS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
       case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
@@ -756,10 +792,10 @@ export class Stage {
     // hero
     if (this.foe && this.mine < BLOW * LANDS && !this.primed && !this.busy(true) && (t >= this.anim.until || (this.anim.name === 'hurt' && !this.hard))) { const move = BRAWL[this.blow % BRAWL.length]; if (move !== 'fling') { this.play(move, BLOW); const late = BLOW * LANDS - this.mine; this.anim.from -= late; this.anim.until -= late; this.primed = move; } }
     if (this.primed && (t >= this.anim.until || this.anim.name !== this.primed)) this.primed = null;
-    const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? ({ forage: 'fish', dig: 'dig', tinker: 'hammer' } as const)[this.job] : gait;
+    const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? ({ forage: 'fish', dig: 'dig', tinker: 'hammer', city: 'stand', warren: 'stand' } as const)[this.job] : gait;
     // three swings of the pick to a load, one blow of the hammer to a blow
     const swings = this.job === 'dig' ? 3 : 1, stroke = (this.toil * swings) % 1, nth = Math.floor(this.toil * swings);
-    if (site) { site.update(t, this.toil, site.view ? hero.rodEnd(this.rod) : null); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job !== 'forage') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }
+    if (site) { site.update(t, this.toil, site.view ? hero.rodEnd(this.rod) : null); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job === 'dig' || this.job === 'tinker') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }
     const swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
     const [rx, rz] = roadDir(this.x);
     this.turn = swing(this.turn, foe ? Math.atan2(this.dir.x, this.dir.y) : site ? site.turn : Math.atan2(rx, rz), 1 - Math.exp(-dt * 9));
@@ -771,6 +807,13 @@ export class Stage {
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings
     if (step !== this.stepped) { this.stepped = step; const glee = t - this.won < 1.6 ? 1 : 0, pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0, look: site ? 0 : Math.sin(this.yaw - this.turn) * (glee ? 1.2 : 0.9), glee }; hero.pose(this.turn, pose); }
+
+    if (draw) {
+      const calmly = (n: number): Pose => ({ t: t + n * 3.7, anim: 'idle', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 });
+      this.stands.forEach(({ id, turn }, n) => this.person(id).show(turn, calmly(n)));
+      if (this.carried) this.carried.show(this.turn - 0.5 * Math.sign(Math.sin(this.turn - this.yaw) || 1), calmly(1));
+    }
+    if (this.carried) { const h = hero.mesh.position, bob = Math.sin(this.legs * 2) * (this.walking ? 0.03 : 0.008), s = 0.4; this.carried.mesh.scale.setScalar(s); this.carried.mesh.position.set(h.x - Math.sin(this.turn) * 0.5, h.y + 0.62 + bob, h.z - Math.cos(this.turn) * 0.5); }
 
     // foe
     if (foe) {

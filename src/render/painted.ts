@@ -16,7 +16,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const SWAY = (t: number, n: number) => 1 + Math.sin(t * 11 + n * 3) * 0.035 + Math.sin(t * 4.3 + n * 5) * 0.03;
 
 /** The lamps of a room: light on things, and light in the air round them. They flicker together. */
-class Lamps {
+export class Lamps {
   readonly air: Burning[] = []; private all: { l: THREE.Light; k: number; n: number; a?: Burning }[] = [];
   constructor(private group: THREE.Group) {}
   /** air: how thick the haze looks round it. Left out, the light has no visible source. */
@@ -35,8 +35,8 @@ class Lamps {
     for (const { l, k, n, a } of this.all) { const q = a ? SWAY(t, n) : 1; l.intensity = k * q; if (a) a.k = (a as Burning & { full: number }).full * q; } }
 }
 /** How the haze lens treats every room: soft over clear, and more steps in the dark. What lies in front stays soft, or lamps in the wet floor break into level streaks. */
-const CLEAR = { keep: [0.62, 0], steps: [26, 0.7] } as const;
-const fogged = (c: string, d: number) => new THREE.FogExp2(c, d);
+export const CLEAR = { keep: [0.62, 0], steps: [26, 0.7] } as const;
+export const fogged = (c: string, d: number) => new THREE.FogExp2(c, d);
 
 /** One warm hole in the dark, over black water. */
 export function* quay(): Building {
@@ -174,7 +174,7 @@ export function* seam(): Building {
 }
 
 /** A sheet of something soft: f gives the point for u and v, both 0..1. It is seen from the side on which u runs right and v runs up. */
-function sheet(nu: number, nv: number, wide: number, high: number, f: (u: number, v: number) => [number, number, number]) {
+export function sheet(nu: number, nv: number, wide: number, high: number, f: (u: number, v: number) => [number, number, number]) {
   const g = new THREE.PlaneGeometry(1, 1, nu, nv), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i); p.setXYZ(i, ...f(u, v)); uv.setXY(i, u * wide, v * high); }
   g.computeVertexNormals(); return g;

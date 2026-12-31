@@ -7,10 +7,12 @@ import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } fr
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
+import { lapStart } from './lap';
 import { type Saved, further, pack, unpack } from './carry';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
-const KEY = 'lanternroad.v2';
+// A copy built for trying out the city keeps its own, and starts a little way in.
+const LAP = !!import.meta.env.VITE_LAP || (import.meta.env.DEV && location.search.includes('lap')), KEY = LAP ? 'underdeep.lap.v1' : 'lanternroad.v2';
 
 function load(): Saved | null {
   try {
@@ -27,6 +29,7 @@ const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
+if (LAP && !saved) lapStart(state);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -38,7 +41,7 @@ const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidde
 const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o));
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
-  const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();
+  const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.haunt ? 'ways' : stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();
   const beside = skills.height > skills.width, over = skills.width > 0 && skills.left < view.right && skills.top < view.bottom;
   // on a phone held sideways the open panel stands over the right half
   const sheet = document.getElementById('sheet')!.getBoundingClientRect(), cover = sheet.height >= view.height - 1 && sheet.left > view.left + 60 && sheet.left < view.right ? view.right - sheet.left : 0;
@@ -46,7 +49,9 @@ const frameFight = () => {
   const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
-const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(hand, pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight), {
+  visit: (p) => stage.visit(p, state), arrange: () => stage.arrange(state), mug: (id) => stage.mug(id), spots: () => stage.spots(),
+});
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
 new ResizeObserver(() => panel.arrange()).observe(document.getElementById('safe')!);
@@ -83,14 +88,15 @@ addEventListener('pagehide', save);
 
 function frame(now: number) {
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
-  last = now; debt += dt;
+  // while he is out visiting, the road waits where he left it
+  last = now; debt = panel.haunt ? 0 : debt + dt;
   while (debt >= TICK) {
     debt -= TICK;
     const ev = step(state);
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.arm(handOf(state), loadOf(state));
-  stage.setFight(state.enemy, state.party[0], debt);
+  if (!panel.haunt) stage.setFight(state.enemy, state.party[0], debt); stage.ride(state.rider ?? null);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs';
   stage.frame(dt);

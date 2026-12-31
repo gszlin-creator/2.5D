@@ -252,7 +252,7 @@ export function nextUp(s: State): Next | null {
   // with somebody at home, the boss comes first, and a joined pair is what to bring
   if (foe && housed && (!s.rider || (!joins(s).length && cellOf(s, s.rider) >= 0)) && about.length > 1) {
     const home = PERSON_IDS.find((id) => cellOf(s, id) >= 0)!, who = about.find((id) => cellOf(s, id) < 0) ?? about.find((id) => id !== s.rider)!;
-    return { text: 'Take somebody else along', note: `They join with whoever lives beside your nest${s.rider === home ? `. ${PEOPLE[home].name} can stay in` : ''}`, go: { to: 'city', who }, who };
+    return { text: 'Take somebody else along', note: `${PEOPLE[home].name} is in, beside your nest`, go: { to: 'city', who }, who };
   }
   if (foe && housed) return { text: `Beat ${foe.name.replace('The ', 'the ')}`, note: s.rider ? `${PEOPLE[s.rider].name} is coming too` : 'On your own', go: { to: 'boss' }, who: s.rider };
   if (s.rider && w && w.deed !== 'boss') {

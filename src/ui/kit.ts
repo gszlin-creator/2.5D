@@ -17,7 +17,7 @@ export function cut(e: HTMLElement) {
   const tag = look.snug && d.wedge ? e.querySelector<HTMLElement>(':scope > .price') : null;
   const s = new Sheet(w + bleed * 2 + Math.round(+(d.point ?? 0) * 1.2 / D), h + bleed * 2), what: Board['what'] = e.classList.contains('title') ? 'title' : d.tab ? 'tab' : e.classList.contains('row') ? 'row' : e.classList.contains('item') || e.classList.contains('twist') ? 'card' : 'button';
   if (d.frac) look.health(s, w, h, +d.frac);
-  else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round((tag ? tag.offsetWidth + 12 : +(d.wedge ?? 0)) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2 }[d.tab ?? ''] || 0) });
+  else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round((tag ? tag.offsetWidth + 12 : +(d.wedge ?? 0)) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2, places: 3 }[d.tab ?? ''] || 0) });
   place(under(e), s);
 }
 const fit = new ResizeObserver((es) => es.forEach((e) => cut(e.target as HTMLElement)));

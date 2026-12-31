@@ -8,6 +8,9 @@ import { type Event, type State, type Away, benchOf, bladePower, canTinker, clea
 import { burst, chips, cut, cutAll, disc, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
 import { look, place } from './look';
 import { overture } from './card';
+import { type Go, type PersonId } from '../sim/people';
+import { PLACE, Places, type Spots } from './places';
+import type { PlaceId } from '../render/places';
 import { setMug } from './look/mono';
 import { Sheet } from './look/dots';
 import { type Layout, layoutFor, roomy } from './layout';
@@ -18,8 +21,10 @@ function make<T extends HTMLElement = HTMLElement>(html: string) { const t = doc
 const short = (n: number) => (n < 10000 ? `${Math.floor(n)}` : n < 1e6 ? `${(n / 1000).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}m`);
 
 export type Pose = 'idle' | 'hone' | 'swing' | 'lamp';
-type Tab = 'rotation' | 'gear' | 'jobs';
-const TABS: Record<Tab, string> = { rotation: 'Skills', gear: 'Sack', jobs: 'Jobs' };
+type Tab = 'rotation' | 'gear' | 'jobs' | 'places';
+/** What the scene can do about people. */
+export interface Town { visit(p: PlaceId | null): void; arrange(): void; mug(id: PersonId): HTMLCanvasElement; spots(): Spots }
+const TABS: Record<Tab, string> = { rotation: 'Skills', gear: 'Sack', jobs: 'Jobs', places: 'Places' };
 
 export class Panel {
   private tab: Tab | null = null;
@@ -32,7 +37,7 @@ export class Panel {
   /** The panel is open only because there was room, not because the player asked. */
   private lent = false;
 
-  constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: (moved: boolean) => void, private onJob: () => void, private save: () => void, private onArrange: () => void) {
+  constructor(face: HTMLElement, private cut: (hand: WeaponId, pose: Pose) => HTMLCanvasElement, private get: () => State, onBoss: (moved: boolean) => void, private onJob: () => void, private save: () => void, private onArrange: () => void, private town: Town) {
     $('face').append(face);
     (Object.keys(TABS) as Tab[]).forEach((t, i) => {
       const b = make<HTMLButtonElement>(`<button class="slab" data-tab="${t}" data-cut="n" data-fill="${i === 1 ? 'var(--bone2)' : 'var(--bone)'}" aria-expanded="false" aria-controls="sheet">${TABS[t]}</button>`);
@@ -56,9 +61,36 @@ export class Panel {
       };
       $('skills').append(root);
     }
+    this.places = new Places({
+      get, save, visit: (p) => this.visit(p), go: (g) => this.go(g), draw: () => this.draw(), arrange: () => town.arrange(), mug: (id) => town.mug(id), spots: () => town.spots(), hint: (t, n) => this.hint(t, n),
+      show: (on) => { if (on) { this.lent = false; if (this.tab === 'places') this.draw(true); else this.open('places'); } else if (this.wide) this.draw(true); else this.open(null); }, card: (a, b, c) => overture($('view'), a, b, c, false, 3.6),
+    });
     this.open(null); $('game').classList.toggle('working', jobOf(get()) !== 'fight');
     this.arrange();
     cutAll($('game'));
+  }
+  readonly places: Places;
+  get haunt() { return this.places?.haunt ?? null; }
+  /** Off to see people, or back again. The road waits where he left it. */
+  visit(p: PlaceId | null, then?: () => void) {
+    slam($('boards'), () => {
+      this.places.open(p); this.town.visit(p); $('game').classList.toggle('visiting', !!p); this.hint(''); this.ways();
+      if (!p) { this.open(null); this.work(); } else { this.open(null); this.onArrange(); if (this.wide) this.open('places'); overture($('view'), PLACE[p].name, p === 'city' ? 'A city, upside down' : 'Home, more or less', PLACE[p].quip); }
+      then?.();
+    });
+  }
+  /** The ways out of a place, where the tabs are otherwise. */
+  private ways() {
+    const w = $('ways'), h = this.haunt; w.hidden = !h; $('tabs').hidden = !!h; if (!h) { w.replaceChildren(); return; }
+    const to = h === 'city' ? 'warren' as const : 'city' as const, a = make<HTMLButtonElement>(`<button class="slab" data-tab="rotation" data-cut="n" data-fill="var(--bone)">Leave</button>`), b = make<HTMLButtonElement>(`<button class="slab" data-tab="gear" data-cut="n" data-fill="var(--bone2)">${to === 'city' ? 'Overhead' : 'Warren'}</button>`);
+    a.onclick = () => { if (this.tab && !this.wide) this.places.back(); else this.visit(null); }; b.onclick = () => this.visit(to); w.replaceChildren(a, b); cutAll(w);
+  }
+  /** Straight there, whatever is in the way. */
+  go(g: Go) {
+    if (g.to === 'city' || g.to === 'warren') { const who = 'who' in g ? g.who ?? null : null; if (this.haunt === g.to) { if (who && g.to === 'city') this.places.talkTo(who); else this.places.back(); } else this.visit(g.to); return; }
+    const s = this.get(), work = g.to === 'job' && g.job !== 'fight' && g.job !== jobOf(s) ? g.job : null, fight = (g.to === 'boss' || (g.to === 'job' && g.job === 'fight')) && jobOf(s) !== 'fight';
+    const off = () => { if (work) setJob(s, work); else if (fight) setJob(s, 'fight'); if (work || fight) { this.onJob(); this.save(); } this.work(); this.hint(''); this.open(null); this.draw(); };
+    if (this.haunt) this.visit(null, off); else if (work || fight) slam($('boards'), off); else this.open(null);
   }
   private get wide() { return roomy(this.layout); }
 
@@ -76,7 +108,7 @@ export class Panel {
   /** Called on every resize. Folding the phone moves the furniture and touches nothing in the fight. */
   arrange() {
     const l = layoutFor(innerWidth, innerHeight, this.kept().right), before = this.wide; this.layout = l; $('game').dataset.layout = l;
-    if (this.wide && !this.tab) { this.lent = true; this.open('rotation'); }
+    if (this.wide && !this.tab) { this.lent = true; this.open(this.haunt ? 'places' : 'rotation'); }
     else if (before && !this.wide && this.lent) this.open(null);
     if (this.tab) this.back($('sheet')); this.fitBoss(); this.onArrange();
   }
@@ -98,7 +130,7 @@ export class Panel {
   }
   get showing() { return this.tab; }
   open(t: Tab | null) {
-    if (t === null && this.wide) t = this.tab ?? 'rotation';
+    if (t === null && this.wide) t = this.haunt ? 'places' : this.tab ?? 'rotation';
     const fresh = t !== this.tab, s = this.get();
     if (fresh && t === 'gear') { this.newly = s.fresh ?? []; s.fresh = []; if (this.newly.length) this.pocket = 'sack'; }
     this.tab = t;
@@ -114,21 +146,21 @@ export class Panel {
   }
 
   events(ev: Event[]) {
-    const s = this.get();
+    const s = this.get(); this.places.events(ev);
     for (const e of ev) switch (e.t) {
       case 'level':
         if (e.unlocked.length) {
           this.hint(`Level ${e.level}. New: ${e.unlocked.join(' and ')}.`, 6);
           if (SKILL_IDS.some((k) => SKILLS[k].unlock === e.level)) this.seen.add('rotation');
         } else if (SLOT_LEVELS.includes(e.level)) this.hint(`Level ${e.level}. A new slot is open.`, 6);
-        if (e.level === JOBS_LEVEL) { this.queue('There is other work going. See Jobs.', 7); this.seen.add('jobs'); }
+        if (e.level === JOBS_LEVEL) { this.queue('There is other work going, and a city overhead. See Jobs and Places.', 7); this.seen.add('jobs'); this.seen.add('places'); }
         this.draw(); break;
       case 'job': slam($('boards'), () => { this.onJob(); this.work(); this.draw(); }); this.hint('Out of scrap. Back to the usual.', 5); break;
       case 'made': this.queue(`${GEAR[e.id].name} is now +${e.rank}.`, 4); if (this.tab === 'gear') this.bought = e.id; this.draw(); break;
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'gear' && e.job !== 'forage')) this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Fight, under Jobs.', 8); this.seen.add('jobs'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
+      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Places.', 8); this.seen.add('places'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'rotation') this.draw(); break;
       case 'find': { const w = WEAPONS[e.id]; this.queue(`Found: ${w.name}. “${w.quip}” Hold it or throw it, under Sack.`, 7); if (this.tab === 'gear') { this.newly = [...this.newly, e.id]; s.fresh = []; } this.draw(); break; }
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('rotation'); this.draw(); break; }
@@ -145,7 +177,7 @@ export class Panel {
     if (foe.casts.some((c) => c.kind === 'channel') && !mine.includes('sand')) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
     if (foe.casts.some((c) => c.kind === 'heavy') && !mine.includes('guard')) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it.`;
     if (!mine.includes('snack')) return `So close. More gear would help, or a ${SKILLS.snack.name}.`;
-    if (clearedOf(s).length) return 'Not yet. Go back somewhere to get stronger: see Fight, under Jobs.';
+    if (clearedOf(s).length) return 'Not yet. Go back somewhere to get stronger: see Places.';
     return 'So close. Tap a counter yourself for a longer stagger, or throw something else.';
   }
 
@@ -203,14 +235,19 @@ export class Panel {
     const s = this.get(), sheet = $('sheet'), top = fresh ? 0 : sheet.querySelector('.body')?.scrollTop ?? 0;
     if (!this.tab) { sheet.replaceChildren(); return; }
     const body = make('<div class="body"></div>');
-    sheet.replaceChildren(this.tab === 'rotation' ? this.head('Skills', 'Each on its own clock. You say when.', 'hone')
+    sheet.replaceChildren(this.tab === 'places' ? this.placeHead() : this.tab === 'rotation' ? this.head('Skills', 'Each on its own clock. You say when.', 'hone')
       : this.tab === 'jobs' ? this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `In the sack: ${this.stockOf(s, 'forage')}, ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp')
       : this.head('Sack', 'Everything in it has a use. Most have two.', 'swing'), body);
-    if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'jobs') this.drawJobs(body, s); else this.drawGear(body, s);
+    if (this.tab === 'rotation') this.drawRotation(body, s); else if (this.tab === 'jobs') this.drawJobs(body, s); else if (this.tab === 'places') { this.places.draw(body); if (!this.haunt) { body.append(make('<h3>Where to fight</h3>')); this.drawPlaces(body, s); } } else this.drawGear(body, s);
     this.back(sheet); cutAll(sheet); body.scrollTop = top; this.bought = null;
     if (fresh) this.enter(sheet);
   }
 
+  /** Whoever is being talked to leans over the top of the page, where he does otherwise. */
+  private placeHead() {
+    const [title, say] = this.places.head(), h = this.head(title, say, 'lamp'), who = this.haunt && this.places.who; if (!who) return h;
+    const c = h.querySelector<HTMLCanvasElement>('.pose')!, src = this.town.mug(who); c.classList.add('them'); c.width = src.width; c.height = src.height; c.style.aspectRatio = `${src.width} / ${src.height}`; c.getContext('2d')!.drawImage(src, 0, 0); return h;
+  }
   private drawRotation(body: HTMLElement, s: State) {
     const f = s.party[0], here = f.slots[this.slot];
     f.slots.forEach((x, i) => {
@@ -268,17 +305,13 @@ export class Panel {
     (Object.keys(JOBS) as JobId[]).forEach((id, i) => {
       const j = JOBS[id], on = jobOf(s) === id, short_ = id === 'tinker' && !canTinker(s), can = s.level >= JOBS_LEVEL && !short_, bench = benchOf(s);
       const pays = id === 'fight' ? (s.bossReady && !on ? `${FOES[bossFor(s.mile)].name} is waiting` : placeName(s.mile)) : id === 'tinker' ? `${GEAR[bench].name}` : `+${short(haulOf(s, id))} ${id === 'forage' ? 'grub' : 'scrap'} every ${+paceOf(s, id).toFixed(1)} s`;
-      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b><span class="uses">${j.text}</span>${id === 'fight' && clearedOf(s).length ? `<button class="pocket" aria-expanded="${this.map}"><small>Where</small><b>${this.where(s)}</b></button>` : `<span class="stat">${pays}</span>`}</div>
+      const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abca'[i]}" data-wedge="112" data-alt="${on ? 'var(--green)' : 'var(--soot2)'}" data-x="${on ? '#16130f' : can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}</b><span class="uses">${j.text}</span><span class="stat">${id === 'fight' ? this.where(s) : pays}</span></div>
         <button class="price word${on ? ' on' : can ? '' : ' no'}" aria-pressed="${on}" aria-label="${on ? `${j.name}, doing this now` : j.name}" ${can || on ? '' : 'disabled'}>${on ? 'Busy' : s.level < JOBS_LEVEL ? `Level ${JOBS_LEVEL}` : short_ ? 'No scrap' : 'Go'}</button></div>`);
       e.querySelector<HTMLButtonElement>('.price')!.onclick = () => this.put(id);
-      const where = e.querySelector<HTMLButtonElement>('.pocket'); if (where) where.onclick = () => { this.map = !this.map; this.draw(); };
       body.append(e);
-      if (where && this.map) this.drawPlaces(body, s);
     });
   }
 
-  /** Whether the list of places to fight is laid open. */
-  private map = false;
   private where(s: State) { return s.place ? placeOf(s).name : placeName(s.mile); }
   /** The way on, and every cleared region: what it is good for, and what there is still to learn there. */
   private drawPlaces(body: HTMLElement, s: State) {
@@ -347,7 +380,7 @@ export class Panel {
     // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
     const share = String(Math.max(0, Math.min(1, Math.ceil((life / full) * 40) / 40))), hp = $('hp');
     if (hp.dataset.frac !== share) { hp.dataset.frac = share; cut(hp); }
-    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', jobOf(s) === 'fight' ? this.where(s) : JOBS[jobOf(s)].place);
+    txt('hpNow', short(Math.max(0, Math.ceil(life)))); txt('hpMax', `/ ${short(full)}`); w('xp', s.xp / xpFor(s.level)); txt('level', `${s.level}`); txt('gold', short(s.gold)); txt('mile', this.haunt ? PLACE[this.haunt].name : jobOf(s) === 'fight' ? this.where(s) : JOBS[jobOf(s)].place);
     const pips = `${s.mile}:${s.kills}:${s.bossReady}:${s.place}`;
     if ($('pips').dataset.k !== pips) {
       $('pips').dataset.k = pips;
@@ -355,13 +388,13 @@ export class Panel {
       const each = killsFor(s.mile) / 5;
       $('pips').replaceChildren(...Array.from({ length: s.place ? 0 : 5 + +isBossMile(s.mile) }, (_, i) => make(`<i class="${i === 5 ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < Math.floor(s.kills / each) ? 'on' : ''}"></i>`)));
     }
-    $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
+    $('boss').hidden = !!this.haunt || !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     if (this.due && !owed.dying && (s.mode !== 'walk' || !owed.bill) && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }
     // the last foe keeps its name until it has been seen to fall
-    $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
+    $('foe').hidden = !!this.haunt || (!e && !owed.dying); if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
       title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); txt('foeNote', NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]);
@@ -373,8 +406,8 @@ export class Panel {
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
     }
-    const job = jobOf(s);
-    if (job !== 'fight') {
+    const job = jobOf(s); this.places.frame(!!this.tab && !this.wide);
+    if (this.haunt) $('castbar').hidden = true; else if (job !== 'fight') {
       const j = JOBS[job], bar = $('castbar'), pace = paceOf(s, job), k = benchOf(s);
       title('castName', j.doing); w('castFill', 1 - (s.work ?? 0) / pace);
       txt('castTip', job === 'tinker' ? `${GEAR[k].name}, ${s.blows?.[k] ?? 0} of ${blowsFor(s.gear[k])}. ${this.stockOf(s, job)}` : `${j.place}. ${this.stockOf(s, job)}`);
@@ -404,7 +437,7 @@ export class Panel {
 
     const afford = (Object.keys(GEAR) as GearId[]).some((g) => s.gold >= gearCost(s.gear[g]));
     const choice = f.slots.some((x, i) => x && slotOpen(s, i) && marks(s, x.skill) >= TWIST_AT && twist(s, x.skill) === undefined);
-    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford || !!s.fresh?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : this.seen.has('rotation') || choice));
+    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'gear' ? afford || !!s.fresh?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : b.dataset.tab === 'places' ? this.seen.has('places') : this.seen.has('rotation') || choice));
     // only when something becomes affordable, or stops being
     const purse = (Object.keys(GEAR) as GearId[]).map((g) => +(s.gold >= gearCost(s.gear[g]))).join('');
     if (this.tab === 'gear' && this.lastPurse !== purse) this.draw();
