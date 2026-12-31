@@ -16,7 +16,9 @@ import type { Glow } from './town';
 /** Somebody to pass or to stop for. */
 export interface Extra { id: string; make(): Model; x: number; z: number; /** Which way they look when nobody is talking to them. */ turn: number; name?: string; stop?: StopId; /** Paces up and down, so far along x. */ pace?: number; size?: number }
 interface There extends Extra { a: Solid; tall: number; now: number; shade?: boolean }
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, POOL = 6;
+/** Most of the way quickly, the rest at a steady crawl, and then there: something still easing never stops moving, and on whole pixels every edge shows it. */
+const ease = (a: number, b: number, k: number, least: number) => { const d = b - a, m = Math.max(Math.abs(d) * k, least); return Math.abs(d) <= m ? b : a + Math.sign(d) * m; };
+const swing = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, POOL = 6;
 
 export class Stroll {
   readonly route = gloomWay(); readonly walker = new Walker(this.route, 1.2);
@@ -25,7 +27,7 @@ export class Stroll {
   private pool: { l: THREE.PointLight; on: Glow | null; k: number }[] = []; private key = new THREE.SpotLight('#ffc890', 90, 26, 0.5, 0.8, 1.6);
   private t = 0; private turn = Math.PI / 2; private look = new THREE.Vector3(); private yaw = NaN; private pitch = 0; private dist = 11; private stepped = -1; private drawn = -1;
   private size = { w: 0, h: 0, one: 1, W: 1, H: 1 }; private ms = 16; private slow = 0; private talk: There | null = null; private lean = 0;
-  private air: Air = { lamps: [], focus: 11, near: 0.2, far: 0.55, blur: 0.28, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.7, 0.35], steps: [26, 0.7] };
+  private air: Air = { lamps: [], focus: 11, near: 0.1, far: 0.24, blur: 0.5, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.62, 0.2], steps: [26, 0.7] };
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl);
     paintSurfaces(this.gl, true); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl, true));
@@ -62,7 +64,7 @@ export class Stroll {
   private light(dt: number) {
     const p = this.near, all = this.city!.town.lamps, want = all.map((g) => ({ g, d: g.p.distanceTo(p) })).sort((a, b) => a.d - b.d).slice(0, POOL).map((q) => q.g), free = want.filter((g) => !this.pool.some((q) => q.on === g));
     // a lamp that is no longer wanted dies down before its light is lent to another, so nothing ever pops
-    for (const [i, q] of this.pool.entries()) { const keep = q.on && want.includes(q.on); q.k = Math.max(0, Math.min(1, q.k + (keep ? 1 : -1) * dt * 2.2)); if (!keep && q.k === 0) { q.on = free.shift() ?? null; if (q.on) { q.l.position.copy(q.on.p); q.l.color.set(q.on.c); q.l.distance = q.on.reach; } } q.l.intensity = q.on ? q.on.k * q.k * (1 + Math.sin(this.t * 11 + i * 3) * 0.04) : 0; }
+    for (const q of this.pool) { const keep = q.on && want.includes(q.on); q.k = Math.max(0, Math.min(1, q.k + (keep ? 1 : -1) * dt * 2.2)); if (!keep && q.k === 0) { q.on = free.shift() ?? null; if (q.on) { q.l.position.copy(q.on.p); q.l.color.set(q.on.c); q.l.distance = q.on.reach; } } q.l.intensity = q.on ? q.on.k * q.k : 0; } // no flicker: light comes in flat steps, and a trembling lamp makes the edges of all of them tremble
     this.air.lamps = this.pool.filter((q) => q.on && q.k > 0).map((q) => ({ p: q.l.position, c: q.l.color, k: q.on!.air * q.k }));
   }
   frame(dt: number) {
@@ -86,9 +88,10 @@ export class Stroll {
     }); }
 
     // the camera: where the way says, less steep in its changes than the way is
-    const S = route.shot(k.s), first = Number.isNaN(this.yaw), e = first ? 1 : 1 - Math.exp(-dt * 2.6), breath = calm ? 0 : 1; this.lean += ((k.going ? k.way : 0) - this.lean) * (first ? 1 : 1 - Math.exp(-dt * 1.4));
-    this.yaw = first ? S.yaw : this.yaw + (S.yaw + Math.sin(t * 0.21) * 0.035 * breath - this.yaw) * e; this.pitch += (S.pitch + Math.sin(t * 0.17 + 1) * 0.012 * breath - this.pitch) * e; this.dist += (S.dist - this.dist) * e;
-    const ahead = S.ahead * this.lean, L = this.look, G = new THREE.Vector3(at.x + at.dx * ahead, at.y + S.up, at.z + at.dz * ahead); if (who && !k.going) G.lerp(new THREE.Vector3(who.a.mesh.position.x, at.y + S.up, who.a.mesh.position.z), 0.4); { const u = this.size.one * this.lens.px / Math.min(devicePixelRatio || 1, 3), a = 1 - Math.exp(-dt * 4); this.lift += (this.under.foot / 2 / u * 0.82 - this.lift) * a; this.aside += (this.under.left / 2 / u - this.aside) * a; } if (first) L.copy(G); else L.lerp(G, 1 - Math.exp(-dt * 4));
+    const S = route.shot(k.s), first = Number.isNaN(this.yaw), e = first ? 1 : 1 - Math.exp(-dt * 2.6); this.lean = ease(this.lean, k.going ? k.way : 0, first ? 1 : 1 - Math.exp(-dt * 1.4), dt * 0.06);
+    // it stands quite still when he does. Turning by less than a pixel makes every edge in the city crawl
+    this.yaw = first ? S.yaw : ease(this.yaw, S.yaw, e, dt * 0.012); this.pitch = ease(this.pitch, S.pitch, e, dt * 0.008); this.dist = ease(this.dist, S.dist, e, dt * 0.08);
+    const ahead = S.ahead * this.lean, L = this.look, G = new THREE.Vector3(at.x + at.dx * ahead, at.y + S.up, at.z + at.dz * ahead); if (who && !k.going) G.lerp(new THREE.Vector3(who.a.mesh.position.x, at.y + S.up, who.a.mesh.position.z), 0.4); { const u = this.size.one * this.lens.px / Math.min(devicePixelRatio || 1, 3), a = 1 - Math.exp(-dt * 4); this.lift = ease(this.lift, this.under.foot / 2 / u * 0.82, a, dt * 0.05); this.aside = ease(this.aside, this.under.left / 2 / u, a, dt * 0.05); } if (first) L.copy(G); else { const w = L.distanceTo(G); L.lerp(G, w ? 1 - ease(w, 0, 1 - Math.exp(-dt * 4), dt * 0.1) / w : 1); }
     const D = this.dist, flat = Math.cos(this.pitch) * D, { one, W, H } = this.size, tall = (H - 2) / one; cam.fov = (2 * Math.atan(tall / 2 / D) * 180) / Math.PI; cam.aspect = W / H; cam.fov = (2 * Math.atan(H / one / 2 / D) * 180) / Math.PI; cam.updateProjectionMatrix();
     cam.position.set(L.x + Math.sin(this.yaw) * flat - Math.cos(this.yaw) * this.aside, L.y + Math.sin(this.pitch) * D - this.lift, L.z + Math.cos(this.yaw) * flat + Math.sin(this.yaw) * this.aside); cam.rotation.set(-this.pitch, this.yaw, 0, 'YXZ'); cam.updateMatrixWorld();
     // it steps by whole pixels, and the finished picture slides by what is left over

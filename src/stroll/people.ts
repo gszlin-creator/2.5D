@@ -36,7 +36,7 @@ export const WHO: Record<WhoId, Who> = {
 };
 const make: Record<WhoId, Extra['make']> = { hob: widow, marrow: doctor, latch: gaolbird, pell, vane, peep: madame }, who = (id: WhoId, x: number, z: number, turn: number): Extra => ({ id, make: make[id], x, z, turn, name: WHO[id].name, stop: WHO[id].stop }), odd = (id: PersonId, x: number, z: number, turn: number, more: Partial<Extra> = {}): Extra => ({ id: 'odd-' + id, make: FOLK[id], x, z, turn, ...more }), town = (n: number, x: number, z: number, turn: number, more: Partial<Extra> = {}): Extra => ({ id: 'town' + n, make: () => citizen(n), x, z, turn, ...more });
 export const CROWD: Extra[] = [
-  who('hob', 3.3, -1.8, 0.2), who('marrow', 3.9, -15.75, 0.3), who('latch', -5.6, -15.6, 0.1), who('pell', -0.9, -28.9, -2.8), who('vane', 6.0, -44.9, 0.4), who('peep', 10.3, -45.0, -0.35),
+  who('hob', 3.3, -1.8, 0.2), who('marrow', 3.45, -15.25, 0.3), who('latch', -5.6, -15.6, 0.1), who('pell', -0.9, -28.9, -2.8), who('vane', 5.9, -44.05, 0.4), who('peep', 10.55, -44.1, -0.35),
   // out for the evening. Not all of them are people, and nobody is rude about it
-  town(0, 14.6, -15.7, -0.5), town(1, 16.0, -15.4, -1.2), odd('hob', -9.6, -15.8, 0.4), town(2, -2.6, -11.9, 3.0, { pace: 3.4 }), odd('latch', 9.7, -16.2, -0.3), town(3, -6.6, -33.4, 0.8), odd('tallow', -7.9, -33.0, 1.6), odd('dray', 14.2, -45.4, -0.4), town(4, 13.0, -34.0, -1.4), town(5, 13.9, -33.2, -2.2),
+  town(0, 14.6, -15.7, -0.5), town(1, 16.0, -15.4, -1.2), odd('hob', -9.3, -15.7, 0.4), town(2, -2.6, -11.9, 3.0, { pace: 3.4 }), odd('latch', 9.7, -16.2, -0.3), town(3, -6.6, -33.4, 0.8), odd('tallow', -7.9, -33.0, 1.6), odd('dray', 14.75, -44.5, -0.4), town(4, 13.0, -34.0, -1.4), town(5, 13.9, -33.2, -2.2),
 ];
