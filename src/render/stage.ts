@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { TEMPERS } from '../sim/roots';
 import { blowIn, type Combo, type Event, haste, type State, type Status, placeOf } from '../sim/engine';
-import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
+import { type Kind, SAYS, type Told, brief, kindOf } from '../ui/numbers';
 import { CORE, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, WEAPONS, type LoadId, type WeaponId, type WorkId, regionAt } from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
@@ -441,6 +442,8 @@ export class Stage {
       case 'jobMark': this.later(0.4, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${JOBS[e.job].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'find': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.pulse(p, 0xffc860, 12); this.number(WEAPONS[e.id].name, 'word', p, 2.7, { over: 'Found' }); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
+      case 'turn': { const p = this.heroAt; this.hero.flash(0xffe0a0, 0.8); this.art.coil(p, GOLD, 1.1, 3.4, 1); this.art.seal('ward', p, 3.6, GOLD, 1.4, 1.4); this.pulse(p, 0xffc860, 16); this.spray(40, p.x, p.y + 0.9, p.z, GOLD, 2.8, 5, 0.08, 0.9, 4); this.shake = Math.max(this.shake, 0.3); this.number(TEMPERS[e.id].name, 'word', p, 3.2); break; }
+      case 'shrink': { const p = this.heroAt; this.spray(24, p.x, p.y + 1.2, p.z, DUST, 2, 3, 0.09, 0.7, 5); break; }
       case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
@@ -545,6 +548,9 @@ export class Stage {
   private honed = false;
   private hand: WeaponId = 'cleaver'; private load: LoadId = 'junk'; private dug = false; private jawed = false; private hole: Thing | null = null;
   /** What he holds and what he means to throw. Safe to call every frame. */
+  /** How much bigger than himself he is just now. A stand-in for the bigger forms until their own models are here. */
+  grow(size: number) { this.big = size; }
+  private big = 1; private grown = 1;
   arm(hand: WeaponId, load: LoadId) { this.load = load; if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** Throw something from the sack at the foe. */
@@ -727,7 +733,7 @@ export class Stage {
     { const m = p.clone(); m.y += big ? 1.3 : 0.7; this.loose.spill('coin', m, big ? 90 : Math.min(14, 4 + Math.round(Math.log2(1 + gold))), big ? 4.2 : 2.3, big ? 0.55 : 0, big ? 1.15 : 0.65); }
     if (big) { this.shake = 0.6; this.ripple(p, GOLD, 2); this.pulse(p, 0xffc860, 16); this.stop = 0.16; this.press(0xb06a1c, 0.24, p); const m = p.clone(); m.y += 1; this.papers.toss(m, p.y, 30, 6.5); this.billing = true; this.later(1.2, () => { this.billing = false; this.receipt.show(name, gold); }); }
     else { const m = p.clone(); m.y += 0.6; this.papers.toss(m, p.y, 3, 3); }
-    this.later(0.75, () => this.number(`+${gold} gold`, 'gold', p, 0.7));
+    this.later(0.75, () => this.number(`+${brief(gold)} gold`, 'gold', p, 0.7));
   }
 
   frame(dt: number) {
@@ -767,6 +773,7 @@ export class Stage {
     let reach = Math.sin(this.lunge * Math.PI) * (this.leap ? 1.15 : 0.45); if (!this.lunge) this.leap = 0;
     if (acting && !skill && JABS.has(an as HeroAnim)) reach += STEP * stepIn(Math.min(1, (t - this.anim.from) / (this.anim.until - this.anim.from)));
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (site ? 0 : this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
+    if (this.grown !== this.big) { const d = this.big - this.grown; this.grown = Math.abs(d) < 0.01 ? this.big : this.grown + d * (1 - Math.exp(-dt * 7)); hero.mesh.scale.setScalar(this.grown); }
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings

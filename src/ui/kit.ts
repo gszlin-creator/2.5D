@@ -1,4 +1,5 @@
 import type { SkillId, LoadId, GearId, JobId } from '../sim/data';
+import type { TemperId } from '../sim/roots';
 import { Sheet } from './look/dots';
 import { type Board, type DiscState, type Role, look, place, seedOf, under } from './look';
 import { MINOR } from './look/words';
@@ -17,7 +18,7 @@ export function cut(e: HTMLElement) {
   const tag = look.snug && d.wedge ? e.querySelector<HTMLElement>(':scope > .price') : null;
   const s = new Sheet(w + bleed * 2 + Math.round(+(d.point ?? 0) * 1.2 / D), h + bleed * 2), what: Board['what'] = e.classList.contains('title') ? 'title' : d.tab ? 'tab' : e.classList.contains('row') ? 'row' : e.classList.contains('item') || e.classList.contains('twist') ? 'card' : 'button';
   if (d.frac) look.health(s, w, h, +d.frac);
-  else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round((tag ? tag.offsetWidth + 12 : +(d.wedge ?? 0)) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2 }[d.tab ?? ''] || 0) });
+  else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round((tag ? tag.offsetWidth + 12 : +(d.wedge ?? 0)) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2, places: 3 }[d.tab ?? ''] || 0) });
   place(under(e), s);
 }
 const fit = new ResizeObserver((es) => es.forEach((e) => cut(e.target as HTMLElement)));
@@ -29,7 +30,7 @@ const COAT = `<path d="M17 3h14l12 8 2 17-7 1-1-8v24H11V21l-1 8-7-1 2-17z"/><pat
 const CLEAVER = `<path d="M3 6h31l3 4-3 3 3 3v11H14l-3-3-3 2-5-4z"/><path d="M32 29h6l7 13-6 4z"/><circle cx="30" cy="12" r="2.4" ${HOLE}/>`;
 const LAMP = `<path d="M19 8a5 5 0 0 1 10 0h-3a2 2 0 0 0-4 0zM14 10h20l3 7H11zM13 19h22l-2 18H15zM12 39h24v4H12z"/><path d="M24 22c5 6 4 12 0 13-4-1-5-7 0-13z" ${HOLE}/>`;
 const SACK = `<path d="M15 3l5 4 4-4 4 4 5-4-3 11H18zM17 17h14c8 6 12 13 12 19 0 7-7 10-19 10S5 43 5 36c0-6 4-13 12-19z"/>`;
-export type Glyph = SkillId | GearId | JobId | LoadId | 'core' | 'boss';
+export type Glyph = SkillId | GearId | JobId | LoadId | TemperId | 'core' | 'boss' | 'goblin' | 'places';
 const G: Record<Glyph, string> = {
   fight: `<path d="M12 9c4-5 8-3 9 0 3-3 7-2 8 1 3-2 7 0 7 4 4 0 6 3 5 8l-3 12v11H15V34C8 31 5 25 7 19c1-4 3-6 5-10z"/><path d="M21 9l1 10M29 10v9M36 14l-2 7M9 23c5-3 12-3 15 1s-1 8-6 7" ${LINE} stroke-width="2.4"/>`,
   forage: `<path d="M2 25C9 13 22 11 33 21l12-9-3 13 4 12-13-7C22 39 9 37 2 25z"/><circle cx="12" cy="23" r="2.8" ${HOLE}/><path d="M19 17c4 5 4 11 0 16" ${LINE} stroke-width="2.4"/>`,
@@ -60,6 +61,12 @@ const G: Record<Glyph, string> = {
   bite: '<path d="M2 5h44v11l-5 9-5-9-5 11-5-11h-4l-5 11-5-11-5 9-5-9zM2 43h44V34l-5-7-6 7-5-8-5 8h-2l-5-8-5 8-6-7-5 7z"/>',
   anchor: '<path fill-rule="evenodd" d="M24 2a7 7 0 0 1 3 13v3h10v6H27v14c6-1 10-4 11-8l-5 1 9-11 4 13-4-2c-2 9-9 15-18 15S8 40 6 31l-4 2 4-13 9 11-5-1c1 4 5 7 11 8V24H11v-6h10v-3a7 7 0 0 1 3-13zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
   rummage: `${SACK}<path d="M15 27h18l-3 11H18z" ${HOLE}/><path d="M21 38V27l-3-4 3-1 3 5 3-5 3 1-3 4v11z"/>`,
+  goblin: `<path d="M1 12l14 5c5-6 13-6 18 0l14-5-10 15c0 10-7 17-13 17S11 37 11 27z"/><path d="M15 25l7 3-6 2zM33 25l-7 3 6 2zM16 35h16l-3 3-2-2-3 3-3-3-2 2z" ${HOLE}/>`,
+  places: `<path d="M4 46V22C4 9 13 2 24 2s20 7 20 20v24z"/><path d="M12 46V24c0-9 5-14 12-14s12 5 12 14v22z" ${HOLE}/><path d="M17 46V25c0-6 3-9 7-9s7 3 7 9v21z"/><path d="M27 30h3v5h-3z" ${HOLE}/>`,
+  puffed: `<circle cx="24" cy="27" r="18"/><path d="M8 18L0 6l14 6zM40 18l8-12-14 6zM20 3h3l1 6h-4zM28 3h3l-3 6h-3z"/><path d="M13 22l8 4-7 2zM35 22l-8 4 7 2zM19 35h10v4H19z" ${HOLE}/>`,
+  hob: `<path d="M10 20C10 9 16 3 24 3s14 6 14 17l9-6-6 14c0 11-8 18-17 18S7 39 7 28L1 14z"/><path d="M10 17h28v3H10zM13 24l8 3-7 3zM35 24l-8 3 7 3zM15 36h18v3H15z" ${HOLE}/><path d="M17 38l1-9 4 9zM31 38l-1-9-4 9z"/>`,
+  fomor: `<path d="M9 14C5 11 3 6 4 0c4 5 8 6 13 6h14c5 0 9-1 13-6 1 6-1 11-5 14l5 14-3 18H7L4 28z"/><path d="M10 19h28l-3 5-8-1-3 3-3-3-8 1zM13 27l8 1-6 3zM35 27l-8 1 6 3zM12 36h24l-2 5-3-3-3 4-4-4-4 4-3-4-3 3z" ${HOLE}/>`,
+  clock: `<path d="M24 14C19 4 3 5 3 19c0 12 14 19 21 27 7-8 21-15 21-27C45 5 29 4 24 14z"/><path d="M22 16h4l1 3 4-1 2 3-3 3 3 3-2 3-4-1-1 3h-4l-1-3-4 1-2-3 3-3-3-3 2-3 4 1z" ${HOLE}/><circle cx="24" cy="24" r="2.6"/><path d="M22 0h4v8h-4z"/>`,
   boss: `<path d="M24 12c11 0 17 6 17 14 0 5-3 8-6 9l-1 10H14l-1-10c-3-1-6-4-6-9 0-8 6-14 17-14z"/><path d="M9 19C2 17 0 9 3 1c2 6 6 9 13 10zM39 19c7-2 9-10 6-18-2 6-6 9-13 10z"/><path d="M12 25l10 4-3 6-7-2zM36 25l-10 4 3 6 7-2zM24 34l2 5h-4zM18 40h2v5h-2zM23 41h2v4h-2zM28 40h2v5h-2z" ${HOLE}/>`,
 };
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
@@ -71,7 +78,7 @@ const DISC = 34;
 export const chips = (root: HTMLElement) => root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip);
 function chip(c: HTMLCanvasElement) {
   const id = c.dataset.id || null, was = `${id}|${c.dataset.state}`; const s = new Sheet(DISC * 2 / look.dot, DISC * 2 / look.dot);
-  if (c.dataset.bare) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else look.disc(s, id, c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
+  if (c.dataset.bare) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss, #tabs [aria-expanded=true]') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else look.disc(s, id, c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
 }
 export const disc = (k: Glyph | null, cls = '') => `<span class="disc ${cls}">${(['cool', 'ready', 'on'] as DiscState[]).filter((x) => k || x === 'cool').map((x) => `<canvas class="chip ${x}" data-id="${k ?? ''}" data-state="${k ? x : 'empty'}"></canvas>`).join('')}</span>`;
 /** A thing out of the sack, from its own model (the pictures come from the main game's thread). Anything else is a small drawing. */

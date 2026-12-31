@@ -1,18 +1,22 @@
 import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
+import './ui/roots.css';
+import { begin, offer } from './ui/try';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
+import { type State, catchUp, formOf, handOf, loadOf, newGame, paceOf, settle, step } from './sim/engine';
+import { TEMPERS } from './sim/roots';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
-const KEY = 'lanternroad.v2';
+const TRY = !!import.meta.env.VITE_TRY, KEY = TRY ? 'underdeep.trial' : 'lanternroad.v2';
 
 function load(): Saved | null {
+  if (TRY) return null;
   try {
     const d = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return d?.state?.v === 2 ? d : null;
@@ -27,6 +31,7 @@ const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
+if (TRY) begin(state);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -61,7 +66,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
-if (saved) resume(saved.at); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
+if (saved) resume(saved.at); else if (TRY) panel.hint('Open Goblin, then Roots.', 9); else panel.hint('The Merchant walks and fights alone. You decide how: open Skills.', 9);
 stage.restore(state);
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.
@@ -90,6 +95,7 @@ function frame(now: number) {
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
   stage.arm(handOf(state), loadOf(state));
+  const form = formOf(state); stage.grow(form ? TEMPERS[form].size : 1);
   stage.setFight(state.enemy, state.party[0], debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs';
@@ -101,7 +107,8 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
+if (TRY) offer({ state, panel, again: () => stage.restore(state) });
 // Only in a copy built to compare interface looks.
-if (import.meta.env.VITE_COMPARE || import.meta.env.DEV) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
+if (!TRY && (import.meta.env.VITE_COMPARE || import.meta.env.DEV)) void import('./ui/compare').then((m) => m.compare({ state, panel, numbers }));
 
 if (import.meta.env.DEV) Object.assign(window, { game: { state, stage, panel, numbers, step } });

@@ -42,6 +42,16 @@ Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit B
 
 Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). There are ten tally marks per skill, from 20 uses to 23,000, and each takes 2% off its rest. The third mark offers two twists: one at a time, free to change, chosen in the Skills screen. A twist must change what the skill does for the others or when it is worth using. A bigger number alone does not qualify.
 
+## His roots (trial, not live)
+
+What a level is for once the skills are learnt (`src/sim/roots.ts`). He has only ever seen a tree from underneath, so his grows down: six roots, each with the same ten knots in the same places, 33 steps to a root and 198 in all, for one point a level. A knot is one thing to press and holds up to four steps; the last is a rule. Rules may change how strong or long a condition is, what counts as one, or who he is. Causing one condition with another belongs to the Warren. The deepest knots carry a price, and only those with a price that changes how he fights really change which skills win (`sim.ts` in the project's `passive-tree` folder), so a new deep knot needs one.
+
+A door half way down opens when someone in the city trusts him (`bonds`), and each deepest knot wants a deed done elsewhere (`Deed`), so that the tree keeps sending him to the other parts of the game. `aimAt` saves for a knot however far off, and points then spend themselves at every level, also while the game is closed. Giving back is free outside a boss fight.
+
+A temper (`TEMPERS`) sits in a slot of its own after the four skills, fills in a fight and lets go when it is full. Hobgoblin and Fomorian are drawn as himself, larger, until their models are here (`Stage.grow`).
+
+`src/ui/roots.ts` draws any tree made of knots and knows no rules. Menus: four doors (Goblin, Sack, Jobs, Places) and never a fifth; behind a door are shelves, on a shelf are things, and that is as deep as it goes. A shelf shows once there is something on it, and a list gets words to narrow it by once it is long. The words (`src/ui/vocab.ts`) are the same everywhere, and pressing one shows everything it touches. `VITE_TRY=1 npx vite build` makes the trial copy, with three points in a long game to jump to; its city and its extra skills and things (`ideas.ts`) are stand-ins.
+
 ## The sack
 
 Gold and scrap improve four slots, never the thing in them: Grip, Throwing Arm, Patchwork Coat and Borrowed Lantern (`GEAR`). A new find is therefore as strong as the old one at once, and swapping is free. Two slots hold things: his hand, and the top of the sack, which is what Paid in Full throws. Generic trash is always there to throw and hits hardest; a weapon hits less hard and does something (`WEAPONS` in `src/sim/data.ts`). One weapon cannot be in both places.
