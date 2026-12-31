@@ -1,20 +1,26 @@
 import { type Glyph, disc, find, shot, tally, thing } from './kit';
 import { type Node, drawRoot } from './roots';
-import { FOES, type FoeId, JOBS, type JobId, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
-import { type State, alteredOf, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, jobAimAt, jobMarks, jobOf, jobSteps, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, stepsTo, unlocked, uproot } from '../sim/engine';
-import { ALTERS, ALTER_IDS, type AlterId, COOK, FINDS, type FindId, KEEPS, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor, knotOf, wayTo } from '../sim/work';
+import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, WEAPON_IDS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
+import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, jobAimAt, jobMarks, jobOf, jobSteps, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, stepsTo, unlocked, uproot } from '../sim/engine';
+import { ALTERS, ALTER_IDS, type AlterId, COOK, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor, knotOf, wayTo } from '../sim/work';
 
 /* What "Go" opens. Every job has the same page: where to do it, what there is to collect, and its tree, always in that order and always
-   all three in sight. A weapon on the bench is one level further down. Holds no rules. */
+   all three in sight, and nothing lies deeper than that. Holds no rules. */
 const make = <T extends HTMLElement = HTMLElement>(html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; };
 const button = (cls: string, html: string, f: () => void, off = false) => { const b = make<HTMLButtonElement>(`<button class="${cls}" ${off ? 'disabled' : ''}>${html}</button>`); b.onclick = f; return b; };
 export interface Hands { get(): State; act(ok: boolean): void; redraw(way?: 'dive' | 'rise' | 'top'): void; /** Off to a place of work, or to a fight, behind the curtain. */ go(id: SpotId): void; fight(id: RegionId | null): void; want(m: Make): void; fit(id: AlterId): void; skills(): void; sheet: HTMLElement }
+/** Weapons waiting for the bench, and what one gives once it is mended. */
+const brokenOf = (s: State) => ownedOf(s).filter((w) => isBroken(s, w)).reverse();
+const gives = (w: WeaponId) => { const k = WEAPONS[w].skill; return k ? `Skill: ${SKILLS[k].name}. ${SKILLS[k].text}` : WEAPONS[w].held; };
+export const mendedSay = (w: WeaponId) => `${WEAPONS[w].name}, mended. ${WEAPONS[w].skill ? `It teaches ${SKILLS[WEAPONS[w].skill!].name} while he holds it.` : WEAPONS[w].held}`;
+/** One line on a weapon: its sort, and what its rack does for it. */
+export const fitted = (s: State, w: WeaponId) => { const g = WEAPONS[w].grip, on = rackOf(s, g); return isBroken(s, w) ? 'Broken. Mend it' : `${GRIPS[g]}, with ${on.length ? `${on.map((k) => ALTERS[k].name).join(' and ')} fitted` : 'nothing fitted'}`; };
 export type Part = 'where' | 'kept' | 'tree';
 
 const ICO: Record<KnotId, Glyph> = { patience: 'forage', wrists: 'fish', streak: 'frenzy', small: 'change', nose: 'bite', keepnet: 'sack', nights: 'lantern', elbow: 'dig', crack: 'pick', cart: 'junk', props: 'grave', gravel: 'sand', settled: 'snack', deeper: 'boss', taste: 'cook', stir: 'club', stock: 'skulls', same: 'reel', lunch: 'snack', seconds: 'coat', hot: 'kindle', fiddle: 'tinker', glow: 'kindle', offcuts: 'sock', two: 'rummage', measure: 'spade', start: 'gale', string: 'hook' };
-const PARTS: Record<JobId, [string, string, string]> = { fight: ['Where', 'Foes', 'Skills'], forage: ['Where', 'Collection', 'Skill tree'], dig: ['Where', 'Collection', 'Skill tree'], cook: ['The pot', 'Collection', 'Skill tree'], tinker: ['The bench', 'Collection', 'Skill tree'] };
+const PARTS: Record<JobId, [string, string, string]> = { fight: ['Where', 'Foes', 'Skills'], forage: ['Where', 'Collection', 'Skill tree'], dig: ['Where', 'Collection', 'Skill tree'], cook: ['The pot', 'Collection', 'Skill tree'], tinker: ['The bench', 'Weapons', 'Skill tree'] };
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`, low = (name: string) => name.replace('The ', 'the ');
-export const nameOf = (m: Make) => (m.what === 'supper' ? SUPPERS[m.id].name : ALTERS[m.id].name);
+export { nameOf };
 export const plural = (id: FindId) => (id === 'penny' ? 'Old Pennies' : `${FINDS[id].name}s`);
 const needsOf = (s: State, m: Make) => Object.entries(priceOf(s, m).finds) as [FindId, number][];
 /** What still has to be got for something. */
@@ -28,7 +34,7 @@ export function lacks(s: State, m: Make) {
 const gathered = (s: State, job: JobId): [number, number] => {
   if (job === 'fight') { const all = foes(); return [all.filter((f) => s.beaten?.[f]).length, all.length]; }
   if (job === 'cook') return [SUPPER_IDS.filter((k) => s.cooked?.[k]).length, SUPPER_IDS.length];
-  if (job === 'tinker') return [ALTER_IDS.filter((k) => crafted(s, k)).length, ALTER_IDS.length];
+  if (job === 'tinker') return [ownedOf(s).length, WEAPON_IDS.length];
   const at = SPOT_IDS.filter((k) => SPOTS[k].job === job); return [at.reduce((n, k) => n + ownedAt(s, k), 0), at.length * 4];
 };
 const ownedAt = (s: State, id: SpotId) => +metFind(s, SPOTS[id].find!) + SETS[id]!.filter((_, i) => hasKept(s, id, i)).length;
@@ -36,20 +42,17 @@ const foes = () => [...new Set(REGIONS.flatMap((r) => [...r.foes, r.boss]))] as 
 const dish = (id: SupperId) => `<span class="dish n${SUPPERS[id].needs.length}">${SUPPERS[id].needs.map(find).join('')}</span>`;
 
 export class Trades {
-  job: JobId | null = null; private part: Part = 'where'; private weapon: WeaponId | null = null; private knot: KnotId | null = null; private seen: string | null = null;
+  job: JobId | null = null; private part: Part = 'where'; private rack: Grip | null = null; private toRack = false; private knot: KnotId | null = null; private seen: string | null = null;
   constructor(private h: Hands) {}
   /** 1 is the list of jobs. */
-  get level() { return !this.job ? 1 : this.weapon ? 3 : 2; }
-  open(job: JobId | null, part: Part = 'where', weapon: WeaponId | null = null) { this.job = job; this.part = part; this.weapon = weapon; this.knot = this.seen = null; }
-  back() { if (this.weapon) this.weapon = null; else this.job = null; this.knot = this.seen = null; this.h.redraw('rise'); }
+  get level() { return this.job ? 2 : 1; }
+  open(job: JobId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = part; this.rack = rack; this.toRack = !!rack; this.knot = this.seen = null; }
+  back() { this.job = this.rack = null; this.knot = this.seen = null; this.h.redraw('rise'); }
 
   /** The whole sheet, below the first level. */
   page(s: State): HTMLElement[] {
-    const job = this.job!, J = JOBS[job], w = this.weapon, trail = make('<nav class="trail" aria-label="Where this is"></nav>'), ways = make('<div></div>');
-    const back = button(`goback lv${this.level - 1}`, '<i></i><span>Back</span>', () => this.back()); back.setAttribute('aria-label', `Go back to ${w ? J.name : 'Jobs'}`);
-    ways.append(button('lv1', 'Jobs', () => { this.open(null); this.h.redraw('rise'); })); if (w) ways.append(button('lv2', J.name, () => this.back())); ways.append(make(`<b aria-current="page">${w ? WEAPONS[w].name : J.name}</b>`));
-    trail.append(back, ways); const body = make('<div class="body"></div>');
-    if (w) { this.arm(body, s, w); return [trail, body]; }
+    const job = this.job!, trail = make(`<nav class="trail"><h2>${JOBS[job].name}</h2></nav>`), body = make('<div class="body"></div>');
+    trail.prepend(button('goback lv1', '<i></i><span>All jobs</span>', () => this.back()));
     const tabs = make('<div class="parts" role="tablist"></div>'), [n, all] = gathered(s, job), left = job === 'fight' ? 0 : spare(s, job);
     (['where', 'kept', 'tree'] as Part[]).forEach((p, i) => {
       const note = p === 'kept' ? `${n} of ${all}` : p === 'tree' ? (job === 'fight' ? 'His four' : left ? `<em>${count(left, 'mark')}</em>` : `${jobMarks(s, job)} of 10`) : this.brief(s, job);
@@ -90,7 +93,7 @@ export class Trades {
   private thing(s: State, m: Make, pic: string, text: string, done?: { note: string; word: string; f?: () => void; on: boolean }) {
     const busy = !!s.making && s.making.what === m.what && s.making.id === m.id, open = canGet(s, m) || canMake(s, m), can = canMake(s, m);
     const note = busy ? `${Math.floor(s.making!.done)} of ${s.making!.paid.blows} ${m.what === 'supper' ? 'stirs' : 'blows'}` : done?.note ?? (open ? this.takes(s, m) : this.later(s, m));
-    const word = busy ? 'Busy' : done ? done.word : !open ? 'Later' : can ? (m.what === 'supper' ? 'Cook' : 'Make') : 'Get it';
+    const word = busy ? 'Busy' : done ? done.word : !open ? 'Later' : can ? (m.what === 'supper' ? 'Cook' : m.what === 'mend' ? 'Mend' : 'Make') : 'Get it';
     const e = make(`<section class="card made${busy || done?.on ? ' on' : ''}${open || done ? '' : ' shut-off'}" data-for="${m.id}"><span class="pic">${pic}</span><div><b>${nameOf(m)}</b><p>${text}</p><span class="takes">${note}</span></div></section>`);
     const b = button('do', word, () => (busy ? this.h.want(m) : done?.f ? done.f() : this.h.want(m)), busy ? jobOf(s) === benchFor(m) : done ? !done.f : !open); if (busy && !b.disabled) b.textContent = 'Go on'; b.setAttribute('aria-label', `${b.textContent}: ${nameOf(m)}`); e.append(b); return e;
   }
@@ -99,23 +102,26 @@ export class Trades {
     body.append(make(`<div class="lead">${shot('bell')}<p><b>${eat.length ? eat.map((m) => SUPPERS[m.id].name).join(' and ') : 'Nothing in him yet'}</b>${eat.length ? `${eat.map((m) => m.left).join(' and ')} fights left.` : `A supper lasts ${COOK.lasts} fights.`} ${rule(s, 'seconds') ? 'Room for two at once.' : 'One at a time.'}</p></div>`));
     for (const id of SUPPER_IDS) { const left = eat.find((x) => x.id === id)?.left, m: Make = { what: 'supper', id }, e = this.thing(s, m, dish(id), SUPPERS[id].text); if (left) e.querySelector('b')!.append(make(`<em>Eaten</em>`)); body.append(e); }
   }
-  /** Every weapon, and what has been done to it. What can be done is one level down, on the weapon itself. */
+  /** What is waiting to be mended, and then the three racks. However many weapons he finds, this page stays this long. */
   private bench(body: HTMLElement, s: State) {
-    body.append(make(`<div class="lead">${shot('den')}<p><b>Weapons only</b>Each weapon has two upgrades of its own. They work while he holds that weapon, and change nothing else: not his coat, not the things in his sack.</p></div>`));
-    const mine = ownedOf(s), hand = handOf(s); for (const w of [hand, ...WEAPON_IDS.filter((k) => k !== hand && mine.includes(k)), ...WEAPON_IDS.filter((k) => !mine.includes(k))]) {
-      const W = WEAPONS[w], own = mine.includes(w), on = alteredOf(s, w), two = altersFor(w), got = two.filter((k) => crafted(s, k)).length, busy = s.making?.what === 'alter' && ALTERS[s.making.id].weapon === w, ready = own && two.some((id) => !crafted(s, id) && canMake(s, { what: 'alter', id }));
-      if (!own) { body.append(make(`<section class="card arm shut-off"><span class="pic">${thing(w)}</span><div><b>${W.name}</b><span>${W.foe ? `Beat ${low(FOES[W.foe].name)} to find it` : `Turns up after ${W.hauls} hauls at ${JOBS[W.job!].name}`}</span></div></section>`)); continue; }
-      const e = button(`card arm lv3${w === hand ? ' mine' : ''}`, `<span class="pic">${thing(w)}</span><div><b>${W.name}${w === hand ? '<em>In his hand</em>' : ''}</b><span>${busy ? `Making ${ALTERS[(s.making as { id: AlterId }).id].name}` : on.length ? `Fitted: ${on.map((k) => ALTERS[k].name).join(' and ')}` : got ? 'Nothing fitted' : 'Nothing done to it yet'}</span></div><span class="pips2">${two.map((k) => `<i class="${on.includes(k) ? 'on' : crafted(s, k) ? 'got' : ''}"></i>`).join('')}${ready ? '<em>Ready</em>' : ''}</span>`, () => { this.weapon = w; this.h.redraw('dive'); }); body.append(e);
+    const todo = brokenOf(s);
+    body.append(make(`<div class="lead">${shot('den')}<p><b>Weapons only</b>A weapon comes home broken. He can hold it, but it does nothing special until he mends it. Nothing else he wears or carries needs the bench.</p></div>`));
+    body.append(make(`<h3>Repairs<span>${todo.length ? `${todo.length} waiting` : 'None waiting'}</span></h3>`));
+    if (!todo.length) body.append(make('<p class="note">Everything he has found works. The next weapon he brings home will be here.</p>'));
+    for (const w of todo) { const e = this.thing(s, { what: 'mend', id: w }, thing(w), gives(w)); if (handOf(s) === w) e.querySelector('b')!.append(make('<em>In his hand</em>')); body.append(e); }
+    body.append(make('<h3>Racks<span>Upgrades for good</span></h3>'), make('<p class="note">An upgrade on a rack works on every weapon of that sort, now and later.</p>'));
+    // three racks side by side, the one for what he is holding laid open unless another was asked for
+    const held = WEAPONS[handOf(s)].grip, g = this.rack ?? held, on = rackOf(s, g), room = rackRoom(s), open = rackOpen(s, g), row = make('<div class="racks" role="tablist"></div>');
+    for (const k of GRIP_IDS) {
+      const n = rackOf(s, k).length, ready = altersFor(k).some((id) => !crafted(s, id) && canMake(s, { what: 'alter', id }) && rackOpen(s, k)), b = button('', `<b>${GRIPS[k]}</b><small>${ready ? '<em>Ready</em>' : rackOpen(s, k) ? `${n} of ${room} fitted` : 'Shut'}</small>`, () => { this.rack = k; this.h.redraw(); });
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === g)); row.append(b);
     }
-  }
-  /** One weapon: what it does by itself, and its two upgrades. */
-  private arm(body: HTMLElement, s: State, w: WeaponId) {
-    const W = WEAPONS[w], held = handOf(s) === w, own = ownedOf(s).includes(w), both = rule(s, 'two');
-    body.append(make(`<div class="lead arm"><span class="pic big">${thing(w)}</span><p><b>${W.name}${held ? '<em>In his hand</em>' : ''}</b>${W.held} <q>${W.quip}</q></p></div>`));
-    body.append(make(`<p class="note">These two are for the ${W.name} and nothing else. ${both ? 'Both can be fitted at once.' : 'One is fitted at a time. Once made it is his for good, and changing over is free.'}${held ? '' : ' They wait until he picks it up.'}</p>`));
-    for (const id of altersFor(w)) {
-      const have = crafted(s, id), on = alteredOf(s, w).includes(id);
-      body.append(this.thing(s, { what: 'alter', id }, find(ALTERS[id].find), ALTERS[id].text, have ? { note: on ? (held ? 'Fitted, and at work' : 'Fitted') : 'Made. Not fitted', word: on ? 'Fitted' : 'Fit', on, f: on || !own ? undefined : () => this.h.fit(id) } : undefined));
+    body.append(row, make(`<p class="note">${!open ? 'Opens with the first thing he finds to wear on his fists. What it will hold:' : `${on.length} of ${room} fitted. ${g === held ? 'At work now, with what is in his hand.' : 'Waiting until he holds one.'} Once made, an upgrade is his for good, and changing them over is free.${on.length >= room ? ' The rack is full, so the next one takes the place of the oldest.' : ''}`}</p>`));
+    const sort = (id: AlterId) => (on.includes(id) ? 0 : crafted(s, id) ? 1 : 2);
+    for (const id of altersFor(g).sort((a, b) => sort(a) - sort(b))) {
+      if (!open) { body.append(make(`<section class="card arm shut-off"><span class="pic">${find(ALTERS[id].find)}</span><div><b>${ALTERS[id].name}</b><span>${ALTERS[id].text}</span></div></section>`)); continue; }
+      const have = crafted(s, id), is = on.includes(id);
+      body.append(this.thing(s, { what: 'alter', id }, find(ALTERS[id].find), ALTERS[id].text, have ? { note: is ? 'Fitted' : 'Made. Not fitted', word: is ? 'Take off' : 'Fit', on: is, f: () => this.h.fit(id) } : undefined));
     }
   }
 
@@ -127,8 +133,13 @@ export class Trades {
       body.append(make('<p class="note">Every supper he has cooked at least once.</p>')); const g = make('<div class="tiles three"></div>');
       for (const id of SUPPER_IDS) { const n = s.cooked?.[id] ?? 0; g.append(this.tile(id, dish(id), SUPPERS[id].name, n ? `Cooked ${count(n, 'time')}` : 'Not yet', !!n)); } body.append(g);
     } else if (job === 'tinker') {
-      body.append(make('<p class="note">Two upgrades for every weapon. Tap one to see that weapon.</p>'));
-      for (const w of WEAPON_IDS) { const own = ownedOf(s).includes(w), g = make('<div class="tiles two"></div>'); body.append(make(`<h3 class="${own ? '' : 'far'}">${thing(w)}${WEAPONS[w].name}</h3>`)); for (const id of altersFor(w)) { const has = crafted(s, id); g.append(this.tile(id, find(ALTERS[id].find), own ? ALTERS[id].name : 'Unknown', has ? (alteredOf(s, w).includes(id) ? 'Fitted' : 'Made') : own ? 'Not made yet' : 'Find the weapon first', has, own ? () => { this.weapon = w; this.h.redraw('dive'); } : undefined)); } body.append(g); }
+      body.append(make('<p class="note">Every weapon he has found. Tap one to see what it does.</p>'));
+      for (const g of GRIP_IDS) {
+        const all = WEAPON_IDS.filter((w) => WEAPONS[w].grip === g); if (!all.length) continue; const own = all.filter((w) => ownedOf(s).includes(w)), t = make('<div class="tiles three"></div>');
+        body.append(make(`<h3>${GRIPS[g]}<span>${own.length} of ${all.length}</span></h3>`));
+        for (const w of [...own, ...all.filter((k) => !own.includes(k))]) { const W = WEAPONS[w], has = own.includes(w), bad = isBroken(s, w); t.append(this.tile(w, thing(w), has ? W.name : 'Unknown', !has ? (W.foe ? (s.beaten?.[W.foe] ? 'Not yet' : `Beat ${low(FOES[W.foe].name)}`) : `${JOBS[W.job!].name}: ${W.hauls} hauls`) : bad ? 'Broken' : w === handOf(s) ? 'In his hand' : 'Mended', has)); } body.append(t);
+        const w = own.find((k) => k === this.seen); if (w) { const bad = isBroken(s, w), e = make(`<div class="about">${thing(w)}<p><b>${WEAPONS[w].name}</b>${gives(w)} ${bad ? 'Broken, so not yet.' : `${fitted(s, w)}.`}</p></div>`); e.append(button('do', bad ? 'Mend' : 'Rack', () => { this.open('tinker', 'where', bad ? null : g); this.h.redraw('top'); })); body.append(e); }
+      }
     } else for (const id of SPOT_IDS.filter((k) => SPOTS[k].job === job)) {
       const open = spotOpen(s, id), haul = job === 'dig' ? 'load' : 'haul', f = SPOTS[id].find!, met = metFind(s, f), g = make('<div class="tiles four"></div>'), done = setDone(s, id), next = nextKept(s, id), set = SETS[id]!, first = set.findIndex((_, i) => !hasKept(s, id, i));
       body.append(make(`<h3 class="${open ? '' : 'far'}">${SPOTS[id].name}<span>${ownedAt(s, id)} of 4</span></h3>`));
@@ -142,7 +153,7 @@ export class Trades {
   /** What he has to say about one of them, and what it is good for if it is good for anything. */
   private about(s: State, id: string, at: SpotId) {
     const f = FINDS[id as FindId]; if (!f) { const k = KEEPS[id as KeepId]; return make(`<div class="about">${find(id as KeepId)}<p><b>${k.name}</b><q>${k.quip}</q></p></div>`); }
-    const pot = SPOTS[at].job === 'forage', uses = pot ? SUPPER_IDS.filter((k) => SUPPERS[k].needs.includes(id as FindId)).map((k) => SUPPERS[k].name) : ALTER_IDS.filter((k) => ALTERS[k].find === id && ownedOf(s).includes(ALTERS[k].weapon)).map((k) => ALTERS[k].name);
+    const pot = SPOTS[at].job === 'forage', uses = pot ? SUPPER_IDS.filter((k) => SUPPERS[k].needs.includes(id as FindId)).map((k) => SUPPERS[k].name) : [...brokenOf(s).filter((w) => MENDS[w]?.finds[id as FindId]).map((w) => `mending the ${WEAPONS[w].name}`), ...ALTER_IDS.filter((k) => ALTERS[k].find === id && !crafted(s, k) && rackOpen(s, ALTERS[k].grip)).slice(0, 3).map((k) => ALTERS[k].name)];
     const e = make(`<div class="about">${find(id as FindId)}<p><b>${f.name}</b><q>${f.quip}</q>${uses.length ? ` For ${uses.join(', ')}.` : ''}</p></div>`); e.append(button('do', pot ? 'Cook' : 'Tinker', () => { this.open(pot ? 'cook' : 'tinker'); this.h.redraw('top'); })); return e;
   }
   private foes(body: HTMLElement, s: State) {
@@ -166,13 +177,15 @@ export class Trades {
     e.append(make(`<span class="side l">${R.hand}<small>${R.hint[0]}</small></span>`), make(`<span class="side r">${R.idle}<small>${R.hint[1]}</small></span>`)); body.append(e);
   }
   /** Things that can only be put up once the page is in place. */
-  after(s: State) { if (this.seen) requestAnimationFrame(() => this.h.sheet.querySelector('.about')?.scrollIntoView({ block: 'nearest' })); if (this.knot && this.part === 'tree') { this.h.sheet.append(this.card(s, knotOf(this.knot)!.knot)); requestAnimationFrame(() => this.show()); } }
+  after(s: State) { if (this.toRack) { this.toRack = false; requestAnimationFrame(() => this.to('.racks', true)); } if (this.seen) requestAnimationFrame(() => this.to('.about')); if (this.knot && this.part === 'tree') { this.h.sheet.append(this.card(s, knotOf(this.knot)!.knot)); requestAnimationFrame(() => this.show()); } }
+  /** Scrolls the page and nothing round it, which the browser's own way would shift too. */
+  private to(what: string, top = false) { const b = this.h.sheet.querySelector<HTMLElement>('.body'), e = b?.querySelector<HTMLElement>(what); if (!b || !e) return; const y = e.getBoundingClientRect(), r = b.getBoundingClientRect(), foot = r.bottom - 100; if (top) b.scrollTop += y.top - r.top - 6; else if (y.bottom > foot) b.scrollTop += y.bottom - foot; }
   private choose(id: KnotId | null) { this.knot = id; this.h.redraw(); }
   /** Bring the chosen knot clear of its card. */
   private show() { const b = this.h.sheet.querySelector<HTMLElement>('.body'), k = b?.querySelector<HTMLElement>('.knot[aria-pressed=true]'), c = this.h.sheet.querySelector<HTMLElement>('.knotcard'); if (!b || !k || !c) return; const y = k.getBoundingClientRect(), room = c.getBoundingClientRect().top - 14, high = b.getBoundingClientRect().top + 20; if (y.bottom > room) b.scrollTop += y.bottom - room; else if (y.top < high) b.scrollTop -= high - y.top; }
   private card(s: State, k: Knot) {
     const n = jobSteps(s, k.id), done = n >= k.steps.length, need = stepsTo(s, k.id), job = knotOf(k.id)!.job, left = spare(s, job), aim = s.jobAim?.[job] === k.id;
-    const e = make(`<section class="knotcard lv3"><button class="shut" aria-label="Close">Close</button><b>${k.name}</b><ol>${k.steps.map((t, i) => `<li class="${i < n ? 'has' : ''}">${t}</li>`).join('')}</ol>${k.price ? `<p class="cost">The price: ${k.price}</p>` : ''}<div class="acts"></div></section>`);
+    const e = make(`<section class="knotcard lv2"><button class="shut" aria-label="Close">Close</button><b>${k.name}</b><ol>${k.steps.map((t, i) => `<li class="${i < n ? 'has' : ''}">${t}</li>`).join('')}</ol>${k.price ? `<p class="cost">The price: ${k.price}</p>` : ''}<div class="acts"></div></section>`);
     e.querySelector<HTMLButtonElement>('.shut')!.onclick = () => this.choose(null);
     const row = e.querySelector('.acts')!;
     if (done) row.append(make('<span class="stat">All his.</span>'));
@@ -186,5 +199,5 @@ export const standing = (s: State, job: WorkId) => {
   if (job === 'forage' || job === 'dig') { const id = spotOf(s, job); return `${SPOTS[id].name}. ${FINDS[SPOTS[id].find!].name} in ${count(nextFind(s, id), job === 'dig' ? 'load' : 'haul')}`; }
   const m = s.making; if (m && benchFor(m) === job) return `${nameOf(m)}, ${Math.floor(m.done)} of ${m.paid.blows} done`;
   if (job === 'cook') return s.suppers?.length ? `${s.suppers.map((x) => SUPPERS[x.id].name).join(' and ')}, ${s.suppers.map((x) => x.left).join(' and ')} fights left` : 'Nothing in him yet';
-  const on = alteredOf(s, handOf(s)); return on.length ? `${WEAPONS[handOf(s)].name}: ${on.map((k) => ALTERS[k].name).join(' and ')}` : `${WEAPONS[handOf(s)].name}: nothing done to it`;
+  const n = brokenOf(s).length; return n ? `${count(n, 'weapon')} to mend` : fitted(s, handOf(s));
 };
