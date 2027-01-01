@@ -4,6 +4,12 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.21.1 · Eggs in the nest · 1 Jan 2027
+
+- In the Loft the canary's eggs sit inside the nest, where they used to poke out through the front of it. The egg he digs for comes up through a hollow in the straw, and no longer shows through the beam first.
+
+To try: Jobs, Gather, The Loft, and look at the three eggs under the canary, then at the one he digs out.
+
 ## 0.21 · Three ways to gather · 1 Jan 2027
 
 - He no longer fishes for everything. On the Top Shelf he forages: down on his knees in the moss with both hands, sniffing things and throwing them away, until a mushroom comes up. In the Loft he roots an egg out of the edge of the nest the same way, so "Egg fishing" is now "Pinching eggs". Tallow Quay is still fishing.
