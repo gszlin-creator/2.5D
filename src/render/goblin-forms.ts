@@ -33,9 +33,9 @@ const ROUND = M({ lean: 0.1, turn: 0, hip: [0, 0.53, 0], handL: [0.2, 1.24, 0.8]
 const stomp = (of: (o: Partial<Stance>) => Stance): Beat[] => blow(of({}), of({ lean: -0.06, roll: 0.16, hip: [0.09, 0.56, -0.05], footR: [-0.24, 0.3, 0.22], heelR: -0.3, handL: [0.72, 0.95, 0.1], handR: [-0.7, 0.85, 0], jaw: 0.3 }), of({ lean: 0.42, roll: -0.08, hip: [-0.05, 0.42, 0.1], footR: [-0.22, 0, 0.36], handL: [0.7, 0.5, 0.05], handR: [-0.66, 0.5, 0.2], jaw: 0.5, face: [0.1, 0, 0] }));
 const BLOWS: Record<FormId, Record<string, Beat[]>> = {
   hobgoblin: {
-    ready: [[0, HOB], [0.4, H({ lean: -0.14, turn: -0.5, hip: [-0.04, 0.55, -0.08], handR: [-0.58, 1.3, 0.02], aim: [-0.2, 0.8, -0.5], handL: [0.6, 0.86, 0.36], face: [0, 0.3, 0], jaw: 0.25 })]],
+    ready: [[0, HOB], [0.4, H({ lean: -0.14, turn: -0.5, hip: [-0.04, 0.55, -0.08], handR: [-0.5, 1.36, -0.3], aim: [-0.2, 0.8, -0.5], handL: [0.6, 0.86, 0.36], face: [0, 0.3, 0], jaw: 0.25 })]],
     // the whole weight of him goes up with the cleaver and comes down on top of it
-    cut: blow(HOB, H({ lean: -0.18, turn: -0.55, hip: [-0.05, 0.56, -0.1], heelR: 0.1, handR: [-0.56, 1.36, -0.02], aim: [-0.2, 0.75, -0.6], handL: [0.62, 0.88, 0.34], face: [0.04, 0.35, 0], jaw: 0.25 }), H({ lean: 0.72, turn: 0.06, hip: [0, 0.41, 0.12], footL: [0.26, 0, 0.36], heelR: 0.5, handR: [-0.3, 0.44, 0.84], aim: [0.02, -0.35, 1], handL: [0.68, 0.72, -0.1], face: [0, 0.05, 0], jaw: 0.55, ears: -0.1, sack: [0.12, 0, 0] })),
+    cut: blow(HOB, H({ lean: -0.18, turn: -0.55, hip: [-0.05, 0.56, -0.1], heelR: 0.1, handR: [-0.46, 1.42, -0.36], aim: [-0.2, 0.75, -0.6], handL: [0.62, 0.88, 0.34], face: [0.04, 0.35, 0], jaw: 0.25 }), H({ lean: 0.72, turn: 0.06, hip: [0, 0.41, 0.12], footL: [0.26, 0, 0.36], heelR: 0.5, handR: [-0.3, 0.44, 0.84], aim: [0.02, -0.35, 1], handL: [0.68, 0.72, -0.1], face: [0, 0.05, 0], jaw: 0.55, ears: -0.1, sack: [0.12, 0, 0] })),
     // round the side, belly and all
     cutUp: blow(HOB, H({ lean: 0.1, turn: -0.95, hip: [-0.06, 0.53, -0.06], handR: [-0.7, 0.66, -0.2], aim: [-0.6, 0.1, -0.8], handL: [0.5, 0.72, 0.46], face: [0, 0.7, 0], jaw: 0.2 }), H({ lean: 0.26, turn: 0.75, hip: [0.06, 0.5, 0.08], footR: [-0.24, 0, 0.12], heelR: 0.4, handR: [-0.06, 0.8, 0.8], aim: [0.75, 0.05, 0.65], handL: [0.68, 0.66, -0.24], face: [0, -0.5, 0], jaw: 0.5, sack: [-0.05, 0, 0.25] })),
     // he simply arrives
@@ -63,7 +63,7 @@ const FEAT: Record<FormId, Record<string, Beat[]>> = {
     const sat = H({ lean: -0.06, turn: 0, hip: [0, 0.2, 0], footL: [0.3, 0, 0.46], footR: [-0.3, 0, 0.44], heelL: -0.3, heelR: -0.3, splay: 0.6, handL: [0.52, 0.46, 0.36], gripL: 1.0, handR: [-0.66, 0.5, 0.16], aim: [-0.3, 0.3, 0.9], face: [-0.05, 0, 0], jaw: 0.4 });
     const ready = H({ lean: -0.3, turn: 0, hip: [0, 0.545, 0.14], footL: [0.28, 0, 0.16], footR: [-0.27, 0, -0.14], handL: [0.76, 0.86, -0.16], handR: [-0.76, 0.84, -0.16], aim: [-0.6, 0.5, -0.3], face: [0.12, 0, 0], jaw: 0.1 });
     return {
-      raise: [[0, HOB], [0.12, high], [1, { ...high, lean: high.lean - 0.12, hip: [-0.05, 0.57, -0.14], handR: [-0.55, 1.4, -0.12], jaw: 0.45 }]], fell: [[0, { ...high, lean: high.lean - 0.12 }], [0.17, down, 2.4], [0.62, down], [1, HOB]],
+      raise: [[0, HOB], [0.12, high], [1, { ...high, lean: high.lean - 0.12, hip: [-0.05, 0.57, -0.14], handR: [-0.45, 1.46, -0.42], jaw: 0.45 }]], fell: [[0, { ...high, lean: high.lean - 0.12 }], [0.17, down, 2.4], [0.62, down], [1, HOB]],
       // in it goes, and out it comes again
       belly: [[0, HOB], [0.16, ready], [0.24, ready], [0.32, { ...ready, lean: 0.14, hip: [0, 0.5, -0.12], jaw: 0.3 }], [0.42, { ...ready, lean: -0.42, hip: [0, 0.56, 0.3], heelR: 0.6, jaw: 0.6, sack: [0.2, 0, 0] }, 1.4], [0.66, { ...ready, hip: [0, 0.555, 0.22], jaw: 0.5 }], [1, HOB]],
       stamp: stomp(H), sit: [[0, HOB], [0.08, low], [0.14, air], [0.2, sat, 1.6], [0.82, sat], [0.86, low], [0.91, air], [0.95, low], [1, HOB]],
