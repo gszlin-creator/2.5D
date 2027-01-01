@@ -7,7 +7,8 @@ import { Lens, type Air } from '../render/lens';
 import { Solid } from '../render/solid';
 import type { Looks } from '../render/goblin-gear';
 import { feet, type Stander, keepShade, useNook } from '../render/shade';
-import { env, paintSurfaces } from '../render/surface';
+import { Ready, under } from '../render/ready';
+import { BRUSHES, env, paintSurfaces } from '../render/surface';
 import type { Model, Pose } from '../render/rig';
 import { type Scene, STOPS, type StopId, gloomreach, gloomWay, ground } from './gloomreach';
 import { Walker } from './route';
@@ -41,8 +42,8 @@ export class Stroll {
   private air: Air = { lamps: [], focus: 11, near: 0.1, far: 0.24, blur: 0.5, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.62, 0.2], steps: [26, 0.7], lift: 1, front: 0.4, behind: 0.3 };
   constructor(private canvas: HTMLCanvasElement, looks?: Looks) {
     if (looks) this.hero.wear(looks); this.lent = borrow();
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl);
-    paintSurfaces(this.gl, true); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl, true));
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl); this.shaders = new Ready(this.gl); this.shaders.coats([...BRUSHES, ...this.lens.passes]); this.shaders.coats([this.lens.last], true);
+    canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl, true));
     const s = this.scene; s.background = new THREE.Color('#123c44'); s.fog = new THREE.FogExp2('#174a53', 0.0125); s.add(new THREE.HemisphereLight('#68a4a8', '#241a16', 1.05), this.hero.mesh, this.cam);
     const cold = new THREE.DirectionalLight('#7cd0d8', 1.3); cold.position.set(-14, 16, -10); const front = new THREE.DirectionalLight('#ffd8b0', 0.55); front.position.set(8, 12, 16); s.add(cold, cold.target, front, front.target);
     this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -0.002; this.key.shadow.normalBias = 0.04; this.key.shadow.camera.near = 1; s.add(this.key, this.key.target);
@@ -51,13 +52,14 @@ export class Stroll {
   /** Everything goes back: the graphics memory with the picture it belonged to, and the light to whoever had it before. */
   dispose() { this.gone = true; this.lent(); this.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); this.scene.clear(); this.city = null; this.folk = []; this.gl.dispose(); this.gl.forceContextLoss(); }
   private lent: () => void; private gone = false;
+  private shaders: Ready;
   /** Puts the city up a piece at a time. told: how far along, 0..1. */
   async raise(extras: Extra[], told: (k: number) => void) {
     const breathe = () => new Promise((f) => setTimeout(f)); let n = 0, since = performance.now(); want(['shade-gloomreach']); const building = gloomreach(() => bytes('shade-gloomreach')), dressed = here(extras.map((e) => e.id));
     for (;;) { const q = building.next(); if (q.done) { this.city = q.value; break; } if (performance.now() - since > 40) { told(Math.min(0.7, ++n / 90)); await breathe(); since = performance.now(); } }
     this.scene.add(this.city.group); useNook(this.city.town.nook); let i = 0; await dressed;
     for (const e of extras) { const a = new Solid(e.make(), 1, true), size = e.size ?? 1; a.mesh.position.set(e.x, ground(e.x, e.z), e.z); a.mesh.scale.setScalar(size); a.show(e.turn, this.idle(i)); if (e.z < -3) a.mesh.traverse((m) => m.layers.set(1)); this.scene.add(a.mesh); this.folk.push({ ...e, a, tall: a.model.h * 0.8 * size, now: e.turn }); told(0.7 + (0.3 * ++i) / extras.length); await breathe(); }
-    this.cam.layers.enable(1); this.resize();
+    this.cam.layers.enable(1); this.resize(); this.shaders.ask(under([this.scene]), this.cam, this.scene); await this.shaders.done(); paintSurfaces(this.gl, true);
   }
   private idle = (n: number): Pose => ({ t: this.t + n * 3.7, anim: 'idle', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 });
   /** What he can be sent to. */

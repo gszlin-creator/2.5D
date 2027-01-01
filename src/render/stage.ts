@@ -182,7 +182,9 @@ export class Stage {
     });
   }
   /** Before the first picture: everything it is drawn with is made at once, side by side, while the loading page is up. */
-  async light() { const { shaders } = this; shaders.ask(under([this.scene], (o) => o !== this.site?.group && [...this.sites.values()].some((s) => s.group === o)), this.cam, this.scene); this.studio.ahead(shaders); await shaders.done(); paintSurfaces(this.gl); }
+  async light() { const { shaders } = this; shaders.ask(under([this.scene], (o) => o !== this.site?.group && [...this.sites.values()].some((s) => s.group === o)), this.cam, this.scene); this.studio.ahead(shaders); await shaders.done(); this.coat(); }
+  /** The surfaces of the world are painted once, as soon as there is something to paint them with. */
+  private coated = false; private coat() { if (!this.coated) { paintSurfaces(this.gl); this.coated = true; } }
   private prepare() {
     this.shaders.some();
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
@@ -231,7 +233,7 @@ export class Stage {
   constructor(private canvas: HTMLCanvasElement, private say: Say) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap;
-    this.lens = new Lens(this.gl); this.shaders = new Ready(this.gl); this.shaders.coats([...BRUSHES, ...this.lens.passes]); this.shaders.coats([this.lens.last], true); // painted in `open`
+    this.lens = new Lens(this.gl); this.shaders = new Ready(this.gl); this.shaders.coats([...BRUSHES, ...this.lens.passes]); this.shaders.coats([this.lens.last], true); // used in `coat`
     canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl));
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03;
     Object.assign(this.sun.shadow.camera, { left: -17, right: 17, top: 14, bottom: -14, near: 1, far: 70 });
@@ -918,7 +920,7 @@ export class Stage {
 
   frame(dt: number) {
     if (this.stale) this.fit();
-    this.prepare();
+    this.coat(); this.prepare();
     const raw = dt; dt = Math.min(dt, 0.1); this.art.grit = this.foe ? Math.max(0.55, Math.min(1, this.foe.tall / 3)) : 0.7;
     this.ink = this.inkHold > 0 ? Math.min(1, this.ink + dt * 14) : Math.max(0, this.ink - dt * 3.5); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;
