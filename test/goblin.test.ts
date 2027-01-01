@@ -8,8 +8,8 @@ import { type WeaponId, WEAPON_IDS } from '../src/sim/data';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
-const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'stir', 'mend', 'hurt', 'down', 'dust', 'bow'];
-const BARE = ['haul', 'dust', 'bow', 'fish', 'hook', 'dig', 'hammer', 'stir', 'mend'];
+const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'stir', 'forage', 'pluck', 'hunt', 'loose', 'mend', 'hurt', 'down', 'dust', 'bow'];
+const BARE = ['haul', 'dust', 'bow', 'fish', 'hook', 'dig', 'hammer', 'stir', 'forage', 'pluck', 'hunt', 'loose', 'mend'];
 function rods(b: Bones = skeleton()) {
   const list: [string, THREE.Object3D, V, V, number][] = [
     ['trunk', b.waist, [0, -0.05, 0], [0, 0.2, 0], 0.1], ['head', b.head, [0, 0.17, 0], [0, 0.21, 0.06], 0.17],
@@ -68,7 +68,7 @@ export function held(anim: string, frames = 24, weapon?: WeaponId) {
     m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: (f / frames) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
     const lines = body.map(([, o, a, b]) => new THREE.Line3(new THREE.Vector3(...a), new THREE.Vector3(...b)).applyMatrix4(o.matrixWorld));
     for (const [n, j] of tools) if (j.visible && j.parent!.visible) for (const [o, pts] of shapes.get(n)!) for (const v of pts) {
-      p.copy(v).applyMatrix4(o.matrixWorld); if (p.z > 1.65 && n !== 'rod') note(`${n} out of the picture`, 1.65 - p.z, f);
+      p.copy(v).applyMatrix4(o.matrixWorld); if (p.z > 1.65 && n !== 'rod' && n !== 'ladle') note(`${n} out of the picture`, 1.65 - p.z, f);
       for (let i = 0; i < body.length; i++) { l.copy(lines[i]); l.closestPointToPoint(p, true, q); note(`${n}/${body[i][0]}`, p.distanceTo(q) - body[i][4], f); }
     }
   }

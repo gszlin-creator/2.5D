@@ -275,10 +275,11 @@ export class Panel {
 
   away(a: Away) {
     const d = $<HTMLDialogElement>('away'), h = Math.floor(a.seconds / 3600), m = Math.floor((a.seconds % 3600) / 60);
+    const s = this.get(), job = jobOf(s), was = job === 'fight' ? JOBS.fight.doing : SPOTS[spotOf(s, job)].doing;
     const time = [h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minute${m > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
     const all = ([['Foes beaten', a.kills], ['Rooms cleared', a.miles], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Suppers and upgrades', a.made], ['Study notes', a.notes]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]), found = [...a.found.map((k) => [ITEMS[k].name, '1']), ...[...new Set(a.rare)].map((k) => [FINDS[k].name, `${a.rare.filter((x) => x === k).length}`]), ...a.kept.map((k) => [KEEPS[k].name, '1'])];
     const list = (l: string[][]) => make(`<ul class="tally">${l.map(([k, v]) => `<li class="bk-card"><b>${k}</b><span>${v}</span></li>`).join('')}</ul>`), body = make('<div class="body bk lv1"></div>');
-    body.append(front('Still alive', 'You were gone. I kept a tab.', this.him('lamp')), make(`<p class="sum">${a.gold ? `<b>+${short(a.gold)}</b> gold in` : `<b>${JOBS[jobOf(this.get())].doing}</b> for`} ${time || 'no time at all'}</p>`)); if (all.length) body.append(list(all)); if (found.length) body.append(group('What he found'), list(found));
+    body.append(front('Still alive', 'You were gone. I kept a tab.', this.him('lamp')), make(`<p class="sum">${a.gold ? `<b>+${short(a.gold)}</b> gold in` : `<b>${was}</b> for`} ${time || 'no time at all'}</p>`)); if (all.length) body.append(list(all)); if (found.length) body.append(group('What he found'), list(found));
     const end = make('<div class="bk-acts end"></div>'); end.append(act('gold', 'Back to business', () => slam(d.querySelector('[data-boards]')!, () => d.close()))); body.append(end);
     d.className = 'panel'; d.replaceChildren(body, make('<div data-boards aria-hidden="true"></div>'));
     d.setAttribute('aria-label', 'While you were away'); d.dataset.layout = this.layout;
