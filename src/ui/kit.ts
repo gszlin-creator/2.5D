@@ -9,6 +9,7 @@ import { bigIcon, learnIcons } from './look/icons';
 import PICS from './look/pictures.json';
 import PLACES from './look/job-pictures.json';
 import type { FindId, KeepId, SpotId } from '../sim/work';
+import type { KeepsakeId } from '../sim/keepsakes';
 import { cue } from '../sound';
 
 /* The kit. Cobbled together, but by someone with a sharp cleaver and a good eye: straight cuts from a few set
@@ -107,7 +108,7 @@ export const itemIco = (id: ItemId): Glyph => ITEMS[id].shape ?? ITEMS[id].like 
 export const piece = (id: ItemId) => { const src = (THINGS as Record<string, string>)[id]; return src ? `<img class="thing px" alt="" src="${src}" style="--w:${atob(src.slice(22, 54)).charCodeAt(19)}">` : thing(itemIco(id)); };
 
 /** One of the rare things his jobs turn up, and a picture of a place he works. Both made by tools/job-pictures.mjs. */
-export const find = (id: FindId | KeepId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;
+export const find = (id: FindId | KeepId | KeepsakeId) => `<img class="thing find px" alt="" src="${PLACES[id]}" style="--w:32">`;
 export const shot = (id: SpotId) => `<img class="shot" alt="" src="${PLACES[id]}">`;
 
 /** Ten strokes on a board, crossed off in fives. The tenth is gold. */
