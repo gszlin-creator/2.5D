@@ -1,7 +1,8 @@
 import type { Combo, Status } from '../sim/engine';
 import { look } from './look';
 import { Sheet } from './look/dots';
-import { FOES, SENDOFF, type FoeId, SKILLS, type SkillId } from '../sim/data';
+import { type Reel, reel } from './reel';
+import { FLOURISH, FOES, SENDOFF, type FoeId, SKILLS, type SkillId } from '../sim/data';
 
 /* Everything a fight says in numbers and words, set in our own gothic pixel letters (tools/gothic-pixel.py). Skill names go
    on a scroll. What it is can be told three ways at once, so nobody has to rely on colour: how big, how it moves, what it says.
@@ -117,19 +118,22 @@ const deep = (c: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice
 const CALL = (wide: number, grand: boolean) => (grand ? wide < 390 ? 1.25 : wide < 900 ? 2 : 2.5 : wide < 900 ? 1 : 1.5);
 const idOf = (name: string) => name === SENDOFF ? 'paid' : Object.values(SKILLS).find((k) => k.name === name)?.id ?? null;
 
+/** The film of a call-out for a view of this size, and how big its dots are. */
+const filmed = (text: string, k: Look, room: number, tall: number) => { const grand = k.scroll === 'grand', dot = snap(CALL(room, grand)), { w, h } = look.measure(text, grand, Math.ceil(room / dot) + 2, tall / dot); return { dot, film: reel(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)), text, grand, idOf(text), k.life) }; };
+
 /** One piece of lettering on the page. w and h are what it covers, in the picture's pixels. */
 class Label {
   readonly el = document.createElement('span'); w = 1; h = 1; private was = ''; private mid: number; private box = [0, 0]; private dot: number;
   constructor(host: HTMLElement, text: string, private k: Look, private cell: number, room = 400, tall = 999) {
     const { el } = this, st = el.style; this.dot = snap(DOT[k.size]); st.fontSize = `${this.dot * 12.5}px`; st.setProperty('--dot', `${this.dot}px`); this.mid = k.scroll ? 0.5 : 0.4; st.transformOrigin = `50% ${this.mid * 100}%`; st.visibility = 'hidden'; st.zIndex = `${k.size}`; host.append(el);
     if (k.scroll) {
-      const grand = k.scroll === 'grand', d = this.dot = snap(CALL(room, grand)), c = this.c = document.createElement('canvas'), own = look.measure(text, grand, Math.ceil(room / d) + 2, tall / d); this.s = new Sheet(own.w, own.h); this.said = [text, grand];
-      el.className = grand ? 'shout grand' : 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
+      const { dot: d, film } = filmed(text, k, room, tall), c = this.c = document.createElement('canvas'); this.dot = d; this.film = film; this.s = new Sheet(film.w, film.h);
+      el.className = k.scroll === 'grand' ? 'shout grand' : 'shout'; el.setAttribute('aria-label', text); c.style.width = `${this.s.w * d}px`; c.style.height = `${this.s.h * d}px`; el.append(c); this.box = [this.s.w * d, this.s.h * d]; this.w = this.box[0] / cell; this.h = this.box[1] / cell;
     } else { el.className = 'gothic'; k.ink.forEach((c, i) => st.setProperty(`--ink${i}`, c)); this.set(text); }
   }
-  private c?: HTMLCanvasElement; private s?: Sheet; private said: [string, boolean] = ['', false]; private still = '';
-  /** Draws a call-out as it is t seconds in. In between its coming and going it stands still and is left alone. */
-  tell(t: number, life: number) { if (!this.s || !this.c) return; const at = t > 0.5 && life - t > 0.3 ? 'held' : `${t}`; if (at === this.still) return; this.still = at; this.s.d.fill(0); look.shout(this.s, this.said[0], at === 'held' ? 0.6 : t, at === 'held' ? 9 : life, this.said[1], idOf(this.said[0])); this.s.to(this.c); }
+  private c?: HTMLCanvasElement; private s?: Sheet; private film?: Reel; private still = -2;
+  /** Shows a call-out as it is t seconds in. In between its coming and going it stands still and is left alone. */
+  tell(t: number) { const { s, c, film } = this; if (!s || !c || !film) return; const at = film.at(t); if (at === this.still) return; this.still = at; film.show(at, s); s.to(c); }
   set(text: string) { const { el, dot } = this; el.textContent = el.dataset.t = text; this.box = [el.offsetWidth, el.offsetHeight]; this.w = (this.box[0] + dot * 2) / this.cell; this.h = dot * 12 / this.cell; }
   /** Centred on x, y, in the picture's pixels. show: how much is left of it, or how far a scroll is open. */
   put(x: number, y: number, big = 1, show = 1, white = false) {
@@ -203,7 +207,12 @@ export class Numbers {
   }
   clear() { for (const p of this.live) this.drop(p); this.live = []; this.sparks = []; }
 
+  /** What he may shout before long: films of it are made ahead, a drawing at a time, while nothing else is being said and only where there is time to spare: a phone that falls behind paints them as they are shown. */
+  expect(names: string[]) { const id = `${names}|${this.wide}|${this.box}`; if (id === this.hoped || !this.box[0]) return; this.hoped = id; this.ahead = names.map((n) => filmed(n, KINDS[n === SENDOFF ? 'paid' : n === FLOURISH ? 'paidboss' : 'call'], this.wide * this.cell, this.box[1]).film); }
+  private hoped = ''; private ahead: Reel[] = [];
+
   frame(dt: number) {
+    if (dt < 0.02 && !this.live.some((p) => p.k.scroll) && this.ahead.length && !STILL && !this.ahead[0].more()) this.ahead.shift();
     if (!this.live.length && !this.sparks.length) { if (!this.clean) { this.g.clearRect(0, 0, this.w, this.h); this.clean = true; } return; }
     const { g } = this; this.clean = false; g.clearRect(0, 0, this.w, this.h); g.imageSmoothingEnabled = false;
     for (const p of this.live) p.t += dt;
@@ -234,7 +243,7 @@ export class Numbers {
     const x = p.x + dx; let y = Math.max(this.roof((p.x + p.hw) * this.cell) / this.cell + p.top, p.y + dy);
     // a number on its way up stops under a word that is standing there, or neither can be read
     if (!FIXED.includes(k.way)) for (const q of this.live) if (q !== p && q.k.way === 'stamp' && p.y > q.y - 2 && Math.abs(q.x - x) < q.s.w / 2 + p.s.w / 2) y = Math.max(y, q.y + q.s.h / 2 + p.top);
-    p.nx = x; p.ny = y; if (k.scroll) p.s.tell(STILL ? 0.6 : t, k.life);
+    p.nx = x; p.ny = y; if (k.scroll) p.s.tell(STILL ? 0.6 : t);
     if (k.flash && !STILL && t < 0.3) this.star(x, y, p, t / 0.3);
     p.s.put(x, y, big, show, white);
     if (p.over && (STILL || t > 0.1)) p.over.put(x - dir * 3, y - p.s.h / 2 - p.over.h / 2 + 1 + (t < 0.15 && !STILL ? 3 : 0), 1, show, t < 0.15 && !STILL);

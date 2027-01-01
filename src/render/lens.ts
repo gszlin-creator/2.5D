@@ -175,12 +175,9 @@ export class Lens {
   }
   /** For a phone that cannot keep up: edges are no longer averaged inside a pixel, which costs the least to the eye. */
   thrift() { if (this.raw.samples) { this.raw.samples = 0; this.raw.dispose(); } }
-  /** Makes up every pass ahead of time, in the background. */
-  warm(any: THREE.WebGLRenderTarget) {
-    const { gl } = this, m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).deleteAttribute('normal')), cam = new THREE.Camera(); // no normals, like the quad they are drawn on
-    for (const p of [this.mAir, this.mBlur, this.mEven, this.mDown, this.mUp, this.mFilm, this.mShow]) { m.material = p; gl.setRenderTarget(p === this.mShow ? null : any); void gl.compileAsync(m, cam).catch(() => {}); }
-    gl.setRenderTarget(null); m.geometry.dispose();
-  }
+  /** Every pass, for `Ready`: those that draw on a picture of their own, and the one that draws on the screen. */
+  get passes() { return [this.mAir, this.mBlur, this.mEven, this.mDown, this.mUp, this.mFilm]; }
+  get last() { return this.mShow; }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.gl.setRenderTarget(to); this.quad.render(this.gl); }
 
   /** slide: how far the finished picture is moved, in device pixels, so that a camera that only steps by whole pixels still glides. */

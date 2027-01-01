@@ -4,6 +4,15 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.23.1 · Quicker to open, fewer stops · 1 Jan 2027
+
+- The game opens sooner the first time, and Gloomreach a little sooner too. The colours and lights of everything are made ready side by side while the loading page is up, where they used to be made one after another.
+- The short stops in the first minute of play are gone or far smaller. They came when something was drawn for the first time, and when the job places were made ready behind the scenes.
+- A skill's name on its ribbon no longer slows a fight down each time it unrolls.
+- It looks and plays the same.
+
+To try: open the game in a private window, where nothing is remembered from before, and see how long the green page stays. Then watch a few fights and look for stutters as the ribbons come in.
+
 ## 0.23 · Depth in every place · 1 Jan 2027
 
 - The Tithe Chapel, Drowned Undercroft, Penny Pit and Rootvault are now four equal places, each with a depth of its own that never ends. Winning fights takes him deeper. Every depth is tougher and pays better.

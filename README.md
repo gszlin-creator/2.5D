@@ -176,6 +176,7 @@ To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data
 
 How a region is drawn:
 
+- `src/render/ready.ts` has the graphics chip make its shaders before they are needed: all at once behind the loading page, a few a frame after that. Something new that is not in the scene from the start is handed to `later` while it is still a way off, or the frame that first shows it stands still.
 - `src/render/surface.ts` paints every stone, plank and moss surface on the graphics chip at start-up, at 64 pixels to the unit, so that nothing beside the Merchant looks blurred. It also keeps the light map: any number of candles and lamps for the price of one lookup. Three.js lights are only for the few that must cast shadows.
 - `src/render/models.ts` holds the scenery (`SHOP`), built from the shapes in `scenery.ts`. `DRESS` in `world.ts` says where a region puts it. Each 14-unit stretch is poured into one mesh, so another prop costs triangles but no draw call.
 - Keep the camera side low, and nothing tall within 6 units of the boss ring. A person is 2.6 units tall, the Merchant 1.58.
@@ -189,6 +190,8 @@ The world stays dark and calm so that finishers, staggers, bosses arriving and b
 ## What the fight says
 
 Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic pixel letters, cut in `tools/gothic-pixel.py`. Each effect has its own colours (`INK`), and the condition it leaves is named in the same ones: fire orange, traps blue, sea gear teal, brawling yellow, dirt brown, a bite pink. Size, movement and words each say what something is, so colour is never the only clue: what he deals flies up, what he takes drops, burns climb, drains are pulled to the foe. Only crits and finishers slam. A skill's name is called out on a slab cut to its length (`shout` in `src/ui/look/mono.ts`); the finisher's crosses the whole view with his glare in it, and nothing talks over it. Only one is ever out.
+
+Every drawing of a called-out name is painted once and kept (`src/ui/reel.ts`), and those he is likely to shout (`shouts` in `engine.ts`) are painted ahead, one a frame.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
 

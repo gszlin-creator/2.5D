@@ -33,7 +33,8 @@ import { Studio } from './studio';
 import { Solid } from './solid';
 import { BOSS, CREEP, HUSH, hurry, Payoff } from './payoff';
 import { Papers, Receipt } from './spectacle';
-import { env, paintSurfaces } from './surface';
+import { Ready, under } from './ready';
+import { BRUSHES, env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
 import { WAYS_TO_GATHER } from './goblin-gather';
@@ -171,19 +172,36 @@ export class Stage {
   }
   /** The list of jobs is open, so he may be off to one at any moment. */
   hurry = false; /** Places he might be sent to next. */ maybe: SpotId[] = []; private warmed = new Set<SpotId>();
-  /** Has the graphics chip make up a place's shaders in the background, by setting it out without drawing it. */
+  private shaders: Ready;
+  /** Has the graphics chip make up what a place is drawn with, a little at a time: its own things, and whoever and whatever comes along to it, in its light. */
   private warm(site: Site) {
-    if (this.job) return; const { gl } = this, was = this.scene.fog, back = this.scene.background, stale = this.stale;
-    this.dress(site.view); site.group.visible = true; gl.setRenderTarget(this.dark); void gl.compileAsync(this.scene, this.cam).catch(() => {});
-    site.group.visible = false; this.dress(undefined); this.scene.fog = was; this.scene.background = back; this.stale = stale; gl.setRenderTarget(null); if (site.view) this.lens.warm(this.dark);
+    const { scene } = this;
+    this.shaders.later(under([scene], this.away(site)), this.cam, scene, () => {
+      const was = scene.fog, back = scene.background, { stale, slow, site: shown } = this; if (shown) shown.group.visible = false; this.dress(site.view); site.group.visible = true;
+      return () => { site.group.visible = false; if (shown) shown.group.visible = true; this.dress(shown?.view); scene.fog = was; scene.background = back; this.stale = stale; this.slow = slow; };
+    });
   }
-  private dark = new THREE.WebGLRenderTarget(1, 1);
+  /** What is not to be seen at a place, or on the road if it is none. */
+  private away(site: Site | null) {
+    const road: THREE.Object3D[] = site ? [this.sky, this.motes, this.shafts, ...(site.region ? [] : [this.world.group])] : [];
+    return (o: THREE.Object3D) => o !== site?.group && (road.includes(o) || [...this.sites.values()].some((s) => s.group === o));
+  }
+  /** As soon as the road is there, if that is where he is: it is asked for at once, and is made while the rest is being set out. */
+  early() { this.studio.ahead(this.shaders); this.shaders.ask(under([this.scene]), this.cam, this.scene); }
+  /** Before the first picture: everything it is drawn with is made at once, side by side, while the loading page is up. */
+  async light() {
+    const { shaders } = this, id = this.foe || this.job ? null : this.soon[0]; if (id) { const b = this.solids.get(id) ?? this.body(id); b.ahead(Infinity); shaders.ask(under([b.mesh]), this.cam, this.scene); } // the first foe is seconds away
+    this.studio.ahead(shaders); shaders.ask(under([this.scene], this.away(this.site)), this.cam, this.scene); await shaders.done(); this.coat();
+  }
+  /** The surfaces of the world are painted once, as soon as there is something to paint them with. */
+  private coated = false; private coat() { if (!this.coated) { paintSurfaces(this.gl); this.coated = true; } }
   private prepare() {
+    if (!this.job || this.hurry) this.shaders.some();
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
     if (this.t > 1 && !this.near.has(this.soon[0]) && this.payoff.prepare(this.foe ? 2.5 : 4)) return;
     const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
     if (!id) return;
-    const ms = this.ringX !== null && !this.foe ? 10 : this.foe ? 2.5 : 4, body = this.solids.get(id); if (body) { if (body.ahead(ms)) this.soon.shift(); return; }
+    const ms = this.ringX !== null && !this.foe ? 10 : this.foe ? 2.5 : 4, body = this.solids.get(id); if (body) { if (body.ahead(ms)) { this.soon.shift(); this.shaders.later(under([body.mesh]), this.cam, this.scene); } return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
     if (((m.root.userData.clay as Clay | undefined)?.ahead(ms)) ?? true) { if (this.soon.includes(id, 1)) this.soon.shift(); else this.body(id); }
   }
@@ -225,8 +243,8 @@ export class Stage {
   constructor(private canvas: HTMLCanvasElement, private say: Say) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap;
-    this.lens = new Lens(this.gl);
-    paintSurfaces(this.gl); canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl));
+    this.lens = new Lens(this.gl); this.shaders = new Ready(this.gl); this.shaders.coats([...BRUSHES, ...this.lens.passes]); this.shaders.coats([this.lens.last], true); // used in `coat`
+    canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl));
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0012; this.sun.shadow.normalBias = 0.03;
     Object.assign(this.sun.shadow.camera, { left: -17, right: 17, top: 14, bottom: -14, near: 1, far: 70 });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.ShaderMaterial({
@@ -912,7 +930,7 @@ export class Stage {
 
   frame(dt: number) {
     if (this.stale) this.fit();
-    this.prepare();
+    this.coat(); this.prepare();
     const raw = dt; dt = Math.min(dt, 0.1); this.art.grit = this.foe ? Math.max(0.55, Math.min(1, this.foe.tall / 3)) : 0.7;
     this.ink = this.inkHold > 0 ? Math.min(1, this.ink + dt * 14) : Math.max(0, this.ink - dt * 3.5); this.inkHold -= dt;
     if (!calm && (this.stop -= dt) > 0) dt *= 0.08;
