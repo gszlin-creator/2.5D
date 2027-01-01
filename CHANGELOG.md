@@ -6,7 +6,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 ## 0.16 · A place for everything · 1 Jan 2027
 
-- The storybook is on every menu: each page opens with a painted picture, its name on a ribbon and a turning sun, in the colours of its level. Pages inside menus have the wheel, stars and vines behind them too.
+- The storybook is on every menu: each page opens with a painted picture, its name on a ribbon, and him in his moon or a medal in a turning sun. Pages inside menus have the wheel, stars and vines behind them too.
 - Every page has the same top at the same height: the way back in the left corner, then the picture. Scroll down and the strip says the page's name instead.
 - Everything is filed once. His gear is only in the Sack. The foes he has met moved from Jobs to Places, beside the roads he meets them on.
 - Jobs shows his grub and scrap at the top.

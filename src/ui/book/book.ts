@@ -48,7 +48,7 @@ export function strip(o: { /** Where back goes, how deep that is (0 is the fight
 /** The picture at the head of every page, straight under the strip: where he is, painted, with its name on a ribbon and his word on it below.
     `who` is him, on the first page of a tab; anything else is a medal, the same one that was pressed to get here. It goes up with the page; the strip stays. */
 export function front(title: string, say: string, who: HTMLElement | string) {
-  const him = typeof who !== 'string', e = make(`<header class="bk-front${him ? ' his' : ''}"><div class="bk-scene"><i class="bk-sun"></i><span class="bk-who">${him ? '' : `<canvas class="chip bare" data-id="${who}" data-state="ready"></canvas>`}</span><div class="slab bk-ribbon${title.length > 7 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)">${sign(title)}</div></div>${say ? `<p>${say}</p>` : ''}</header>`);
+  const him = typeof who !== 'string', e = make(`<header class="bk-front${him ? ' his' : ''}"><div class="bk-scene"><i class="bk-sun"></i><span class="bk-who">${him ? '' : `<canvas class="chip bare" data-id="${who}" data-state="ready"></canvas>`}</span>${him ? '<i class="bk-moon"></i>' : ''}<div class="slab bk-ribbon${title.length > 7 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)">${sign(title)}</div></div>${say ? `<p>${say}</p>` : ''}</header>`);
   if (him) e.querySelector('.bk-who')!.append(who); cutAll(e);
   // once the ribbon has gone up with the page, the strip says its name instead
   new IntersectionObserver(([x]) => e.closest('.page:has(> .bk-strip), .pages, .k-page, #sheet')?.querySelector('.bk-strip')?.classList.toggle('bk-named', !x.isIntersecting && e.isConnected)).observe(e.querySelector('.bk-ribbon')!); return e;

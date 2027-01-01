@@ -4,7 +4,7 @@ import { LEVELS } from './art';
 
 /* The storybook's scenery, in the colours of each level: the picture at the head of a page, the sun that turns in it, and the wheel and vines
    behind a page that lies deeper. Painted once, a little after the game is up, and handed to book.css as pictures like everything in art.ts. */
-const [INK, GOLD, BRASS, BRIGHT] = ramp('060d0c d6a038 7a4e1a ffdf8a'), TAU = Math.PI * 2;
+const [INK, GOLD, BRASS, BRIGHT, CREAM] = ramp('060d0c d6a038 7a4e1a ffdf8a f8e8c0'), TAU = Math.PI * 2;
 /** The size of the picture at the head of a page, in its own dots of 2px, and where the ground lies in it. It is laid from the right, so a narrow page sees the end with the sun. */
 const W = 700, H = 64, ground = (x: number) => H - 8 - 5 * Math.sin((x - W) / 74) * ((W - x) / 260 + 0.25 > 1 ? 1 : (W - x) / 260 + 0.25);
 /** What stands on the horizon: crooked roofs above ground, toadstools in the cabinet, a curtain in the velvet, clouds at night. */
@@ -28,6 +28,11 @@ function picture(n: number, [face, shade, rule, light]: readonly number[]) {
 function suns([face, , rule]: readonly number[]) {
   const N = 66, c = N / 2, out = new Sheet(N * 4, N); for (let f = 0; f < 4; f++) { const s = new Sheet(N, N); sun(s, c, c, 19, 32, 20, (f / 4) * (TAU / 10), GOLD, BRASS); disc(s, c, c, 22, (a, b, q) => (q > 21 ? INK : q > 19 ? BRIGHT : hatch(a, b, (b - c) / 40 + 0.3) ? face : rule)); s.edge(INK, 1); out.stamp(s, f * N, 0); } return out;
 }
+/** The moon he has helped himself to. It lies in front of his feet, so that he sits in it. */
+function moon() {
+  const N = 66, c = N / 2, r = 25, s = new Sheet(N, N); disc(s, c, c, r, (a, b, q) => (Math.hypot(a - c - 2, b - c + 11) < r ? 0 : q > r - 1.3 ? BRASS : hatch(a, b, (b - c) / r * 1.5 - 0.85, 4) ? GOLD : CREAM));
+  for (const [x, y, k] of [[-8, 18, 2.4], [5, 20, 2.8], [14, 13, 2]]) disc(s, c + x, c + y, k, (_a, _b, q) => (q > k - 1 ? BRASS : GOLD)); return s.edge(INK, 1);
+}
 /** An astronomer's wheel, for the wall of a page that lies deeper. Only its left half is ever seen. */
 function wheel([face, shade, rule]: readonly number[]) {
   const N = 190, R = N - 4, s = new Sheet(N, N * 2).fill((x, y) => {
@@ -44,5 +49,5 @@ const url = (s: Sheet) => { const c = document.createElement('canvas'); s.to(c);
 export function scenery() {
   const e = document.createElement('style'); document.head.append(e);
   const one = (i: number) => { const L = LEVELS[i], n = i + 1, l = [`--scene${n}:${url(picture(n, L))}`, `--sun${n}:${url(suns(L))}`]; if (i) l.push(`--wheel${n}:${url(wheel(L))}`, `--vine${n}:${url(climber(L, 1))}`, `--ivy${n}:${url(climber(L, -1))}`); e.append(`:root{${l.join(';')}}`); if (i < 3) setTimeout(() => one(i + 1), 60); };
-  one(0);
+  e.append(`:root{--moon:${url(moon())}}`); one(0);
 }
