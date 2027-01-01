@@ -465,10 +465,12 @@ export class World {
       const first = Math.floor(x / CHUNK) - 3, cold = this.chunks.every((c) => Number.isNaN(c.i));
       // After the first fill, one part of one chunk per frame, so walking never hitches.
       if (this.laying && this.laying.next().done) this.laying = null;
-      for (let i = first; i < first + COUNT; i++) {
+      const off = (i: number) => Math.abs(i - x / CHUNK + 0.5);
+      for (const i of Array.from({ length: COUNT }, (_, k) => first + k).sort((a, b) => off(a) - off(b))) {
         if (this.chunks.some((c) => c.i === i)) continue;
         const c = this.chunks.find((c) => !(c.i >= first && c.i < first + COUNT))!;
-        if (cold) { c.fill(i); this.sudden = true; continue; }
+        // what he starts among goes up at once, and the stretches either side of that over the next few pictures
+        if (cold) { if (off(i) > IN_SIGHT) break; c.fill(i); this.sudden = true; continue; }
         if (!this.laying) { this.laying = c.build(i); this.laying.next(); }
         break;
       }
@@ -499,4 +501,6 @@ export class World {
   /** Everything in sight is new, so its shade cannot wait. */ private sudden = false;
   private lonely = false; private cleared: [number, number] | null = null;
 }
+/** How many stretches from him can be in the picture as it opens. */
+const IN_SIGHT = 2.1;
 const WHITE = new THREE.Color(1, 1, 1), STRAW = rgb('8a7a4a');

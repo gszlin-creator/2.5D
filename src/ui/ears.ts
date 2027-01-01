@@ -16,7 +16,7 @@ export function quavers(c: HTMLCanvasElement, on: boolean) {
 
 /** What was touched, from the most particular to the least. Curtains and pages that move have their own sounds. */
 const TOUCH: readonly (readonly [string, Cue])[] = [
-  ['.gear .price', 'coins'], ['[data-put], .things .twist', 'choose'], ['.twist, .learn', 'quill'], ['.row, .pocket', 'parchment'], ['button, [role=button]', 'tap'],
+  ['.twin button', 'quill'], ['button, [role=button]', 'tap'],
 ];
 export const touched = (e: Pick<Element, 'closest'>): Cue | null => TOUCH.find(([q]) => e.closest(q))?.[1] ?? null;
 

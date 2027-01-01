@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Clay, stuff } from './clay';
 import { hide } from './hide';
+import { stocked } from './larder';
 import { Joint, mat, type Model, type Pose } from './rig';
 import { Solid } from './solid';
 
@@ -60,6 +61,8 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
   // four strings left on it at the last count, all of them loose
   lute: (c, j) => { c.body(j, M.wood, [[0, -0.36, 0, 0.1, 0.06], [0, -0.2, 0, 0.22, 0.12], [0, 0.0, 0, 0.16, 0.09], [0, 0.12, 0, 0.06, 0.045]], { k: 0.03 }).lump(j, M.hole, [0, -0.14, 0.13], [0.065, 0.065, 0.06], { cut: true, k: 0.01 }).lump(j, M.hole, [0, -0.14, 0.055], [0.068, 0.068, 0.035], { k: 0.003 }).beam(j, M.sole, [0, 0.05, 0.03], [0, 0.46, 0.0], 0.035, 0.03, { k: 0.01 }).beam(j, M.wood, [0, 0.44, 0.0], [0, 0.58, -0.1], 0.06, 0.03, { k: 0.01 }); for (const [x, y] of [[0.08, 0.5], [-0.08, 0.53], [0.08, 0.57]]) c.lump(j, M.brass, [x, y, -0.05], 0.028, { k: 0.01 }); for (const x of [-0.02, 0.018]) c.run(j, M.enamel, [[x * 0.5, 0.42, 0.036, 0.009], [x, 0.1, 0.075, 0.009], [x * 1.4, -0.3, 0.1, 0.009]], { k: 0.002 }); },
 };
+/** Everything small that is ever thrown, caught or dug up. */
+export const PROPS = () => [...Object.keys(SMALL), 'trap'] as Prop[];
 export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute';
 /** What he throws when nothing better is to hand. */
 export const JUNK: Prop[] = ['boot', 'skull', 'pan', 'fish', 'kettle', 'lute'];
@@ -69,7 +72,8 @@ const plate = (c: Clay, j: Joint) => { round(c, j, M.rust, [[-0.02, 0.16], [0.06
 /** One toothed jaw, lifted that far. */
 const bow = (c: Clay, j: Joint, s: number, up: number) => { const at = (k: number, y = 0, r = 0.38): V => { const q = k * Math.PI, z = Math.sin(q) * r; return [Math.cos(q) * r, y * Math.cos(up) + z * Math.sin(up), (z * Math.cos(up) - y * Math.sin(up)) * s]; }; c.run(j, M.iron, Array.from({ length: 9 }, (_, i) => [...at(i / 8), 0.036] as [number, number, number, number]), { k: 0.01 }); for (let i = 0; i < 7; i++) c.run(j, M.bone, [[...at((i + 0.5) / 7), 0.034], [...at((i + 0.5) / 7, 0.17, 0.35), 0.008]], { k: 0.01 }); };
 
-export function prop(id: Prop): Model {
+export const prop = (id: Prop) => stocked('prop-' + id, () => small(id))();
+function small(id: Prop): Model {
   const root = new Joint(), c = new Clay(root, id === 'trap' ? 0.024 : 0.022, 0.015);
   if (id === 'trap') {
     plate(c, root); const jaws = [1, -1].map((s) => { const jaw = root.joint([0, 0.03, 0]); bow(c, jaw, s, 0); return { jaw, s }; });
@@ -125,7 +129,8 @@ const BIG: Record<Heavy, Make> = {
     c.run(j, M.cloth, [[-0.5, 1.52, 0.7, 0.17], [-0.46, 1.25, 0.86, 0.17], [-0.56, 0.86, 0.88, 0.1]], { k: 0.03 }).run(j, M.wood, [[0.45, 1.35, 0.1, 0.05], [0.6, 2.1, 0.2, 0.05]], { k: 0.01, firm: true }).lump(j, M.rag, [0.62, 2.18, 0.2], [0.1, 0.18, 0.09], { k: 0.02 });
   },
 };
-export function heavy(id: Heavy): Model {
+export const heavy = (id: Heavy) => stocked('heavy-' + id, () => large(id))();
+function large(id: Heavy): Model {
   const root = new Joint(); BIG[id](new Clay(root, 0.05, 0.05), root);
   // k is how far it has toppled
   return { root, w: 4.2, h: 3.4, foe: true, pose({ k }) { root.rotation.set(0, 0.45, -k * 1.1); root.position.y = 0.05 + Math.abs(Math.sin(Math.min(1, k) * 1.6)) * 0.55; } };

@@ -5,7 +5,6 @@ import { clamp, type Cue, ease, glance, mix, Motor, sinews, Spring, spread, type
    width. A push goes in at the bottom and arrives at the top late. It goes along by hops, or by a wave through the foot. */
 
 export interface SlimePlan { /** Half width, height and half length at rest. */ size: V; /** 'hop' for a blob, 'creep' for a slug. */ gait: 'hop' | 'creep'; /** Up from the front, for one with a head: joint by joint. */ neck?: V[]; head?: V; ways: { heft: number; soft?: number; calm?: number; lie?: number } }
-export type Slime = ReturnType<typeof slime>;
 export function slime(root: Joint, plan: SlimePlan) {
   const { size: [W, H0, D], ways: w } = plan, creep = plan.gait === 'creep', N = 5, soft = w.soft ?? 1, sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   // a blob is layers, floor to crown; a slug is lengths, tail to throat

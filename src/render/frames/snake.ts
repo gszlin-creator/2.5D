@@ -9,7 +9,6 @@ export interface SnakePlan {
   /** Lying behind, joint by joint. Leave it out for something that comes up through the floor. */ trail?: V[];
   ways: { heft: number; reach?: number; sway?: number; gape?: number; calm?: number; lie?: number; /** How widely the part on the ground curves. */ curve?: number };
 }
-export type Snake = ReturnType<typeof snake>;
 export function snake(root: Joint, plan: SnakePlan) {
   const { at, ways: w } = plan, sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], O: V = [0, 0, 0], base = root.joint(at), rise: Joint[] = [base], trail: Joint[] = [];
   plan.rise.forEach((p, i, a) => rise.push(rise[i].joint(sub(p, a[i - 1] ?? O)))); const head = rise[rise.length - 1].joint(sub(plan.head, plan.rise[plan.rise.length - 1])), jaw = head.joint(plan.jaw ? sub(plan.jaw, plan.head) : O); (plan.trail ?? []).forEach((p, i, a) => trail.push((trail[i - 1] ?? base).joint(sub(p, a[i - 1] ?? O))));

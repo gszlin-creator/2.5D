@@ -19,6 +19,9 @@ export const mat = (hex: string, kind = 0, moss = 0): Mat => {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** One plain cylinder for each number of sides. Bars are made by the hundred, and every one of them is this, stretched. */
+const rounds = new Map<number, { at: ArrayLike<number>; out: ArrayLike<number> }>();
+function round(sides: number) { let r = rounds.get(sides); if (!r) { const g = new THREE.CylinderGeometry(1, 1, 1, sides, 1).toNonIndexed(); rounds.set(sides, r = { at: g.attributes.position.array, out: g.attributes.normal.array.map((v) => (Math.abs(v) < 1e-9 ? 0 : v)) }); } return r; }
 /** A joint. Shapes added to it are baked into one mesh by Rig.bake. */
 export class Joint extends THREE.Object3D {
   parts: THREE.BufferGeometry[] = [];
@@ -33,12 +36,12 @@ export class Joint extends THREE.Object3D {
 
   /** A shape that brings its own 'color' keeps it. */
   put(g: THREE.BufferGeometry, m: Mat) {
-    const n = g.attributes.position.count, col = new Float32Array(n * 3), kind = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) { col.set(m.c, i * 3); kind.set([m.kind, m.moss], i * 2); }
-    if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('kind', new THREE.BufferAttribute(kind, 2));
-    g.deleteAttribute('uv');
-    this.parts.push(g.index ? g.toNonIndexed() : g);
+    const at = g.index?.array, was = g.attributes.position.count, n = at?.length ?? was, kind = new Float32Array(n * 2); g.deleteAttribute('uv');
+    for (let i = 0; i < n * 2; i += 2) { kind[i] = m.kind; kind[i + 1] = m.moss; }
+    // every triangle gets corners of its own. A hoard has hundreds of coins in it, so this is done by hand
+    if (at) { for (const k in g.attributes) { const from = g.attributes[k].array, w = g.attributes[k].itemSize, to = new Float32Array(n * w); for (let i = 0; i < n; i++) for (let a = 0; a < w; a++) to[i * w + a] = from[at[i] * w + a]; g.setAttribute(k, new THREE.BufferAttribute(to, w)); } g.setIndex(null); }
+    if (!g.attributes.color) { const col = new Float32Array(n * 3), [r, h, b] = m.c; for (let i = 0; i < n * 3; i += 3) { col[i] = r; col[i + 1] = h; col[i + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+    g.setAttribute('kind', new THREE.BufferAttribute(kind, 2)); this.parts.push(g);
     return this;
   }
   ball(at: V, r: V | number, m: Mat, turn: V = [0, 0, 0]) {
@@ -52,10 +55,12 @@ export class Joint extends THREE.Object3D {
   bar(a: V, b: V, r0: number, r1: number, m: Mat, flat = 1, sides = 7) {
     const clay = m.kind === 9 || m.kind === 2 ? Clay.on(this) : null; if (clay && flat === 1 && Math.min(r0, r1) > clay.cell * 1.7) { clay.run(this, clay.as(m), [[...a, r0], [...b, r1]], { k: 0.04, firm: true }); return this; }
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
-    const g = new THREE.CylinderGeometry(Math.max(r1, 0.001), r0, d.length(), sides, 1);
-    g.scale(1, 1, flat);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-    g.translate(...(A.add(B).multiplyScalar(0.5).toArray() as V));
+    const l = d.length(), q = new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), { at, out } = round(sides), pos = new Float32Array(at.length), nor = new Float32Array(at.length), top = Math.max(r1, 0.001), lean = (r0 - top) / l; A.add(B).multiplyScalar(0.5);
+    for (let i = 0; i < at.length; i += 3) {
+      const r = at[i + 1] > 0 ? top : r0; B.set(at[i] * r, at[i + 1] * l, at[i + 2] * r * flat).applyQuaternion(q).add(A); pos[i] = B.x; pos[i + 1] = B.y; pos[i + 2] = B.z;
+      if (out[i + 1]) d.set(0, out[i + 1], 0); else { d.set(out[i], lean, out[i + 2]).normalize(); d.z /= flat; d.normalize(); } d.applyQuaternion(q); nor[i] = d.x; nor[i + 1] = d.y; nor[i + 2] = d.z;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     return this.put(g, m);
   }
   /** Bars through a list of points, with round joints. */
@@ -163,6 +168,8 @@ export function bake(root: Joint, m: THREE.Material, nook = 0.06) {
   // a skin made beforehand takes the paint of wherever he is drawn
   root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.material = m; });
   if (root.userData.ink) ink(root, root.userData.ink as Ink);
+  // or the first picture with it in measures every corner where the bones have put it, only to sort it among the rest
+  root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere!.clone(); } });
 }
 
 /** Draws one model into its own small canvas. */
@@ -174,6 +181,8 @@ export class Puppet {
   private cam: THREE.OrthographicCamera;
   private turn = new THREE.Group();
 
+  /** One whose picture can be read back. */
+  static forMenus(model: Model) { return new Puppet(model, THREE.UnsignedByteType); }
   constructor(readonly model: Model, type: THREE.TextureDataType = THREE.HalfFloatType) {
     const { w, h, root } = model;
     this.tw = Math.round(w / PX); this.th = Math.round(h / PX);
@@ -203,10 +212,12 @@ export class Puppet {
 }
 
 /** One pose as a plain canvas, for menus. Crop is in sprite pixels. */
-export function still(gl: THREE.WebGLRenderer, model: Model, yaw: number, pose: Partial<Pose> = {}, crop?: [number, number, number, number]) {
-  const u = new Puppet(model, THREE.UnsignedByteType), { tw: w, th: h } = u, b = new Uint8Array(w * h * 4);
+export function still(gl: THREE.WebGLRenderer, model: Model, yaw: number, pose: Partial<Pose> = {}, crop?: [number, number, number, number]) { const u = Puppet.forMenus(model), c = snap(gl, u, yaw, pose, crop); u.dispose(); return c; }
+/** The same of somebody who stays drawn up for the next one. */
+export function snap(gl: THREE.WebGLRenderer, u: Puppet, yaw: number, pose: Partial<Pose> = {}, crop?: [number, number, number, number]) {
+  const { tw: w, th: h } = u, b = new Uint8Array(w * h * 4);
   u.draw(gl, yaw, { t: 0.4, anim: 'idle', k: 0.45, walk: 0, windup: 0, stun: 0, attack: 0, ...pose });
-  gl.readRenderTargetPixels(u.out, 0, 0, w, h, b); u.dispose();
+  gl.readRenderTargetPixels(u.out, 0, 0, w, h, b);
   const [cx, cy, cw, ch] = crop ?? [0, 0, w, h], c = document.createElement('canvas'); c.width = cw; c.height = ch;
   const g = c.getContext('2d')!, im = g.createImageData(cw, ch);
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {

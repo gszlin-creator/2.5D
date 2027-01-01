@@ -23,7 +23,7 @@
 [data-layout=rail] #gifts .gift { width: 38px; height: 38px; } [data-layout=rail] .gift .chip { --chip: 38px; }
 
 /* the Sack */
-.spot { display: block; font-size: 14px; opacity: .8; } .hoard { display: flex; flex-wrap: wrap; gap: 6px; } .hoard span { width: 46px; height: 46px; display: grid; place-items: center; background: var(--bottle); } .hoard .new { box-shadow: inset 0 0 0 2px var(--gold); } .hoard .thing { max-width: 40px; max-height: 40px; }
+.spot { display: block; font-size: 14px; opacity: .8; }
 
 /* what came in while he was away, which opens over everything */
 #away[open] { inset: 0; margin: auto; padding: 0; width: min(460px, 100vw - 24px - var(--sar)); height: fit-content; max-height: none; display: grid; grid-template-rows: minmax(0, 1fr); }

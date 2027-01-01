@@ -7,10 +7,12 @@ import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, placeOf, settle, shapeOf, spotOpen, step } from './sim/engine';
 import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
 import { errandsFor } from './sim/errands';
+import { here, want, wantAll } from './render/larder';
+import { JUNK } from './render/props';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
@@ -41,6 +43,8 @@ if (saved) settle(saved.state);
 const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 const trial = TRIAL ? await import('./ui/trial') : null;
 if (trial && !saved) trial.begin(state);
+// whoever he may meet first, fetched while the rest is being set out
+const first = [...(state.enemy ? [state.enemy.id] : []), ...placeOf(state).foes]; want(first);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -77,6 +81,7 @@ function resume(at: number) {
   stage.restore(state);
   if (gone > 60) panel.away(a);
 }
+await here(first);
 if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
 stage.restore(state);
 
@@ -108,6 +113,7 @@ document.addEventListener('visibilitychange', () => {
   else { if (hiddenAt) resume(hiddenAt); last = performance.now(); debt = 0; }
 });
 addEventListener('pagehide', save);
+wantAll('heavy-'); want([...JUNK, 'bottle', 'jar', 'trap'].map((k) => 'prop-' + k)); setTimeout(() => wantAll('prop-'), 15000);
 
 function frame(now: number) {
   if (inTown) return;

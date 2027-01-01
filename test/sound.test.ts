@@ -37,12 +37,12 @@ describe('sound', () => {
     expect(all).toBeLessThan(7e6);
   });
   it('uses every sound it sends', () => {
-    const src = ['src/sound/cues.ts', 'src/render/stage.ts', 'src/ui/kit.ts', 'src/ui/card.ts', 'src/ui/ears.ts'].map((f) => readFileSync(f, 'utf8')).join('');
+    const src = ['src/sound/cues.ts', 'src/render/stage.ts', 'src/ui/kit.ts', 'src/ui/card.ts', 'src/ui/ears.ts', 'src/stroll/visit.ts'].map((f) => readFileSync(f, 'utf8')).join('');
     for (const c of CUES) expect(src.replace(/ROOM: [^\n]*/, ''), c).toContain(`'${c}'`); for (const c of Object.keys(ROOM)) expect(CUES).toContain(c);
   });
   it('finds the click at the front of the effects', () => { const d = new Float32Array(20000); d[5000] = -0.9; d[15000] = 1; expect(clickAt(d, 48000)).toBeCloseTo(5000 / 48000, 6); });
   it('knows what a finger has touched', () => {
     const at = (...has: string[]) => ({ closest: (q: string) => (q.split(', ').some((x) => has.includes(x)) ? {} : null) }) as unknown as Element;
-    expect(touched(at('.gear .price', 'button'))).toBe('coins'); expect(touched(at('.row', '[role=button]'))).toBe('parchment'); expect(touched(at('button'))).toBe('tap'); expect(touched(at())).toBe(null);
+    expect(touched(at('.twin button', 'button'))).toBe('quill'); expect(touched(at('button'))).toBe('tap'); expect(touched(at())).toBe(null);
   });
 });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { here } from '../render/larder';
 import { Figure } from '../render/daub';
 import { goblin } from '../render/goblin';
 import { SIZE } from '../render/goblin-bones';
@@ -52,9 +53,9 @@ export class Stroll {
   private lent: () => void; private gone = false;
   /** Puts the city up a piece at a time. told: how far along, 0..1. */
   async raise(extras: Extra[], told: (k: number) => void) {
-    const breathe = () => new Promise((f) => setTimeout(f)); let n = 0, since = performance.now(); const building = gloomreach();
+    const breathe = () => new Promise((f) => setTimeout(f)); let n = 0, since = performance.now(); const building = gloomreach(), dressed = here(extras.map((e) => e.id));
     for (;;) { const q = building.next(); if (q.done) { this.city = q.value; break; } if (performance.now() - since > 40) { told(Math.min(0.7, ++n / 90)); await breathe(); since = performance.now(); } }
-    this.scene.add(this.city.group); useNook(this.city.town.nook); let i = 0;
+    this.scene.add(this.city.group); useNook(this.city.town.nook); let i = 0; await dressed;
     for (const e of extras) { const a = new Solid(e.make(), 1, true), size = e.size ?? 1; a.mesh.position.set(e.x, ground(e.x, e.z), e.z); a.mesh.scale.setScalar(size); a.show(e.turn, this.idle(i)); if (e.z < -3) a.mesh.traverse((m) => m.layers.set(1)); this.scene.add(a.mesh); this.folk.push({ ...e, a, tall: a.model.h * 0.8 * size, now: e.turn }); told(0.7 + (0.3 * ++i) / extras.length); await breathe(); }
     this.cam.layers.enable(1); this.resize();
   }

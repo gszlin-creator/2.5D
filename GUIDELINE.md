@@ -109,6 +109,35 @@ Everything has one place, and only one. If a second page needs it, that page has
 8. **It also stands at least 25 apart in grey** from what is behind it, or 20 for a boss, who is hard to miss. It is never the same green, or red and gold, as he is.
 9. **Effects** are whole bright pixels and short light on the ground. No strokes drawn on the floor, little smoke. Each skill shows its tool, the act and the result, each long enough to see.
 
+## Speed
+
+Measured with `npm run build`, then `node tools/speed.mjs` (add `fight menu` for only those). It runs the built game on a processor slowed four times, about a phone a few years old, and prints a row for each scene. The milliseconds wander by a third from run to run, so compare with live in the same minute (`--dir`) before blaming a change.
+
+| What | Column | Allowed | 0.17 measured |
+| --- | --- | --- | --- |
+| Longest it stands still, on the road, at a boss or opening a menu | `freeze` | 700 ms | 170 to 640 ms |
+| An ordinary frame | `ms` | 33 | 14 to 31 |
+| Things drawn in a frame on the road | `draws` | 260 | 118 to 246 |
+| Triangles in a frame on the road, in thousands | `thousand triangles` | 650 | 282 to 639 |
+| The page itself, sent | first line | 1.7 MB | 1.57 MB |
+| Into Gloomreach | last line | 15 s | 11 to 14 s |
+
+Gloomreach draws more than the road does (411 things, 1.5 million triangles at the gate), because the water shows it all again. It may not grow.
+
+1. **Nobody waits for a model.** Every creep, boss, person and thing thrown is worked out by the build and fetched before it is needed: wrap its maker in `stocked` (`src/render/larder.ts`), or add it to a list that already is. `test/larder.test.ts` looks for anyone forgotten.
+2. **Make it before it is wanted, a little at a time.** What takes longer than a few milliseconds is started a room or more ahead and given a few milliseconds a frame, nearest first. Never in the frame it appears.
+3. **Make it once.** Something shown again and again is kept and changed, not built anew. His pictures in the menus all come from one goblin (`src/render/studio.ts`).
+4. **Draw only what is in sight.** Things along a road go through `Kit` and `Pour` in `scenery.ts`, which leave out what the camera cannot see.
+5. **Faster must look the same.** Compare pictures before and after. If they differ, it is a change of looks, and the rules above apply.
+
+## Tidy code
+
+1. **Nothing is kept in case.** Code, styles and trial switches that nobody uses go in the same change that put them out of work. `test/tidy.test.ts` fails on a function, value, type or style that is not used.
+2. **One way to do each thing.** Look for the piece before writing one. Two that nearly match become one.
+3. **New work has a file of its own.** The shared files (`CLAUDE.md` lists them) get a few lines.
+4. **A trial ends.** When George has picked, the other versions and their buttons go.
+5. **Tool pages keep working.** Whoever changes a function that a page in `tools/` uses opens that page.
+
 ## Before it is called done
 
 With `npm run dev` running:
@@ -122,7 +151,8 @@ It leaves a picture of each and prints the grey of him and the foe (`body`) and 
 - [ ] Seen moving in the running game, not only as a still.
 - [ ] Seen at a bar phone (390 x 844), the closed iPhone Duo (386 x 532 in Chrome), a small phone (360 x 640) and George's Mac (1440 x 820).
 - [ ] Measured: 25 or more apart in grey, 20 for a boss.
-- [ ] `npm test` passes. `test/standard.test.ts` keeps pages on the shared pieces, and `test/shade.test.ts` keeps the shade.
+- [ ] Within the numbers under Speed, if it adds something to draw, make or fetch.
+- [ ] `npm test` passes. `test/standard.test.ts` keeps pages on the shared pieces, `test/shade.test.ts` keeps the shade, `test/larder.test.ts` finds models nobody prepared, and `test/tidy.test.ts` finds what is not used.
 - [ ] Anything that could not be checked, such as a real phone, is said so.
 
 Changing a rule here needs George's yes. Changing a number needs a measurement.

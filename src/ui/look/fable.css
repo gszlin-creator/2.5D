@@ -3,7 +3,7 @@
 [data-tone=fable] #foeHp { background: #f8e8c0; } [data-tone=fable] .foehp { clip-path: polygon(0 50%, 10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%); }
 [data-tone=fable] .purse b { color: #f8e8c0; }
 [data-tone=fable] .marks path { fill: #d6a038; } [data-tone=fable] .marks path[fill='#4a4436'] { fill: #2c6a56; }
-[data-tone=fable] #game .mend, [data-tone=fable] .mend { background: #14382f; box-shadow: inset 0 0 0 1px #2c6a56; border-radius: 0; } [data-tone=fable] .price.no { color: #8cae98; }
+ [data-tone=fable] .price.no { color: #8cae98; }
 [data-tone=fable] .skill.cool .chip.ready { filter: none; opacity: .5; }
 @keyframes unroll { from { clip-path: inset(-30px 100% -30px -30px); translate: -26px 10px; rotate: -2deg; } 99% { clip-path: inset(-30px -30px -30px -30px); } to { clip-path: none; } }
 [data-tone=fable] #castbar:not([hidden]) { animation: stream .36s cubic-bezier(.2, .9, .3, 1.1); } @keyframes stream { from { translate: -110% 14px; rotate: -4deg; } }
@@ -18,7 +18,7 @@
 [data-tone=fable] #game[data-layout=tall]:has(.shout.grand) #castbar { bottom: calc(96px + var(--sab)); }
 
 /* a chosen card is cream, so its small print is dark */
-[data-tone=fable] .twist[aria-pressed=true] small { color: var(--soot); } .info.places { margin-bottom: 22px; } .twist small + small { margin-top: 5px; }
+
 /* what to do about a boss is not a quip: it stands upright, in gold */
 [data-tone=fable] #foeNote.trick { font-style: normal; font-weight: 800; color: #f0c050; }
 
