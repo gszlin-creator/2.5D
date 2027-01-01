@@ -4,7 +4,7 @@ import { type State, clearedOf, keepFor, wear } from '../sim/engine';
 import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4, type Spot, USES, placeOfSpot, putOn } from '../sim/hoard';
 import { type Fought, against, fought } from '../sim/worth';
 import { SUPPERS } from '../sim/work';
-import { type Choice, act, bar, but, folders, front, head, make, note, plunge, still, strip, stud, tell, unroll, ways } from './book/book';
+import { act, bar, but, folders, front, head, make, note, plunge, still, strip, stud, tell, unroll, ways } from './book/book';
 import { chips, find, thing } from './kit';
 import { halo } from './look/fable';
 import { lasting } from './trades';
@@ -22,8 +22,8 @@ const ICO: Record<Place, string> = { hand: 'fight', wear: 'coat', sack: 'sack' }
 const PUT: Record<Place, string> = { hand: 'Hold it', wear: 'Wear it', sack: 'Pack it' };
 const SORTS = { best: 'Strongest', new: 'Newest', name: 'A to Z' } as const;
 type Sort = keyof typeof SORTS;
-type Tab = 'on' | 'find' | 'left';
-const TABS: Record<Tab, string> = { on: 'Gear', find: 'Find', left: 'Still out there' };
+type Tab = 'on' | 'left';
+const TABS: Record<Tab, string> = { on: 'Gear', left: 'Still out there' };
 /** Pictures of him: a row for each set and a column for each weapon. */
 const ROWS: (ItemId | null)[] = [null, 'merchant', 'watchman', 'knight', 'cook', 'smoke'], COLS = ['none', 'cleaver', 'spade', 'hook', 'sock', 'club', 'pick', 'fish', 'jotunn'];
 
@@ -32,22 +32,27 @@ export interface Hands {
   /** Back to the fight, unless it is in view already. */ close(): void; beside(): boolean;
   /** Start mending a weapon, or go and look for what that takes. */ mend(id: ItemId): void;
   /** What the bench has fitted to his weapons of this kind, by name. */ fitted(id: ItemId): string[];
-  /** Whether a learnt skill can be used with this weapon. */ idle(id: ItemId): string[]; /** The kitchen. */ cook(): void;
+  /** Whether a learnt skill can be used with this weapon. */ idle(id: ItemId): string[]; /** The kitchen. */ cook(): void; /** The one search, for anything. */ seek(): void;
 }
 
 export class Sack {
   readonly root = make('<div class="sack"></div>');
-  private tab: Tab = 'on'; private spot: Spot | null = null; private sort: Sort = 'best'; private only: string | null = null; private words = ''; private picked: ItemId | null = null;
+  private tab: Tab = 'on'; private spot: Spot | null = null; private sort: Sort = 'best'; private only: string | null = null; private picked: ItemId | null = null;
   private slid = 0; private press = { x: 190, y: 260 }; private eye = this.press; private put: Spot | null = null; private cache = new Map<string, Fought>(); 
   /** Things he had not looked at when this page was opened, so they stay marked while it is. */ private marked = new Set<ItemId>();
   constructor(private h: Hands) {
-    this.root.addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest('button')?.getBoundingClientRect(); if (r) this.press = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, true);
+    this.root.addEventListener('pointerdown', () => { this.sought = null; }, true); this.root.addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest('button')?.getBoundingClientRect(); if (r) this.press = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, true);
     this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.spot) { e.stopPropagation(); this.back(); } });
   }
-  /** Opens on everything that fits one place. */
-  at(spot: Spot) { this.reset([...this.marked]); this.spot = spot; this.draw('open'); }
+  /** Opens on everything that fits one place, or on one thing among it, held up. */
+  at(spot: Spot, id: ItemId | null = null) { this.reset([...this.marked]); this.spot = spot; this.picked = id; this.draw('open'); this.sought = id; this.seekOut(); }
+  /** What he came here to see. It is kept in sight while the cards still change places, until he presses something. */
+  private sought: ItemId | null = null;
+  private seekOut() { const id = this.sought; if (id) requestAnimationFrame(() => { const b = this.leafs, c = b?.querySelector(`[data-id="${id}"]`); if (b && c) b.scrollTop += c.getBoundingClientRect().top - b.getBoundingClientRect().top - 16; }); }
+  /** Opens on one thing, in the place it goes. */
+  show(id: ItemId) { const k = ITEMS[id], kit = this.h.get().kit; this.at(SPOTS4.find((p) => kit[p] === id) ?? (k.place === 'sack' ? 'sack1' : k.place), id); }
   /** From the top, as when he opens it again. */
-  reset(newly: ItemId[] = []) { this.tab = 'on'; this.spot = null; this.picked = null; this.only = null; this.words = ''; this.marked = new Set(newly); }
+  reset(newly: ItemId[] = []) { this.tab = 'on'; this.spot = null; this.picked = null; this.only = null; this.marked = new Set(newly); }
   private back() { this.spot = null; this.picked = null; this.only = null; this.draw('rise'); }
   private into(spot: Spot, how?: 'dive' | 'swap') { if (!this.spot) { this.eye = { ...this.press }; this.slid = this.leafs?.scrollTop ?? 0; } this.spot = spot; this.picked = null; this.only = null; this.draw(how); }
   private get leafs() { return this.root.querySelector<HTMLElement>('.k-page:not(.bk-gone) .k-leafs'); }
@@ -61,7 +66,7 @@ export class Sack {
   private queue = new Map<string, () => void>();
   private work() {
     const until = performance.now() + 12; for (const [k, go] of this.queue) { go(); this.queue.delete(k); if (performance.now() > until) break; }
-    if (this.queue.size) setTimeout(() => this.work(), 8); else if (this.root.isConnected && (this.spot || this.tab === 'find')) this.draw();
+    if (this.queue.size) setTimeout(() => this.work(), 8); else if (this.root.isConnected && this.spot) this.draw();
   }
   private gain(s: State, id: ItemId, spot: Spot) { const now = this.worth(s), then = this.worth(s, putOn(s.kit!, spot, id)); return now && then ? against(then, now) : { hits: 0, hurt: 0 }; }
   private tags(g: { hits: number; hurt: number }) {
@@ -71,19 +76,18 @@ export class Sack {
   private say(text: string, undo?: () => void) { tell(this.root, text, undo); }
 
   draw(how?: 'dive' | 'rise' | 'swap' | 'open') {
-    const s = this.h.get(), old = (how === 'dive' || how === 'rise') && !still() ? this.root.querySelector<HTMLElement>('.k-page:not(.bk-gone)') : null, was = old?.querySelector('.k-leafs')?.scrollTop ?? 0, stay = !how ? this.leafs?.scrollTop ?? 0 : how === 'rise' ? this.slid : 0, typing = document.activeElement instanceof HTMLInputElement && this.root.contains(document.activeElement), said = this.root.querySelector('.bk-said');
+    const s = this.h.get(), old = (how === 'dive' || how === 'rise') && !still() ? this.root.querySelector<HTMLElement>('.k-page:not(.bk-gone)') : null, was = old?.querySelector('.k-leafs')?.scrollTop ?? 0, stay = !how ? this.leafs?.scrollTop ?? 0 : how === 'rise' ? this.slid : 0, said = this.root.querySelector('.bk-said');
     for (const k of s.freshThings ?? []) this.marked.add(k);
     const n = this.spot ? 2 : 1, p = make(`<section class="k-page bk-page lv${n}${how === 'swap' ? ' bk-swap' : ''}"><div class="k-leafs"></div></section>`), b = p.firstElementChild as HTMLElement; p.prepend(this.top());
-    if (this.spot) this.fits(b, s, this.spot); else if (this.tab === 'find') this.finder(b, s); else if (this.tab === 'left') this.left(b, s); else this.him(b, s);
-    this.root.replaceChildren(p); chips(p); if (said && !how) this.root.append(said); b.scrollTop = stay; this.put = null;
-    if (typing) { const q = this.root.querySelector('input'); q?.focus(); q?.setSelectionRange(99, 99); }
+    if (this.spot) this.fits(b, s, this.spot); else if (this.tab === 'left') this.left(b, s); else this.him(b, s);
+    this.root.replaceChildren(p); chips(p); if (said && !how) this.root.append(said); b.scrollTop = stay; this.put = null; this.seekOut();
     if (old && (how === 'dive' || how === 'rise')) { this.root.prepend(old); old.querySelector('.k-leafs')!.scrollTop = was; plunge(this.root, [p], old, how, this.eye); } else if (how === 'open') unroll(p);
   }
 
   /** The same on every page: the way back in the corner, and on the first page what sits beside it. */
   private top() {
     if (this.spot) return strip({ level: 2, back: { to: TABS[this.tab] === 'Gear' ? 'All his gear' : TABS[this.tab], level: 1, go: () => this.back() }, title: SPOT_NAMES[this.spot] });
-    return strip({ level: 1, back: this.h.beside() ? undefined : { to: 'Fight', level: 0, go: () => this.h.close() }, parts: { label: 'Sack', list: (Object.keys(TABS) as Tab[]).map((t) => ({ name: TABS[t], on: this.tab === t, go: () => { this.tab = t; this.picked = null; this.draw('swap'); } })) } });
+    return strip({ level: 1, back: this.h.beside() ? undefined : { to: 'Fight', level: 0, go: () => this.h.close() }, parts: { label: 'Sack', list: (Object.keys(TABS) as Tab[]).map((t) => ({ name: TABS[t], on: this.tab === t, go: () => { this.tab = t; this.picked = null; this.draw('swap'); } })) }, seek: () => this.h.seek() });
   }
 
   /** Him, dressed, with his four places round him. */
@@ -135,12 +139,6 @@ export class Sack {
     rows.push(['From', whence(k)]); if (out && out !== id) rows.push(['In place of', `${ITEMS[out].name}. ${ITEMS[out].gives}: ${ITEMS[out].says}`]);
     e.append(make(`<dl>${rows.map(([a, t]) => `<div><dt>${a}</dt><dd>${t}</dd></div>`).join('')}</dl>`)); if (k.rest && out === id) { const on = !!s.keeps?.[to]; e.append(act('line', on ? 'Use it on any foe' : 'Keep it for bosses', () => { keepFor(s, to, !on); this.h.keep(); this.draw(); })); }
     if (hold) e.append(act('line', 'Hold it anyway', hold)); return e;
-  }
-
-  private finder(b: HTMLElement, s: State) {
-    const i = make<HTMLInputElement>('<input type="search" placeholder="A name, or a word like gold" autocomplete="off" aria-label="Find a thing">'), out = make('<div></div>'), KIND: Record<string, [string, (k: Item) => boolean]> = { hand: ['Weapons', (k) => k.place === 'hand'], wear: ['Clothing', (k) => k.place === 'wear'], sack: ['Oddities', (k) => k.place === 'sack'], skill: ['Skills', (k) => !!k.rest], effect: ['Effects', (k) => !k.rest], ...Object.fromEntries(Object.entries(USES).map(([u, n]) => [u, [n, (k: Item) => k.use === u]])) };
-    const show = () => { const w = this.words.trim().toLowerCase(), l = [...s.things!].reverse().filter((id) => { const k = ITEMS[id]; return (!w || `${k.name} ${k.gives} ${k.says}`.toLowerCase().includes(w)) && (!this.only || KIND[this.only][1](k)); }); out.replaceChildren(head(w || this.only ? `${l.length} found` : `All ${l.length}, newest first`)); if (l.length) this.cards(out, s, l); };
-    i.value = this.words; i.oninput = () => { this.words = i.value; show(); }; const c = ways('Only', Object.keys(KIND).map((k): Choice => ({ name: KIND[k][0], on: this.only === k, go: () => { this.only = this.only === k ? null : k; this.draw(); } })), true); b.append(front('Sack', 'It is in here somewhere.', 'sack'), i, c, out); show();
   }
 
   /** Where the rest of it is. Each thing comes from one place only. */

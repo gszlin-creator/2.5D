@@ -36,6 +36,8 @@ export function hang() {
   put('folderon', folder(CREAM, BRIGHT)); put('cloth', pennant(GOLD, BRASS, BRIGHT, GOLD)); put('clothon', pennant(CREAM, GOLD, GOLD, LIP)); put('clothoff', pennant(LEVELS[0][1], LEVELS[0][2], LEVELS[0][2], LEVELS[0][1]));
   // the hem of the strip across the top of a page: small gold swags
   put('hem', new Sheet(12, 5).fill((x, y) => { const d = Math.abs(x - 5.5), low = 4 - (d * d) / 11; return y === 0 ? INK : y < low - 1 ? GOLD : y < low ? BRASS : d > 4.6 && y < 4 ? BRIGHT : 0; }));
+  // the glass that finds things
+  put('glass', new Sheet(13, 13).fill((x, y) => { const d = Math.hypot(x - 4.5, y - 4.5), on = x - y; return d < 3 ? (x + y < 7 ? WHITE : CREAM) : d < 5 ? INK : x > 7 && y > 7 && Math.abs(on) < 2 ? INK : 0; }));
   // what each level's page is covered with
   const [groove, lit] = ramp('081814 0f2823'), [dark, grain] = ramp('1b0f06 301d0e'), [seam, sheen, stud] = ramp('1a0710 32121f 7a3049'), [far, near] = ramp('26357a 7f92de');
   put('stuff1', new Sheet(24, 8).fill((x) => (x === 0 ? groove : x === 1 ? lit : 0)));

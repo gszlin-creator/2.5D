@@ -20,7 +20,7 @@ A page brings words and says which piece each goes on. How a piece looks and mov
 
 | Piece | How to ask for it | Use it for |
 | --- | --- | --- |
-| Strip | `strip` | The top of every page inside a menu. Back is always its left corner and says where it goes. Then the page's parts, or its name once the picture has gone up, then what there is to spend. |
+| Strip | `strip` | The top of every page inside a menu. Back is always its left corner and says where it goes. Then the page's parts, or its name once the picture has gone up, then what there is to spend. On a first page, the glass that finds anything is its right corner. |
 | Picture | `front` | The head of every page, straight under the strip: the storybook's scenery in the level's colours, the page's name on a ribbon, one line in his voice. Him on the first page of a tab, the medal that was pressed anywhere else. It goes up with the page, and then the strip says the name. |
 | Parts | `parts` | The parts of a page that already has a name in its strip. |
 | Folders | `folders` | What is filed on this page: two to four side by side, more in two rows. |
@@ -64,7 +64,7 @@ Everything has one place, and only one. If a second page needs it, that page has
 | Tab | Question it answers | What is filed there |
 | --- | --- | --- |
 | Goblin | What can he do? | Skills in their drawers, his slots, his form, what he is working towards. Beside them, loadouts and what each boss does. |
-| Sack | What does he have? | What he wears and holds, and everything else he has found. Beside it, finding a thing, and what is still out there. |
+| Sack | What does he have? | What he wears and holds, and everything else he has found. Beside it, what is still out there. |
 | Jobs | What work is there? | One row to a job. Inside each: where, collection, tricks, always in that order. |
 | Places | Where can he go, and who is there? | Gloomreach and every road he can fight on. Beside them, every foe he has met, by region. |
 
@@ -75,7 +75,8 @@ Everything has one place, and only one. If a second page needs it, that page has
 5. **The same order every time.** What he has, then what he could have next, then what is still shut. Regions run in the order he meets them.
 6. **Gold diamonds lead all the way.** If a tab wears one, so does what to press on its page, down to the thing itself.
 7. **A button that says go, goes.** No button only closes the page it is on, except the way back.
-8. **Something new to file** goes under the question it answers. If it answers none of the four, say so to George before adding a tab.
+8. **One search.** The glass in the top right corner of all four first pages finds every skill, thing, foe and place he knows of, and pressing one goes to where it is filed. No page has a search of its own. Something new to find gets a line in `src/sim/seek.ts`, and what he has not met is never given away.
+9. **Something new to file** goes under the question it answers. If it answers none of the four, say so to George before adding a tab.
 
 ## Places
 
@@ -114,13 +115,13 @@ Everything has one place, and only one. If a second page needs it, that page has
 
 Measured with `npm run build`, then `node tools/speed.mjs` (add `fight menu` for only those). It runs the built game on a processor slowed four times, about a phone a few years old, and prints a row for each scene. The milliseconds wander by a third from run to run, so compare with live in the same minute (`--dir`) before blaming a change.
 
-| What | Column | Allowed | 0.19 measured |
+| What | Column | Allowed | 0.20 measured |
 | --- | --- | --- | --- |
 | Longest it stands still, on the road, at a boss or opening a menu | `freeze` | 700 ms | 170 to 640 ms |
 | An ordinary frame | `ms` | 33 | 14 to 31 |
 | Things drawn in a frame on the road | `draws` | 260 | 118 to 246 |
 | Triangles in a frame on the road, in thousands | `thousand triangles` | 650 | 282 to 639 |
-| The page itself, sent | first line | 1.7 MB | 1.63 MB |
+| The page itself, sent | first line | 1.7 MB | 1.65 MB |
 | Into Gloomreach | last line | 10 s | about 7.5 s |
 
 Gloomreach draws more than the road does (411 things, 1.5 million triangles at the gate), because the water shows it all again. It may not grow.

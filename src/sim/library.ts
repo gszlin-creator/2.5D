@@ -16,7 +16,6 @@ export const FILES: Record<FileId, { name: string; ico: string; about: string; /
 /** What one skill leaves behind for another. `gives` and `takes` are what "goes with" is worked out from. */
 export type Tie = 'burn' | 'trap' | 'stagger' | 'soft' | 'sharp' | 'quick' | 'wait' | 'low';
 export const TIES: Record<Tie, { name: string }> = { burn: { name: 'Burning' }, trap: { name: 'Trapped' }, stagger: { name: 'Staggered' }, soft: { name: 'Softened' }, sharp: { name: 'Sharpened' }, quick: { name: 'Quicker rest' }, wait: { name: 'Held back' }, low: { name: 'Nearly dead' } };
-export const TIE_IDS = Object.keys(TIES) as Tie[];
 export type From = 'always' | 'foe' | 'boss' | 'item' | 'deed' | 'tree';
 export const FROMS: Record<From, string> = { always: 'With levels', foe: 'Foes', boss: 'Bosses', item: 'Rare things', deed: 'Things he did', tree: 'Points' };
 export interface Page { id: string; name: string; file: FileId; ico: string; from: From; where: string; /** The level that brings it, for those that come by themselves. */ level?: number; /** The skill in data.ts. */ skill: SkillId; gives: Tie[]; takes: Tie[]; text: string; /** One dry line about it. Drafts until George has said yes. */ line?: string }
@@ -266,12 +265,6 @@ export function withIn(slots: (string | null)[], id: string, slot: number) { con
 export function use(s: Shelf, id: string, slot: number) { if (!s.known.includes(id) || !(slot in s.slots)) return false; s.slots = withIn(s.slots, id, slot); return true; }
 /** How many of his four a skill goes with. */
 export const fits = (s: Shelf, p: Page) => s.slots.filter((k) => k && k !== p.id && goes(PAGE[k], p)).length;
-/** Finds by name, by what it says, by where it is from and by what it leaves behind. Names first. */
-export function find(q: string, among: Page[]) {
-  const w = q.toLowerCase().replace(/’/g, "'").split(/\s+/).filter(Boolean); if (!w.length) return [];
-  const plain = (t: string) => t.toLowerCase().replace(/’/g, "'");
-  return among.map((p) => { const n = plain(p.name), all = plain([p.name, p.text, p.where, FROMS[p.from], FILES[p.file].name, ...[...p.gives, ...p.takes].map((t) => TIES[t].name)].join(' ')); return { p, k: w.every((x) => n.startsWith(x)) ? 3 : w.every((x) => n.includes(x)) ? 2 : w.every((x) => all.includes(x)) ? 1 : 0 }; }).filter((x) => x.k).sort((a, b) => b.k - a.k).map((x) => x.p);
-}
 
 // ---- working towards something: the one path to it, and nothing else
 export interface Step { done: boolean; limb: string; n: number }

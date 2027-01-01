@@ -38,12 +38,13 @@ export const folders = (label: string, list: Choice[], per = list.length) => cho
 /** Different ways to look at the same things, or a setting with a few values. `loose` lets them wrap, for a long list of words. */
 export const ways = (label: string, list: Choice[], loose = false) => choices(make(`<div class="bk-ways${loose ? ' loose' : ''}" role="group" aria-label="${label}"></div>`), list);
 
-/** The strip across the top of every page. The way back is always its left corner, and says where it goes; then the page's name, or its parts; then what there is to spend. */
-export function strip(o: { /** Where back goes, how deep that is (0 is the fight), and how. */ back?: { to: string; level: number; go(): void }; level: number; title?: string; parts?: { label: string; list: Choice[] }; count?: { n: number | string; word: string }[] }) {
+/** The strip across the top of every page. The way back is always its left corner, and says where it goes; then the page's name, or its parts; then what there is to spend; and on the first page of a menu, the glass that finds anything, in the other corner. */
+export function strip(o: { /** Where back goes, how deep that is (0 is the fight), and how. */ back?: { to: string; level: number; go(): void }; level: number; title?: string; parts?: { label: string; list: Choice[] }; count?: { n: number | string; word: string }[]; seek?(): void }) {
   const e = make(`<nav class="bk-strip ${level(o.level)}"></nav>`);
   if (o.back) { const b = but(`bk-back ${o.back.level ? level(o.back.level) : 'out'}`, `<i></i><span>${o.back.to}</span>`, o.back.go); b.setAttribute('aria-label', o.back.level ? `Back to ${o.back.to}` : 'Back to the fight'); e.append(b); }
   if (o.title) e.append(make(`<h2>${o.title}</h2>`)); if (o.parts) e.append(choices(make(`<div role="group" aria-label="${o.parts.label}"></div>`), o.parts.list));
-  for (const c of o.count ?? []) e.append(make(`<p class="bk-count${+c.n === 0 ? ' none' : ''}"><b>${c.n}</b> ${c.word}</p>`)); return e;
+  for (const c of o.count ?? []) e.append(make(`<p class="bk-count${+c.n === 0 ? ' none' : ''}"><b>${c.n}</b> ${c.word}</p>`));
+  if (o.seek) { const b = but('bk-find', '<i></i>', o.seek); b.setAttribute('aria-label', 'Find anything'); e.append(b); } return e;
 }
 /** The picture at the head of every page, straight under the strip: where he is, painted, with its name on a ribbon and his word on it below.
     `who` is him, on the first page of a tab; anything else is a medal, the same one that was pressed to get here. It goes up with the page; the strip stays. */

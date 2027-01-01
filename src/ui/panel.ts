@@ -13,8 +13,10 @@ import { findsOf, fit, goTo, help, missing, nextFind, nextUp, priceOf, rackOf, r
 import { type Part, Trades, foesMet, lacks, mendedSay, nameOf, standing, stock } from './trades';
 import { act, flag, front, head as group, make, plunge, still, strip, unroll } from './book/book';
 import { find, burst, chips, cut, cutAll, disc, itemIco, piece, lockup, slam, sweep, tally, thing } from './kit';
-import { ITEMS, SPOTS4, type Kit, type Spot } from '../sim/hoard';
+import { ITEMS, SPOTS4, type Kit } from '../sim/hoard';
 import { Sack } from './sack';
+import { Seeker } from './seek';
+import type { To } from '../sim/seek';
 import { look, place } from './look';
 import { overture } from './card';
 import { setMug } from './look/mono';
@@ -77,7 +79,7 @@ export class Panel {
         else if (!tapGift(s, spot) && s.mode === 'fight') this.hint(`${it.gives} is not ready yet.`, 1.5);
       };
     });
-    $('next').onclick = () => { const n = nextUp(get()); if (!n) return; if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else if (n.skill) { this.aim = 'hand'; if (this.tab === 'sack') this.sack.at('hand'); return this.turn('sack'); } else this.cabinet.lay(); this.turn('goblin'); };
+    $('next').onclick = () => { const n = nextUp(get()); if (!n) return; if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else if (n.skill) return this.reveal('sack', () => this.sack.at('hand')); else this.cabinet.lay(); this.turn('goblin'); };
     $('sheet').addEventListener('pointerdown', (ev) => { this.press = { x: ev.clientX, y: ev.clientY }; }, true);
     // anywhere in the picture will do: he is not to be aimed at
     $('view').addEventListener('pointerdown', (ev) => { if (!(ev.target as HTMLElement).closest('button')) this.lend(); });
@@ -94,13 +96,13 @@ export class Panel {
   private lend() { if ($('game').inert) return; const s = this.get(), job = jobOf(s); if (job !== 'fight' && help(s)) this.onHelp(job); }
   private room = make('<div id="cab"></div>');
   private cabinet = this.file();
-  private file() { const kept = (): Loadout[] => { const s = this.get(), one = (name: string, boss?: Loadout['boss']): Loadout => ({ name, four: null, kit: s.kit, form: null, boss }); return (s.sets ??= [one('For the road'), one('Something odd'), one('Spare'), ...(['watchman', 'ferryman', 'toad', 'moth'] as const).map((b) => one('', b))]); }; return new Cabinet(this.room, { get: () => shelfOf(this.get()), body: () => structuredClone(this.get()), keep: () => { this.save(); this.restand(); }, get sets() { return kept(); }, him: () => this.him('idle'), waiting: (id) => { const s = this.get(); return s.bossReady && !s.bossRun && jobOf(s) === 'fight' && bossFor(s.mile) === id; }, meet: () => $('boss').click(), out: () => { if (this.wide) this.cabinet.draw(); else this.turn(null); }, more: (page) => this.inUse(page) }); }
-  private sack = new Sack({ get: () => this.get(), keep: () => { this.save(); this.restand(); }, close: () => this.turn(null), beside: () => this.wide, mend: (id) => this.wish({ what: 'mend', id }), cook: () => this.trade('cook'),
+  private file() { const kept = (): Loadout[] => { const s = this.get(), one = (name: string, boss?: Loadout['boss']): Loadout => ({ name, four: null, kit: s.kit, form: null, boss }); return (s.sets ??= [one('For the road'), one('Something odd'), one('Spare'), ...(['watchman', 'ferryman', 'toad', 'moth'] as const).map((b) => one('', b))]); }; return new Cabinet(this.room, { get: () => shelfOf(this.get()), body: () => structuredClone(this.get()), keep: () => { this.save(); this.restand(); }, get sets() { return kept(); }, him: () => this.him('idle'), waiting: (id) => { const s = this.get(); return s.bossReady && !s.bossRun && jobOf(s) === 'fight' && bossFor(s.mile) === id; }, meet: () => $('boss').click(), out: () => { if (this.wide) this.cabinet.draw(); else this.turn(null); }, more: (page) => this.inUse(page), seek: () => this.search() }); }
+  private sack = new Sack({ get: () => this.get(), keep: () => { this.save(); this.restand(); }, close: () => this.turn(null), beside: () => this.wide, mend: (id) => this.wish({ what: 'mend', id }), cook: () => this.trade('cook'), seek: () => this.search(),
     fitted: (id) => rackOf(this.get(), ITEMS[id].grip!).map((k) => ALTERS[k].name), idle: (id) => this.get().party[0].slots.flatMap((x) => { const p = x && pageOf(x.skill); return p && !suits(p.id, id) ? p.name : []; }) });
   /** Every picture of him again, with what he now holds. */
   private restand() { document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); }
   private trades = new Trades({
-    get: () => this.get(), act: (ok) => this.act(ok), sheet: $('sheet'), want: (m) => this.wish(m), fit: (id) => this.act(fit(this.get(), id)),
+    get: () => this.get(), act: (ok) => this.act(ok), sheet: $('sheet'), want: (m) => this.wish(m), fit: (id) => this.act(fit(this.get(), id)), weapon: (id) => this.reveal('sack', () => this.sack.show(id)),
     redraw: (way) => { const top = () => { this.draw(); if (way) { const b = $('sheet').querySelector('.body'); if (b) b.scrollTop = way === 'rise' ? this.slid : 0; } }; if (way === 'dive') this.slid = $('sheet').querySelector('.body')?.scrollTop ?? 0; if (way === 'dive' || way === 'rise') { if (way === 'dive') this.eyes.push(this.press); this.plunge(way, way === 'rise' ? this.eyes.pop() ?? this.press : this.press, top); } else top(); },
     go: (id) => this.leave(() => goTo(this.get(), id), () => `${SPOTS[id].quip}`),
     fight: (id) => this.leave(() => { const s = this.get(); return (s.place ?? null) === id ? setJob(s, 'fight') : setPlace(s, id); }, () => ''),
@@ -108,7 +110,7 @@ export class Panel {
   /** Down into a job's page, or back out of it: everything on the sheet goes with the page he leaves. */
   private plunge(way: 'dive' | 'rise', at: { x: number; y: number }, swap: () => void) {
     const sheet = $('sheet'); if (still() || !sheet.childElementCount) return swap();
-    sheet.querySelector(':scope > .bk-gone')?.remove(); const slid = sheet.querySelector('.body')?.scrollTop ?? 0, deep = this.trades.level, style = getComputedStyle(sheet), old = make(`<div class="${deep > 1 ? 'bk-page ' : ''}lv${deep}"></div>`);
+    sheet.querySelector(':scope > .bk-gone')?.remove(); const slid = sheet.querySelector('.body')?.scrollTop ?? 0, deep = this.level, style = getComputedStyle(sheet), old = make(`<div class="${deep > 1 ? 'bk-page ' : ''}lv${deep}"></div>`);
     Object.assign(old.style, { inset: '0', display: 'grid', gridTemplateRows: style.gridTemplateRows, padding: style.padding }); old.append(...sheet.childNodes); swap(); const fresh = [...sheet.children] as HTMLElement[]; sheet.append(old);
     const body = old.querySelector('.body'); if (body) body.scrollTop = slid; plunge(sheet, fresh, old, way, at);
   }
@@ -124,8 +126,8 @@ export class Panel {
   /** Somebody has changed everything at once. */
   reset() { this.trades.open(null); this.had = looksOf(this.get()); this.open(null); this.work(); this.arrange(); this.draw(); }
   /** The page of one job, from anywhere. */
-  trade(job: WorkId, part?: Part, weapon?: Grip) {
-    if (this.tab !== 'jobs') { this.eyes = []; this.trades.open(job, part, weapon); this.turn('jobs'); return; }
+  trade(job: WorkId, part?: Part, weapon?: Grip, show?: string) {
+    if (this.tab !== 'jobs' || this.seeker.on) { this.eyes = []; this.reveal('jobs', () => this.trades.open(job, part, weapon, show)); return; }
     this.eyes = [this.press]; this.slid = $('sheet').querySelector('.body')?.scrollTop ?? 0; this.plunge('dive', this.press, () => { this.trades.open(job, part, weapon); this.draw(); });
   }
 
@@ -163,22 +165,46 @@ export class Panel {
     // where the panel has a page of its own, only that page is crossed; anywhere else, the whole screen
     sweep($(this.wide ? 'curtain' : 'boards'), () => this.open(t), [0.19, 0.34], 3);
   }
-  /** The place the Sack is to open at, if not at the top. */
-  private aim: Spot | null = null;
+  /** What a tab is to open at, if not at its top. */
+  private aim: (() => void) | null = null;
+  /** Opens a tab at something in it, whatever is open now. */
+  private reveal(t: Tab, at: () => void) { this.aim = at; if (t === this.tab) sweep($(this.wide ? 'curtain' : 'boards'), () => this.open(t), [0.19, 0.34], 3); else this.turn(t); }
+  /** The one search, over whichever menu he is in, and back to that menu from it. */
+  private seeker = new Seeker({ get: () => this.get(), to: (at) => this.lead(at), back: () => { this.plunge('rise', this.eyes.pop() ?? this.press, () => { this.seeker.on = false; this.draw(); const b = $('sheet').querySelector(':is(.body, .leafs, .k-leafs)'); if (b) b.scrollTop = this.slid; }); } });
+  private search() { this.eyes = [this.press]; this.slid = $('sheet').querySelector(':is(.body, .leafs, .k-leafs)')?.scrollTop ?? 0; this.plunge('dive', this.press, () => { this.seeker.on = true; this.draw(); }); this.seeker.ready(); }
+  /** To the page of something he has found by searching. */
+  private lead(to: To) {
+    switch (to.at) {
+      case 'skill': return this.reveal('goblin', () => this.cabinet.lead(to.id));
+      case 'passive': return this.reveal('goblin', () => this.cabinet.folder(to.limb));
+      case 'thing': return this.reveal('sack', () => this.sack.show(to.id));
+      case 'find': return this.trade(SPOTS[FINDS[to.id].from].job, 'kept', undefined, to.id);
+      case 'keep': return this.trade(SPOTS[to.spot].job, 'kept', undefined, to.id);
+      case 'keepsake': return this.trade('tinker', 'kept', undefined, to.id);
+      case 'supper': return this.trade('cook', 'where', undefined, to.id);
+      case 'upgrade': return this.trade('tinker', 'where', ALTERS[to.id].grip, to.id);
+      case 'spot': return this.trade(SPOTS[to.id].job, 'where', undefined, to.id);
+      default: return this.reveal('places', () => { this.foes = to.at === 'foe'; this.lit = to.at === 'city' ? 'city' : to.id; });
+    }
+  }
+  /** What Places is to open at. */
+  private lit: string | null = null;
+  /** How deep the page on the sheet is. */
+  private get level() { return this.seeker.on ? 2 : this.tab === 'jobs' ? this.trades.level : 1; }
   get showing() { return this.tab; }
   open(t: Tab | null) {
     if (t === null && this.wide) t = this.tab ?? 'goblin';
     const fresh = t !== this.tab, s = this.get();
-    if (fresh) this.foes = false; if (fresh && t === 'sack') { this.sack.reset(s.freshThings); s.freshThings = []; if (this.aim) this.sack.at(this.aim); } this.aim = null;
-    if (t !== 'jobs' || (fresh && this.tab === 'jobs')) this.trades.open(null); this.tab = t;
+    const aim = this.aim; this.aim = null; this.seeker.on = false; if (fresh) this.foes = false; if (fresh && t === 'sack') { this.sack.reset(s.freshThings); s.freshThings = []; }
+    if (t !== 'jobs' || (fresh && this.tab === 'jobs')) this.trades.open(null); this.tab = t; aim?.();
     if (t) this.seen.delete(t);
     for (const b of $('tabs').querySelectorAll<HTMLElement>('[aria-controls]')) {
       const on = b.dataset.tab === t;
       b.setAttribute('aria-expanded', String(on)); b.dataset.fill = on ? 'var(--green)' : b.dataset.rest; if (on) b.dataset.key = 'var(--bone)'; else delete b.dataset.key;
       cut(b);
     }
-    $('sheet').hidden = !t; $('game').classList.toggle('open', !!t); $('game').classList.toggle('goblin', t === 'goblin');
-    this.draw(fresh);
+    $('sheet').hidden = !t; $('game').classList.toggle('open', !!t);
+    this.draw(fresh || !!aim);
     if (fresh) this.onArrange();
   }
 
@@ -281,8 +307,9 @@ export class Panel {
   /** Rebuild the open sheet. Called on changes only, never per frame. */
   private draw(fresh = false) {
     const s = this.get(), sheet = $('sheet'), top = fresh ? 0 : sheet.querySelector('.body')?.scrollTop ?? 0;
-    $('game').classList.toggle('sacked', this.tab === 'sack'); if (!this.tab) { sheet.replaceChildren(); return; }
-    const deep = this.tab === 'jobs' ? this.trades.level : 1; sheet.classList.remove('lv1', 'lv2', 'bk-page'); sheet.classList.add(`lv${deep}`); if (deep > 1) sheet.classList.add('bk-page');
+    $('game').classList.toggle('sacked', this.tab === 'sack' && !this.seeker.on); $('game').classList.toggle('goblin', this.tab === 'goblin' && !this.seeker.on); if (!this.tab) { sheet.replaceChildren(); return; }
+    const deep = this.level; sheet.classList.remove('lv1', 'lv2', 'bk-page'); sheet.classList.add(`lv${deep}`); if (deep > 1) sheet.classList.add('bk-page');
+    if (this.seeker.on) { if (!sheet.querySelector(':scope > .seek')) { sheet.replaceChildren(...this.seeker.page(TABS[this.tab])); cutAll(sheet); chips(sheet); } return; }
     if (deep > 1) { const width = sheet.querySelector('.body')?.clientWidth; sheet.replaceChildren(...this.trades.page(s)); if (width === undefined) sheet.replaceChildren(...this.trades.page(s)); cutAll(sheet); chips(sheet); this.trades.after(); sheet.querySelector('.body')!.scrollTop = top; if (fresh) unroll(sheet); return; }
     if (this.tab === 'goblin' || this.tab === 'sack') {
       const e = this.tab === 'goblin' ? this.room : this.sack.root; if (e.parentElement !== sheet) sheet.replaceChildren(e); if (!sheet.querySelector(':scope > .wall')) this.back(sheet);
@@ -290,10 +317,11 @@ export class Panel {
     }
     const body = make('<div class="body"></div>'), places = this.tab === 'places', back = this.wide ? undefined : { to: 'Fight', level: 0, go: () => this.turn(null) };
     const part = (foes: boolean, name: string) => ({ name, on: this.foes === foes, go: () => { this.foes = foes; this.draw(); sheet.querySelector('.body')!.scrollTop = 0; } });
-    sheet.replaceChildren(strip({ level: 1, back, ...(places ? { parts: { label: 'Places', list: [part(false, 'Roads'), part(true, 'Foes')] } } : { title: 'Jobs', count: s.level < JOBS_LEVEL ? [] : stock(s, 'grub', 'scrap') }) }), body);
+    sheet.replaceChildren(strip({ level: 1, back, ...(places ? { parts: { label: 'Places', list: [part(false, 'Roads'), part(true, 'Foes')] } } : { title: 'Jobs', count: s.level < JOBS_LEVEL ? [] : stock(s, 'grub', 'scrap') }), seek: () => this.search() }), body);
     if (places) { const [n, of] = foesMet(s); body.append(front('Places', this.foes ? `He has beaten ${n} of the ${of} there are. Some of them teach him something.` : 'Everywhere has a back door.', this.him('lamp'))); if (this.foes) this.trades.foes(body, s); else this.drawPlaces(body, s); }
     else { body.append(front('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : 'One at a time. I have two hands.', this.him('swing'))); this.drawJobs(body, s); }
     this.back(sheet); cutAll(sheet); chips(sheet); body.scrollTop = top; if (fresh) unroll(sheet);
+    if (this.lit) { const e = body.querySelector<HTMLElement>(`[data-for="${this.lit}"]`); this.lit = null; if (e) { body.scrollTop += e.getBoundingClientRect().top - body.getBoundingClientRect().top - 40; e.classList.add('bk-landed'); } }
   }
   /** Places is open at its second part, what he has fought, and not at its first, where he can go. */
   private foes = false;
@@ -326,7 +354,7 @@ export class Panel {
 
   /** Where he can go: the city, and everywhere he can fight. */
   private drawPlaces(body: HTMLElement, s: State) {
-    const city = make(`<section class="bk-card card road city"><div><b>Gloomreach</b><i>A city, mostly the right way up</i><span>People to talk to, and things to buy with gold. He has ${short(s.gold)}.</span>${errandLines(s).map((l) => `<span class="errand">${l}</span>`).join('')}</div></section>`), go = flag('Go', () => slam($('boards'), () => { this.open(null); this.onPlaces(); }), { off: s.bossRun, label: 'Go to Gloomreach' });
+    const city = make(`<section class="bk-card card road city" data-for="city"><div><b>Gloomreach</b><i>A city, mostly the right way up</i><span>People to talk to, and things to buy with gold. He has ${short(s.gold)}.</span>${errandLines(s).map((l) => `<span class="errand">${l}</span>`).join('')}</div></section>`), go = flag('Go', () => slam($('boards'), () => { this.open(null); this.onPlaces(); }), { off: s.bossRun, label: 'Go to Gloomreach' });
     city.append(go); body.append(city, group('Where he fights')); this.trades.roads(body, s);
   }
 
