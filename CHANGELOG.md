@@ -4,6 +4,13 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.18 · Once upon a time · 1 Jan 2027
+
+- The game opens on a storybook page instead of a blank one: he walks past crooked houses with his sack while seven lamps are lit, one by one, and then the page turns to the road.
+- Going into Gloomreach has its own page, by night, which turns in and turns away again.
+
+To try: close the game and open it again, then go to Places and into Gloomreach.
+
 ## 0.17 · No more freezing · 1 Jan 2027
 
 - The game no longer stands still when a new creep or boss turns up. On an older phone that could last two to six seconds, in the middle of a fight.

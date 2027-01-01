@@ -34,6 +34,7 @@ A page brings words and says which piece each goes on. How a piece looks and mov
 | Heading, note | `head`, `note` | Between groups; a line in the page's own voice. |
 | Bar | `bar` | How far along something is. |
 | Said | `tell` | What has just been done, with Undo if it can be undone. |
+| Loading page | `turnIn`, `told`, `turnAway` in `loading.ts` | Any wait longer than a second. He walks past a storybook street while seven lamps are lit one by one, and the page turns when it is ready. Green for the road, night for the city. |
 | Slip | class `bk-slip` | A small paper laid over the picture: talk, a shop, the volume. |
 
 A new piece goes into `src/ui/book/` and into this table. Do not write it inside a page.
