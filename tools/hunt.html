@@ -1,0 +1,14 @@
+<body style="background:#111;margin:0"><canvas id="c" style="display:block"></canvas><script type="module">
+// The hunt (goblin-gather.ts) on a road, until there is a place to hunt in. ?place=rootvault&w=390&h=560. Runs by itself; with &still=1, call frame(seconds) for each picture.
+import * as THREE from 'three';import {Stage} from '/src/render/stage.ts';import {newGame,looksOf} from '/src/sim/engine.ts';import {stalked,WAYS_TO_GATHER} from '/src/render/goblin-gather.ts';
+const q=new URLSearchParams(location.search),c=document.getElementById('c');c.style.width=(q.get('w')||390)+'px';c.style.height=(q.get('h')||560)+'px';
+const st=window.st=new Stage(c,()=>{}),s=newGame(3);s.mile={chapel:2,undercroft:7,pit:12,rootvault:17}[q.get('place')||'rootvault'];s.mode='walk';s.timer=99;s.enemy=null;st.resize();st.wear(looksOf(s));st.restore(s);
+Object.defineProperty(st,'walking',{get:()=>false,set(){}});
+const LONG=6,GOT=WAYS_TO_GATHER.hunt.time,ALL=LONG+GOT,start=st.x,mat=(c)=>new THREE.MeshBasicMaterial({color:c}),arrow=new THREE.Group(),shaft=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.8,5),mat(0xe8dcc0)),tail=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,4),mat(0xd84a38)),head=new THREE.Mesh(new THREE.ConeGeometry(.035,.12,4),mat(0xa8b0b8));
+head.position.y=.44;tail.position.y=-.36;arrow.add(shaft,tail,head);arrow.visible=false;st.scene.add(arrow);
+let t=0;const pose=st.hero.pose.bind(st.hero),on=(k)=>st.x=start+stalked(1)*Math.floor(t/ALL)+stalked(k);
+st.hero.pose=(yaw,p)=>{const u=t%ALL;pose(yaw,{...p,look:0,glee:0,anim:u<LONG?'hunt':'loose',k:u<LONG?u/LONG:(u-LONG)/GOT})};
+const from=new THREE.Vector3(),step=(dt)=>{t+=dt;const u=t%ALL;on(Math.min(1,u/LONG));st.frame(dt);const f=u-LONG;arrow.visible=f>0&&f<.5;if(arrow.visible){const d=st.turn;from.copy(st.hero.mesh.position);arrow.position.set(from.x+Math.sin(d)*(.9+f*17),from.y+.98-f*f*.8,from.z+Math.cos(d)*(.9+f*17));arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(Math.sin(d),-.03,Math.cos(d)).normalize())}};
+window.frame=(dt=1/24)=>{while(dt>1/24+1e-6){step(1/24);dt-=1/24}step(dt);return c.toDataURL('image/png')};frame(1/24);window.ready=1;
+if(!q.get('still')){let was=performance.now();requestAnimationFrame(function go(n){step(Math.min(.05,(n-was)/1000));was=n;requestAnimationFrame(go)})}
+</script></body>

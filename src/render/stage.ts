@@ -36,11 +36,12 @@ import { Papers, Receipt } from './spectacle';
 import { env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
+import { WAYS_TO_GATHER } from './goblin-gather';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
 /** The body for each form in the rules. */
 const BODY: Record<RuleForm, FormId> = { hob: 'hobgoblin', fomor: 'fomorelin' };
-type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'fish' | 'hook' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'fish' | 'hook' | 'forage' | 'pluck' | 'hunt' | 'loose' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
@@ -711,9 +712,10 @@ export class Stage {
   private leap = 0; private blow = 0; private shut = 0;
   /** The catch on its way from the water to the sack. */
   private landing: { from: THREE.Vector3; to: THREE.Vector3; t: number } | null = null;
+  private get gather() { return WAYS_TO_GATHER[this.site?.way ?? 'fish']; }
   private haulIn(dt: number) {
     const f = this.landing; if (!f) return; const what = this.site?.brings ?? 'fish'; if (this.catchOf) this.catchOf.mesh.visible = false; if (!this.catches.has(what)) { const a = new Thing(prop(what)); this.catches.set(what, a); this.scene.add(a.mesh); } this.catchOf = this.catches.get(what)!;
-    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.mesh; g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
+    const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.mesh; if (k <= 0) { this.hero.palm(f.from); g.visible = true; g.position.copy(f.from); g.rotation.set(0, 0, 0); return; } g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
   }
   private things(dt: number, draw: boolean) {
     this.haulIn(dt);
@@ -829,11 +831,11 @@ export class Stage {
   }
   /** The moment a piece of work pays. */
   private hauled(job: WorkId, amount: number) {
-    const p = this.heroAt, splash = this.site?.brings ? 'swish' as const : HAUL[job]; if (splash) cue(splash);
+    const p = this.heroAt, splash = this.site?.brings ? null : HAUL[job]; if (splash) cue(splash);
     if (job === 'forage') {
-      this.play('hook', 0.9); const from = p.clone(), up = this.site?.catch; if (up) from.add(up); else { from.x += 2.4; from.y -= 0.8; from.z += 0.25; } const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
+      const { got, time, hands } = this.gather; this.play(got, time); if (hands) { cue('dig', { vol: 0.5 }); cue('swish', { wait: hands }); } const from = p.clone(), up = this.site?.catch; if (up) from.add(up); else { from.x += 2.4; from.y -= 0.8; from.z += 0.25; } const to = p.clone(); to.x -= 1.15; to.y += 0.75; to.z += 0.5;
       this.spray(16, from.x, from.y + 0.1, from.z, this.site?.brings === 'egg' ? GOLD : this.site?.brings ? EMBER : ICE, 1.3, 3, 0.08, 0.6, 8);
-      this.landing = { from, to, t: 0 };
+      this.landing = { from, to, t: -hands };
     } else if (job === 'dig') {
       const off = this.site?.wear?.(++this.loads, true), at = off?.at ?? p.clone().add(new THREE.Vector3(1.25, 0.8, 0)), back = new THREE.Vector3(-1.3, 0, 0);
       at.x -= 0.25; this.loose.spill('rock', at, 9, 1.7, 0, 1.6, back); this.spray(10, at.x, at.y, at.z, DUST, 0.35, 2.4, 0.1, 0.7, 5); this.spray(8, at.x, at.y, at.z, GOLD, 2.2, 3.2, 0.08, 0.6, 8); this.shake = Math.max(this.shake, 0.14);
@@ -935,7 +937,7 @@ export class Stage {
     // hero
     if (this.foe && this.mine < this.stroke * LANDS && !this.primed && !this.busy(true) && (t >= this.anim.until || (this.anim.name === 'hurt' && !this.hard))) { const move = this.move; if (move !== 'fling') { this.play(move, this.stroke); cue('swish', { wait: Math.max(0, this.mine - 0.1) }); const late = this.stroke * LANDS - this.mine; this.anim.from -= late; this.anim.until -= late; this.primed = move; } }
     if (this.primed && (t >= this.anim.until || this.anim.name !== this.primed)) this.primed = null;
-    const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? this.spot === 'bell' ? 'stir' : ({ forage: 'fish', dig: 'dig', cook: 'stir', tinker: 'hammer' } as const)[this.job] : gait;
+    const site = this.site, at = this.heroAt, skill = this.hard && t < this.anim.until ? null : this.acted, acting = !!skill || t < this.anim.until, an = skill ? skill.name : acting ? this.anim.name : this.job ? this.spot === 'bell' ? 'stir' : ({ forage: this.gather.work, dig: 'dig', cook: 'stir', tinker: 'hammer' } as const)[this.job] : gait;
     // three swings of the pick to a load, one blow of the hammer to a blow
     const swings = this.job === 'dig' ? 3 : 1, stroke = (this.toil * swings) % 1, nth = Math.floor(this.toil * swings);
     if (site) { site.update(t, this.toil, site.view ? hero.rodEnd(this.rod) : null); if (nth !== this.strokes || (swings === 1 && stroke < this.lastStroke - 0.5)) { this.strokes = nth; if (this.job !== 'forage') this.struckWork(this.job === 'dig'); } this.lastStroke = stroke; }

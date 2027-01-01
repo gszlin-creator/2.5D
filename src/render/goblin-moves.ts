@@ -3,6 +3,7 @@ import { ACTS, STROKE } from './acts';
 import { dodger, type Bar } from './dodge';
 import { type Bones, FA, SH, type Side, SOLE, TH, UA, type V } from './goblin-bones';
 import { limber } from './limber';
+import { bend, type Longbow } from './longbow';
 import type { Joint, Pose } from './rig';
 
 /* How the Merchant moves. A pose says where his hips, hands and feet are and which way he faces; the joints work
@@ -39,18 +40,20 @@ export interface Stance {
   /** What he is working on: at 1, the business end of the tool is exactly on it. See TOUCH. */ hit: number;
   /** Below level, to the side, tilted. */ face: V; jaw: number; ears: number;
   /** The sack thrown forward or hung back. */ sack: V;
+  /** A bow: raised to shoot, 0 to 1, and how far it is drawn. */ poise: number; draw: number;
   /** The whole of him: off the ground, forward, toppled. */ lift: number; on: number; tip: number;
 }
 export const REST: Stance = {
   hip: [0, 0.47, -0.05], lean: 0.52, turn: 0, roll: 0, footL: [0.18, 0, 0.07], footR: [-0.17, 0, -0.07], heelL: 0, heelR: 0, splay: 0.45,
-  handL: [0.37, 0.46, 0.2], handR: [-0.38, 0.43, 0.12], gripL: 0.35, gripR: 1.5, aim: [0.05, 0.1, 1], hold: 0, face: [0.05, 0, 0], jaw: 0.04, ears: 0, sack: [-0.28, 0, 0], lift: 0, on: 0, tip: 0, two: 0, haft: 0, slide: 0, chin: 0, hit: 0, cock: 0,
+  handL: [0.37, 0.46, 0.2], handR: [-0.38, 0.43, 0.12], gripL: 0.35, gripR: 1.5, aim: [0.05, 0.1, 1], hold: 0, face: [0.05, 0, 0], jaw: 0.04, ears: 0, sack: [-0.28, 0, 0], lift: 0, on: 0, tip: 0, two: 0, haft: 0, slide: 0, chin: 0, hit: 0, cock: 0, poise: 0, draw: 0,
 };
 /** Up on his toes for a fight: one foot forward, the empty hand out in front to be hit first. */
 const ARMS_UP = new Set(['ready', 'cut', 'cutUp', 'jab', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'tantrum', 'down']);
 const FIGHT: Stance = { ...REST, hip: [0, 0.435, -0.02], lean: 0.6, footL: [0.19, 0, 0.16], footR: [-0.19, 0, -0.14], heelR: 0.35, handL: [0.3, 0.7, 0.42], gripL: 0.8, handR: [-0.41, 0.5, 0.12], aim: [0.1, 0.45, 1] };
-const F = (o: Partial<Stance>): Stance => ({ ...FIGHT, ...o });
+/** A moment, given as what differs from standing ready. */
+export const F = (o: Partial<Stance>): Stance => ({ ...FIGHT, ...o });
 const KEYS = Object.keys(REST) as (keyof Stance)[];
-function mix(a: Stance, b: Stance, k: number): Stance {
+export function mix(a: Stance, b: Stance, k: number): Stance {
   const o = {} as Record<string, number | number[]>;
   for (const n of KEYS) { const x = a[n], y = b[n]; o[n] = typeof x === 'number' ? x + ((y as number) - x) * k : x.map((v, i) => v + ((y as V)[i] - v) * k); }
   return o as unknown as Stance;
@@ -118,8 +121,11 @@ const TAP = F({ ...ANVIL, lean: 0.56, turn: 0.4, hip: [0, 0.4, -0.08], handR: [-
 const SPRUNG = F({ ...ANVIL, lean: 0.44, turn: 0.15, hip: [0, 0.43, -0.08], handR: [-0.34, 0.82, 0.39], cock: 0.45, face: [0.16, 0.05, 0.1], jaw: 0.08 });
 const RAISED = F({ ...ANVIL, lean: 0.08, turn: -0.75, roll: -0.12, hip: [-0.04, 0.5, -0.1], handR: [-0.54, 1.12, -0.1], cock: 0.75, face: [0.26, 0.62, 0.06], jaw: 0.34, ears: -0.06, sack: [-0.14, 0, 0.1] });
 const FALL = F({ ...ANVIL, lean: 0.34, turn: -0.05, hip: [0, 0.45, -0.02], handR: [-0.36, 1.0, 0.36], cock: 0.6, face: [0.16, 0.1, 0], jaw: 0.3, ears: -0.06 });
-/** Both fists on the ladle and his whole back going round with it. */
-const STIR: Partial<Stance> = { hip: [0, 0.45, -0.06], footL: [0.23, 0, 0.14], footR: [-0.22, 0, -0.12], gripL: 1.6, two: 1, haft: -0.22, ears: 0.02 };
+/** At the pot: his left hand on the rim, and the ladle held near its end, so that the hand stays well above the soup. */
+const STIR: Partial<Stance> = { footL: [0.23, 0, 0.1], footR: [-0.22, 0, -0.14], handL: [0.3, 0.68, 0.34], gripL: 0.9, gripR: 1.5, slide: -0.2, ears: 0.02 };
+/** Lifted clear of the rim, level, so as not to spill. */
+const LADLED = F({ ...STIR, lean: 0.3, hip: [0, 0.47, -0.12], handR: [-0.3, 0.86, 0.4], aim: [0.2, 0.06, 1], slide: 0, face: [0.02, 0, 0], jaw: 0.1 });
+const SUP = F({ ...STIR, lean: 0.24, turn: -0.1, hip: [0, 0.48, -0.14], handR: [-0.45, 0.82, 0.08], aim: [0.66, 0.42, 0.52], slide: 0.2, handL: [0.34, 0.68, 0.36], face: [0.02, -0.1, 0], jaw: 0.4, ears: 0.06, sack: [-0.16, 0, 0] });
 const FORGE: Beat[] = [[0, TAP], [0.06, TAP], [0.17, SPRUNG], [0.27, { ...TAP, lean: 0.53 }], [0.38, SPRUNG], [0.52, { ...SPRUNG, lean: 0.3, turn: -0.25, handR: [-0.42, 1.02, 0.2], cock: 0.6, hip: [0, 0.46, -0.05] }], [0.7, RAISED], [0.8, { ...RAISED, lean: 0.03 }], [0.9, FALL, 1.8], [0.955, { ...SPRUNG, lean: 0.5 }, 1], [1, TAP, 1]];
 /** Where the business end meets the work, in his root's space. The scenes in sites.ts and painted.ts put a rock and an anvil there. */
 export const TOUCH: Record<string, V> = { dig: [-0.2, 0.72, 1.34], hammer: [-0.13, 0.555, 0.965] };
@@ -129,7 +135,7 @@ export const EDGE = 48, STONE = 0.04;
 const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], footR: [-0.2, 0, 0.06], heelL: 0.25, heelR: 0.25, splay: 0.6, face: [0.2, 0, 0.08], jaw: 0.06, sack: [-0.42, 0, 0] });
 
 /** What he enjoys doing. */
-const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow']);
+const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow', 'pluck', 'loose']);
 /** How far through a plain blow it lands. The stage starts one early enough for that to be the moment the rules say it hit. */
 export const LANDS = 0.42;
 /** How close he has come to the foe, k of the way through a plain blow. */
@@ -165,7 +171,7 @@ const lob = (go: number): [number, Stance][] => [[0, { ...FIGHT, handL: [0.47, 0
 ONCE.lob = ONCE.lobJar = lob(0.42); ONCE.lobTrap = lob(0.6);
 
 /** What the moves need to know of the things in his hands. */
-export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; ladle: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number] }
+export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; ladle: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; longbow: Longbow; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number] }
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
@@ -238,11 +244,11 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
         const nod = t % 11, drop = nod > 7 && nod < 9.6 ? Math.min(1, (nod - 7) / 2.2) ** 2 : 0, sw = Math.sin(t * 1.3) * 0.06, look = (Math.sin(t * 0.63) + Math.sin(t * 0.41) * 0.6) * 0.16, w = THREE.MathUtils.smoothstep(k, 0.84, 0.88), nib = w * Math.sin(t * 30) * 0.03; doze = drop * (1 - w);
         const o = mix({ ...SAT, lean: 0.6 + br * 0.015 + 0.1 * drop, face: [0.02 + 0.22 * drop, look, 0.12] }, BITE, w); o.aim = [o.aim[0], o.aim[1] + nib, o.aim[2]]; o.footL = [0.12, -0.28, 0.27 + sw]; o.footR = [-0.11, -0.28, 0.27 - sw]; return o;
       }
-      // three turns of the pot, then he lifts it out and tastes it, and has opinions
+      // round and round the pot with the long end of the ladle, one hand on the rim; then a mouthful, and an opinion
       case 'stir': {
-        const sip = THREE.MathUtils.smoothstep(k, 0.74, 0.82) * (1 - THREE.MathUtils.smoothstep(k, 0.95, 1)), a = t * 3.1, c = Math.cos(a), s = Math.sin(a);
-        const go = F({ ...STIR, lean: 0.52 + 0.09 * s, turn: 0.12 + 0.2 * c, roll: 0.05 * c, hip: [0.03 * c, 0.45 + 0.012 * s, -0.06 + 0.03 * s], handR: [-0.087 + 0.09 * c, 0.495, 0.459 + 0.07 * s], aim: [0.1 + 0.2 * c, -0.631, 0.62 + 0.18 * s], face: [0.066, 0.08 * c, 0.05 * s], jaw: 0.08, sack: [-0.3 + 0.03 * s, 0, 0.05 * c] });
-        return sip ? mix(go, F({ ...STIR, lean: 0.16, turn: -0.1, two: 0, handR: [-0.417, 0.55, 0.468], aim: [0.2, 0.8, 0.42], handL: [0.36, 0.794, 0.34], gripL: 0.3, face: [-0.06, 0.1, 0.14 + 0.06 * Math.sin(t * 9)], jaw: 0.4, ears: 0.12, sack: [-0.16, 0, 0] }), sip) : go;
+        const c = t % 9, a = t * 3.4, x = Math.cos(a), z = Math.sin(a), at: V = [-0.17 + 0.1 * x, 0.84 + 0.015 * z, 0.5 + 0.08 * z];
+        const go = F({ ...STIR, lean: 0.4 + 0.05 * z, turn: 0.1 * x, roll: 0.03 * x, hip: [0.02 * x, 0.46 + 0.008 * z, -0.1 + 0.02 * z], handR: at, aim: [0.1 + 0.26 * x - at[0], 0.4 - at[1], 1.02 + 0.2 * z - at[2]], face: [0.1, 0.1 * x, 0.04 * z], sack: [-0.3 + 0.03 * z, 0, 0.04 * x] });
+        return c < 6 ? go : play(c - 6, [[0, go], [0.45, LADLED], [0.85, { ...SUP, face: [0.05, -0.2, 0] }], [1.1, SUP], [1.55, SUP], [1.85, { ...SUP, handR: [-0.46, 0.66, 0.2], aim: [0.2, 0.9, 0.45], face: [-0.12, 0.25, 0.2], jaw: 0.35, ears: 0.14 }], [2.25, { ...SUP, handR: [-0.46, 0.66, 0.2], aim: [0.2, 0.9, 0.45], face: [-0.12, 0.25, -0.1], jaw: 0.2, ears: 0.08 }], [2.6, LADLED], [3, go]]);
       }
       case 'dig': return play(k, DIG);
       case 'hammer': return play(k, FORGE);
@@ -268,7 +274,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     doze = 0; let o = own ? own.moves(p) ?? own.carry(stance(p)) : stance(p);
     // he plays to the gallery, less so while an arm is swinging past his ears
     if (p.look) o = { ...o, face: [o.face[0], THREE.MathUtils.clamp(o.face[1] * 0.5 + p.look * (ARMS_UP.has(anim) ? 0.4 : 1), -0.85, 0.85), o.face[2]] };
-    if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend', 'stir'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
+    if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend', 'stir', 'forage', 'hunt'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
     was = anim; wasK = k;
     if (off) { const a = (t - from) / 0.045, f = (1 + a) * Math.exp(-a); if (f < 0.01) off = null; else { const d = off, r = { ...o } as Record<string, unknown>; for (const n of KEYS) { const x = o[n], y = d[n]; r[n] = typeof x === 'number' ? x + (y as number) * f : x.map((v, i) => v + (y as V)[i] * f); } o = r as unknown as Stance; } }
     prev = o;
@@ -292,7 +298,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     if (o.hold > 0.01) { b.haul.getWorldPosition(v0); root.worldToLocal(v0); const h = o.hold, to: V = [o.handL[0] + (v0.x + 0.02 - o.handL[0]) * h, o.handL[1] + (v0.y - 0.02 - o.handL[1]) * h, o.handL[2] + (v0.z - 0.04 - o.handL[2]) * h]; arm(L, to, o.gripL, [1, -0.25 - 0.65 * h, -0.9 + 0.6 * h]); if (h > 0.5) lie(root, L.hand, -1.5, -0.9); } else arm(L, o.handL, o.gripL);
     arm(R, o.handR, o.gripR, elbowR(anim, o.handR));
     if (kit && anim === 'pump') pumping(kit); else point(o.aim, o.cock, o.hit);
-    if (kit) { kit.pick.position.z = -o.slide; square(kit); if (o.hit > 0.01) meet(kit, anim, o); kit.blade.rotation.z = 0; if (kit.stone.visible) hone(kit); }
+    if (kit) { kit.pick.position.z = kit.ladle.position.z = -o.slide; square(kit); if (o.hit > 0.01) meet(kit, anim, o); kit.blade.rotation.z = 0; if (kit.stone.visible) hone(kit); }
     if (o.two > 0.01 || o.chin > 0.01) {
       root.updateMatrixWorld(true); const onto = o.two >= o.chin, h = onto ? o.two : o.chin;
       if (onto) slots.gripR.localToWorld(v3.set(0, 0, o.haft)); else jaw.localToWorld(v3.set(0.05, -0.12, 0.16));
@@ -303,7 +309,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     lie(root, b.lamp, 0.12 * Math.sin(walk * 2 - 1.6) * (moving ? 1 : 0), 0, 0.05 * Math.sin(t * 1.7) + (moving ? 0.16 * Math.sin(walk - 1.4) : 0));
     // cloth hangs down whatever the hips are doing, and rides up over the thighs in front
     for (const f of b.flaps) { const q = Math.atan2(f.position.x / 0.14, f.position.z / 0.108); lie(root, f, -0.12 - 0.4 * Math.max(0, Math.cos(q)) * (Math.abs(q) > 0.3 ? 1 : 0.3) - (anim === 'fish' || anim === 'hook' ? 0.9 * Math.max(0, Math.cos(q)) : 0), q); }
-    if (kit) steady(kit, anim);
+    if (kit) { steady(kit, anim); if (kit.longbow.bow.visible) bend(kit.longbow, b, o); }
     earL.rotation.set(0.1, 0.5, 0.16 + o.ears); earR.rotation.set(0.1, -0.5, -0.16 - o.ears); dodge?.(root);
   };
 
@@ -311,7 +317,8 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   function show(g: Kit, anim: string, k: number) {
     g.lid.visible = anim === 'guard'; g.flask.visible = (anim === 'lob' && k < 0.42) || (anim === 'swig' && k < 0.8); g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
     g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
-    g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul' || anim === 'dust' || anim === 'bow');
+    const bow = anim === 'hunt' || anim === 'loose'; g.longbow.bow.visible = bow; for (const j of g.longbow.string) j.visible = bow; g.longbow.arrow.visible = anim === 'hunt';
+    g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || bow || anim === 'forage' || anim === 'pluck' || anim === 'haul' || anim === 'dust' || anim === 'bow');
   }
   /** Held level in front of him and worked with both hands, so that it points at what it is blowing on. */
   /** Moves the wrist to wherever it must be for the palm to be on `v3`, in his root's space. */
