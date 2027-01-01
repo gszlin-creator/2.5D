@@ -4,6 +4,14 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.21 · A new Hobgoblin · 1 Jan 2027
+
+- The Hobgoblin has a new body: narrow bare shoulders, strong arms, a belly in rolls, huge thighs and broad bare feet with claws. He gets wider all the way down.
+- He stands with his weight over his feet, and brings the cleaver straight up before a heavy chop.
+- His four skills and how hard he hits have not changed.
+
+To try: open Goblin, choose the Hobgoblin under His form, and tap the medal when it is full. Watch the chop, the belly, the stamp and the sit.
+
 ## 0.20.3 · Bosses step in without a hitch · 1 Jan 2027
 
 - The game no longer stops for the best part of a second on an older phone as a boss arrives. His body is put together bit by bit while he is still a few rooms off.
