@@ -1,14 +1,15 @@
 import { act, but, flag, folders, front, head, make, note, parts, strip } from './book/book';
 import { type Glyph, disc, find, piece, shot } from './kit';
-import { FROM_SACK, ITEMS, type ItemId } from '../sim/hoard';
+import { ITEMS, type ItemId } from '../sim/hoard';
 import { KEEPSAKES, TAKEN_APART, keepsakeOf } from '../sim/keepsakes';
-import { FOES, type FoeId, GRIPS, type Grip, JOBS, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, type WorkId, placeName, regionAt } from '../sim/data';
-import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, treeOpen, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
+import { foesAt } from '../sim/depth';
+import { FOES, type FoeId, GRIPS, type Grip, JOBS, MARKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, type WorkId } from '../sim/data';
+import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, treeOpen, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
 import { ALTERS, ALTER_IDS, type AlterId, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor } from '../sim/work';
 
 /* What "Go" opens. Every job has the same page: where to do it, what there is to collect and, once he has done enough of it, its
    tricks, always in that order and always in sight, and nothing lies deeper than that. Where he fights, and what, is under Places. Holds no rules. */
-export interface Hands { get(): State; act(ok: boolean): void; redraw(way?: 'dive' | 'rise' | 'top'): void; /** Off to a place of work, or to a fight, behind the curtain. */ go(id: SpotId): void; fight(id: RegionId | null): void; want(m: Make): void; fit(id: AlterId): void; /** Where a weapon is kept. */ weapon(id: ItemId): void; sheet: HTMLElement }
+export interface Hands { get(): State; act(ok: boolean): void; redraw(way?: 'dive' | 'rise' | 'top'): void; /** Off to a place of work, or to a fight, behind the curtain. */ go(id: SpotId): void; /** His orders for a place: repeat one depth, or with none push on. */ fight(id: RegionId, stay?: number): void; want(m: Make): void; fit(id: AlterId): void; /** Where a weapon is kept. */ weapon(id: ItemId): void; sheet: HTMLElement }
 /** Weapons waiting for the bench, and what one gives once it is mended. */
 const brokenOf = (s: State) => ownedOf(s).filter((w) => isBroken(s, w)).reverse();
 const gives = (w: ItemId) => `${ITEMS[w].rest ? 'Skill' : 'Effect'}: ${ITEMS[w].gives}. ${ITEMS[w].says}`;
@@ -42,7 +43,7 @@ const gathered = (s: State, job: WorkId): [number, number] => {
 const ownedAt = (s: State, id: SpotId) => +metFind(s, SPOTS[id].find!) + SETS[id]!.filter((_, i) => hasKept(s, id, i)).length;
 /** How many kinds of foe he has beaten, and how many there are. */
 export const foesMet = (s: State): [number, number] => { const all = foes(); return [all.filter((f) => s.beaten?.[f]).length, all.length]; };
-const foes = () => [...new Set(REGIONS.flatMap((r) => [...r.foes, r.boss]))] as FoeId[];
+const foes = () => [...new Set(REGIONS.flatMap((r) => [...foesAt(r), r.boss]))] as FoeId[];
 const dish = (id: SupperId) => `<span class="dish n${SUPPERS[id].needs.length}">${SUPPERS[id].needs.map(find).join('')}</span>`;
 
 export class Trades {
@@ -72,16 +73,6 @@ export class Trades {
       const e = make(`<section class="bk-card card place${on ? ' on' : ''}${open ? '' : ' no'}" data-for="${id}">${shot(id)}<div><b>${p.name}</b><i>${p.doing}</i>${open ? `<span>${find(f)}${FINDS[f].name} in ${count(nextFind(s, id), haul)}</span><span>${next ? `Something new in ${count(next, haul)}` : `Collection finished: 1 more ${job === 'dig' ? 'scrap' : 'grub'} a ${haul}`}</span>` : `<span>Beat ${low(FOES[p.after!].name)} to open it</span>`}</div></section>`);
       e.append(flag(on ? 'Here' : open ? 'Go' : 'Shut', () => this.h.go(id), { here: on, off: !open, label: on ? `Working at ${p.name} now` : `Go to ${p.name}` })); body.append(e);
     }
-  }
-  /** Everywhere he can fight, for the Places page. */
-  roads(body: HTMLElement, s: State) {
-    const fighting = jobOf(s) === 'fight';
-    body.append(note('Foes are as tough everywhere as in his deepest room, and pay as well. Only pushing on clears rooms.'));
-    [regionAt(s.mile), ...clearedOf(s)].forEach((r, i) => {
-      const id = i ? r.id : null, on = fighting && (s.place ?? null) === id, lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && r.foes.includes(f) && !FROM_SACK.some((x) => x === k) && !unlocked(s, k); });
-      const e = make(`<section class="bk-card card road${on ? ' on' : ''}" data-for="${id ?? 'on'}"><div><b>${id ? r.name : 'Push on'}</b><i>${id ? 'Cleared' : placeName(s.mile)}</i><span>${PERKS[r.perk].text}</span>${lesson.map((k) => `<span>Still to learn: ${SKILLS[k].name}, from ${low(FOES[SKILLS[k].from!].name)}</span>`).join('')}</div></section>`);
-      e.append(flag(on ? 'Here' : 'Go', () => this.h.fight(id), { here: on, label: on ? 'Fighting here now' : `Go to ${id ? r.name : placeName(s.mile)}` })); body.append(e);
-    });
   }
   /** What something takes, with what is missing in red. */
   private takes(s: State, m: Make) {

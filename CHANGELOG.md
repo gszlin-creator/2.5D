@@ -4,6 +4,18 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.23 · Depth in every place · 1 Jan 2027
+
+- The Tithe Chapel, Drowned Undercroft, Penny Pit and Rootvault are now four equal places, each with a depth of its own that never ends. Winning fights takes him deeper. Every depth is tougher and pays better.
+- Each place's boss waits at depth 5, at 10, and at every ten after. He has to beat it to go further, and losing to it still costs nothing. The first win over a place's boss opens the next place.
+- Places has one switch for each place. Push goes deeper. Stay repeats any depth he has reached, all night if you like.
+- If an ordinary foe beats him while he pushes, he goes up one depth and stays there. A ribbon offers to push on.
+- New neighbours turn up at depth 12 and depth 25, from the foes there are today. No new creeps yet.
+- Your save keeps everything. Each place starts at the depth of the deepest room you had reached there.
+- The Hobgoblin is now won by beating all four bosses, and the Fomorelin by beating all four at depth 30. A form you have is yours to keep.
+
+To try: open Places, send him somewhere he has not been for a while, and push until its boss is ready. Then set another place to Stay at a depth you pick, and leave him there overnight.
+
 ## 0.22.3 · Six small repairs · 1 Jan 2027
 
 - A new skill goes into an empty slot by itself, and the game says so. It never moves one you chose.

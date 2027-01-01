@@ -1,6 +1,6 @@
 <body style="background:#111;margin:0;font:12px monospace;color:#ccc"><canvas id="c" style="position:absolute;left:-9999px"></canvas><div id="out"></div><script type="module">
 // A fight held still: ?foe=toad&do=kindle&at=.1,.3,.6 films a skill (or foe act) at those seconds after it starts. w,h: size of a frame. foe may be a list. hand and load: a weapon each, see src/render/arms.ts.
-import {Stage} from '/src/render/stage.ts';import {newGame,makeEnemy} from '/src/sim/engine.ts';import {SKILLS,FOES} from '/src/sim/data.ts';import {SPOTS} from '/src/sim/work.ts';
+import {Stage} from '/src/render/stage.ts';import {chart} from '/src/sim/depth.ts';import {newGame,makeEnemy} from '/src/sim/engine.ts';import {SKILLS,FOES} from '/src/sim/data.ts';import {SPOTS} from '/src/sim/work.ts';
 const q=new URLSearchParams(location.search),W=+(q.get('w')||420),H=+(q.get('h')||420),MILE={cutpurse:1,spindle:2,phial:3,knucklebone:4,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:17,moth:20};
 const c=document.getElementById('c');c.style.width=W+'px';c.style.height=H+'px';
 let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
@@ -12,7 +12,7 @@ if(q.get('face')){for(const c of [stage.face(),...['idle','hone','swing','lamp']
 // ?spot=loft,row&at=.. does the same at one of the places a job can be done.
 for(const where of (q.get('spot')||q.get('job')||'').split(',').filter(Boolean)){const spot=SPOTS[where],job=spot?.job??where;if(spot)s.at={...s.at,[job]:where};s.making=where==='bell'?{what:'supper',id:'eel',done:0,tapped:0,paid:true}:null;s.job=job;s.enemy=null;stage.restore(s);const row=document.createElement('div');row.style.cssText='white-space:nowrap';let was=0;for(const t of (q.get('at')||'1').split(',').map(Number)){while(was<t){stage.setWork((was/(job==='tinker'?1.2:4))%1);stage.frame(1/30);was+=1/30}const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.style.width=W+'px';o.getContext('2d').drawImage(c,0,0);row.append(o)}document.getElementById('out').append(row)}
 if(!q.get('job')&&!q.get('spot')&&!q.get('face'))for(const foe of (q.get('foe')||'cutpurse').split(','))for(const act of (q.get('do')||'none').split(',')){
-  s.mile=MILE[foe];s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
+  s.mile=MILE[foe];chart(Object.assign(s,{dives:null,place:undefined}));s.enemy=null;s.mode='fight';s.bossRun=!!FOES[foe].boss;stage.restore(s);if(s.bossRun)stage.ringX=stage.x+1.9;
   stage.events([{t:'spawn',id:foe}]);if(q.get('yaw')){stage.shot=[+q.get('yaw'),+(q.get('pitch')||.36),0];stage.yaw=stage.shot[0];stage.pitch=stage.shot[1]}
   const e=s.enemy=Object.assign(makeEnemy(foe,s.mile),{swing:9});stage.setFight(s);step(+(q.get('wait')||2.2));stage.art.seals.forEach(x=>x.from=-99);
   let flare=0,a=act;if(a.endsWith('!')){flare=1;a=a.slice(0,-1)}
