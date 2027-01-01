@@ -355,7 +355,7 @@ export class Panel {
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     // one ribbon, in one place, and only ever one thing on it
     const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : nextUp(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
-    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${!next.make ? disc(next.skill ?? 'boss', 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
+    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${!next.make ? disc(next.skill ?? 'boss', 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; chips(ribbon); cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     if (this.due && !owed.dying && (s.mode !== 'walk' || !owed.bill) && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }
@@ -407,7 +407,7 @@ export class Panel {
     });
 
     const choice = f.slots.some((x, i) => x && slotOpen(s, i) && marks(s, x.skill) >= TWIST_AT && twist(s, x.skill) === undefined);
-    for (const b of $('tabs').querySelectorAll<HTMLElement>('[aria-controls]')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'sack' ? !!s.freshThings?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : this.seen.has('goblin') || choice || this.unspent(s)));
+    for (const b of $('tabs').querySelectorAll<HTMLElement>('[aria-controls]')) b.classList.toggle('dot', b.dataset.tab !== this.tab && (b.dataset.tab === 'sack' ? !!s.freshThings?.length : b.dataset.tab === 'jobs' ? this.seen.has('jobs') : b.dataset.tab === 'places' ? this.seen.has('places') : this.seen.has('goblin') || choice || this.unspent(s)));
     if (this.tab === 'goblin' && this.watched && document.getElementById('uses')) txt('uses', this.practice(this.watched));
     if (this.hintUntil && performance.now() > this.hintUntil) { const n = this.waiting.shift(); if (n) this.hint(...n); else { $('hint').style.opacity = '0'; this.hintUntil = 0; } }
   }
