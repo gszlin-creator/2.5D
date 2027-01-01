@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, growth, RANK, SKILLS, SKILL_IDS } from '../src/sim/data';
-import { type Event, type State, blowIn, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, MARKS, REGIONS, growth, RANK, SKILLS, SKILL_IDS } from '../src/sim/data';
+import { KNACK_AT, has } from '../src/sim/cards';
+import { type Event, type State, blowIn, catchUp, challenge, equip, found, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap, unlocked } from '../src/sim/engine';
 import { BOSSES } from '../src/sim/depth';
 import { layoutFor } from '../src/ui/layout';
 import { duel, sample, slots } from './duel';
@@ -58,7 +59,7 @@ describe('commands', () => {
 describe('the rotation decides boss fights', () => {
   /** A Merchant who has prepared about as much as players have when they first win here. */
   const ready = (mile: number, level: number, learnt: State['learnt']) => { const s = newGame(); Object.assign(s, { mile, level, learnt, cards: ['pocket-sand'] }); s.party[0].hp = maxHp(s); return s; };
-  const at5 = ready(5, 6, ['coals']), at10 = Object.assign(ready(10, 10, ['coals', 'sharpen']), { place: 'undercroft' as const });
+  const at5 = ready(5, 6, ['coals', 'gale', 'snack']), at10 = Object.assign(ready(10, 10, ['coals', 'sharpen', 'gale', 'snack', 'frost']), { place: 'undercroft' as const });
   it('stops a rotation with no counter at the Watchman, and lets one with Pot lid through', () => {
     expect(duel(at5, slots('kindle', 'bonk', 'gale', 'snack'))).toBeLessThan(0);
     expect(duel(at5, slots('guard', 'kindle', 'gale', 'bonk'))).toBeGreaterThan(0);
@@ -112,8 +113,8 @@ describe('skills learnt from foes', () => {
   it('are learnt once, by beating the foe that has them, and only then can be used', () => {
     const s = newGame(); expect(equip(s, 1, 'coals')).toBe(false);
     let at = 0; const got: string[] = [];
-    while (got.length < 1) for (const e of step(s)) if (e.t === 'learn') { got.push(e.id); at = s.beaten!.cutpurse!; }
-    expect(got).toEqual(['coals']); expect(at).toBe(SKILLS.coals.wins); expect(equip(s, 1, 'coals')).toBe(true);
+    while (!got.includes('coals')) for (const e of step(s)) if (e.t === 'learn') { got.push(e.id); at = s.beaten!.cutpurse!; }
+    expect(got.sort()).toEqual(['coals', 'gale']); expect(at).toBe(SKILLS.coals.wins); expect(equip(s, 1, 'coals')).toBe(true);
     expect(run(s, 6000).some((e) => e.t === 'learn' && e.id === 'coals')).toBe(false);
   });
   it('spend an edge on the next skill that does damage, not on a heal', () => {
@@ -139,11 +140,11 @@ describe('skills learnt from foes', () => {
     const s = newGame(); s.mile = 8; s.mode = 'fight'; s.enemy = { ...makeEnemy('cutpurse', 8), id: 'hog' as never };
     Object.assign(s, { relics: ['jar', 'bell'] }); s.party[0].slots = [{ skill: 'bell' as never, rule: 'hurt' }, { skill: 'bonk', rule: 'stagger' }, { skill: 'jar' as never, rule: 'ready' }, null];
     settle(s);
-    expect(s.learnt).toEqual(['coals', 'sharpen']); expect(s.enemy).toBeNull();
+    expect([...s.learnt!].sort()).toEqual(['coals', 'sharpen']); expect(s.enemy).toBeNull();
     expect(s.party[0].slots).toEqual([{ skill: 'sharpen', rule: 'ready' }, { skill: 'bonk', rule: 'stagger' }, { skill: 'coals', rule: 'ready' }, null]);
     expect(() => run(s, 500)).not.toThrow();
     const older = newGame(); Object.assign(older, { mile: 8, dives: undefined, place: undefined }); settle(older);
-    expect([...older.learnt!].sort()).toEqual(['bite', 'coals', 'sharpen', 'skulls']);
+    expect([...older.learnt!].sort()).toEqual(['bite', 'coals', 'gale', 'sharpen', 'skulls', 'snack']);
   });
 });
 
@@ -234,5 +235,13 @@ describe('what a foe is about to do', () => {
       }
       expect(blows).toBeGreaterThan(10);
     }
+  });
+});
+describe('skills that grow and skills that are found', () => {
+  it('teach a skill its own habit at the fifth mark, not before', () => { const s = newGame(); expect(has(s, 'not-fair')).toBe(false); s.used = { bonk: MARKS[KNACK_AT - 2] }; expect(has(s, 'not-fair')).toBe(false); s.used = { bonk: MARKS[KNACK_AT - 1] }; expect(has(s, 'not-fair')).toBe(true); });
+  it('put a habit to sleep when its drawer is shut', () => { const s = newGame(); s.cards = ['kick-them-down']; expect(has(s, 'kick-them-down')).toBe(true); s.kept = ['armed', 'alchemy']; expect(has(s, 'kick-them-down')).toBe(false); });
+  it('find the four that levels used to teach at a depth, and give them to a save that had them by level', () => {
+    const s = newGame(); Object.assign(s, { level: 20 }); expect(unlocked(s, 'gale')).toBe(false); s.dives.chapel = { ...s.dives.chapel!, deep: 3 }; const ev: Event[] = []; found(s, ev); expect(unlocked(s, 'gale')).toBe(true); expect(ev.some((e) => e.t === 'learn' && e.id === 'gale')).toBe(true); expect(unlocked(s, 'frenzy')).toBe(false);
+    const old = newGame(); Object.assign(old, { level: 16, ladders: undefined }); settle(old); for (const k of ['gale', 'snack', 'frost', 'frenzy'] as const) expect(unlocked(old, k), k).toBe(true); expect(old.kept).toEqual(['unarmed', 'armed']);
   });
 });

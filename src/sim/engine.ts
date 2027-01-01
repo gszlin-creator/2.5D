@@ -7,9 +7,9 @@ import {
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
-import { CARDS, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
+import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
-import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
+import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
@@ -161,6 +161,10 @@ export interface State {
   wanted?: string | null;
   /** How many of its three steps each of his four slots has taken. */
   steps?: number[];
+  /** The two drawers he keeps open: only their habits are at work. Which sealed skill he has pinned. And that this save knows skills are found at depths. */
+  kept?: string[];
+  pinned?: string | null;
+  ladders?: true;
   /** What he has won the right to turn into. */
   forms?: FormId[];
   /** Skills he has learnt and the cabinet has not shown yet. */
@@ -200,7 +204,7 @@ export function newGame(seed = 7): State {
   };
   const s: State = {
     v: 2, seed, level: 1, xp: 0, gold: 0, party: [me],
-    place: 'chapel', dives: { chapel: { deep: 1, land: 0 } }, mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
+    ladders: true, place: 'chapel', dives: { chapel: { deep: 1, land: 0 } }, mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
     kit: firstKit(), things: [...FIRST_THINGS], cards: [], steps: [1, 1, 1, 1], forms: [], notes: 0,
   };
   me.hp = maxHp(s);
@@ -217,7 +221,7 @@ export const might = (s: State) => base(s) * RANK ** grown(s);
 export const ownedOf = (s: State): ItemId[] => s.things.filter((k) => ITEMS[k].place === 'hand');
 export const handOf = (s: State): ItemId => s.kit.hand;
 export const shapeOf = (s: State): WeaponId | undefined => ITEMS[s.kit.hand].shape;
-export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) : SKILLS[id].from || SKILLS[id].deed ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
+export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0);
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
@@ -760,7 +764,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   finds(s, ev);
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
-    s.level++; const fresh = SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level && !SKILLS[k].card); s.freshSkills = [...fresh.map((k) => pageOf(k)!.id), ...(s.freshSkills ?? [])];
+    s.level++; const fresh = SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level && !SKILLS[k].card && !SKILLS[k].at); s.freshSkills = [...fresh.map((k) => pageOf(k)!.id), ...(s.freshSkills ?? [])];
     for (const f of s.party) f.hp = maxHp(s);
     ev.push({ t: 'level', level: s.level, unlocked: fresh.map((k) => SKILLS[k].name), put: fresh.filter((k) => tuck(shelfOf(s), pageOf(k)!.id)).map((k) => SKILLS[k].name) });
   }
@@ -771,9 +775,13 @@ function win(s: State, e: Enemy, ev: Event[]) {
     const next = REGIONS[REGIONS.indexOf(placeOf(s)) + 1], opens = s.beaten[e.id] === 1 && next && !s.dives[next.id] ? next.id : undefined;
     landed(s); s.bossRun = false; s.bossesBeaten++; ev.push({ t: 'landed', depth: s.mile, opens }); on(); grow(s, ev); s.timer = 9.4; /* long enough to see it fall, be paid, and be told where he is */
   } else if (!s.bossReady && !diveOf(s).stay && ++s.kills >= winsFor(s)) { if (blocked(s)) { meet(s); ev.push({ t: 'bossReady' }); } else on(); }
-  ev.push({ t: 'walk' });
+  found(s, ev); ev.push({ t: 'walk' });
 }
 
+/** Whatever the depths he has reached have to teach him. */
+export function found(s: State, ev: Event[]) {
+  for (const k of SKILL_IDS) { const at = SKILLS[k].at, d = at && s.dives[at.place]; if (at && d && (isLanding(at.depth) ? d.land >= at.depth : d.deep >= at.depth)) deed(s, k, ev); }
+}
 /** Bosses are worth writing down. Nothing else he fights is. */
 function study(s: State, ev: Event[]) { const amount = 6 + 2 * Math.ceil(s.mile / 5); s.notes = (s.notes ?? 0) + amount; ev.push({ t: 'notes', amount }); }
 /** What the bosses behind him have taught him to turn into. The first one goes on at once. */
@@ -1179,6 +1187,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   if (s.relics) { s.learnt = [...new Set([...(s.learnt ?? []), ...s.relics.map(now)])]; delete s.relics; }
   // from before foes taught anything: whatever the rooms already cleared would have given
   s.learnt ??= SKILL_IDS.filter((k) => SKILLS[k].from && metBy(s.mile).includes(SKILLS[k].from!)); chart(s);
+  // from when four skills came with levels: whoever had them keeps them, and whatever his depths would have taught is his too
+  if (!s.ladders) { s.learnt = [...new Set([...s.learnt, ...SKILL_IDS.filter((k) => SKILLS[k].was && s.level >= SKILLS[k].was!)])]; s.ladders = true; } { const quiet: Event[] = [], fresh = s.freshSkills; found(s, quiet); s.freshSkills = fresh; }
   for (const f of s.party) {
     f.slots = f.slots.map((x) => { if (!x) return x; const skill = now(x.skill), k = SKILLS[skill]; return k ? { skill, rule: k.rules.includes(x.rule) ? x.rule : k.rules[0] } : null; });
     f.cds = Object.fromEntries(Object.entries(f.cds).map(([k, v]) => [now(k), v]));
@@ -1195,6 +1205,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   s.forms = [...new Set([...(s.forms ?? []), ...(s.cards?.includes('hobgoblin') ? ['hob' as const] : []), ...(s.cards?.includes('fomorelin') ? ['fomor' as const] : [])])].filter((k) => FORM_RULES[k]);
   // a card the cabinet no longer holds gives its point back
   s.cards = [...new Set(s.cards ?? [])].filter((k) => CARDS.has(k)); takeSteps(s);
+  // two drawers kept open: a save from before starts with the two he has put most into
+  s.kept = [...new Set(s.kept ?? firstKept(s.cards))].filter((f) => f in FILES).slice(0, KEPT);
   // and he is not still after something he has
   if (s.wanted && (!PAGE[s.wanted] || unlocked(s, PAGE[s.wanted].skill))) s.wanted = null;
   if (s.cards.length > s.level - 1) s.cards = [];

@@ -33,6 +33,11 @@ export interface Choice { name: string; note?: string; on: boolean; /** Somethin
 const choices = (e: HTMLElement, list: Choice[]) => { for (const x of list) { const b = but('', `<span>${x.name}</span>${x.note ? `<small>${x.note}</small>` : ''}${x.ready ? stud : ''}`, x.go, x.on); if (x.ready) b.setAttribute('aria-label', `${x.name}${x.note ? `, ${x.note.replace(/<[^>]+>/g, '')}` : ''}, something to be had`); e.append(b); } return e; };
 /** The gold diamond. It means one thing everywhere: there is something for him here. */
 export const stud = '<i class="bk-stud" title="Something to be had"></i>';
+/** A medal on the plate that says what kind of skill it is: a square sets something up, a diamond cashes it in, a shield answers a big move, a ring keeps him going. `gilt` frames one that is as good as it gets. */
+const PLATES = { setup: 'k-setup', payoff: 'k-payoff', answer: 'k-answer', keep: 'k-keep' };
+export const plate = (kind: keyof typeof PLATES, medal: string, gilt = false) => `<span class="bk-kind ${PLATES[kind]}${gilt ? ' gilt' : ''}">${medal}</span>`;
+/** A seal: a state a foe can be left in. `lit` when something he has on answers it. With `go` it can be pressed. */
+export const seal = (word: string, lit: boolean, go?: () => void) => { const cls = `bk-seal${lit ? ' lit' : ''}`; return go ? but(cls, `<span>${word}</span>`, go) : make(`<i class="${cls}">${word}</i>`); };
 /** Folders in a drawer: the parts of what is on this page. */
 export const folders = (label: string, list: Choice[], per = list.length) => choices(make(`<div class="bk-folders" role="group" aria-label="${label}" style="--per:${per}"></div>`), list);
 /** Different ways to look at the same things, or a setting with a few values. `loose` lets them wrap, for a long list of words. */
@@ -45,10 +50,10 @@ export function steps(word: string, n: number, most: number, set: (n: number) =>
 }
 
 /** The strip across the top of every page. The way back is always its left corner, and says where it goes; then the page's name, or its parts; then what there is to spend; and on the first page of a menu, the glass that finds anything, in the other corner. */
-export function strip(o: { /** Where back goes, how deep that is (0 is the fight), and how. */ back?: { to: string; level: number; go(): void }; level: number; title?: string; parts?: { label: string; list: Choice[] }; count?: { n: number | string; word: string }[]; seek?(): void }) {
+export function strip(o: { /** Where back goes, how deep that is (0 is the fight), and how. */ back?: { to: string; level: number; go(): void }; level: number; title?: string; /** Hang the page's name beside the way back as a ribbon, always in sight, so the corner reads as the way down to here. */ here?: boolean; parts?: { label: string; list: Choice[] }; count?: { n: number | string; word: string }[]; seek?(): void }) {
   const e = make(`<nav class="bk-strip ${level(o.level)}"></nav>`);
   if (o.back) { const b = but(`bk-back ${o.back.level ? level(o.back.level) : 'out'}`, `<i></i><span>${o.back.to}</span>`, o.back.go); b.setAttribute('aria-label', o.back.level ? `Back to ${o.back.to}` : 'Back to the fight'); e.append(b); }
-  if (o.title) e.append(make(`<h2>${o.title}</h2>`)); if (o.parts) e.append(choices(make(`<div role="group" aria-label="${o.parts.label}"></div>`), o.parts.list));
+  if (o.title) e.append(make(`<h2${o.here ? ' class="bk-here"' : ''}>${o.title}</h2>`)); if (o.parts) e.append(choices(make(`<div role="group" aria-label="${o.parts.label}"></div>`), o.parts.list));
   for (const c of o.count ?? []) e.append(make(`<p class="bk-count${+c.n === 0 ? ' none' : ''}"><b>${c.n}</b> ${c.word}</p>`));
   if (o.seek) { const b = but('bk-find', '<i></i>', o.seek); b.setAttribute('aria-label', 'Find anything'); e.append(b); } return e;
 }
