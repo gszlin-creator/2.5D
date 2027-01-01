@@ -285,7 +285,7 @@ export function pathTo(s: Shelf, id: string): Step[] {
   return out;
 }
 export const stepsLeft = (s: Shelf, id: string) => pathTo(s, id).filter((q) => !q.done).length;
-export function learn(s: Shelf, id: string) { if (s.known.includes(id)) return false; s.known.push(id); s.fresh.unshift(id); if (s.wanted === id) s.wanted = null; return true; }
+export function learn(s: Shelf, id: string) { if (s.wanted === id) s.wanted = null; if (s.known.includes(id) && s.fresh.includes(id)) return false; if (!s.known.includes(id)) s.known.push(id); s.fresh = [id, ...s.fresh.filter((k) => k !== id)]; return true; }
 /** Spends his points on the way to what he wants. Returns the skills that brought. */
 export function settle(s: Shelf): string[] { const news: string[] = []; if (s.wanted) for (const q of pathTo(s, s.wanted)) if (!q.done) { const e = unlock(s, q.limb); if (!e) break; if ('skill' in e) news.push(e.skill); } return news; }
 export function want(s: Shelf, id: string | null) { if (id && (s.known.includes(id) || PAGE[id].from !== 'tree' || !shown(s, PAGE[id]))) return []; s.wanted = id; return settle(s); }

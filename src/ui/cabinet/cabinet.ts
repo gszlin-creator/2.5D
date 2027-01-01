@@ -82,6 +82,10 @@ export class Cabinet {
   }
   /** Opens a drawer at one folder. */
   private folder(limb: string) { const id = treeOf(limb); this.left.set(id, limb); this.stacks.use.forEach((x) => { if (x.at === 'file' && x.id === id) this.scrolls.delete(x); }); this.go({ at: 'file', id }, 'use'); }
+  /** Opens on one skill, held up and ready to be learnt or swapped in, whatever was open before. */
+  lead(id: string) { this.stacks.use.length = 1; this.folder(folderOf(id)); this.hinted = -1; this.picked = id; this.draw(); }
+  /** Opens on what he can hold, or on the sets he has kept. */
+  lay(to: 'hand' | 'sets') { if (to === 'sets') { this.stacks.sets.length = 1; this.go(ROOT.sets, 'sets'); } else { this.stacks.use.length = 1; this.go({ at: 'wear', place: 0 }, 'use'); } }
   private home() { this.mark(); this.hush(); this.picked = null; if (this.h.out) { this.h.out(); return; } this.open = false; this.draw(); }
   back() { this.hush(); if (this.picked) { this.picked = null; this.draw(); return; } if (this.stack.length > 1) { this.mark(); this.rise(this.stack.length - 1); } else this.home(); }
   private turn(tab: Tab) { this.mark(); this.hush(); this.picked = null; if (this.open && this.tab === tab) this.stack.length = 1; this.tab = tab; this.open = true; this.draw('swap'); }
@@ -325,7 +329,7 @@ export class Cabinet {
     if (own && !on && !this.into(this.now, p.id, 0)) e.append(make(`<p class="ask">Needs ${GRIPS[needs(p.id)!].needs}, and he has none yet.</p>`), f);
     else if (own && !on) {
       const now = this.worth(this.now), ways = s.slots.map((_, i) => this.into(this.now, p.id, i)!), all = ways.map((w) => this.worth(w)), best = this.hinted >= 0 ? this.hinted : all.reduce((a, w, i) => (w.power > all[a].power ? i : a), 0), out = s.slots[best]!, mine = s.uses[p.id] ?? 0, his = s.uses[out] ?? 0;
-      e.append(make(`<div class="swapped"><small>${this.hinted >= 0 ? 'In' : 'Best in'} place of ${PAGE[out].name}</small>${this.meters(all[best], now, true)}</div>`));
+      e.append(make(`<div class="swapped"><small>${this.hinted >= 0 ? 'In' : 'Best in'} ${PAGE[out] ? `place of ${PAGE[out].name}` : 'an empty slot'}</small>${this.meters(all[best], now, true)}</div>`));
       if (markOf(mine) < markOf(his)) { const v = this.worth(ways[best], 'all', (k) => (k === p.id ? his : s.uses[k] ?? 0)).power; if (!same(v, all[best].power) && v > all[best].power) e.lastElementChild!.append(make(`<small>He has not practised it much. With as much as ${PAGE[out].name}: power ${num('power', v)}.</small>`)); }
       const arm = this.wearing(this.now, ways[best]); if (arm) e.lastElementChild!.append(make(`<small class="grip">${arm}</small>`));
       { const l = folderOf(p.id), last = LINE[l][upNext(s, l) - 1]; if (last && 'skill' in last && last.skill === p.id) f.append(but('', 'Give it back, get 1 point', () => this.give(l))); } e.append(f); e.append(make('<p class="ask">Press one of his four to swap it in.</p>'));

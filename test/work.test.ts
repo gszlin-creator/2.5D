@@ -36,9 +36,9 @@ describe('places and rare finds', () => {
 
 describe('suppers and alterations', () => {
   it('asking for something he cannot make sends him for it, says when he has enough, and brings him back to the fight', () => {
-    const s = at({ bossReady: true, mile: 5, beatenBy: 'watchman' }), n = nextUp(s)!; expect(n.make).toEqual({ what: 'supper', id: 'eel' });
-    expect(want(s, n.make)).toBe('gathering'); expect(jobOf(s)).toBe('forage'); expect(nextUp(s)).toBeNull();
-    until(s, () => !!nextUp(s)); expect(canMake(s, n.make)).toBe(true); expect(want(s, nextUp(s)!.make)).toBe('making'); expect(jobOf(s)).toBe('cook');
+    const s = at({ bossReady: true, mile: 5, beatenBy: 'watchman' }); s.party[0].slots[2] = { skill: 'guard', rule: 'counter' }; const n = nextUp(s)!; expect(n.make).toEqual({ what: 'supper', id: 'eel' });
+    expect(want(s, n.make!)).toBe('gathering'); expect(jobOf(s)).toBe('forage'); expect(nextUp(s)).toBeNull();
+    until(s, () => !!nextUp(s)); expect(canMake(s, n.make!)).toBe(true); expect(want(s, nextUp(s)!.make!)).toBe('making'); expect(jobOf(s)).toBe('cook');
     const ev = until(s, () => jobOf(s) === 'fight'); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.suppers).toEqual([{ id: 'eel', left: 40 }]); expect(s.goal).toBeUndefined();
     expect(nextUp(s)).toBeNull(); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); run(s, 20); until(s, () => s.mode !== 'fight'); expect(s.suppers![0].left).toBe(39);
   });

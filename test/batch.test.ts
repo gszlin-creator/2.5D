@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS, type SkillId } from '../src/sim/data';
-import { type Event, type State, catchUp, challenge, makeEnemy, maxHp, newGame, settle, step, unlocked } from '../src/sim/engine';
+import { type Event, type State, catchUp, challenge, makeEnemy, maxHp, missing, newGame, nextUp, settle, step, unlocked } from '../src/sim/engine';
 import type { ItemId } from '../src/sim/hoard';
+import { settle as buy, want } from '../src/sim/library';
+import { shelfOf } from '../src/sim/shelf';
 import { slots } from './duel';
 
 /** Mid-fight with a Sexton who is about to start his big move, and nothing but these skills. */
@@ -49,5 +51,27 @@ describe('what has to be won', () => {
     const s = newGame(3) as ReturnType<typeof newGame> & { places?: number[]; rares?: string[] }; delete s.steps; delete s.forms; Object.assign(s, { level: 9, mile: 12, notes: 5, places: [1, 3, 5, 11], rares: ['x'], cards: ['hobgoblin', 'slow-to-cool'], form: 'hob' });
     settle(s); expect(s.steps).toEqual([1, 1, 2, 3]); expect(s.notes!).toBeGreaterThan(5 + 20 + 12); expect('places' in s).toBe(false); expect(s.forms).toEqual(['hob']); expect(s.form).toBe('hob'); expect(s.cards).toEqual(['slow-to-cool']);
     const t = newGame(3); Object.assign(t, { level: 30, mile: 61 }); settle(t); expect(t.forms).toEqual(['hob', 'fomor']);
+  });
+});
+
+describe('the ribbon after a loss', () => {
+  const lost = (o: Partial<State>, ...four: SkillId[]) => { const s = newGame(3); Object.assign(s, { level: 12, mile: 10, bossReady: true, beatenBy: 'ferryman' }, o); s.party[0].slots = slots(...four); return s; };
+  it('offers the skill that was missing before anything else, then the next one, and dinner last', () => {
+    const s = lost({}, 'kindle', 'bonk'); const first = nextUp(s)!; expect(first.skill).toBeDefined(); expect(missing(s, 'ferryman')!.skill).toBe(first.skill);
+    s.party[0].slots = slots('kindle', 'bonk', 'guard'); expect(nextUp(s)).toMatchObject({ name: 'Pocket Sand', skill: 'sand' }); expect(missing(s, 'ferryman')!.how).toBe('learn');
+    s.cards = ['pocket-sand']; expect(missing(s, 'ferryman')!.how).toBe('use'); s.party[0].slots = slots('kindle', 'sand', 'guard'); expect(nextUp(s)!.make!.what).toBe('supper');
+  });
+  it('suits what he is holding, and says so when that is the trouble', () => {
+    const s = lost({ mile: 5, beatenBy: 'watchman', things: ['cleaver', 'pick'] }, 'kindle', 'bonk'); s.kit.hand = 'pick'; expect(nextUp(s)!.skill).toBe('lean');
+    s.party[0].slots = slots('kindle', 'guard'); expect(nextUp(s)).toMatchObject({ skill: 'guard', hold: true, say: 'Needs a one-handed weapon' });
+  });
+  it('then a set he kept for that boss, and a broken weapon before dinner', () => {
+    const s = lost({ mile: 5, beatenBy: 'watchman' }, 'kindle', 'guard'); s.sets = [{ name: '', four: ['pot-lid', 'headbutt', null, null], kit: { ...s.kit }, form: null, boss: 'watchman' }]; expect(nextUp(s)).toMatchObject({ set: 0, name: 'The Sexton' });
+    s.sets[0].four = null; expect(nextUp(s)!.make!.what).toBe('supper'); Object.assign(s, { things: ['cleaver', 'club'], broken: ['club'], beaten: { watchman: 1 } }); s.kit = { ...s.kit, hand: 'club' }; expect(nextUp(s)!.make!.what).toBe('mend');
+  });
+  it('stays quiet until he has lost to the boss at the door', () => { const s = lost({}, 'kindle'); delete s.beatenBy; expect(nextUp(s)).toBeNull(); });
+  it('stops being after a skill the moment he has it, however he came by it', () => {
+    const s = lost({ level: 1 }); const shelf = shelfOf(s); want(shelf, 'pocket-sand'); expect(s.wanted).toBe('pocket-sand'); s.level = 30; buy(shelf); expect(unlocked(s, 'sand')).toBe(true); expect(s.wanted).toBeNull(); expect(s.freshSkills).toContain('pocket-sand');
+    s.wanted = 'pocket-sand'; settle(s); expect(s.wanted).toBeNull();
   });
 });

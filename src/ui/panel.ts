@@ -8,7 +8,7 @@ import { type Loadout, Cabinet } from './cabinet/cabinet';
 import { FORMS, GRIPS, PAGE, needs, pageOf, spare as points, works as suits } from '../sim/library';
 import { heldFor, shelfOf } from '../sim/shelf';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
-import { findsOf, fit, goTo, help, nextFind, nextUp, priceOf, rackOf, ripe, spare, spotOf, want } from '../sim/engine';
+import { findsOf, fit, goTo, help, missing, nextFind, nextUp, priceOf, rackOf, ripe, spare, spotOf, want } from '../sim/engine';
 import { type Part, Trades, lacks, mendedSay, nameOf, standing } from './trades';
 import { dive, stuffs } from './levels';
 import { find, burst, chips, cut, cutAll, disc, itemIco, piece, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
@@ -81,7 +81,7 @@ export class Panel {
         else if (!tapGift(s, spot) && s.mode === 'fight') this.hint(`${it.gives} is not ready yet.`, 1.5);
       };
     });
-    $('next').onclick = () => { const n = nextUp(get()); if (n) this.wish(n.make); };
+    $('next').onclick = () => { const n = nextUp(get()); if (!n) return; if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else this.cabinet.lay(n.skill ? 'hand' : 'sets'); this.turn('goblin'); };
     $('sheet').addEventListener('pointerdown', (ev) => { this.press = { x: ev.clientX, y: ev.clientY }; }, true); stuffs();
     // anywhere in the picture will do: he is not to be aimed at
     $('view').addEventListener('pointerdown', (ev) => { if (!(ev.target as HTMLElement).closest('button')) this.lend(); });
@@ -211,8 +211,8 @@ export class Panel {
   /** After a lost boss fight, name the thing that was missing. */
   private advice() {
     const s = this.get(), foe = FOES[bossFor(s.mile)], mine = s.party[0].slots.filter((x, i) => x && slotOpen(s, i)).map((x) => x!.skill);
-    if (foe.casts.some((c) => c.kind === 'channel') && !(mine.includes('sand') && heldFor(s, 'sand'))) return `Its violet cast drains you. ${SKILLS.sand.name} breaks it.`;
-    if (foe.casts.some((c) => c.kind === 'heavy') && !(mine.includes('guard') && heldFor(s, 'guard'))) return `Its red cast is the killer. Take ${SKILLS.guard.name} to block it${heldFor(s, 'guard') ? '' : ', and a weapon for one hand'}.`;
+    const gap = missing(s, foe.id), grip = gap && needs(pageOf(gap.skill)!.id);
+    if (gap) return `${gap.kind === 'channel' ? 'Its violet cast drains you' : 'Its red cast is the killer'}. ${SKILLS[gap.skill].name} ${gap.kind === 'channel' ? 'breaks' : 'blocks'} it${grip && !heldFor(s, gap.skill) ? `, with ${GRIPS[grip].needs}` : ''}.`;
     if (foe.hoard) return 'Its coins turn blows until it staggers. Block the red cast, and save your big hits for then: set them to While the foe staggers.';
     if (foe.regrow && !mine.includes('kindle')) return `It grows back unless it burns. Take a ${SKILLS.kindle.name}.`;
     if (foe.regrow && mine.includes('gale') && twist(s, 'gale') !== 0) return `${SKILLS.gale.name} puts the fire out, and then it grows back. Keep it burning.`;
@@ -346,7 +346,7 @@ export class Panel {
     if (s.bossReady) { const name = FOES[bossFor(s.mile)].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
     // one ribbon, in one place, and only ever one thing on it
     const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : nextUp(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
-    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
+    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${!next.make ? disc(next.skill ?? 'boss', 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     if (this.due && !owed.dying && (s.mode !== 'walk' || !owed.bill) && (s.mode !== 'walk' || s.timer < 2.7)) { if (s.mode === 'walk' && this.due === s.mile) this.arrive(this.due); this.due = 0; }

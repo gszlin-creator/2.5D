@@ -6,8 +6,8 @@ import {
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
-import { CARDS, PLACE_TOP, pageOf, works as suits } from './library';
-import { chase, heldFor } from './shelf';
+import { CARDS, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, works as suits } from './library';
+import { chase, heldFor, shelfOf } from './shelf';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
@@ -931,15 +931,40 @@ export const ripe = (s: State) => { const j = jobOf(s); return j !== 'fight' && 
 export function help(s: State): boolean { if (!ripe(s)) return false; s.helped = true; return true; }
 
 /** The one next thing worth doing, and why. Whatever else the game grows should speak through this and not through a list of quests. */
-export type Next = { say: string; name: string; make: Make } | null;
+export type Next = { say: string; name: string; make: Make; skill?: undefined; set?: undefined } | { say: string; name: string; skill: SkillId; /** He has it in his four, but is holding the wrong thing for it. */ hold?: true; make?: undefined; set?: undefined } | { say: string; name: string; set: number; make?: undefined; skill?: undefined } | null;
+/** The first big move of a boss that nothing in his four answers, and the nearest skill that would. Asked after a loss, and never before one. */
+export function missing(s: State, boss: FoeId): { kind: Cast['kind']; skill: SkillId; how: 'hold' | 'use' | 'learn' } | null {
+  const four = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : [])), shelf = shelfOf(s), id = (k: SkillId) => pageOf(k)!.id;
+  for (const kind of new Set(FOES[boss].casts.map((c) => c.kind))) {
+    const all = SKILL_IDS.filter((k) => STOPS_A[k] === kind); if (!all.length || all.some((k) => four.includes(k) && heldFor(s, k))) continue;
+    const idle = all.find((k) => four.includes(k) && handFor(s.things, s.kit.hand, id(k))); if (idle) return { kind, skill: idle, how: 'hold' };
+    // one that suits what he is holding, then one he has already, then whatever is the fewest points away
+    const far = (k: SkillId) => (unlocked(s, k) ? 0 : stepsLeft(shelf, id(k))), score = (k: SkillId) => (heldFor(s, k) ? 0 : 4) + (unlocked(s, k) ? 0 : 1 + far(k) + (far(k) > points(shelf) ? 4 : 0));
+    const can = all.filter((k) => handFor(s.things, s.kit.hand, id(k)) && (unlocked(s, k) || PAGE[id(k)].from === 'tree')).sort((a, b) => score(a) - score(b))[0];
+    if (can) return { kind, skill: can, how: unlocked(s, can) ? 'use' : 'learn' };
+  }
+  return null;
+}
+/** A set he has kept for this boss, if it is not what he has on him. */
+function keptFor(s: State, boss: FoeId) {
+  const i = (s.sets ?? []).findIndex((k) => k.boss === boss && k.four?.some(Boolean)), k = s.sets?.[i]; if (!k) return -1;
+  const now = s.party[0].slots.map((x) => (x && pageOf(x.skill)?.id) ?? null); return k.four!.every((x, n) => (x ?? null) === now[n]) && SPOTS4.every((p) => (k.kit[p] ?? null) === (s.kit[p] ?? null)) ? -1 : i;
+}
 export function nextUp(s: State): Next {
   if (s.level < JOBS_LEVEL || s.bossRun) return null;
   const job = jobOf(s);
   if (job !== 'fight') return s.goal && !s.making && canMake(s, s.goal) ? { say: s.goal.what === 'supper' ? 'Enough to cook' : s.goal.what === 'mend' ? 'Enough to mend it' : 'Enough to make it', name: nameOf(s.goal), make: s.goal } : null;
-  if (!s.beatenBy || !s.bossReady || s.suppers?.length) {
-    // what he is holding is broken, and there is something he can do about it
-    const make: Make = { what: 'mend', id: handOf(s) }; return isBroken(s, make.id) && !s.making && canGet(s, make) ? { say: canMake(s, make) ? 'Broken. He can mend it now' : 'Broken. It can be mended', name: nameOf(make), make } : null;
+  const lost = s.bossReady && s.beatenBy ? s.beatenBy : null;
+  if (lost) { // what would have stopped it, then what he put by for it. Dinner comes last
+    const m = missing(s, lost), big = m?.kind === 'channel' ? 'violet' : 'red', set = m ? -1 : keptFor(s, lost);
+    if (m) return { say: m.how === 'hold' ? `Needs ${GRIPS[needs(pageOf(m.skill)!.id)!].needs}` : m.how === 'use' ? `He has an answer to the ${big} move` : `Learn an answer to the ${big} move`, name: SKILLS[m.skill].name, skill: m.skill, ...(m.how === 'hold' && { hold: true as const }) };
+    if (set >= 0) return { say: 'He kept a set for this', name: FOES[lost].name, set };
   }
+  // what he is holding is broken, and there is something he can do about it
+  const make: Make = { what: 'mend', id: handOf(s) }; if (isBroken(s, make.id) && !s.making && canGet(s, make)) return { say: canMake(s, make) ? 'Broken. He can mend it now' : 'Broken. It can be mended', name: nameOf(make), make };
+  return lost && !s.suppers?.length ? dinner(s) : null;
+}
+function dinner(s: State): Next {
   // the supper that goes with what he already carries
   const has = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : [])), ids = SUPPER_IDS.filter((k) => canGet(s, { what: 'supper', id: k })), fit = (k: SupperId) => SUPPERS[k].suits.filter((x) => has.includes(x)).length;
   if (!ids.length) return null;
@@ -1172,6 +1197,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   s.forms = [...new Set([...(s.forms ?? []), ...(s.cards?.includes('hobgoblin') ? ['hob' as const] : []), ...(s.cards?.includes('fomorelin') ? ['fomor' as const] : [])])].filter((k) => FORM_RULES[k]);
   // a card the cabinet no longer holds gives its point back
   s.cards = [...new Set(s.cards ?? [])].filter((k) => CARDS.has(k)); takeSteps(s);
+  // and he is not still after something he has
+  if (s.wanted && (!PAGE[s.wanted] || unlocked(s, PAGE[s.wanted].skill))) s.wanted = null;
   if (s.cards.length > s.level - 1) s.cards = [];
   grow(s, []); if (s.form && !s.forms!.includes(s.form)) s.form = null; if (!s.form) for (const f of s.party) { delete f.turned; delete f.fury; }
   for (const f of s.party) { f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) ? x : null)); if (f.queued && !unlocked(s, f.queued)) f.queued = null; }
