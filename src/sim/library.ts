@@ -27,9 +27,9 @@ const BOOK: Record<FileId, string> = {
 Headbutt|bonk|always|||stagger,sharp||A run-up and a forehead. Hits twice as hard on a staggered foe.
 Tantrum|frenzy|always||quick|||Swing, cast and recover 40% faster for 6 seconds.
 Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that from a burning foe.
-Hold My Drink|puffed|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
-The Five Slaps|fight|item|Found the manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
-Standing Very Still|clock|tree||sharp||2:3|Does nothing for 3 seconds. The next skill then happens twice.|This is the difficult part.
+Hold My Drink|drink|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
+The Five Slaps|slaps|deed|Doctor Marrow’s manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
+Standing Very Still|still|tree||sharp||2:0|Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.|This is the difficult part.
 Run-Up|gale|tree|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
 Next, Please|boss|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
   armed: `
@@ -39,10 +39,10 @@ Pocket Sand|sand|tree||stagger,soft||1.1:0|Breaks a violet cast and staggers the
 Low Blow|bonk|deed|Hit foes ten times as they wound up a big move|||1.1:1|Three times as hard while the foe is winding up a big move. It does not stop the move.|It was left unattended.
 Souvenir|skulls|deed|Blocked ten big moves|||1.1:2|After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.|Something to remember you by.
 Last Straw|club|tree||quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
-Lean On It|hook|tree||soft,sharp||2:1|Blocks a big move, and winds up his next swing.|I am not hiding. I am resting.
-Timber|spade|tree|||trap,stagger|2:2|A slow overhead blow. On a trapped or staggered foe it lands at once.|Mind your everything.
-Round and Round|reel|tree||||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|I would like to get off.
-It’s Stuck|pick|deed|Hit a foe in a shell ten times|sharp||2:4|Leaves his weapon in the foe. His other skills hit harder until he wrenches it out for a huge hit.|It was like that when I got here.`,
+Lean On It|lean|tree||soft,sharp||2:1|Blocks for a moment, a red cast included. His next swing hits four times as hard.|I am not hiding. I am resting.
+Timber|timber|tree|||trap,stagger|2:2|A slow, enormous overhead blow. On a trapped or staggered foe it lands at once.|Mind your everything.
+Round and Round|spin|tree||||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|I would like to get off.
+It’s Stuck|stuck|deed|Hit a foe in a shell ten times|sharp||2:4|Leaves his weapon in the foe for 6 seconds. No swings, but his other skills hit half as hard again. Then he wrenches it out.|It was like that when I got here.`,
   alchemy: `
 Lit Bottle|kindle|always||burn|||Throws burning lamp oil. The foe burns for 6 seconds.
 Glue Pot|sand|tree||trap||1:1|Holds the foe. The next hit sticks, and lands again when the glue gives.|Do not touch your face.
@@ -55,7 +55,7 @@ Jaw Trap|frost|always||trap|||Traps the foe for 5 seconds. Everything it does is
 Sharpen|sharpen|boss|The Sexton|sharp||2:1|The next skill that does damage hits twice as hard.
 Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skills are ready 6 seconds sooner.
 Wind-Up Rat|tinker|always|Born with it||quick||Gnaws at the foe until it winds down. Every other skill he uses winds it up again.|I did not build in the biting.
-Tripwire|hook|tree||stagger||1:1|Set in advance. When the foe starts a big move, it stops the move and staggers.|Watch your step. Or do not.
+Tripwire|wire|tree||stagger||1:1|Set in advance. When the foe starts a big move, it stops the move and staggers.|Watch your step. Or do not.
 Kettle|puffed|tree|||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
 Loose Screw|sharpen|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
   mend: `
@@ -74,7 +74,7 @@ const SKILL_OF = Object.fromEntries(SKILL_IDS.map((k) => [slug(SKILLS[k].name), 
 export const PAGES: Page[] = (Object.keys(BOOK) as FileId[]).flatMap((file) => BOOK[file].trim().split('\n').filter((l) => SKILL_OF[slug(l.split('|')[0])]).map((l) => {
   const [name, ico, from, where, gives, takes, at, words, line] = l.split('|'), ties = (t: string) => (t ? (t.split(',') as Tie[]) : []), id = slug(name), skill = SKILL_OF[id], S = SKILLS[skill], level = from === 'always' ? S.unlock || 1 : undefined;
   if (at) SEAT[id] = { limb: `${file}/${at.split(':')[0]}`, after: +at.split(':')[1] };
-  return { id, name, file, ico, from: from as From, where: level ? (level > 1 ? `Comes at level ${level}` : 'He has always done this') : S.from ? `From ${FOES[S.from].name}` : where || 'Unlocked with a point', level, skill, gives: ties(gives), takes: ties(takes), text: words, line: line || undefined };
+  return { id, name, file, ico, from: from as From, where: level ? (level > 1 ? `Comes at level ${level}` : 'He has always done this') : S.from ? `From ${FOES[S.from].name}` : S.deed ?? (where || 'Unlocked with a point'), level, skill, gives: ties(gives), takes: ties(takes), text: words, line: line || undefined };
 }));
 export const PAGE: Record<string, Page> = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 /** The page of a skill in data.ts, if the cabinet has one. */

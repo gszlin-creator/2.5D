@@ -1,10 +1,10 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type Grip, type WeaponId, WEAPONS, WEAPON_IDS,
-  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, TICK, TWIST_AT, markOf,
+  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
   BOSS_EVERY, WORK_IDS, bossFor, lookOf, regionAt, roomOf, isBossMile, xpFor,
 } from './data';
-import { FROM_SACK, type ItemId, type Kit, type Spot, EMPTY_PAYS, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
+import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, type FormId, FORM_RULES, type MoveId, MOVES, PLACE_GAIN, RARE_FROM, has } from './cards';
 import { CARDS, PLACE_TOP, canTurn, pageOf, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
@@ -37,6 +37,9 @@ export interface Fighter {
   sharp?: number;
   edge?: number;
   keen?: number; keenBy?: number;
+  /** heft: how many times harder his next swing hits. by: what he is blocking with. dizzy: seconds he can do nothing. slap: how far into the set he is.
+      echo: the next skill happens twice. drink: he is taking the next hit in full. wire: it is set. */
+  heft?: number; by?: SkillId; dizzy?: number; slap?: number; echo?: boolean; drink?: boolean; wire?: boolean;
   /** Swings since the sock was last used. */
   coins?: number;
   /** Swings this fight, for upgrades that count them. */
@@ -65,6 +68,7 @@ export interface Enemy {
   refused?: boolean; /** His first bare-knuckle skill has landed. */ opened?: boolean;
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
+  /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
 
@@ -90,6 +94,8 @@ export interface State {
   beaten?: Partial<Record<FoeId, number>>;
   /** Skills learnt from foes so far. Missing in older saves. */
   learnt?: SkillId[];
+  /** Blows he has landed on foes in shells, for the skill that teaches. */
+  shells?: number;
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
@@ -170,9 +176,9 @@ export type Event =
   | { t: 'foeCast'; name: string; kind: Cast['kind'] }
   | { t: 'foeHeavy'; amount: number; blocked: boolean; missed?: boolean }
   | { t: 'foeDrain'; amount: number } | { t: 'regrow'; amount: number }
-  | { t: 'spike'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
+  | { t: 'spike'; amount: number } | { t: 'wrench'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
-  | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number; gold?: number } | { t: 'rareThing'; name: string } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
+  | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number } | { t: 'rareThing'; name: string } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
   | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number; helped?: boolean } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; make: Make } | { t: 'rare'; id: FindId } | { t: 'kept'; id: KeepId; from: SpotId; last: boolean } | { t: 'helped'; job: WorkId } | { t: 'roof' } | { t: 'eat'; amount: number }
   | { t: 'full' } | { t: 'turn'; id: FormId } | { t: 'shrink'; id: FormId }
   | { t: 'level'; level: number; unlocked: string[] }
@@ -202,7 +208,7 @@ export const might = (s: State) => base(s) * RANK ** grown(s);
 export const ownedOf = (s: State): ItemId[] => s.things.filter((k) => ITEMS[k].place === 'hand');
 export const handOf = (s: State): ItemId => s.kit.hand;
 export const shapeOf = (s: State): WeaponId | undefined => ITEMS[s.kit.hand].shape;
-export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) : SKILLS[id].from ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
+export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) : SKILLS[id].from || SKILLS[id].deed ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0);
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
@@ -256,7 +262,7 @@ function spawn(s: State, ev: Event[]) {
   s.enemy = makeEnemy(id, s.mile);
   s.mode = 'fight';
   for (const f of s.party) {
-    Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5 });
+    Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
     if (s.bossRun) Object.assign(f, { hp: maxHp(s), cds: {}, frenzy: 0, sharp: 0, keen: 0 });
     f.asked = null; // what his gear still rests carries over from foe to foe, boss included
   }
@@ -276,7 +282,7 @@ function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): numb
 /** The big move Reel In would bring on: the soonest one he carries a rested answer to. wait: he carries one, but it is not rested. */
 function bait(s: State, f: Fighter, e: Enemy) {
   const has = (k: SkillId) => f.slots.some((x, i) => x?.skill === k && slotOpen(s, i));
-  const all = FOES[e.id].casts.map((c, i) => ({ i, by: (c.kind === 'heavy' ? 'guard' : 'sand') as SkillId })).filter((x) => has(x.by)), ripe = all.filter((x) => !((f.cds[x.by] ?? 0) > 0.2));
+  const all = FOES[e.id].casts.map((c, i) => ({ i, by: (SKILL_IDS.find((k) => STOPS_A[k] === c.kind && has(k) && heldFor(s, k)) ?? 'guard') })).filter((x) => has(x.by) && STOPS_A[x.by] === FOES[e.id].casts[x.i].kind), ripe = all.filter((x) => !((f.cds[x.by] ?? 0) > 0.2));
   return { i: ripe.reduce((a, x) => (a < 0 || e.next[x.i] < e.next[a] ? x.i : a), -1), wait: !!all.length && !ripe.length };
 }
 
@@ -287,6 +293,10 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
   // no point turning out the sack with nothing to hurry along
   if (skill === 'rummage' && !f.slots.some((x) => x && x.skill !== skill && (f.cds[x.skill] ?? 0) >= 5)) return false;
   if (!heldFor(s, skill)) return false;
+  if (skill === 'wire' && f.wire) return false;
+  // three seconds is a long time to stand there, so never with a big move on its way
+  if (skill === 'still' && (f.echo || e.cast || e.next.some((n) => n < 3.2))) return false;
+  if (skill === 'stuck' && (e.stuck ?? 0) > 0) return false;
   switch (rule) {
     case 'ready': return true;
     // a twist that widens what counts for a skill widens its rule too
@@ -298,8 +308,9 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
       const c = foeCast(e);
       if (!c || !e.cast) return false;
       // Pot Lid is short, so it waits for the blow. Sand only answers a channel.
-      if (skill === 'guard') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
+      if (skill === 'guard' || skill === 'lean') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
       if (skill === 'sand') return c.kind === 'channel';
+      if (skill === 'drink') return c.kind === 'heavy' && e.cast.left <= 1.2;
       return true;
     }
   }
@@ -364,7 +375,9 @@ function made(s: State, f: Fighter, e: Enemy, move: MoveId, manual: boolean, ev:
 }
 
 function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) {
-  const time = SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers') ? 0 : SKILLS[id].cast / haste(f, s);
+  const e = s.enemy!, time = SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers') ? 0
+    // standing still cannot be hurried, and a foe that cannot move does not need waiting for
+    : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast / haste(f, s);
   f.cds[id] = restOf(s, id);
   f.casting = { id, left: time, total: time, manual }; f.wound = true;
   ev.push({ t: 'cast', id, time });
@@ -386,7 +399,7 @@ const sooner = (f: Fighter, seconds: number) => { for (const k in f.rests) f.res
 /** Seconds taken off his gear when one skill sets up another. */
 const PAYS_OFF = 3;
 /** Skills whose `flare` means they hit far harder than usual, and what they needed for it. */
-const PAYS: Partial<Record<string, Combo>> = { gale: 'lit', skulls: 'held', change: 'coins' };
+const PAYS: Partial<Record<string, Combo>> = { gale: 'lit', slaps: 'coins', skulls: 'held', change: 'coins' };
 
 function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: Event[]) {
   // an edge waits for something to use it on
@@ -406,7 +419,14 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
       break;
     }
     case 'frost': amount = hurt(e, lamp * 2, 'lantern'); e.slow = (tw === 0 ? 8 : 5) + 3 * +has(s, 'bigger-teeth'); if (tw === 1) e.next = e.next.map((n) => n + 2); break;
-    case 'guard': f.guard = 0.9 + 0.5 * +has(s, 'bigger-lid'); f.guardManual = manual; break;
+    case 'guard': case 'lean': f.guard = 0.9 + 0.5 * +has(s, 'bigger-lid'); f.guardManual = manual; f.by = id; if (id === 'lean') f.heft = 4; break;
+    case 'timber': amount = hurt(e, blade * 9, 'blade'); if (tw === 0 && held) e.slow += 3; break;
+    case 'spin': for (let i = 0; i < (tw === 1 ? 5 : 4); i++) amount += hurt(e, blade * (1.5 + i), 'blade'); if (tw !== 0) f.dizzy = 2; break;
+    case 'stuck': amount = hurt(e, blade * 2, 'blade'); e.stuck = 6; e.wrench = blade * 9; if (tw === 0) cut(e, 6, blade * 0.5); break;
+    case 'slaps': { const n = f.slap ?? 0; flare = n === 4; amount = hurt(e, blade * (flare ? 11 : 1.2 + 0.4 * n), 'blade'); f.slap = flare ? 0 : n + 1; if (flare && tw === 1 && e.hp > 0) stagger(s, e, manual, ev); break; }
+    case 'still': f.echo = true; if (tw === 0) mend(s, f, full * 0.1, ev); break;
+    case 'drink': f.drink = true; break;
+    case 'wire': f.wire = true; break;
     case 'sand':
       amount = hurt(e, blade * 0.8, 'blade'); e.blind = Math.max((tw === 0 ? 3 : 1) + +has(s, 'pocketful'), e.blind ?? 0);
       if (foeCast(e)?.kind === 'channel') { ev.push({ t: 'broken' }); stagger(s, e, manual, ev); roped(s, f); if (tw === 1) sooner(f, 10); }
@@ -435,6 +455,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
   if (kind === 'Brawling' && amount) { e.opened = true; f.grudge = 0; if (has(s, 'follow-through')) f.follow = true; }
   f.last = kind; if (amount && has(s, 'walking-wounded')) leech(s, f, amount);
   if (amount && f.sharp) f.sharp--;
+  if (id === 'timber' && tw === 1) { f.sharp = 1; f.edge = 2; }
   if (id === 'sharpen') { f.sharp = tw === 0 ? 2 : 1; f.edge = (tw === 0 ? 1.85 : 2) + 0.5 * +has(s, 'proper-edge'); if (tw === 1) { f.keen = 4; f.keenBy = 2; } }
   if (id === 'rummage' && tw === 1) { f.sharp = 1; f.edge = 2; }
   // what to tell the player: which set-up paid off, and what is different now. Nothing below changes the fight.
@@ -455,11 +476,25 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
   const had = s.used?.[id] ?? 0, n = had + perk(s, 'practice'); s.used = { ...s.used, [id]: n }; if (markOf(n) > markOf(had)) ev.push({ t: 'mark', id, mark: markOf(n) });
 }
 
+/** Skills that standing still does nothing for: they are over before they could happen twice. */
+const ONCE_ONLY: SkillId[] = ['guard', 'lean', 'still', 'drink', 'wire', 'stuck'];
+/** A skill landing, twice over if he has stood still for it. What the eye gets is one blow with all of it. */
+function lands(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: Event[]) {
+  land(s, f, e, id, manual, ev); if (!f.echo || ONCE_ONLY.includes(id)) return;
+  f.echo = false; if (e.hp <= 0) return;
+  const again: Event[] = [], first = ev.find((x) => x.t === 'land' && x.id === id), cds = { ...f.cds }; land(s, f, e, id, manual, again); f.cds[id] = Math.max(f.cds[id] ?? 0, cds[id] ?? 0);
+  for (const x of again) if (x.t === 'land' && first?.t === 'land') { first.amount += x.amount; first.flare ||= x.flare; if (x.crit) first.crit ??= x.crit; } else ev.push(x);
+}
+/** Something he has done, rather than beaten or paid for, has taught him this. */
+function deed(s: State, id: SkillId, ev: Event[]) {
+  if (s.learnt?.includes(id)) return; s.learnt = [...(s.learnt ?? []), id]; s.freshSkills = [pageOf(id)!.id, ...(s.freshSkills ?? [])]; ev.push({ t: 'learn', id });
+}
+
 /** What his passives add to a learnt skill. */
 function lift(s: State, f: Fighter, e: Enemy, id: SkillId) {
-  const k = SKILLS[id].kind, own = has(s, 'fists-first');
-  if (k === 'Brawling') return (own ? 1 + 0.25 * f.slots.filter((x) => x && SKILLS[x.skill].kind === 'Brawling').length : 1) * (has(s, 'running-start') && !e.opened ? 3 : 1) * (has(s, 'grudge') ? 1 + Math.min(1, 0.1 * (f.grudge ?? 0)) : 1);
-  return (own ? 0.5 : 1) * (k === 'Throwing' && has(s, 'warm-arm') && f.last === 'Throwing' ? 1.4 : 1);
+  const k = SKILLS[id].kind, own = has(s, 'fists-first'), lodged = (e.stuck ?? 0) > 0 ? 1.5 : 1;
+  if (k === 'Brawling') return lodged * (own ? 1 + 0.25 * f.slots.filter((x) => x && SKILLS[x.skill].kind === 'Brawling').length : 1) * (has(s, 'running-start') && !e.opened ? 3 : 1) * (has(s, 'grudge') ? 1 + Math.min(1, 0.1 * (f.grudge ?? 0)) : 1);
+  return lodged * (own ? 0.5 : 1) * (k === 'Throwing' && has(s, 'warm-arm') && f.last === 'Throwing' ? 1.4 : 1);
 }
 /** Open a cut, or keep one open. A lighter one changes nothing, or it would keep a deep one going for ever. */
 const cut = (e: Enemy, seconds: number, power: number) => { if ((e.bleed ?? 0) > 0 && power < (e.bleedPower ?? 0)) return; e.bleedPower = (e.bleed ?? 0) > 0 ? Math.max(e.bleedPower ?? 0, power) : power; e.bleed = Math.max(e.bleed ?? 0, seconds); };
@@ -512,6 +547,9 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   if (has(s, 'scabs') && f.hp < maxHp(s) / 2) f.hp += maxHp(s) * 0.01 * dt;
   sooner(f, dt * (ate(s, 'eel') ? 1.5 : 1)); f.pause = Math.max(0, (f.pause ?? 0) - dt);
   if (formTurn(s, f, e, ev)) return;
+  // out it comes, and a good deal comes with it
+  if ((e.stuck ?? 0) > 0) { e.stuck = Math.max(0, e.stuck! - dt); if (e.stuck < 1e-6) { e.stuck = 0; f.swing = 1; ev.push({ t: 'wrench', amount: hurt(e, e.wrench ?? 0, 'crush') }); if (e.hp > 0 && twist(s, 'stuck') === 1) stagger(s, e, false, ev); } }
+  if ((f.dizzy ?? 0) > 0) { f.dizzy = Math.max(0, f.dizzy! - dt); return; }
   f.guard = Math.max(0, f.guard - dt); f.frenzy = Math.max(0, f.frenzy - dt);
   f.swing -= dt * h;
 
@@ -520,7 +558,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     if (f.casting.left > 1e-6) return;
     const { id, manual, gift } = f.casting;
     f.casting = null;
-    if (gift) give(s, f, e, gift, manual, ev); else land(s, f, e, id, manual, ev);
+    if (gift) give(s, f, e, gift, manual, ev); else lands(s, f, e, id, manual, ev);
     f.swing = f.follow ? 0 : Math.max(f.swing, 0.35);
     return;
   }
@@ -536,15 +574,15 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   next ??= slots.find((x) => allows(s, f, e, x))?.skill ?? null;
   if (next) {
     start(s, f, next, manual, ev);
-    if (f.casting!.left <= 0) { f.casting = null; land(s, f, e, next, manual, ev); }
+    if (f.casting!.left <= 0) { f.casting = null; lands(s, f, e, next, manual, ev); }
     return;
   }
-  if (f.swing <= 0 && !has(s, 'perpetual-motion')) {
+  if (f.swing <= 0 && !has(s, 'perpetual-motion') && !((e.stuck ?? 0) > 0)) {
     f.swing = worksOn(s).includes('light') ? 1 / (1 + 0.125 * hardOf(s)) : 1; f.nth = (f.nth ?? 0) + 1;
     stoke(s, f, 'hob', 7);
     // what is fitted to the rack. `hard` is 2 when it is all held together with string, and the weapon's own trick is the price
     const hard = hardOf(s), on = worksOn(s), fitted = (id: AlterId) => on.includes(id), own = (id: ItemId) => !rule(s, 'string') && works(s, id), every = (n: number) => f.nth! % n === 0, was = e.slow > 0;
-    let k = (f.keen ? f.keenBy ?? 2 : 1) * (own('tooth') && every(10) ? 3 : 1) * (has(s, 'fourth-time-lucky') && every(4) ? 3 : 1) * (f.follow ? 2 : 1) * (has(s, 'stand-well-back') ? 0.5 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1);
+    let k = (f.heft || 1) * (f.keen ? f.keenBy ?? 2 : 1) * (own('tooth') && every(10) ? 3 : 1) * (has(s, 'fourth-time-lucky') && every(4) ? 3 : 1) * (f.follow ? 2 : 1) * (has(s, 'stand-well-back') ? 0.5 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1);
     if (e.stagger > 0) { if (fitted('butcher')) k *= 1 + hard; if (fitted('rusty')) e.stagger += 0.25 * hard; }
     if (e.burn > 0) {
       if (fitted('hotiron')) for (const x of SKILL_IDS) if (f.cds[x]) f.cds[x] = Math.max(0, f.cds[x]! - 0.5 * hard);
@@ -562,9 +600,11 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     if (fitted('resin')) for (const x of SKILL_IDS) if (f.cds[x]) f.cds[x] = Math.max(0, f.cds[x]! - 0.2 * hard);
     if (fitted('ringer') && every(8)) e.stagger = Math.max(e.stagger, 0.9 * hard);
     f.follow = false;
-    const crit: Combo | undefined = f.keen ? 'sharp' : undefined; if (f.keen) f.keen--;
+    const crit: Combo | undefined = f.keen || f.heft ? 'sharp' : undefined; if (f.keen) f.keen--;
     const amount = hurt(e, might(s) * k, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) });
     if (has(s, 'walking-wounded')) leech(s, f, amount);
+    if (f.heft && twist(s, 'lean') === 0 && e.hp > 0) e.stagger = Math.max(1, e.stagger); f.heft = 0;
+    if (FOES[e.id].shell && !s.learnt?.includes('stuck') && (s.shells = (s.shells ?? 0) + 1) >= 10) { deed(s, 'stuck', ev); delete s.shells; }
     // what the thing in his hand does with every swing
     if (own('sock')) f.coins = (f.coins ?? 0) + 1;
     if (own('cleaver') && every(3)) cut(e, 4, might(s) * 0.22);
@@ -597,6 +637,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     let amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1) * (has(s, 'shell') ? 2 / 3 : 1) * ((f.cover ?? 0) > 0 ? 0.5 : 1) * (form ? FORM_RULES[form].takes : 1)));
     if (f.crust) { const c = Math.min(f.crust, amount); f.crust -= c; amount = Math.round(amount - c); }
     if (amount >= f.hp && !e.refused && has(s, 'stubborn')) { e.refused = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
+    if (amount >= f.hp && f.drink && twist(s, 'drink') === 1) amount = Math.max(0, Math.ceil(f.hp) - 1);
     if (amount >= f.hp && !e.held && works(s, 'string')) { e.held = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
     if (has(s, 'grudge')) f.grudge = (f.grudge ?? 0) + 1;
     stoke(s, f, 'fomor', 9 + 90 * amount / maxHp(s));
@@ -608,7 +649,9 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   const missed = () => { if (!e.miss) return false; e.miss--; return true; };
   const pricked = (amount: number) => { if (amount && works(s, 'club')) cut(e, 4, might(s) * 0.45); };
   /** What a block is worth, beyond not being hit. */
-  const blockPays = () => { if (has(s, 'behind-the-lid')) f.cover = 3; const tw = twist(s, 'guard'); if (tw === 0) ev.push({ t: 'spike', amount: hurt(e, might(s) * 2.5, 'blade') }); if (tw === 1) hurry(f, 'guard', 3); };
+  const blockPays = () => { if (has(s, 'behind-the-lid')) f.cover = 3; if (f.by === 'lean') { if (twist(s, 'lean') === 1) mend(s, f, maxHp(s) / 20, ev); return; } const tw = twist(s, 'guard'); if (tw === 0) ev.push({ t: 'spike', amount: hurt(e, might(s) * 2.5, 'blade') }); if (tw === 1) hurry(f, 'guard', 3); };
+  /** He took that one on purpose. */
+  const repay = (amount: number) => { if (!f.drink || !amount) return; f.drink = false; if (f.hp > 0) ev.push({ t: 'spike', amount: hurt(e, amount * (twist(s, 'drink') === 0 ? 3 : 2), 'crush') }); };
   for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
   if (e.cast) {
     const c = spec.casts[e.cast.i], was = e.cast.left;
@@ -622,9 +665,10 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
       e.cast = null;
       if (c.kind !== 'heavy') missed();
       else {
-        const blocked = f.guard > 0;
+        const blocked = f.guard > 0 && !f.drink;
         const belly = !blocked && (f.belly ?? 0) > 0, amount = take(e.dmg * c.mult, (blocked ? 0.15 : belly ? 0.5 : 1) * soft(s) * (works(s, 'watchman') ? 2 / 3 : 1)), gone = missed(); pricked(amount);
         ev.push({ t: 'foeHeavy', amount, blocked: blocked || belly, ...(gone && { missed: true }) });
+        repay(amount);
         if (belly) { f.belly = 0; ev.push({ t: 'spike', amount: hurt(e, might(s) * 9, 'crush') }); stagger(s, e, false, ev); }
         if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); }
       }
@@ -637,17 +681,18 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     const c = spec.casts[ready];
     e.next[ready] = c.every;
     e.cast = { i: ready, left: c.time };
-    ev.push({ t: 'foeCast', name: c.name, kind: c.kind });
+    ev.push({ t: 'foeCast', name: c.name, kind: c.kind }); if (twist(s, 'slaps') !== 0) f.slap = 0;
+    if (f.wire) { f.wire = false; ev.push({ t: 'broken' }); stagger(s, e, false, ev); if (twist(s, 'wire') === 0) e.stagger += 2; else if (twist(s, 'wire') === 1) hurry(f, 'wire', 4); roped(s, f); return; }
     if (works(s, 'tin')) ev.push({ t: 'spike', amount: hurt(e, might(s) * 3, 'blade') });
     return;
   }
   e.swing -= dt;
   if (e.swing <= 0) {
     e.swing = spec.swing;
-    const blocked = f.guard > 0;
+    const blocked = f.guard > 0 && !f.drink;
     const amount = take(e.dmg * (1 + (spec.ramp ?? 0) * Math.min(3, e.bites ?? 0)), (blocked ? 0.15 : 1) * (has(s, 'thick-skin') ? 0.88 : 1)), gone = missed(); pricked(amount);
     e.bites = blocked ? 0 : (e.bites ?? 0) + 1;
-    if (spec.drink) e.hp = Math.min(e.maxHp, e.hp + Math.round(amount * spec.drink));
+    repay(amount); if (spec.drink) e.hp = Math.min(e.maxHp, e.hp + Math.round(amount * spec.drink));
     ev.push({ t: 'foeSwing', amount, blocked, ...(gone && { missed: true }) });
     if (blocked) { blockPays(); if (has(s, 'shove')) { e.stagger = Math.max(1, e.stagger); ev.push({ t: 'stagger', perfect: false }); } }
   }
@@ -701,6 +746,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   if (s.beatenBy === e.id) delete s.beatenBy;
   s.beaten = { ...s.beaten, [e.id]: (s.beaten?.[e.id] ?? 0) + 1 };
   ev.push({ t: 'kill', id: e.id, gold, xp });
+  if (s.party[0].hp <= maxHp(s) * 0.1) deed(s, 'drink', ev);
   if (FOES[e.id].mend) s.party[0].hp = Math.min(maxHp(s), s.party[0].hp + Math.round(maxHp(s) * FOES[e.id].mend!));
   if (placeOf(s).perk === 'grub' && !s.bossRun && rand(s) < PERKS.grub.by) s.grub = (s.grub ?? 0) + 1;
   const lesson = SKILL_IDS.find((k) => SKILLS[k].from === e.id && !FROM_SACK.some((x) => x === k));
@@ -735,12 +781,10 @@ function study(s: State, ev: Event[], boss: FoeId) {
 }
 /** Whatever his points bring on the way to what he wants. */
 function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id }); }
-/** Every so many foes, a region gives up the next of its things. Once it has none left it pays in study material and gold. */
+/** Every region's foes carry something of their own, and give it up after so many of them. */
 function hunt(s: State, ev: Event[]) {
-  const land = placeOf(s).id, n = (s.hunts?.[land] ?? 0) + 1; s.hunts = { ...s.hunts, [land]: n % FIND_AFTER };
-  if (n < FIND_AFTER) return;
-  const id = leftIn(land, s.things)[0]; if (id) return bring(s, id, ev);
-  const gold = Math.round(paid(s.mile) * EMPTY_PAYS.gold); s.gold += gold; s.notes = (s.notes ?? 0) + EMPTY_PAYS.notes; ev.push({ t: 'notes', amount: EMPTY_PAYS.notes, gold });
+  const land = placeOf(s).id, [id] = leftIn(land, s.things); if (!id) return;
+  const n = (s.hunts?.[land] ?? 0) + 1; s.hunts = { ...s.hunts, [land]: n }; if (n >= FIND_AFTER) bring(s, id, ev);
 }
 /** One more for the collection. Weapons come home broken. */
 function bring(s: State, id: ItemId, ev: Event[]) {
@@ -818,7 +862,7 @@ const meshOf = (s: State) => (rule(s, 'keepnet') ? 1.5 : 1);
 /** `by` hauls' worth of looking at a place: the rare thing, and the collection. */
 function turnUp(s: State, id: SpotId, by: number, ev: Event[], rare = by) {
   const { job, find } = SPOTS[id], every = findEvery(s, job); let since = (s.since?.[id] ?? 0) + rare;
-  if (since >= every) { since -= every; s.finds = { ...s.finds, [find!]: findsOf(s, find!) + (job === 'dig' && rule(s, 'deeper') ? 2 : 1) }; ev.push({ t: 'rare', id: find! }); s.notes = (s.notes ?? 0) + 1; }
+  if (since >= every) { since -= every; s.finds = { ...s.finds, [find!]: findsOf(s, find!) + (job === 'dig' && rule(s, 'deeper') ? 2 : 1) }; ev.push({ t: 'rare', id: find! }); }
   s.since = { ...s.since, [id]: since };
   const had = hauledAt(s, id), now = had + by * meshOf(s), set = SETS[id]!; s.hauled = { ...s.hauled, [id]: now };
   set.forEach((k, i) => { if (had < KEEP_AT[i] && now >= KEEP_AT[i]) ev.push({ t: 'kept', id: k, from: id, last: i === set.length - 1 }); });

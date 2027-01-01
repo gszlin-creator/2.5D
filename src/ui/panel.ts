@@ -1,5 +1,5 @@
 import {
-  DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, ROOM_NOTES, RULES, SKILLS, BOSS_EVERY, killsFor, TWISTS, TWIST_AT,
+  DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, ROOM_NOTES, RULES, SKILLS, STOPS_A, BOSS_EVERY, killsFor, TWISTS, TWIST_AT,
   type Grip, bossFor, isBossMile, xpFor, type GearId, type Rule, type SkillId, placeName, regionAt,
 } from '../sim/data';
 import { type Event, type State, type Away, clearedOf, formOf, giftIn, placeOf, setPlace, looksOf, jobMarks, jobOf, paceOf, setJob, challenge, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, tapForm, tapGift, tapMove, twist } from '../sim/engine';
@@ -198,7 +198,7 @@ export class Panel {
       case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Fight, under Jobs.', 8); this.seen.add('jobs'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'goblin') this.draw(); break;
       case 'thing': { const k = ITEMS[e.id]; this.queue(`Found: ${k.name}. ${s.broken?.includes(k.id) ? 'It is broken. Mend it under Jobs, at the bench.' : `${k.gives}: ${k.says}`}`, 7); this.draw(); break; }
-      case 'notes': this.queue(e.gold ? `Nothing left to find here. ${e.amount} study notes and ${e.gold} gold instead.` : `${e.amount} study notes. They make his skill slots stronger, under Goblin.`, 5); break;
+      case 'notes': this.queue(`${e.amount} study notes. They improve his skill slots, under Goblin.`, 5); break;
       case 'rareThing': this.queue(`${e.name}. A skill slot can go further with this.`, 6); break;
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('goblin'); this.draw(); break; }
     }
@@ -357,9 +357,9 @@ export class Panel {
       title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
       $('foe').classList.toggle('long', spec.name.length > 13);
       if (c) {
-        const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = heavy ? 'guard' : 'sand';
+        const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && STOPS_A[x.skill] === c.kind && slotOpen(s, i) && heldFor(s, x.skill))?.skill;
         title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
-        txt('castTip', f.slots.some((x, i) => x?.skill === skill && slotOpen(s, i)) && heldFor(s, skill) ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
+        txt('castTip', skill ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
     }
@@ -385,7 +385,7 @@ export class Panel {
       const left = !i || !id ? 0 : m ? f.rested?.[m] ?? 0 : f.cds[id as SkillId] ?? 0, idle = !!x && !heldFor(s, x.skill), open = left <= 0.05 && !idle, full = !i || !id ? 1 : m ? MOVES[m].rest : restOf(s, id as SkillId);
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
       const n = !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
-      const c = casting, answer = !!c && !!id && open && !!i && ((id === 'guard' && c.kind === 'heavy') || (id === 'sand' && c.kind === 'channel') || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
+      const c = casting, answer = !!c && !!id && open && !!i && ((!m && STOPS_A[id as SkillId] === c.kind) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
       const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}`;
       if (d.root.className !== cls) d.root.className = cls;
     });

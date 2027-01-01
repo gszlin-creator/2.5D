@@ -36,7 +36,7 @@ import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
 /** The body for each form in the rules. */
 const BODY: Record<RuleForm, FormId> = { hob: 'hobgoblin', fomor: 'fomorelin' };
-type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'fish' | 'hook' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'fish' | 'hook' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
@@ -466,6 +466,8 @@ export class Stage {
         const p = this.foeAt, m = p.clone(); m.y += Math.min(1.6, this.foe.tall * 0.6); this.papers.toss(m, p.y, this.foe.boss ? 26 : 16, 5); this.spray(24, m.x, m.y, m.z + 0.2, GOLD, 2, 5, 0.09, 1.1, 8); if (FOES[this.foe.id].hoard) this.loose.spill('coin', m, 60, 4.4, 0.2, 1.5); this.art.burst(m, WHITE, 14, 2.6, 0.08, 0.3); this.art.punch(0.12); this.pulse(p, 0xd0fff0, 11); this.stop = 0.1; this.press(0x1c6860, e.perfect ? 0.2 : 0.12, p); this.close = Math.max(this.close, 0.8); } break;
       case 'kill': this.acts = this.acts.filter((a) => a.landed || a.shown); this.dying = e.gold; this.later(0.08, () => this.pay()); break;
       case 'spike': { const p = this.foeAt, m = p.clone(); m.y += 1; this.foe?.flash(0xffffff, 0.5); this.number(e.amount, 'spike', p, 1.8); this.art.burst(m, GOLD, 10, 1.6, 0.06); break; }
+      // the weapon comes out, and so does a good deal else
+      case 'wrench': { const p = this.mark, m = p.clone(); m.y += this.foe ? Math.min(1.4, this.foe.tall * 0.5) : 0.8; this.play('cutUp', this.stroke, true); this.foe?.flash(0xffffff, 0.5); this.art.star(m, 1.1, STEEL, 0.18); this.art.spit(m, -this.dir.x, -this.dir.y, 50, 5, STEEL); this.art.shards(m, 18, 3.6, 0.05, BLOOD, { life: 0.7 }); this.pulse(m, 0xffe0b0, 12); this.stop = 0.06; this.shake = Math.max(this.shake, 0.42); this.number(e.amount, 'blow', p, 1.9, { crit: 'sharp' }); break; }
       case 'mark': this.later(0.5, () => { const p = this.heroAt; this.spray(18, p.x, p.y + 1, p.z, MINT, 1.8, 4, 0.08, 0.8, 4); this.number(`${SKILLS[e.id].name}: mark ${e.mark}`, 'word', p, 2.6); }); break;
       case 'eat': { const p = this.heroAt; this.number(e.amount, 'heal', p, 2.2); this.spray(7, p.x + this.dir.x * 0.3, p.y + 1.35, p.z + 0.3, DUST, 1.1, 1.8, 0.07, 0.5, 6); break; }
       case 'haul': if (this.site) this.hauled(e.job, e.amount); break;
@@ -527,6 +529,19 @@ export class Stage {
       // the thread goes in and out, and each pass closes a little more
       case 'snack': for (let i = 0; i < 3; i++) at(0.1 + i * 0.333, () => { const b = chest(); b.y -= 0.05; this.art.star(b, 0.3, MINT, 0.14); this.art.shards(b, 4, 1.4, 0.03, MINT, { life: 0.4 }); }); break;
       case 'guard': { const q = chest(); this.art.gather(q, ICE, 0.25, 8, 1.2); this.art.seal('ward', this.heroAt, 2.1, ICE, 0.9, 1.1); break; }
+      // behind the haft, and the weight goes back for the next one
+      case 'lean': { const q = chest(); this.art.gather(q, STEEL, 0.25, 8, 1.2); this.art.seal('ward', this.heroAt, 2.1, ICE, 0.9, 1.1); at(0.5, () => this.art.gather(over(), GOLD, 0.5, 14, 1)); break; }
+      // up it goes, and the whole of him after it
+      case 'timber': at(0.1, paw); at(0.3, () => this.art.gather(over(), STEEL, 0.45, 12, 1.2)); at(act.hit - 0.15, () => { this.lunge = 1; }); break;
+      // four times round, each wider than the last
+      case 'spin': for (let i = 0; i < 4; i++) at(0.12 + i * 0.24, () => { const q = this.heroAt, r = 0.8 + i * 0.2; this.spray(6 + i * 3, q.x, q.y + 0.1, q.z, DUST, 0.5, 2.4 + i * 0.5, 0.11, 0.6, 3); for (let j = 0; j < 9; j++) { const a = i * 1.6 + j * 0.5, m = q.clone(); m.x += Math.cos(a) * r; m.z += Math.sin(a) * r; m.y += 0.9; this.art.ember(m, -Math.sin(a) * 2.4, 0.3, Math.cos(a) * 2.4, STEEL, 1.8, 0.35); } if (i < 3 && this.foe) { const m = this.mark; m.y += Math.min(1.1, this.foe.tall * 0.45); this.sting(m, STEEL); this.foe.flash(0xd8d0c0, 0.15); } }); break;
+      case 'stuck': at(0.05, paw); at(act.hit - 0.15, () => { this.lunge = 1; }); break;
+      case 'slaps': at(act.hit - 0.1, () => { this.lunge = 0.7; }); break;
+      // nothing at all, very carefully
+      case 'still': for (let i = 0; i < 6; i++) at(0.2 + i * 0.45, () => { const q = this.heroAt; q.y += 0.3; this.art.embers(q, 0.5, 5, 0.3, TEAL, 1.2); }); at(act.hit - 0.5, () => this.art.gather(chest(), TEAL, 0.45, 22, 1.4)); break;
+      case 'drink': at(0.3, () => { const q = over(); q.x += this.dir.x * 0.5; q.z += this.dir.y * 0.5; this.art.shards(q, 8, 1.4, 0.035, GOLD, { life: 0.5 }); }); this.art.gather(chest(), WAX, 0.4, 14, 1.3); break;
+      // a stake either side, and a knot
+      case 'wire': for (const w of [0.2, 0.42]) at(w, () => { const q = this.mark; q.x -= this.dir.x * 0.7; q.z -= this.dir.y * 0.7; this.art.star(q, 0.25, STEEL, 0.1); this.art.dust(q, 4, 1, 0.12, DIRT, 0.5); }); break;
       case 'gale': STROKES.forEach((w, i) => at(w, () => this.gust(i, lit))); break;
     }
   }
@@ -584,6 +599,9 @@ export class Stage {
   }
   private honed = false;
   private hand: WeaponId | 'fists' = 'cleaver'; private dug = false; private jawed = false; private hole: Thing | null = null;
+  private left: WeaponId | null = null; private lodged = new Map<WeaponId, Thing>();
+  /** The weapon he has left standing in the foe, if any. Safe to call every frame. */
+  lodge(hand: WeaponId | null) { this.left = hand; }
   /** What he holds. Safe to call every frame. */
   arm(hand: WeaponId | 'fists') { if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
   private looks: Looks = {}; private worn = '';
@@ -692,6 +710,8 @@ export class Stage {
     }
     this.flights = this.flights.filter((f) => f.t < f.time);
     if (this.dug && !this.hole) { this.hole = new Thing(pit()); this.scene.add(this.hole.mesh); this.hole.pose(0.3, pose); }
+    if (this.left && !this.lodged.has(this.left)) { const a = new Thing(heavyArm(this.left)); this.lodged.set(this.left, a); this.scene.add(a.mesh); a.pose(this.yaw + 0.35, { ...pose, k: 0.2 }); }
+    for (const [id, a] of this.lodged) { const p = this.foeAt, m = a.mesh; m.visible = id === this.left && !!this.foe; if (m.visible) { m.scale.setScalar(this.foe!.giant ? 0.75 : 0.5); m.position.set(p.x + Math.sin(this.yaw) * 0.3 - this.dir.x * 0.2, p.y + Math.min(2.2, this.foe!.tall * 0.55), p.z + Math.cos(this.yaw) * 0.3 - this.dir.y * 0.2); } }
     if (this.hole) { const m = this.hole.mesh, p = this.foeAt, big = this.foe?.giant ? 1.7 : 1; m.visible = this.dug; m.scale.setScalar(big); m.position.set(p.x + Math.sin(this.yaw) * 0.3, p.y - 0.02, p.z + Math.cos(this.yaw) * 0.3); }
     // The trap stays shut on the foe's foot for as long as the rules say the foe is slowed.
     const a = this.items.get('trap0'); if (!a || this.flights.some((f) => f.a === a)) return;
@@ -711,7 +731,9 @@ export class Stage {
   private hit(id: SkillId | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut', crit?: Combo) {
     const foe = this.foe, p = this.mark, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
     sound.beats(landing(id, id === 'swing' && this.hand === 'fish' && !this.shape ? 'slap' : move, flare, crit));
-    if (id === 'guard' || id === 'snack') return;
+    if (id === 'guard' || id === 'snack' || id === 'lean' || id === 'drink') return;
+    if (id === 'still') { this.hero.flash(0x80ffe0, 0.4); const m = h.clone(); m.y += 1.2 * this.high; this.art.star(m, 0.9, TEAL, 0.25); this.art.coil(h, TEAL, 0.7, 2.2, 0.8); this.pulse(h, 0x80ffe0, 9); return; }
+    if (id === 'wire') { const m = p.clone(); m.x -= this.dir.x * 0.7; m.z -= this.dir.y * 0.7; m.y += 0.25; const side = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a = m.clone().addScaledVector(side, -0.9), b = m.clone().addScaledVector(side, 0.9); this.art.trail(a, b, STEEL, { time: 0.5, fat: true }); this.art.star(b, 0.4, STEEL, 0.14); return; }
     if (id === 'frenzy') {
       this.hero.flash(0xff6030, 0.5); this.art.seal('crack', h, 3, EMBER, 1.2, 1.2); this.art.punch(0.3); this.shake = Math.max(this.shake, 0.25);
       this.spray(26, h.x, h.y + 0.1, h.z, DUST, 0.45, 3.6, 0.12, 0.7, 3);
@@ -723,7 +745,7 @@ export class Stage {
     if (id === 'sharpen') { const m = h.clone(); m.y += 1.3 * this.high; m.x += this.dir.x * 0.6 * this.high; m.z += this.dir.y * 0.6; this.hero.flash(0xffe0a0, 0.35); this.art.burst(m, GOLD, 10, 1.4, 0.06, 0.3); this.art.star(m, 1, GOLD, 0.3); this.art.punch(0.15); return; }
     if (id === 'rummage') { this.hero.flash(0xffe0a0, 0.3); this.art.embers(h, 0.8, 46, 0.4, GOLD, 2.2); this.art.star(h.clone().add(new THREE.Vector3(0, 1.9 * this.high, 0)), 0.9, GOLD, 0.2); this.pulse(h, 0xffd070, 7); this.spray(18, h.x, h.y + 1.8, h.z, GOLD, 1.6, 3.4, 0.08, 0.8, 6); return; }
     // every blow throws light: its own colour, on the ground and on both of them
-    const shine: Partial<Record<string, [THREE.Color, number, number, number]>> = { skulls: [GOLD, 40, 4.5, 0xffd890], bonk: [GOLD, 52, 5, 0xffd080], bite: [MINT, 34, 3.6, 0x80ffb0], anchor: [TEAL, 60, 5.5, 0x50e8d0], frost: [GOLD, 40, 4.4, 0xffd080] };
+    const shine: Partial<Record<string, [THREE.Color, number, number, number]>> = { skulls: [GOLD, 40, 4.5, 0xffd890], bonk: [GOLD, 52, 5, 0xffd080], bite: [MINT, 34, 3.6, 0x80ffb0], anchor: [TEAL, 60, 5.5, 0x50e8d0], timber: [STEEL, 60, 5.5, 0xffe0b0], spin: [STEEL, 54, 5, 0xffe0b0], stuck: [STEEL, 34, 3.6, 0xffe0b0], frost: [GOLD, 40, 4.4, 0xffd080] };
     { const k = shine[id]; if (k) { const m = p.clone(); m.y += id === 'anchor' || id === 'frost' ? 0.4 : mid; m.x += Math.sin(this.yaw) * 0.6 - this.dir.x * 0.3; m.z += Math.cos(this.yaw) * 0.6 - this.dir.y * 0.3; this.art.star(m, 0.8, k[0], 0.17); this.art.spit(m, this.dir.x, this.dir.y, k[1], k[2], k[0]); this.pulse(m, k[3], 8); } }
     if (id === 'coals') {
       const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.5, EMBER, 0.13); this.art.smoulder(p, flare ? 2 : 1.3, flare ? 70 : 44, 3); this.art.ring(p, EMBER, flare ? 44 : 24, flare ? 7 : 4, 0.5); this.pulse(p, 0xff6018, flare ? 24 : 13); this.art.dust(p, 8, 2, 0.2, SOOT, 0.8);
@@ -757,6 +779,10 @@ export class Stage {
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid;
       this.art.star(m, 1.05, SAND, 0.17); this.art.seal('crack', p, 3, SAND, 2.4, 0.25); this.ripple(p, SAND, 0.5); this.loose.spill('rock', p.clone().add(new THREE.Vector3(0, 0.2, 0)), 7, 2.6, 0, 1); this.stop = 0.05; this.art.punch(0.16); this.pulse(m, 0xffd080, 14); this.shake = Math.max(this.shake, 0.45);
     }
+    if (id === 'timber') { this.ripple(p, SAND, 1); this.art.seal('crack', p, 3.4, SAND, 2.4, 0.25); this.loose.spill('rock', p.clone().add(new THREE.Vector3(0, 0.2, 0)), 12, 3.2, 0, 1.1); const m = p.clone(); m.y += mid; this.art.slash(m, 1.5, -1.2, STEEL); this.stop = 0.07; this.flat = 0.5; this.art.punch(0.2); this.shake = Math.max(this.shake, 0.5); }
+    if (id === 'spin') { const m = p.clone(); m.y += mid; this.art.slash(m, 1.3, 0.1, STEEL); this.art.shards(m, 14, 3.4, 0.045, BONE, { life: 0.6 }); this.shake = Math.max(this.shake, 0.34); this.art.punch(0.12); this.later(0.45, () => this.number('Dizzy', 'word', this.heroAt, 2.1)); }
+    if (id === 'stuck') { const m = p.clone(); m.y += mid; this.art.shards(m, 10, 2.6, 0.04, GRIT, { life: 0.6 }); this.shake = Math.max(this.shake, 0.24); this.stop = 0.04; }
+    if (id === 'slaps') { const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += mid; this.art.star(m, flare ? 1.3 : 0.5, flare ? GOLD : BONE, flare ? 0.2 : 0.12); this.art.puff(m, 0, 0.4, 0, 0.14, 0.4, DIRT); if (flare) { this.art.spit(m, this.dir.x, this.dir.y, 60, 5.5, GOLD); this.ripple(p, SAND, 0.6); this.pulse(m, 0xffd080, 14); this.stop = 0.08; this.art.punch(0.2); } this.shake = Math.max(this.shake, flare ? 0.5 : 0.12); }
     if (id === 'gale') {
       // with nothing alight there is only the draught
       if (!flare) { const m = p.clone(); m.y += mid; for (let i = 0; i < 9; i++) { const q = i * 0.7; this.art.puff(m, Math.cos(q) * 1.6 + this.dir.x * 1.5, 0.7, Math.sin(q) * 1.6 + this.dir.y * 1.5, 0.12, 0.5, STEAM); } }

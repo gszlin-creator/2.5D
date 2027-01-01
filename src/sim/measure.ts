@@ -23,7 +23,7 @@ function trial(from: State, four: (In | null)[], foe: FoeId, later: number, kit:
     const hp = f.hp; let up = 0;
     const ev = step(s);
     for (const q of ev) {
-      if (q.t === 'land' || q.t === 'burn' || q.t === 'swing' || q.t === 'spike' || q.t === 'bleed') dealt += q.amount; else if (q.t === 'regrow') dealt -= q.amount;
+      if (q.t === 'land' || q.t === 'burn' || q.t === 'swing' || q.t === 'spike' || q.t === 'wrench' || q.t === 'bleed') dealt += q.amount; else if (q.t === 'regrow') dealt -= q.amount;
       else if (q.t === 'heal') { up += q.amount; healed += q.amount; }
     }
     taken += Math.max(0, hp + up - f.hp);

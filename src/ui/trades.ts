@@ -141,7 +141,7 @@ export class Trades {
       for (const g of GRIP_IDS) {
         const all = ITEM_IDS.filter((w) => ITEMS[w].grip === g); if (!all.length) continue; const own = all.filter((w) => ownedOf(s).includes(w)), t = make('<div class="tiles three"></div>');
         body.append(make(`<h3>${GRIPS[g]}<span>${own.length} of ${all.length}</span></h3>`));
-        for (const w of [...own, ...all.filter((k) => !own.includes(k))]) { const W = ITEMS[w], has = own.includes(w), bad = isBroken(s, w); t.append(this.tile(w, piece(w), has ? W.name : 'Unknown', !has ? (W.foe ? `Beat ${low(FOES[W.foe].name)}` : W.job ? `${JOBS[W.job].name}: ${WEAPONS[w as WeaponId].hauls} hauls` : low(REGIONS.find((r) => r.id === W.land)?.name ?? '')) : bad ? 'Broken' : w === handOf(s) ? 'In his hand' : 'Mended', has)); } body.append(t);
+        for (const w of [...own, ...all.filter((k) => !own.includes(k))]) { const W = ITEMS[w], has = own.includes(w), bad = isBroken(s, w); t.append(this.tile(w, piece(w), has ? W.name : 'Unknown', !has ? (W.foe ? `Beat ${low(FOES[W.foe].name)}` : W.job ? `${JOBS[W.job].name}: ${WEAPONS[w as WeaponId].hauls} hauls` : W.price ? 'Sold in Gloomreach' : low(REGIONS.find((r) => r.id === W.land)?.name ?? '')) : bad ? 'Broken' : w === handOf(s) ? 'In his hand' : 'Mended', has)); } body.append(t);
         const w = own.find((k) => k === this.seen); if (w) { const bad = isBroken(s, w), e = make(`<div class="about">${piece(w)}<p><b>${ITEMS[w].name}</b>${gives(w)} ${bad ? 'Broken, so not yet.' : `${fitted(s, w)}.`}</p></div>`); e.append(button('do', bad ? 'Mend' : 'Rack', () => { this.open('tinker', 'where', bad ? null : g); this.h.redraw('top'); })); body.append(e); }
       }
     } else for (const id of SPOT_IDS.filter((k) => SPOTS[k].job === job)) {

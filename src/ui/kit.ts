@@ -78,6 +78,14 @@ const G: Record<Glyph, string> = {
   bite: '<path d="M2 5h44v11l-5 9-5-9-5 11-5-11h-4l-5 11-5-11-5 9-5-9zM2 43h44V34l-5-7-6 7-5-8-5 8h-2l-5-8-5 8-6-7-5 7z"/>',
   anchor: '<path fill-rule="evenodd" d="M24 2a7 7 0 0 1 3 13v3h10v6H27v14c6-1 10-4 11-8l-5 1 9-11 4 13-4-2c-2 9-9 15-18 15S8 40 6 31l-4 2 4-13 9 11-5-1c1 4 5 7 11 8V24H11v-6h10v-3a7 7 0 0 1 3-13zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
   rummage: `${SACK}<path d="M15 27h18l-3 11H18z" ${HOLE}/><path d="M21 38V27l-3-4 3-1 3 5 3-5 3 1-3 4v11z"/>`,
+  lean: `<path d="M22 1h5v46h-5z"/><path d="M19 1h11l-3 9h-5zM8 20c0-5 4-8 9-8l3 7v20H8l3-8z"/><path d="M34 14l10-4v12c0 7-4 11-10 14z"/><path d="M12 22l5 2-5 2z" ${HOLE}/>`,
+  timber: `<path d="M17 2h14v22l10-2-17 24L7 22l10 2z"/><path d="M21 6v20M27 6v20" ${LINE} stroke-width="2.4"/><path d="M2 43l8-3M46 43l-8-3" stroke="currentColor" stroke-width="4"/>`,
+  spin: `<path d="M24 4a20 20 0 0 1 19 14l4-2-3 14-11-9 5-2a14 14 0 0 0-27 3H5A20 20 0 0 1 24 4zM24 44A20 20 0 0 1 5 30l-4 2 3-14 11 9-5 2a14 14 0 0 0 27-3h6a20 20 0 0 1-19 18z"/><circle cx="24" cy="24" r="5"/>`,
+  stuck: `<path d="M39 1l8 8-16 16-8-8z"/><path d="M25 15l8 8-7 7-8-8z"/><path d="M1 34c7-3 9-11 15-13l11 11c-2 7-9 8-12 15H1z"/><path d="M14 29l-4 4M20 35l-5 5" ${LINE} stroke-width="2.6"/>`,
+  slaps: `<path d="M14 24V7c0-4 6-4 6 0V3c0-4 6-4 6 0v4c0-4 6-4 6 0v6c0-4 6-4 6 0v17c0 11-5 17-13 17-7 0-10-4-13-10L4 25c-2-4 3-7 6-4z"/><path d="M20 8v13M26 7v14M32 13v9" ${LINE} stroke-width="2"/><path d="M41 4l6-3M42 11l6 0" stroke="currentColor" stroke-width="3"/>`,
+  still: `<path d="M16 20c2-4 14-4 16 0l4 13 9 7-3 6H6l-3-6 9-7z"/><circle cx="24" cy="10" r="8"/><path d="M17 9h5M26 9h5M14 38l10-4 10 4" ${LINE} stroke-width="2.4"/>`,
+  drink: `<path d="M8 12h26v6h6c5 0 7 4 7 9s-3 10-9 10h-4v9H8zm26 11v9h3c3 0 5-2 5-5s-1-4-4-4z" fill-rule="evenodd"/><path d="M6 12c0-7 7-9 10-6 3-6 12-5 13 0 5-2 8 2 7 6z"/><path d="M15 22v18M22 22v18" ${LINE} stroke-width="2.6"/>`,
+  wire: `<path d="M3 14h6v32H3zM39 14h6v32h-6z"/><path d="M6 20c12 7 24 7 36 0v4c-12 7-24 7-36 0z"/><path d="M20 26h8l3 12H17zM22 39h4v5h-4z"/>`,
   boss: `<path d="M24 12c11 0 17 6 17 14 0 5-3 8-6 9l-1 10H14l-1-10c-3-1-6-4-6-9 0-8 6-14 17-14z"/><path d="M9 19C2 17 0 9 3 1c2 6 6 9 13 10zM39 19c7-2 9-10 6-18-2 6-6 9-13 10z"/><path d="M12 25l10 4-3 6-7-2zM36 25l-10 4 3 6 7-2zM24 34l2 5h-4zM18 40h2v5h-2zM23 41h2v4h-2zM28 40h2v5h-2z" ${HOLE}/>`,
 };
 export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;

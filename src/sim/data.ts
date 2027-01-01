@@ -1,7 +1,8 @@
 /** Static game data. No DOM and no three.js in src/sim, so a server can run the same code. */
 
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
-  | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage' | 'grave' | 'reel' | 'change';
+  | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage' | 'grave' | 'reel' | 'change'
+  | 'lean' | 'timber' | 'spin' | 'stuck' | 'slaps' | 'still' | 'drink' | 'wire';
 
 /** When the Merchant may use a skill on his own. Every skill rests on its own clock. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
@@ -27,12 +28,14 @@ export interface Skill {
   arm?: WeaponId;
   /** The card in the cabinet that teaches it, for a point. `unlock` is then only when it used to come by itself. */
   card?: string;
+  /** It is his once he has done this. */
+  deed?: string;
   /** Seconds. */
   cd: number;
   cast: number;
   power: 'blade' | 'lantern' | 'none';
   /** Everything he does is one of these. */
-  kind: 'Brawling' | 'Tinkering' | 'Throwing';
+  kind: 'Brawling' | 'Armed' | 'Tinkering' | 'Throwing';
   rules: Rule[];
   text: string;
   /** What the Merchant has to say about it. Never carries a rule. */
@@ -45,7 +48,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   guard: { id: 'guard', name: 'Pot Lid', unlock: 2, cd: 8, cast: 0, power: 'none', kind: 'Brawling', rules: ['counter', 'ready'], text: 'Blocks for a moment. Block a red cast to stagger the foe.', quip: 'Dented by experts.' },
   gale: { id: 'gale', name: 'Patched Bellows', unlock: 3, cd: 10, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['burning', 'ready', 'stagger'], text: 'Pumps the flames. Bursts any burn into one big flare.', quip: 'Fire is shy. Encourage it.' },
   snack: { id: 'snack', name: 'Quick Stitches', unlock: 4, cd: 17, cast: 0.6, power: 'none', kind: 'Tinkering', rules: ['hurt', 'ready'], text: 'Heals a fifth of your health.', quip: 'Most of me is original.' },
-  sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, card: 'pocket-sand', cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
+  sand: { id: 'sand', name: 'Pocket Sand', unlock: 5, card: 'pocket-sand', said: 'The good sand. From the quay.', cd: 11, cast: 0, power: 'blade', kind: 'Throwing', rules: ['counter', 'ready'], text: 'Breaks a violet cast and staggers the foe. Its next hit does 60% less.', quip: 'Locally sourced.' },
   frost: { id: 'frost', name: 'Jaw Trap', unlock: 10, cd: 14, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'stagger'], text: 'Traps the foe for 5 seconds. Everything it does is 40% slower.', quip: 'Came with a foot. Kept the foot.' },
   frenzy: { id: 'frenzy', name: 'Tantrum', unlock: 16, cd: 20, cast: 0.3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'burning'], text: 'Swing, cast and recover 40% faster for 6 seconds.', quip: 'Unbecoming, they said. Then they ran.' },
 
@@ -61,7 +64,21 @@ export const SKILLS: Record<SkillId, Skill> = {
   grave: { id: 'grave', name: 'Shallow Grave', unlock: 0, arm: 'spade', cd: 16, cast: 0.7, power: 'blade', kind: 'Tinkering', rules: ['ready', 'stagger', 'trapped'], text: 'Digs a hole under the foe. The next Heavy Throw hits twice as hard.', quip: 'Measured by eye.' },
   reel: { id: 'reel', name: 'Reel In', unlock: 0, arm: 'hook', cd: 15, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready', 'burning', 'trapped'], text: 'Hits, and drags the foe’s next big move forward to right now. He waits until your answer to it is rested.', quip: 'I would like to get this over with.' },
   change: { id: 'change', name: 'Loose Change', unlock: 0, arm: 'sock', cd: 12, cast: 0.4, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger'], text: 'Hits harder for every swing since the last time, up to six, and always counts three more than he made.', quip: 'It adds up.' },
+
+  // For two-handed weapons. The weapon swings the goblin.
+  lean: { id: 'lean', name: 'Lean On It', unlock: 0, card: 'lean-on-it', said: 'It is a shield if I stand behind it.', cd: 9, cast: 0, power: 'none', kind: 'Armed', rules: ['counter', 'ready'], text: 'Blocks for a moment, a red cast included. His next swing hits four times as hard.', quip: 'I am not hiding. I am resting.' },
+  timber: { id: 'timber', name: 'Timber', unlock: 0, card: 'timber', said: 'Up is easy. Down does itself.', cd: 12, cast: 1.5, power: 'blade', kind: 'Armed', rules: ['ready', 'stagger', 'trapped'], text: 'A slow, enormous overhead blow. On a trapped or staggered foe it lands at once.', quip: 'Mind your everything.' },
+  spin: { id: 'spin', name: 'Round and Round', unlock: 0, card: 'round-and-round', said: 'It wanted to go round. I went with it.', cd: 14, cast: 1, power: 'blade', kind: 'Armed', rules: ['ready', 'stagger', 'trapped'], text: 'Spins, and every turn hits harder. Then he is dizzy for 2 seconds.', quip: 'I would like to get off.' },
+  stuck: { id: 'stuck', name: 'It’s Stuck', unlock: 0, deed: 'Hit a foe in a shell ten times', said: 'It went in. It did not come out.', cd: 18, cast: 0.5, power: 'blade', kind: 'Armed', rules: ['ready', 'stagger', 'trapped'], text: 'Leaves his weapon in the foe for 6 seconds. No swings, but his other skills hit half as hard again. Then he wrenches it out.', quip: 'It was like that when I got here.' },
+
+  // For fists, or for anyone having a bad night.
+  slaps: { id: 'slaps', name: 'The Five Slaps', unlock: 0, deed: 'Doctor Marrow’s manual', said: 'Page six is still missing.', cd: 4, cast: 0.3, power: 'blade', kind: 'Brawling', rules: ['ready', 'stagger', 'trapped'], text: 'Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.', quip: 'Page six is missing.' },
+  still: { id: 'still', name: 'Standing Very Still', unlock: 0, card: 'standing-very-still', said: 'Nothing happened. Perfectly.', cd: 16, cast: 3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'trapped'], text: 'Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.', quip: 'This is the difficult part.' },
+  drink: { id: 'drink', name: 'Hold My Drink', unlock: 0, deed: 'Won a fight on his last tenth of health', said: 'I had him where he wanted me.', cd: 12, cast: 0, power: 'none', kind: 'Brawling', rules: ['counter', 'ready'], text: 'Takes the next hit in full, then pays back double what it cost him.', quip: 'Careful. It is nearly full.' },
+  wire: { id: 'wire', name: 'Tripwire', unlock: 0, card: 'tripwire', said: 'The string was good for something.', cd: 24, cast: 0.5, power: 'none', kind: 'Tinkering', rules: ['ready'], text: 'Set in advance. When the foe starts a big move, it stops the move and staggers.', quip: 'Watch your step. Or do not.' },
 };
+/** What each of his ready answers stops: a red cast by blocking it, a violet one by breaking it. */
+export const STOPS_A: Partial<Record<SkillId, 'heavy' | 'channel'>> = { guard: 'heavy', lean: 'heavy', sand: 'channel' };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
 /** What every won fight ends with. Only for show. */
@@ -96,11 +113,19 @@ export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: st
   grave: [{ name: 'Overtime', text: 'Digging fills a quarter of the lantern.' }, { name: 'Mind the Step', text: 'Also traps the foe for 3 seconds.' }],
   reel: [{ name: 'Tight Line', text: 'The foe’s next hit does 60% less.' }, { name: 'Good Catch', text: 'Dragging a big move forward fills a quarter of the lantern.' }],
   change: [{ name: 'Second Sock', text: 'Counts up to twelve swings, not six.' }, { name: 'Keep the Change', text: 'Every swing it counts also fills the lantern a little.' }],
+  lean: [{ name: 'Long Handle', text: 'The swing after it staggers the foe for a second.' }, { name: 'Forty Winks', text: 'A block heals a twentieth of his health.' }],
+  timber: [{ name: 'Ringed First', text: 'Keeps a trapped foe trapped for 3 more seconds.' }, { name: 'Splitting It', text: 'The next skill that does damage hits twice as hard.' }],
+  spin: [{ name: 'Good Ears', text: 'He is not dizzy afterwards.' }, { name: 'Carried Away', text: 'One more turn, and the hardest of them.' }],
+  stuck: [{ name: 'Barbed', text: 'The foe bleeds for as long as it is in.' }, { name: 'Both Feet', text: 'Wrenching it out staggers the foe.' }],
+  slaps: [{ name: 'Good Memory', text: 'A big move no longer starts him over.' }, { name: 'Backhand', text: 'The fifth slap staggers the foe.' }],
+  still: [{ name: 'Deep Calm', text: 'Standing still heals a tenth of his health.' }, { name: 'Shortened Version', text: 'It takes 2 seconds, not 3.' }],
+  drink: [{ name: 'Same Again', text: 'Pays back three times what it cost.' }, { name: 'Liquid Courage', text: 'The hit cannot finish him.' }],
+  wire: [{ name: 'Double Knot', text: 'The foe stays down for 2 seconds longer.' }, { name: 'Tin Cans', text: 'His other skills are ready 4 seconds sooner when it goes off.' }],
 };
 
 /** Who goes first when several are ready at the same moment: counters, healing, set-ups, then whatever pays them off.
     He knows this himself. In simulated fights the order almost never changed who won, so the player is not asked. */
-export const FIRST: SkillId[] = ['guard', 'sand', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'sharpen', 'gale', 'skulls', 'change', 'bonk', 'anchor', 'bite', 'rummage'];
+export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage'];
 
 /** Levels at which each skill slot opens. */
 export const SLOT_LEVELS = [1, 1, 1, 1];

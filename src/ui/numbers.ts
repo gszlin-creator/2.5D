@@ -99,7 +99,7 @@ export function kindOf(id: SkillId | 'swing', foe?: FoeId, shut = false): Kind {
   const by = id === 'anchor' ? null : id === 'swing' || SKILLS[id].power === 'blade' ? 0 : 1, shell = foe && by !== null ? FOES[foe].shell?.[by] ?? 1 : 1;
   // whatever lands on something covered up looks like it, a throw through shells aside
   if ((id === 'swing' && shell < 1) || (shut && id !== 'anchor')) return 'dull';
-  return OWN[id] ?? (FIRES.includes(id) ? 'fire' : id !== 'swing' && SKILLS[id].kind === 'Brawling' ? 'blow' : 'throw');
+  return OWN[id] ?? (FIRES.includes(id) ? 'fire' : id !== 'swing' && ['Brawling', 'Armed'].includes(SKILLS[id].kind) ? 'blow' : 'throw');
 }
 /** Long numbers are cut short, as in the menus. */
 export const brief = (n: number) => (n < 10000 ? `${Math.round(n)}` : n < 1e6 ? `${(n / 1000).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}m`);
