@@ -4,13 +4,22 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.18 · Once upon a time · 1 Jan 2027
+## 0.19 · Once upon a time · 1 Jan 2027
 
 - The game opens on a storybook page instead of a blank one: he walks past crooked houses with his sack while seven lamps are lit, one by one, and then the page turns to the road.
 - Going into Gloomreach has its own page, by night, which turns in and turns away again.
 - The wait for Gloomreach is shorter by a third again.
 
 To try: close the game and open it again, then go to Places and into Gloomreach.
+
+## 0.18 · A bigger Fomorelin · 1 Jan 2027
+
+- The Fomorelin has a new body, built on the same skeletons as the creeps. He is broader and heavier, and he walks with his feet planted, one and then the other.
+- A foe he lifts stays in his hands all the way down.
+- Both of his shapes, the Hobgoblin and the Fomorelin, are made before you need them, so turning into one no longer stops the game on a phone.
+- The Hobgoblin looks as he did. His new body is still being worked on.
+
+To try: choose the Fomorelin under His form, start a fight, tap the medal when it is full, and watch him walk, punch, and lift a foe over his head.
 
 ## 0.17 · No more freezing · 1 Jan 2027
 

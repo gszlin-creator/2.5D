@@ -15,7 +15,7 @@ const { chromium } = createRequire('/')('playwright');
 const args = process.argv.slice(2), at = args.indexOf('--dir'), dir = at < 0 ? 'dist' : args.splice(at, 2)[1], SECONDS = +(process.env.SECONDS || 6);
 /** What is changed in a new game's save to stand in each place. */
 const SCENES = {
-  new: {}, fight: { mile: 13 }, boss: { mile: 15, bossReady: true }, dig: { mile: 13, job: 'dig' }, menu: { mile: 13 }, town: { mile: 13 },
+  new: {}, fight: { mile: 13 }, boss: { mile: 15, bossReady: true }, dig: { mile: 13, job: 'dig' }, menu: { mile: 13 }, form: { mile: 61, forms: ['fomor'], form: 'fomor', auto: 'every' }, town: { mile: 13 },
 };
 const wanted = args.length ? args : Object.keys(SCENES);
 const KINDS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg' };
@@ -63,7 +63,7 @@ const html = readFileSync(join(dir, 'index.html')); console.log(`page ${(html.le
 
 const rows = {}, profiles = {};
 for (const scene of wanted) {
-  const { page, cdp } = await open(scene === 'new' ? null : { ...base, level: 30, gold: 1e5, ...SCENES[scene], enemy: null, mode: 'walk' });
+  const { page, cdp } = await open(scene === 'new' ? null : { ...base, level: 30, gold: 1e5, ...SCENES[scene], ...(scene === 'form' && { party: base.party.map((f) => ({ ...f, fury: 100 })) }), enemy: null, mode: 'walk' });
   if (scene === 'boss') { await page.waitForTimeout(500); await page.evaluate(() => document.getElementById('boss').click()); }
   if (scene === 'menu') await page.evaluate(() => document.querySelector('#tabs button').click());
   if (scene === 'town') { await page.evaluate(() => [...document.querySelectorAll('#tabs button')].at(-1).click()); await page.waitForTimeout(1000); await page.evaluate(() => { const w = window.__speed; document.querySelector('#sheet .city button').click(); w.left = performance.now(); }); await page.waitForFunction(() => document.getElementById('loading').className === 'city', null, { timeout: 10000, polling: 50 }); await page.waitForFunction(() => document.getElementById('loading').classList.contains('off') || document.getElementById('loading').hidden, null, { timeout: 60000, polling: 50 }); await page.evaluate(() => { window.__speed.frames = []; }); console.log(`into the city in ${await page.evaluate(() => Math.round(performance.now() - window.__speed.left))} ms`); }

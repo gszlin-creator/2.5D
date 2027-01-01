@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import { files } from 'virtual:skins';
 import { open } from './bake';
-import type { Clay } from './clay';
+import { type Clay, KEPT } from './clay';
 import { Joint, type Model } from './rig';
 
 /* Working a creep out of clay takes a phone one to seven seconds, and nothing else can move while it does. So a build works all of
@@ -29,6 +29,12 @@ export const here = (names: string[]) => { want(names); return Promise.race([Pro
 
 /** What is in one of these files, if it has come, for things that are not models. It is not kept: the next time it is fetched again. */
 export const bytes = (name: string) => { const b = shelf.get(name)?.got; if (b) shelf.delete(name); return b; };
+
+/** For a body made all at once out of skins that have names (`Clay.build`): fetches them and puts them where it will look. False while there is something to wait for. */
+export function laid(names: readonly string[]) {
+  want([...names]);
+  return names.map((n) => { const it = shelf.get(n); if (!it || KEPT.has(n)) return true; if (it.got) { KEPT.set(n, open(it.got).skin); it.got = undefined; return true; } return !!it.lost || performance.now() - it.since > PATIENCE; }).every(Boolean);
+}
 
 /** Every joint of a model, in an order that is the same each time it is drawn up. */
 const jointsOf = (m: Model) => { const all: Joint[] = []; m.root.traverse((j) => { if (j instanceof Joint) all.push(j); }); return all; };

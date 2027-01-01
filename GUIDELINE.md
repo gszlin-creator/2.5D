@@ -114,7 +114,7 @@ Everything has one place, and only one. If a second page needs it, that page has
 
 Measured with `npm run build`, then `node tools/speed.mjs` (add `fight menu` for only those). It runs the built game on a processor slowed four times, about a phone a few years old, and prints a row for each scene. The milliseconds wander by a third from run to run, so compare with live in the same minute (`--dir`) before blaming a change.
 
-| What | Column | Allowed | 0.18 measured |
+| What | Column | Allowed | 0.19 measured |
 | --- | --- | --- | --- |
 | Longest it stands still, on the road, at a boss or opening a menu | `freeze` | 700 ms | 170 to 640 ms |
 | An ordinary frame | `ms` | 33 | 14 to 31 |
