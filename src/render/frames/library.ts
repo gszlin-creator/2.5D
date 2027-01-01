@@ -61,7 +61,8 @@ export const PERSON: PersonPlan = {
   hips: [0, 1.28, 0], waist: [0, 1.46, 0.01], chest: [0, 1.76, 0.0], neck: [0, 2.06, 0.02], head: [0, 2.24, 0.06], jaw: [0, 2.2, 0.1],
   arm: { top: [0.29, 1.98, 0], mid: [0.36, 1.56, -0.04], end: [0.38, 1.18, 0.06], tip: [0.38, 1.02, 0.09], r: [0.085, 0.06, 0.04, 0.05] }, leg: { top: [0.14, 1.24, 0], mid: [0.16, 0.68, 0.05], end: [0.16, 0.12, -0.03], tip: [0.17, 0, 0.06], r: [0.13, 0.08, 0.05, 0.06] }, ways: { heft: 1 },
 };
-const man = (p: PersonPlan, o: PersonBuild, own: number): PersonPlan => { const k = o.size ?? 1, f = by(k); return { hips: f(p.hips), waist: f(p.waist), chest: f(p.chest), neck: f(p.neck), head: f(p.head), jaw: p.jaw && f(p.jaw), arm: limbBy(p.arm, k), leg: limbBy(p.leg, k), ways: { ...p.ways, heft: weigh(o, own), ...o.ways } }; };
+/** One of these at another size, for a body that then moves a few of its bones. */
+export const sized = (p: PersonPlan, o: PersonBuild, own: number): PersonPlan => { const k = o.size ?? 1, f = by(k); return { hips: f(p.hips), waist: f(p.waist), chest: f(p.chest), neck: f(p.neck), head: f(p.head), jaw: p.jaw && f(p.jaw), arm: limbBy(p.arm, k), leg: limbBy(p.leg, k), ways: { ...p.ways, heft: weigh(o, own), ...o.ways } }; };
 /** Goblins, imps, children of the wrong sort: short legs, long arms, big head, never still. */
 export const SMALL: PersonPlan = {
   hips: [0, 0.56, -0.04], waist: [0, 0.68, -0.02], chest: [0, 0.9, 0.04], neck: [0, 1.08, 0.12], head: [0, 1.18, 0.2], jaw: [0, 1.14, 0.26],
@@ -77,12 +78,12 @@ export const FAT: PersonPlan = {
   hips: [0, 1.0, -0.02], waist: [0, 1.24, 0.04], chest: [0, 1.66, 0.0], neck: [0, 2.0, 0.04], head: [0, 2.14, 0.1], jaw: [0, 2.08, 0.16],
   arm: { top: [0.46, 1.86, 0], mid: [0.68, 1.46, -0.04], end: [0.72, 1.08, 0.12], tip: [0.72, 0.92, 0.18], r: [0.18, 0.13, 0.09, 0.1] }, leg: { top: [0.24, 0.96, 0], mid: [0.28, 0.54, 0.05], end: [0.27, 0.12, -0.03], tip: [0.3, 0, 0.1], r: [0.24, 0.17, 0.11, 0.12] }, ways: { heft: 2.4, wide: 1, waddle: 1, gut: 1, blow: ['swipe', 'both'], hands: { main: [0.55, -0.7, 0.2], off: [0.55, -0.7, 0.2] } },
 };
-export const smallPerson = (root: Joint, o: PersonBuild = {}) => person(root, man(SMALL, o, 0.45));
-export const tallPerson = (root: Joint, o: PersonBuild = {}) => person(root, man(PERSON, o, 1));
-export const bigPerson = (root: Joint, o: PersonBuild = {}) => person(root, man(BIG, o, 4));
-export const fatPerson = (root: Joint, o: PersonBuild = {}) => person(root, man(FAT, o, 2.4));
+export const smallPerson = (root: Joint, o: PersonBuild = {}) => person(root, sized(SMALL, o, 0.45));
+export const tallPerson = (root: Joint, o: PersonBuild = {}) => person(root, sized(PERSON, o, 1));
+export const bigPerson = (root: Joint, o: PersonBuild = {}) => person(root, sized(BIG, o, 4));
+export const fatPerson = (root: Joint, o: PersonBuild = {}) => person(root, sized(FAT, o, 2.4));
 /** Bones: a person with nothing to hold him together and nothing to weigh him down. */
-export const undead = (root: Joint, o: PersonBuild = {}) => person(root, man({ ...PERSON, ways: { heft: 0.6, rattle: 1, crouch: 0.8, blow: ['chop', 'both'], gape: 0.6, hands: { main: [0.2, -0.85, 0.3], off: [0.26, -0.72, 0.42] } } }, o, 0.6));
+export const undead = (root: Joint, o: PersonBuild = {}) => person(root, sized({ ...PERSON, ways: { heft: 0.6, rattle: 1, crouch: 0.8, blow: ['chop', 'both'], gape: 0.6, hands: { main: [0.2, -0.85, 0.3], off: [0.26, -0.72, 0.42] } } }, o, 0.6));
 
 const LEG = (q: number, r: number, h: number): Limb => { const x = Math.cos(q), z = Math.sin(q); return { top: [0.24 * x, -0.04, 0.24 * z], mid: [0.8 * x * r, 0.5, 0.8 * z * r], end: [1.2 * x * r, -h * 0.55, 1.2 * z * r], tip: [1.3 * x * r, -h, 1.3 * z * r], r: [0.07, 0.055, 0.035, 0.012] }; };
 export const CRAWLER: CrawlerPlan = { at: [0, 0.8, 0], head: [0, 0, 0.3], back: [0, 0.06, -0.3], legs: [1.05, 0.4, -0.3, -0.95].map((q) => LEG(q, 1, 0.8)), ways: { heft: 1 } };

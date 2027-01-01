@@ -8,7 +8,8 @@ import { Fx } from './fx';
 import { charge } from './frames/motion';
 import { goblin } from './goblin';
 import { feat, type Feat, type FeatAct, type FeatMove, FEATS, lifted, seated } from './form-acts';
-import { form, type FormId, FORMS } from './goblin-forms';
+import { form, type FormId, FORMS, SKINS } from './goblin-forms';
+import { hob } from './goblin-hob';
 import type { Looks } from './goblin-gear';
 import { LANDS, stepIn } from './goblin-moves';
 import { Figure } from './daub';
@@ -19,6 +20,7 @@ import { type Light, LOOKS } from './regions';
 import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
 import { type Model, type Pose } from './rig';
+import { laid } from './larder';
 import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Nook, feet, useNook } from './shade';
@@ -496,7 +498,7 @@ export class Stage {
   /** Lasting conditions come from the state every frame, so they can never drift from the rules. */
   /** ahead: seconds since the rules last moved. They go in tenths of a second, and a body that moved with them would go in jerks. */
   setFight(s: State, ahead = 0) {
-    const e = s.enemy, f = s.party[0]; if (s.form && !this.bodies.has(BODY[s.form]) && s.mode !== 'fight') this.fetch(BODY[s.form]); this.become(s.form && (f.turned ?? 0) > 0 ? BODY[s.form] : null);
+    const e = s.enemy, f = s.party[0]; if (s.form && !this.bodies.has(BODY[s.form]) && laid(SKINS[BODY[s.form]])) this.fetch(BODY[s.form]); this.become(s.form && (f.turned ?? 0) > 0 ? BODY[s.form] : null);
     this.honed = !!(f?.sharp || f?.keen);
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 };
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
@@ -619,9 +621,9 @@ export class Stage {
     return true;
   }
   /** What he has turned into, if anything, when, and how tall he was before. */
-  shape: FormId | null = null; /** How long a plain blow takes him. */ private get stroke() { return this.shape ? FORMS[this.shape].blow : BLOW; } private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private models = new Map<FormId, ReturnType<typeof form>>(); private small = this.hero;
+  shape: FormId | null = null; /** How long a plain blow takes him. */ private get stroke() { return this.shape ? FORMS[this.shape].blow : BLOW; } private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private models = new Map<FormId, ReturnType<typeof form | typeof hob>>(); private small = this.hero;
   /** Make a form's body ahead of time, so that turning into it does not hold up the picture. */
-  fetch(id: FormId) { let f = this.bodies.get(id); if (!f) { const m = form(id); this.models.set(id, m); this.bodies.set(id, f = new Figure(m)); f.mesh.visible = false; this.scene.add(f.mesh); } return f; }
+  fetch(id: FormId) { let f = this.bodies.get(id); if (!f) { laid(SKINS[id]); const m = id === 'hobgoblin' ? hob() : form(id); this.models.set(id, m); this.bodies.set(id, f = new Figure(m)); f.mesh.visible = false; this.scene.add(f.mesh); } return f; }
   /** Turn him into this, or back with null. Looks only: what it does for him is the rules' business. */
   become(id: FormId | null) {
     if (id === this.shape) return; const tall = (x: FormId | null) => (x ? FORMS[x].tall : 1.58), next = id ? this.fetch(id) : this.small, p = this.heroAt, big = tall(id) > 3;
@@ -672,7 +674,7 @@ export class Stage {
       const long = f.span > tall, tip = small ? l.over * (long ? Math.PI : 1.57) : l.fall ? l.over * (l.fall * 1.85 - 0.35) : -0.35 * l.rise, half = tall / 2, thick = small ? (long ? tall : Math.min(tall, f.span)) / 2 : 0;
       // held between his palms, wherever they have got to
       const { gripL, gripR } = this.self.bones.slots, a = gripL.getWorldPosition(new THREE.Vector3()).add(gripR.getWorldPosition(V1)).multiplyScalar(0.5).sub(m.position), reach = a.x * this.dir.x + a.z * this.dir.y, mid = (f.mid ?? 0) * Math.cos(tip);
-      const along = small ? l.along * (reach - mid) + (1 - l.along) * ((f.mid ?? 0) - mid) - Math.sin(tip) * half : -l.along * 0.9, up = small ? half * (1 - l.over) + thick * l.over + l.up * 5.35 - Math.cos(tip) * half : l.up * 1.5;
+      const along = small ? l.along * (reach - mid) + (1 - l.along) * ((f.mid ?? 0) - mid) - Math.sin(tip) * half : -l.along * 0.9, up = small ? half * (1 - l.over) + thick * l.over + (l.fall > 0 && l.fall < 1 ? Math.min(l.up * 5.35, Math.max(0, a.y)) : l.up * 5.35) - Math.cos(tip) * half : l.up * 1.5;
       m.position.x += this.dir.x * along; m.position.z += this.dir.y * along; m.position.y += up;
       m.quaternion.premultiply(Q1.setFromAxisAngle(V1.set(this.dir.y, 0, -this.dir.x), tip));
     }
