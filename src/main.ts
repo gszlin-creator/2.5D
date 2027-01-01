@@ -6,9 +6,10 @@ import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
 import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
+import { errandsFor } from './sim/errands';
 import { Stage } from './render/stage';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
@@ -95,8 +96,8 @@ panel.onPlaces = async () => {
   if (inTown) return; inTown = Date.now(); save(); const game = document.getElementById('game')!, job = jobOf(state); game.inert = true; stage.rest();
   const home = () => { const at = inTown; inTown = 0; game.inert = false; hiddenAt = 0; stage.wake(); resume(at); save(); last = performance.now(); debt = 0; requestAnimationFrame(frame); };
   try {
-    const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]);
-    await visit({ looks: looksOf(state), shop: shopFor(state, save), back: { text: job === 'fight' ? 'To the road' : 'To work', go: home } });
+    const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]), told: Event[] = [];
+    await visit({ looks: looksOf(state), shop: shopFor(state, save), errands: errandsFor(state, (ev) => { told.push(...ev); save(); }), back: { text: job === 'fight' ? 'To the road' : 'To work', go: () => { home(); panel.events(told); } } });
   } catch (e) { console.error(e); document.getElementById('town')?.remove(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
 };
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;

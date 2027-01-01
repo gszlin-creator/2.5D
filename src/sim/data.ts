@@ -240,8 +240,8 @@ export const JOBS: Record<JobId, { name: string; place: string; doing: string; t
   fight: { name: 'Fight', place: '', doing: 'Fighting', time: 0, text: 'Gold, levels and new skills.', quip: 'They started it. Broadly.' },
   forage: { name: 'Gather', place: 'Tallow Quay', doing: 'Fishing', time: 6, text: 'Grub, and something rare for the pot.', quip: 'Gone fishing. Keep my place.' },
   dig: { name: 'Dig', place: 'Penny Pit', doing: 'Digging', time: 4, text: 'Scrap, and something rare for the bench.', quip: 'Finders, keepers. Diggers, owners.' },
-  cook: { name: 'Cook', place: 'The Dinner Bell', doing: 'Cooking', time: 2, text: 'Suppers. Each one changes how he fights for a while.', quip: 'It still rings if you stir it wrong.' },
-  tinker: { name: 'Tinker', place: 'Inside the sack', doing: 'Tinkering', time: 2, text: 'Upgrades for weapons. Two for each.', quip: 'It is not broken. It is waiting.' },
+  cook: { name: 'Cook', place: 'The Dinner Bell', doing: 'Cooking', time: 2, text: 'Suppers. Each lasts until he next beats a boss.', quip: 'It still rings if you stir it wrong.' },
+  tinker: { name: 'Repair', place: 'Inside the sack', doing: 'Repairing', time: 2, text: 'Mends weapons, and fits upgrades to them.', quip: 'It is not broken. It is waiting.' },
 };
 export const WORK_IDS: WorkId[] = ['forage', 'dig', 'cook', 'tinker'];
 /** Every tally mark on a job makes it this much quicker. */

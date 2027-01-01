@@ -7,8 +7,9 @@ import { FORM_RULES, MOVES, type MoveId } from '../sim/cards';
 import { type Loadout, Cabinet } from './cabinet/cabinet';
 import { FORMS, GRIPS, PAGE, needs, pageOf, spare as points, works as suits } from '../sim/library';
 import { heldFor, shelfOf } from '../sim/shelf';
+import { errandLines, toTell } from '../sim/errands';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
-import { findsOf, fit, goTo, help, missing, nextFind, nextUp, priceOf, rackOf, ripe, spare, spotOf, want } from '../sim/engine';
+import { findsOf, fit, goTo, help, missing, nextFind, nextUp, priceOf, rackOf, ripe, spare, treeOpen, TRICKS_AT, spotOf, want } from '../sim/engine';
 import { type Part, Trades, lacks, mendedSay, nameOf, standing } from './trades';
 import { dive, stuffs } from './levels';
 import { find, burst, chips, cut, cutAll, disc, itemIco, piece, shard, sign, lockup, slam, sweep, tally, thing } from './kit';
@@ -27,8 +28,8 @@ const short = (n: number) => (n < 10000 ? `${Math.floor(n)}` : n < 1e6 ? `${(n /
 
 export type Pose = 'idle' | 'hone' | 'swing' | 'lamp';
 type Hand = Kit['hand'];
-type Tab = 'goblin' | 'sack' | 'jobs';
-const TABS: Record<Tab, string> = { goblin: 'Goblin', sack: 'Sack', jobs: 'Jobs' };
+type Tab = 'goblin' | 'sack' | 'jobs' | 'places';
+const TABS: Record<Tab, string> = { goblin: 'Goblin', sack: 'Sack', jobs: 'Jobs', places: 'Places' };
 
 export class Panel {
   private tab: Tab | null = null;
@@ -48,9 +49,6 @@ export class Panel {
       b.onclick = () => { this.lent = false; this.turn(this.tab === t && !this.wide ? null : t); };
       $('tabs').append(b);
     });
-    // a place to go, not a page to open
-    const go = make<HTMLButtonElement>('<button class="slab" id="places" data-tab="places" data-cut="n" data-fill="var(--bone2)">Places</button>'); go.dataset.rest = go.dataset.fill;
-    go.onclick = () => { if (get().bossRun) this.hint('Not in the middle of a boss.', 3); else slam($('boards'), () => { this.open(null); this.onPlaces(); }); }; $('tabs').append(go);
     let hold = 0; const mug = $('face'), drop = () => clearTimeout(hold); mug.oncontextmenu = (ev) => ev.preventDefault();
     mug.onpointerdown = () => { drop(); hold = window.setTimeout(() => this.report(), 700); }; for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mug.addEventListener(ev, drop);
     $('bossFace').innerHTML = thing('boss'); chips($('boss'));
@@ -104,7 +102,7 @@ export class Panel {
   /** Every picture of him again, with what he now holds. */
   private restand() { document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); }
   private trades = new Trades({
-    get: () => this.get(), act: (ok) => this.act(ok), sheet: $('sheet'), want: (m) => this.wish(m), fit: (id) => this.act(fit(this.get(), id)), skills: () => this.turn('goblin'),
+    get: () => this.get(), act: (ok) => this.act(ok), sheet: $('sheet'), want: (m) => this.wish(m), fit: (id) => this.act(fit(this.get(), id)),
     redraw: (way) => { const top = () => { this.draw(); if (way) { const b = $('sheet').querySelector('.body'); if (b) b.scrollTop = way === 'rise' ? this.slid : 0; } }; if (way === 'dive') this.slid = $('sheet').querySelector('.body')?.scrollTop ?? 0; if (way === 'dive' || way === 'rise') { if (way === 'dive') this.eyes.push(this.press); dive($('sheet'), way, way === 'rise' ? this.eyes.pop() ?? this.press : this.press, top); } else top(); },
     go: (id) => this.leave(() => goTo(this.get(), id), () => `${SPOTS[id].quip}`),
     fight: (id) => this.leave(() => { const s = this.get(); return (s.place ?? null) === id ? setJob(s, 'fight') : setPlace(s, id); }, () => ''),
@@ -178,7 +176,7 @@ export class Panel {
   }
 
   events(ev: Event[]) {
-    const s = this.get();
+    const s = this.get(); if (ev.some((e) => e.t === 'kill' || e.t === 'haul')) this.tell(s);
     for (const e of ev) switch (e.t) {
       case 'level':
         if (e.unlocked.length) {
@@ -191,11 +189,11 @@ export class Panel {
       case 'made': { const m = e.make; this.hint(m.what === 'mend' ? mendedSay(m.id) : `${nameOf(m)}. ${(m.what === 'supper' ? SUPPERS[m.id] : ALTERS[m.id]).text}`, 9); this.draw(); break; }
       case 'rare': this.queue(`${FINDS[e.id].name}. “${FINDS[e.id].quip}”`, 5); if (this.tab) this.draw(); break;
       case 'kept': this.queue(`${KEEPS[e.id].name}, for the collection. “${KEEPS[e.id].quip}”${e.last ? ` That is all of ${SPOTS[e.from].name}.` : ''}`, 6); if (this.tab) this.draw(); break;
-      case 'jobMark': { const n = spare(s, e.job); if (n > 0) { this.queue(`${JOBS[e.job].name} has taught him something. ${n === 1 ? 'A point' : `${n} points`} to spend, under Jobs.`, 7); this.seen.add('jobs'); } this.draw(); break; }
+      case 'jobMark': { const n = spare(s, e.job); if (n > 0 && treeOpen(s, e.job)) { this.queue(e.mark === TRICKS_AT ? `He is getting good at this. There are tricks to learn, under Jobs, ${JOBS[e.job].name}.` : `${JOBS[e.job].name} has taught him something. ${n === 1 ? 'A mark' : `${n} marks`} to spend, under Jobs.`, 7); this.seen.add('jobs'); } this.draw(); break; }
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'sack' && e.job !== 'forage')) this.draw(); break;
       case 'bossReady': this.hint(`${FOES[bossFor(s.mile)].name} blocks the way. Fight it when you are ready.`, 8); break;
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); break;
-      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Fight, under Jobs.', 8); this.seen.add('jobs'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
+      case 'mile': { const region = regionAt(e.mile), note = region !== regionAt(e.mile - 1) ? `${region.name}. ${region.quip}` : ROOM_NOTES[e.mile] ?? ''; if (note) this.queue(note, 5); if (e.mile === BOSS_EVERY + 1) { this.queue('He can go back to places he has cleared. See Places.', 8); this.seen.add('places'); } if (region !== regionAt(e.mile - 1)) this.due = e.mile; break; }
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'goblin') this.draw(); break;
       case 'thing': { const k = ITEMS[e.id]; this.queue(`Found: ${k.name}. ${s.broken?.includes(k.id) ? 'It is broken. Mend it under Jobs, at the bench.' : `${k.gives}: ${k.says}`}`, 7); this.draw(); break; }
       case 'notes': this.queue(`${e.amount} study notes. They improve his skill slots, under Goblin.`, 5); break;
@@ -203,6 +201,10 @@ export class Panel {
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('goblin'); this.draw(); break; }
     }
   }
+
+  private asked: string | undefined;
+  /** Somebody in the city is waiting to hear that he has done what they asked. Said once. */
+  private tell(s: State) { const id = toTell(s), key = id && `${id}${s.errands?.[id]?.step}`; if (key && key !== this.asked) { this.queue(errandLines(s).find((l) => l.includes('done'))! + ' See Places.', 7); this.seen.add('places'); } this.asked = key; }
 
   /** Title cards, in a look that has them. */
   arrive(mile: number) { const r = regionAt(mile), n = Math.ceil(mile / 5); overture($('view'), r.name, `Room ${mile}, the ${['first', 'second', 'third', 'fourth'][(n - 1) % 4]} deep`, r.quip); }
@@ -217,7 +219,7 @@ export class Panel {
     if (foe.regrow && !mine.includes('kindle')) return `It grows back unless it burns. Take a ${SKILLS.kindle.name}.`;
     if (foe.regrow && mine.includes('gale') && twist(s, 'gale') !== 0) return `${SKILLS.gale.name} puts the fire out, and then it grows back. Keep it burning.`;
     if (!mine.includes('snack')) return `So close. A stronger skill slot would help, or a ${SKILLS.snack.name}.`;
-    if (clearedOf(s).length) return 'Not yet. Go back somewhere to get stronger: see Fight, under Jobs.';
+    if (clearedOf(s).length) return 'Not yet. Go back somewhere to get stronger: see Places.';
     return 'So close. Tap a counter yourself for a longer stagger, or change what he carries.';
   }
 
@@ -287,8 +289,9 @@ export class Panel {
     if (this.tab === 'goblin') { sheet.classList.remove('lv1'); if (this.room.parentElement !== sheet) sheet.replaceChildren(this.room); this.cabinet.open = true; this.cabinet.draw(); return; }
     if (this.tab === 'sack') { sheet.classList.remove('lv1'); if (this.sack.root.parentElement !== sheet) sheet.replaceChildren(this.sack.root); this.sack.draw(fresh ? 'swap' : undefined); return; }
     const body = make('<div class="body"></div>');
-    sheet.replaceChildren(this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `He has ${this.stockOf(s, 'forage')} and ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp'), body);
-    this.drawJobs(body, s);
+    if (this.tab === 'places') { sheet.replaceChildren(this.head('Places', 'Everywhere has a back door.', 'lamp'), body); this.drawPlaces(body, s); }
+    else { sheet.replaceChildren(this.head('Jobs', s.level < JOBS_LEVEL ? `Too busy being bitten. Ask at level ${JOBS_LEVEL}.` : s.grub || s.scrap ? `He has ${this.stockOf(s, 'forage')} and ${this.stockOf(s, 'dig')}.` : 'One at a time. I have two hands.', 'lamp'), body);
+    this.drawJobs(body, s); }
     this.back(sheet); cutAll(sheet); body.scrollTop = top;
     if (fresh) this.enter(sheet);
   }
@@ -310,13 +313,19 @@ export class Panel {
   private stockOf(s: State, j: WorkId) { return j === 'forage' ? `${short(s.grub ?? 0)} grub` : `${short(s.scrap ?? 0)} scrap`; }
   private drawJobs(body: HTMLElement, s: State) {
     (Object.keys(JOBS) as JobId[]).forEach((id, i) => {
-      const j = JOBS[id], on = jobOf(s) === id, can = s.level >= JOBS_LEVEL || id === 'fight', left = id === 'fight' || !can ? 0 : spare(s, id);
+      const j = JOBS[id], on = jobOf(s) === id, can = s.level >= JOBS_LEVEL || id === 'fight', left = id === 'fight' || !can || !treeOpen(s, id) ? 0 : spare(s, id);
       const now = id === 'fight' ? (s.bossReady && !on ? `${FOES[bossFor(s.mile)].name} is waiting` : s.place ? placeOf(s).name : placeName(s.mile)) : can ? standing(s, id) : '';
       const e = make(`<div class="slab item job" style="--n:${i}" data-cut="${'abcab'[i]}" data-wedge="112" data-alt="var(--soot2)" data-x="${can ? '#f1e6cc' : '#6d6350'}"><span class="ico">${thing(id)}</span><div><b>${j.name}${id === 'fight' ? '' : tally(jobMarks(s, id))}${on ? '<em>Now</em>' : ''}</b><span class="stat">${now || j.text}</span></div>
-        <button class="price word lv2${can ? '' : ' no'}" aria-label="${can ? `Go to ${j.name}` : `${j.name} opens at level ${JOBS_LEVEL}`}" ${can ? '' : 'disabled'}>${can ? `Go${left > 0 ? `<small>${left === 1 ? '1 point' : `${left} points`}</small>` : ''}` : `Level ${JOBS_LEVEL}`}</button></div>`);
-      e.querySelector<HTMLButtonElement>('.price')!.onclick = (ev) => { ev.stopPropagation(); this.trade(id); }; if (can) e.onclick = () => this.trade(id);
+        <button class="price word lv2${can ? '' : ' no'}" aria-label="${can ? (id === 'fight' && on ? 'What he has fought' : `Go to ${j.name}`) : `${j.name} opens at level ${JOBS_LEVEL}`}" ${can ? '' : 'disabled'}>${can ? `${id === 'fight' && on ? 'Foes' : 'Go'}${left > 0 ? `<small>${left === 1 ? '1 mark' : `${left} marks`}</small>` : ''}` : `Level ${JOBS_LEVEL}`}</button></div>`);
+      e.querySelector<HTMLButtonElement>('.price')!.onclick = (ev) => { ev.stopPropagation(); if (id === 'fight' && !on) this.leave(() => setJob(s, 'fight'), () => ''); else this.trade(id); }; if (can) e.onclick = () => this.trade(id);
       body.append(e);
     });
+  }
+
+  /** Where he can go: the city, and everywhere he can fight. */
+  private drawPlaces(body: HTMLElement, s: State) {
+    const city = make(`<section class="card road city"><div><b>Gloomreach</b><i>A city, mostly the right way up</i><span>People to talk to, and things to buy with gold. He has ${short(s.gold)}.</span>${errandLines(s).map((l) => `<span class="errand">${l}</span>`).join('')}</div></section>`), go = make<HTMLButtonElement>(`<button class="do" aria-label="Go to Gloomreach" ${s.bossRun ? 'disabled' : ''}>Go</button>`);
+    go.onclick = () => slam($('boards'), () => { this.open(null); this.onPlaces(); }); city.append(go); body.append(city, make('<h3>Where he fights</h3>')); this.trades.roads(body, s);
   }
 
   private had2 = ['', false] as [string, boolean];

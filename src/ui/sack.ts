@@ -5,6 +5,7 @@ import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4
 import { type Fought, against, fought } from '../sim/worth';
 import { SUPPERS } from '../sim/work';
 import { chips, find, thing } from './kit';
+import { lasting } from './trades';
 import { KEEPERS, sellerOf } from '../stroll/wares';
 import PICS from './sack-pictures.json';
 
@@ -99,7 +100,7 @@ export class Sack {
       const id = kit[p], k = id && ITEMS[id], off = !!id && !!s.broken?.includes(id), fresh = p !== 'sack2' && [...this.marked].some((x) => ITEMS[x].place === placeOfSpot(p));
       sides[i < 2 ? 0 : 1].append(but(`k-spot${this.put === p ? ' k-landed' : ''}`, `<span class="k-what">${SPOT_NAMES[p]}</span>${pic(id)}<b>${k ? k.name : 'Empty'}</b>${k ? off ? '<small class="k-off">Broken</small>' : `<small>${this.kind(k)} ${k.gives}</small>` : '<small>Room for one more</small>'}${fresh ? '<em>New</em>' : ''}`, () => this.into(p, 'dive')));
     });
-    b.append(m); if (s.level >= JOBS_LEVEL) { const eat = s.suppers ?? []; b.append(but('k-supper', `<span>${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><span><b>${eat.map((x) => SUPPERS[x.id].name).join(' and ') || 'No supper'}</b><small>${eat.length ? `${eat.map((x) => x.left).join(' and ')} fights left. ${eat.map((x) => SUPPERS[x.id].text).join(' ')}` : 'A supper helps in every fight for a while.'}</small></span><u>Cook</u>`, () => this.h.cook())); }
+    b.append(m); if (s.level >= JOBS_LEVEL) { const eat = s.suppers ?? []; b.append(but('k-supper', `<span>${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><span><b>${eat.map((x) => SUPPERS[x.id].name).join(' and ') || 'No supper'}</b><small>${eat.length ? `${lasting(eat.map((x) => x.bosses))}. ${eat.map((x) => SUPPERS[x.id].text).join(' ')}` : 'A supper helps until he next beats a boss.'}</small></span><u>Cook</u>`, () => this.h.cook())); }
     const l = SPOTS4.flatMap((p) => kit[p] ?? []);
     b.append(make('<h3>What that gives him</h3>'), make(`<ul class="k-gives">${l.map((id) => `<li${s.broken?.includes(id) ? ' class="k-off"' : ''}><b>${ITEMS[id].gives}</b> ${this.kind(ITEMS[id])}<p>${s.broken?.includes(id) ? 'Nothing until it’s mended.' : ITEMS[id].says}</p></li>`).join('')}</ul>`));
   }

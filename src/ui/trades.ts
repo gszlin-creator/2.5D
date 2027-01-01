@@ -1,14 +1,14 @@
 import { type Glyph, disc, find, piece, shot } from './kit';
 import { FROM_SACK, ITEMS, ITEM_IDS, type ItemId } from '../sim/hoard';
 import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
-import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
-import { ALTERS, ALTER_IDS, type AlterId, COOK, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor } from '../sim/work';
+import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, treeOpen, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
+import { ALTERS, ALTER_IDS, type AlterId, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor } from '../sim/work';
 
-/* What "Go" opens. Every job has the same page: where to do it, what there is to collect, and its tree, always in that order and always
-   all three in sight, and nothing lies deeper than that. Holds no rules. */
+/* What "Go" opens. Every job has the same page: where to do it, what there is to collect and, once he has done enough of it, its
+   tricks, always in that order and always in sight, and nothing lies deeper than that. Where he fights is under Places. Holds no rules. */
 const make = <T extends HTMLElement = HTMLElement>(html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; };
 const button = (cls: string, html: string, f: () => void, off = false) => { const b = make<HTMLButtonElement>(`<button class="${cls}" ${off ? 'disabled' : ''}>${html}</button>`); b.onclick = f; return b; };
-export interface Hands { get(): State; act(ok: boolean): void; redraw(way?: 'dive' | 'rise' | 'top'): void; /** Off to a place of work, or to a fight, behind the curtain. */ go(id: SpotId): void; fight(id: RegionId | null): void; want(m: Make): void; fit(id: AlterId): void; skills(): void; sheet: HTMLElement }
+export interface Hands { get(): State; act(ok: boolean): void; redraw(way?: 'dive' | 'rise' | 'top'): void; /** Off to a place of work, or to a fight, behind the curtain. */ go(id: SpotId): void; fight(id: RegionId | null): void; want(m: Make): void; fit(id: AlterId): void; sheet: HTMLElement }
 /** Weapons waiting for the bench, and what one gives once it is mended. */
 const brokenOf = (s: State) => ownedOf(s).filter((w) => isBroken(s, w)).reverse();
 const gives = (w: ItemId) => `${ITEMS[w].rest ? 'Skill' : 'Effect'}: ${ITEMS[w].gives}. ${ITEMS[w].says}`;
@@ -24,7 +24,7 @@ export function dividers(list: { name: string; note: string; ready?: boolean; on
 export type Part = 'where' | 'kept' | 'tree';
 
 const ICO: Record<KnotId, Glyph> = { patience: 'forage', wrists: 'fish', streak: 'frenzy', small: 'change', nose: 'bite', keepnet: 'sack', nights: 'lantern', elbow: 'dig', crack: 'pick', cart: 'junk', props: 'grave', gravel: 'sand', settled: 'snack', deeper: 'boss', taste: 'cook', stir: 'club', stock: 'skulls', same: 'reel', lunch: 'snack', seconds: 'coat', hot: 'kindle', fiddle: 'tinker', glow: 'kindle', offcuts: 'sock', two: 'rummage', measure: 'spade', start: 'gale', string: 'hook' };
-const PARTS: Record<JobId, [string, string, string]> = { fight: ['Where', 'Foes', 'Skills'], forage: ['Where', 'Collection', 'Skill tree'], dig: ['Where', 'Collection', 'Skill tree'], cook: ['The pot', 'Collection', 'Skill tree'], tinker: ['The bench', 'Weapons', 'Skill tree'] };
+const PARTS: Record<WorkId, [string, string, string]> = { forage: ['Where', 'Collection', 'Tricks'], dig: ['Where', 'Collection', 'Tricks'], cook: ['The pot', 'Collection', 'Tricks'], tinker: ['The bench', 'Weapons', 'Tricks'] };
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`, low = (name: string) => name.replace('The ', 'the ');
 export { nameOf };
 export const plural = (id: FindId) => (id === 'penny' ? 'Old Pennies' : `${FINDS[id].name}s`);
@@ -37,8 +37,7 @@ export function lacks(s: State, m: Make) {
   return out.length > 1 ? `${out.slice(0, -1).join(', ')} and ${out.at(-1)}` : out.join('');
 }
 /** How far along each collection is. */
-const gathered = (s: State, job: JobId): [number, number] => {
-  if (job === 'fight') { const all = foes(); return [all.filter((f) => s.beaten?.[f]).length, all.length]; }
+const gathered = (s: State, job: WorkId): [number, number] => {
   if (job === 'cook') return [SUPPER_IDS.filter((k) => s.cooked?.[k]).length, SUPPER_IDS.length];
   if (job === 'tinker') return [ownedOf(s).filter((k) => ITEMS[k].place === 'hand').length, HANDS.length];
   const at = SPOT_IDS.filter((k) => SPOTS[k].job === job); return [at.reduce((n, k) => n + ownedAt(s, k), 0), at.length * 4];
@@ -53,23 +52,25 @@ export class Trades {
   constructor(private h: Hands) {}
   /** 1 is the list of jobs. */
   get level() { return this.job ? 2 : 1; }
-  open(job: JobId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = part; this.rack = rack; if (job !== this.was) this.side = 'trunk'; this.was = job; this.toRack = !!rack; this.fresh = -1; this.seen = null; }
+  open(job: JobId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = job === 'fight' ? 'kept' : part; this.rack = rack; if (job !== this.was) this.side = 'trunk'; this.was = job; this.toRack = !!rack; this.fresh = -1; this.seen = null; }
   back() { this.job = this.rack = null; this.fresh = -1; this.seen = null; this.h.redraw('rise'); }
 
   /** The whole sheet, below the first level. */
   page(s: State): HTMLElement[] {
     const job = this.job!, trail = make(`<nav class="trail"><h2>${JOBS[job].name}</h2></nav>`), body = make('<div class="body"></div>');
     trail.prepend(button('goback lv1', '<i></i><span>All jobs</span>', () => this.back()));
-    const tabs = make('<div class="parts" role="tablist"></div>'), [n, all] = gathered(s, job), left = job === 'fight' ? 0 : spare(s, job);
-    (['where', 'kept', 'tree'] as Part[]).forEach((p, i) => {
-      const note = p === 'kept' ? `${n} of ${all}` : p === 'tree' ? (job === 'fight' ? 'His four' : left ? `<em>${count(left, 'point')}</em>` : `${jobMarks(s, job)} of 10`) : this.brief(s, job);
-      const b = button('', `<b>${PARTS[job][i]}</b><small>${note}</small>`, () => { if (job === 'fight' && p === 'tree') return this.h.skills(); this.part = p; this.fresh = -1; this.seen = null; this.h.redraw('top'); });
+    if (job === 'fight') { this.foes(body, s); return [trail, body]; }
+    const all: Part[] = treeOpen(s, job) ? ['where', 'kept', 'tree'] : ['where', 'kept']; if (!all.includes(this.part)) this.part = 'where';
+    const tabs = make(`<div class="parts" role="tablist" style="grid-template-columns: repeat(${all.length}, minmax(0, 1fr))"></div>`), [n, of] = gathered(s, job), left = spare(s, job);
+    all.forEach((p, i) => {
+      const note = p === 'kept' ? `${n} of ${of}` : p === 'tree' ? (left ? `<em>${count(left, 'mark')}</em>` : `${jobMarks(s, job)} of 10`) : this.brief(s, job);
+      const b = button('', `<b>${PARTS[job][i]}</b><small>${note}</small>`, () => { this.part = p; this.fresh = -1; this.seen = null; this.h.redraw('top'); });
       b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(this.part === p)); tabs.append(b);
     });
-    if (this.part === 'kept') this.shelf(body, s, job); else if (this.part === 'tree' && job !== 'fight') this.tree(body, s, job); else if (job === 'fight') this.roads(body, s); else if (job === 'cook') this.pot(body, s); else if (job === 'tinker') this.bench(body, s); else this.places(body, s, job);
+    if (this.part === 'kept') this.shelf(body, s, job); else if (this.part === 'tree') this.tree(body, s, job); else if (job === 'cook') this.pot(body, s); else if (job === 'tinker') this.bench(body, s); else this.places(body, s, job);
     return [trail, tabs, body];
   }
-  private brief(s: State, job: JobId) { return job === 'cook' ? `${s.grub ?? 0} grub` : job === 'tinker' ? `${s.scrap ?? 0} scrap` : job === 'fight' ? count(clearedOf(s).length + 1, 'place') : count(SPOT_IDS.filter((k) => SPOTS[k].job === job && spotOpen(s, k)).length, 'place'); }
+  private brief(s: State, job: WorkId) { return job === 'cook' ? `${s.grub ?? 0} grub` : job === 'tinker' ? `${s.scrap ?? 0} scrap` : count(SPOT_IDS.filter((k) => SPOTS[k].job === job && spotOpen(s, k)).length, 'place'); }
 
   // ---- where
   private places(body: HTMLElement, s: State, job: 'forage' | 'dig') {
@@ -81,7 +82,8 @@ export class Trades {
       const b = button('do', on ? 'Here' : open ? 'Go' : 'Shut', () => this.h.go(id), on || !open); b.setAttribute('aria-label', on ? `Working at ${p.name} now` : `Go to ${p.name}`); e.append(b); body.append(e);
     }
   }
-  private roads(body: HTMLElement, s: State) {
+  /** Everywhere he can fight, for the Places page. */
+  roads(body: HTMLElement, s: State) {
     const fighting = jobOf(s) === 'fight';
     body.append(make('<p class="note">Foes are as tough everywhere as in his deepest room, and pay as well. Only pushing on clears rooms.</p>'));
     [regionAt(s.mile), ...clearedOf(s)].forEach((r, i) => {
@@ -106,8 +108,8 @@ export class Trades {
   }
   private pot(body: HTMLElement, s: State) {
     const eat = s.suppers ?? [];
-    body.append(make(`<div class="lead">${shot('bell')}<p><b>${eat.length ? eat.map((m) => SUPPERS[m.id].name).join(' and ') : 'Nothing in him yet'}</b>${eat.length ? `${eat.map((m) => m.left).join(' and ')} fights left.` : `A supper lasts ${COOK.lasts} fights.`} ${rule(s, 'seconds') ? 'Room for two at once.' : 'One at a time.'}</p></div>`));
-    for (const id of SUPPER_IDS) { const left = eat.find((x) => x.id === id)?.left, m: Make = { what: 'supper', id }, e = this.thing(s, m, dish(id), SUPPERS[id].text); if (left) e.querySelector('b')!.append(make(`<em>Eaten</em>`)); body.append(e); }
+    body.append(make(`<div class="lead">${shot('bell')}<p><b>${eat.length ? eat.map((m) => SUPPERS[m.id].name).join(' and ') : 'Nothing in him yet'}</b>${eat.length ? `${lasting(eat.map((m) => m.bosses))}.` : 'A supper lasts until he next beats a boss.'} ${rule(s, 'seconds') ? 'Room for two at once.' : 'One at a time.'}</p></div>`));
+    for (const id of SUPPER_IDS) { const left = eat.some((x) => x.id === id), m: Make = { what: 'supper', id }, e = this.thing(s, m, dish(id), SUPPERS[id].text); if (left) e.querySelector('b')!.append(make(`<em>Eaten</em>`)); body.append(e); }
   }
   /** What is waiting to be mended, and then the three racks. However many weapons he finds, this page stays this long. */
   private bench(body: HTMLElement, s: State) {
@@ -131,8 +133,7 @@ export class Trades {
 
   // ---- what there is to collect
   private tile(id: string, pic: string, name: string, note: string, has: boolean, f?: () => void) { const b = button(`tile${has ? ' has' : ''}`, `<span class="pic">${pic}</span><b>${name}</b><small>${note}</small>`, f ?? (() => { this.seen = this.seen === id ? null : id; this.h.redraw(); }), !has && !f); b.setAttribute('aria-pressed', String(this.seen === id)); return b; }
-  private shelf(body: HTMLElement, s: State, job: JobId) {
-    if (job === 'fight') return this.foes(body, s);
+  private shelf(body: HTMLElement, s: State, job: WorkId) {
     if (job === 'cook') {
       body.append(make('<p class="note">Every supper he has cooked at least once.</p>')); const g = make('<div class="tiles three"></div>');
       for (const id of SUPPER_IDS) { const n = s.cooked?.[id] ?? 0; g.append(this.tile(id, dish(id), SUPPERS[id].name, n ? `Cooked ${count(n, 'time')}` : 'Not yet', !!n)); } body.append(g);
@@ -158,10 +159,10 @@ export class Trades {
   private about(s: State, id: string, at: SpotId) {
     const f = FINDS[id as FindId]; if (!f) { const k = KEEPS[id as KeepId]; return make(`<div class="about">${find(id as KeepId)}<p><b>${k.name}</b><q>${k.quip}</q></p></div>`); }
     const pot = SPOTS[at].job === 'forage', uses = pot ? SUPPER_IDS.filter((k) => SUPPERS[k].needs.includes(id as FindId)).map((k) => SUPPERS[k].name) : [...brokenOf(s).filter((w) => MENDS[w]?.finds[id as FindId]).map((w) => `mending the ${ITEMS[w].name}`), ...ALTER_IDS.filter((k) => ALTERS[k].find === id && !crafted(s, k) && rackOpen(s, ALTERS[k].grip)).slice(0, 3).map((k) => ALTERS[k].name)];
-    const e = make(`<div class="about">${find(id as FindId)}<p><b>${f.name}</b><q>${f.quip}</q>${uses.length ? ` For ${uses.join(', ')}.` : ''}</p></div>`); e.append(button('do', pot ? 'Cook' : 'Tinker', () => { this.open(pot ? 'cook' : 'tinker'); this.h.redraw('top'); })); return e;
+    const e = make(`<div class="about">${find(id as FindId)}<p><b>${f.name}</b><q>${f.quip}</q>${uses.length ? ` For ${uses.join(', ')}.` : ''}</p></div>`); e.append(button('do', pot ? 'Cook' : 'Repair', () => { this.open(pot ? 'cook' : 'tinker'); this.h.redraw('top'); })); return e;
   }
   private foes(body: HTMLElement, s: State) {
-    const met = new Set<FoeId>();
+    const met = new Set<FoeId>(), all = foes(); body.append(make(`<p class="note">Everything he has beaten, ${all.filter((f) => s.beaten?.[f]).length} of ${all.length}. Some of them teach him something.</p>`));
     for (const r of REGIONS) {
       const all = ([...r.foes, r.boss] as FoeId[]).filter((f) => !met.has(f)); all.forEach((f) => met.add(f)); if (!all.length) continue;
       body.append(make(`<h3>${r.name}<span>${all.filter((f) => s.beaten?.[f]).length} of ${all.length}</span></h3>`)); const g = make('<div class="tiles two foes"></div>');
@@ -172,14 +173,14 @@ export class Trades {
   // ---- what the job has taught him
   private tree(body: HTMLElement, s: State, job: WorkId) {
     const R = ROOTS[job], left = spare(s, job), n = jobMarks(s, job), sides = (['trunk', 'hand', 'idle'] as const), name = (k: Knot['side']) => (k === 'trunk' ? 'Basics' : R[k]), line = lineOf(job, this.side), at = alongOf(s, job, this.side), open = lineOpen(s, job, this.side);
-    const top = make(`<div class="purseline"><p><b class="pts">${left}</b>${left === 1 ? 'point' : 'points'} to spend<small>${n < 10 ? `${JOBS[job].name} earns the next at ${MARKS[n]} ${job === 'cook' ? 'stirs' : job === 'tinker' ? 'blows' : job === 'dig' ? 'loads' : 'hauls'}. ${s.worked?.[job] ?? 0} so far.` : 'All ten earned.'}</small></p></div>`);
+    const top = make(`<div class="purseline"><p><b class="pts">${left}</b>${left === 1 ? 'mark' : 'marks'} to spend<small>${n < 10 ? `${JOBS[job].name} earns the next at ${MARKS[n]} ${job === 'cook' ? 'stirs' : job === 'tinker' ? 'blows' : job === 'dig' ? 'loads' : 'hauls'}. ${s.worked?.[job] ?? 0} so far.` : 'All ten earned.'}</small></p></div>`);
     if (n > left) top.append(button('aimed', 'Take all back', () => this.h.act(uproot(s, job)), s.bossRun)); body.append(top);
     body.append(dividers(sides.map((k) => ({ name: name(k), note: `${alongOf(s, job, k)} of ${lineOf(job, k).length}`, ready: left > 0 && lineOpen(s, job, k) && alongOf(s, job, k) < lineOf(job, k).length, on: k === this.side, go: () => { this.side = k; this.fresh = -1; this.h.redraw(); } }))));
-    body.append(make(`<p class="note">${this.side === 'trunk' ? 'These come first. After them he can go either way, and ten points reach the end of one.' : `This side ${R.hint[this.side === 'hand' ? 0 : 1]}.${open ? '' : ' It opens when all the Basics are his.'}`}</p>`));
+    body.append(make(`<p class="note">${this.side === 'trunk' ? 'These come first. After them he can go either way, and ten marks reach the end of one.' : `This side ${R.hint[this.side === 'hand' ? 0 : 1]}.${open ? '' : ' It opens when all the Basics are his.'}`}</p>`));
     line.forEach(({ knot: k, step, text }, i) => {
       const his = i < at, next = i === at && open, last = step === k.steps.length - 1, title = last ? k.rule : step ? `${k.name} ${step + 1}` : k.name, before = i ? line[i - 1] : null, why = his ? 'He has it' : next ? 'Next' : i ? `After ${before!.step === before!.knot.steps.length - 1 ? before!.knot.rule : before!.step ? `${before!.knot.name} ${before!.step + 1}` : before!.knot.name}` : 'After the Basics';
       const e = make(`<article class="mc ${his ? 'his' : next ? 'next' : 'no'}${this.fresh === i ? ' landed' : ''}">${disc(ICO[k.id], his ? 'on' : 'cool')}<div><b>${title}</b><small class="st">${last && !k.price ? 'Rule. ' : k.price ? 'End of the line. ' : ''}${why}</small><p>${text}</p>${k.price ? `<p class="cost">But: ${k.price}</p>` : ''}</div></article>`);
-      if (next) { const b = button(`unlock${left ? '' : ' poor'}`, left ? 'Unlock<small>1 point</small>' : 'Locked<small>Needs 1 point</small>', () => { this.fresh = i; this.h.act(learn(s, job, this.side)); }, !left); b.setAttribute('aria-label', `${left ? 'Unlock' : 'Needs 1 point'}: ${title}`); e.append(b); }
+      if (next) { const b = button(`unlock${left ? '' : ' poor'}`, left ? 'Learn<small>1 mark</small>' : 'Locked<small>Needs 1 mark</small>', () => { this.fresh = i; this.h.act(learn(s, job, this.side)); }, !left); b.setAttribute('aria-label', `${left ? 'Learn' : 'Needs 1 mark'}: ${title}`); e.append(b); }
       else if (his && i === at - 1 && canUnlearn(s, job, this.side)) e.append(button('give', 'Give back', () => { this.fresh = -1; this.h.act(unlearn(s, job, this.side)); }));
       body.append(e);
     });
@@ -189,10 +190,12 @@ export class Trades {
   /** Scrolls the page and nothing round it, which the browser's own way would shift too. */
   private to(what: string, top = false) { const b = this.h.sheet.querySelector<HTMLElement>('.body'), e = b?.querySelector<HTMLElement>(what); if (!b || !e) return; const y = e.getBoundingClientRect(), r = b.getBoundingClientRect(), foot = r.bottom - 100; if (top) b.scrollTop += y.top - r.top - 6; else if (y.bottom > foot) b.scrollTop += y.bottom - foot; }
 }
+/** How long what he has eaten will last. */
+export const lasting = (n: number[]) => { const most = Math.max(...n); return most > 1 ? `Lasts until he has beaten ${most} more bosses` : 'Lasts until he beats a boss'; };
 /** What the Jobs list says a job is up to. */
 export const standing = (s: State, job: WorkId) => {
   if (job === 'forage' || job === 'dig') { const id = spotOf(s, job); return `${SPOTS[id].name}. ${FINDS[SPOTS[id].find!].name} in ${count(nextFind(s, id), job === 'dig' ? 'load' : 'haul')}`; }
   const m = s.making; if (m && benchFor(m) === job) return `${nameOf(m)}, ${Math.floor(m.done)} of ${m.paid.blows} done`;
-  if (job === 'cook') return s.suppers?.length ? `${s.suppers.map((x) => SUPPERS[x.id].name).join(' and ')}, ${s.suppers.map((x) => x.left).join(' and ')} fights left` : 'Nothing in him yet';
+  if (job === 'cook') return s.suppers?.length ? `${s.suppers.map((x) => SUPPERS[x.id].name).join(' and ')}, ${lasting(s.suppers.map((x) => x.bosses)).replace('Lasts ', '')}` : 'Nothing in him yet';
   const n = brokenOf(s).length; return n ? `${count(n, 'weapon')} to mend` : fitted(s, handOf(s));
 };

@@ -115,8 +115,8 @@ export interface State {
   /** What he is out gathering for, and what is on the bench with the blows struck and tapped so far. */
   goal?: Make;
   making?: Make & { done: number; tapped: number; paid: Price };
-  /** Meals in him, and the fights each still covers. */
-  suppers?: { id: SupperId; left: number }[];
+  /** Meals in him, and how many more bosses he has to beat before each wears off. */
+  suppers?: { id: SupperId; bosses: number }[];
   /** Upgrades he has made, which of them are fitted to each rack, and how often he has cooked each supper. */
   crafted?: AlterId[];
   racks?: Partial<Record<Grip, AlterId[]>>;
@@ -130,6 +130,8 @@ export interface State {
   /** Foes beaten since a tree first cared, and seconds since the night lines last came in. */
   passed?: number;
   lines?: number;
+  /** What people in Gloomreach have asked of him: how many steps are behind him, and where the count stood when they asked for the next. */
+  errands?: Partial<Record<'manual', { step: number; from: number }>>;
   /** Steps taken in each knot of a job's root. */
   jobKnots?: Record<KnotId, number>;
   /** You tapped this haul as it came. */
@@ -485,7 +487,7 @@ function lands(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev:
   for (const x of again) if (x.t === 'land' && first?.t === 'land') { first.amount += x.amount; first.flare ||= x.flare; if (x.crit) first.crit ??= x.crit; } else ev.push(x);
 }
 /** Something he has done, rather than beaten or paid for, has taught him this. */
-function deed(s: State, id: SkillId, ev: Event[]) {
+export function deed(s: State, id: SkillId, ev: Event[]) {
   if (s.learnt?.includes(id)) return; s.learnt = [...(s.learnt ?? []), id]; s.freshSkills = [pageOf(id)!.id, ...(s.freshSkills ?? [])]; ev.push({ t: 'learn', id });
 }
 
@@ -712,10 +714,10 @@ export function blowIn(e: Enemy): number {
   return 9;
 }
 
-/** Every fight takes one off what a supper has left, won or lost. */
+/** Every boss he beats takes one off what a supper has left. */
 function digest(s: State) {
   if (!s.suppers) return;
-  const out = s.suppers.filter((m) => m.left <= 1); s.suppers = s.suppers.map((m) => ({ ...m, left: m.left - 1 })).filter((m) => m.left > 0);
+  const out = s.suppers.filter((m) => m.bosses <= 1); s.suppers = s.suppers.map((m) => ({ ...m, bosses: m.bosses - 1 })).filter((m) => m.bosses > 0);
   for (const { id } of out) {
     if (rule(s, 'stock')) for (const k of SUPPERS[id].needs) s.finds = { ...s.finds, [k]: findsOf(s, k) + 1 };
     if (rule(s, 'same') && canMake(s, { what: 'supper', id })) { pay(s, priceOf(s, { what: 'supper', id })); serve(s, id, 0); }
@@ -735,7 +737,7 @@ function quiet(s: State, job: 'forage' | 'dig', ev: Event[]) { const what = job 
 const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 
 function win(s: State, e: Enemy, ev: Event[]) {
-  digest(s); pockets(s, ev);
+  pockets(s, ev);
   const r = FOES[e.id].reward;
   const gold = Math.round(paid(s.mile) * r * (works(s, 'merchant') ? 1.15 : 1) * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold') * (ate(s, 'chowder') ? 1.25 : 1));
   // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
@@ -753,7 +755,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   if (works(s, 'cook')) mend(s, s.party[0], maxHp(s) * 0.15, ev);
   if (works(s, 'ladle') && rand(s) < 0.25) s.scrap = (s.scrap ?? 0) + 1;
   for (const k of ITEM_IDS) if (ITEMS[k].wins && ITEMS[k].foe === e.id && s.beaten[e.id]! >= ITEMS[k].wins!) bring(s, k, ev);
-  if (s.bossRun) study(s, ev); else hunt(s, ev);
+  if (s.bossRun) { study(s, ev); digest(s); } else hunt(s, ev);
   finds(s, ev);
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
@@ -816,6 +818,9 @@ const plain = (s: State, id: KnotId) => Math.min(taken(s, id), 2);
 export const rule = (s: State, id: KnotId) => { const n = taken(s, id); return n > 0 && n >= (knotOf(id)?.knot.steps.length ?? 99); };
 /** Marks earned at a job and not yet spent on its root. */
 export const spare = (s: State, job: WorkId) => jobMarks(s, job) - ROOTS[job].knots.reduce((n, k) => n + taken(s, k.id), 0);
+/** A job has nothing to teach until he has done a fair bit of it. */
+export const TRICKS_AT = 3;
+export const treeOpen = (s: State, job: WorkId) => jobMarks(s, job) >= TRICKS_AT || ROOTS[job].knots.some((k) => taken(s, k.id) > 0);
 /** One side of a job's tree, or its trunk, as a plain line of steps from first to last. */
 export const lineOf = (job: WorkId, side: Knot['side']) => ROOTS[job].knots.filter((k) => k.side === side).flatMap((k) => k.steps.map((text, i) => ({ knot: k, step: i, text })));
 /** How far along that line he is, and whether the next step on it is his to take. */
@@ -1007,8 +1012,8 @@ function workTurn(s: State, job: WorkId, ev: Event[]) {
 }
 /** A supper goes down him, on top of another only if he has the room. */
 function serve(s: State, id: SupperId, tapped: number) {
-  const left = Math.round((COOK.lasts + 10 * plain(s, 'seconds')) * (rule(s, 'stir') && tapped >= 5 ? 1.5 : 1) * (rule(s, 'hot') ? 0.5 : 1)), others = (s.suppers ?? []).filter((x) => x.id !== id);
-  s.suppers = [...others.slice(rule(s, 'seconds') ? -1 : others.length), { id, left }]; s.cooked = { ...s.cooked, [id]: (s.cooked?.[id] ?? 0) + 1 };
+  const bosses = 1 + +(rule(s, 'stir') && tapped >= 5), others = (s.suppers ?? []).filter((x) => x.id !== id);
+  s.suppers = [...others.slice(rule(s, 'seconds') ? -1 : others.length), { id, bosses }]; s.grub = (s.grub ?? 0) + plain(s, 'seconds'); s.cooked = { ...s.cooked, [id]: (s.cooked?.[id] ?? 0) + 1 };
 }
 function finish(s: State) {
   const m = s.making!; delete s.making;
@@ -1044,7 +1049,7 @@ export function step(s: State): Event[] {
   if (e.hp > 0) foeTurn(s, e, ev);
   if (e.hp <= 0) { win(s, e, ev); return ev; }
   if (s.party[0].hp <= 0) {
-    const boss = s.bossRun; if (boss) s.beatenBy = e.id; digest(s);
+    const boss = s.bossRun; if (boss) { s.beatenBy = e.id; if (rule(s, 'hot')) digest(s); }
     s.party[0].hp = 0; s.party[0].casting = null; if (s.party[0].turned) shrink(s, s.party[0], ev);
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;
     // a fall costs him a little of the room, never all of it
@@ -1203,6 +1208,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   grow(s, []); if (s.form && !s.forms!.includes(s.form)) s.form = null; if (!s.form) for (const f of s.party) { delete f.turned; delete f.fury; }
   for (const f of s.party) { f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) ? x : null)); if (f.queued && !unlocked(s, f.queued)) f.queued = null; }
   if (s.job && !JOBS[s.job]) s.job = 'fight';
+  // from when a supper lasted so many fights, and not until the next boss fell
+  s.suppers = s.suppers?.filter((m) => SUPPERS[m.id]).map(({ id, bosses }) => ({ id, bosses: bosses ?? 1 })); if (!s.suppers?.length) delete s.suppers;
   // from when scrap bought gear ranks and was worth more the deeper he was: a fair heap of the new sort
   if (!s.jobKnots) { s.jobKnots = {}; s.scrap = Math.min(120, s.scrap ?? 0); delete s.bench; delete s.blows; }
   // from when every weapon took the same three changes, cooking was tinkering, and a job's tree taught him to fight
