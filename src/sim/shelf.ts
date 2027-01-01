@@ -1,7 +1,8 @@
 import { SKILLS, type SkillId } from './data';
 import { type State, unlocked, wear } from './engine';
 import { SPOTS4 } from './hoard';
-import { PAGE, PAGES, type Shelf, pageOf, settle, works as suits } from './library';
+import { FIRST_KEPT, type FileId, PAGE, PAGES, type Shelf, pageOf, rumoursFor, settle, works as suits } from './library';
+import { openTo } from './depth';
 
 /* The filing cabinet, looking straight at his save. Nothing is kept twice: what the cabinet changes here is changed in the save itself. */
 export function shelfOf(s: State): Shelf {
@@ -17,6 +18,9 @@ export function shelfOf(s: State): Shelf {
     get points() { return s.level - 1; }, set points(_) { /* one a level */ },
     get met() { return s.used?.kindle && s.used.gale ? ['arson' as const] : []; }, set met(_) { /* opened by what he has done */ },
     get wanted() { return s.wanted ?? null; }, set wanted(v) { s.wanted = v; },
+    get kept() { return (s.kept ?? FIRST_KEPT) as FileId[]; }, set kept(v) { s.kept = v; },
+    get rumours() { return rumoursFor(this.known, openTo(s).map((r) => r.id)); }, set rumours(_) { /* follows from where he can go */ },
+    get pinned() { return s.pinned && this.rumours.includes(s.pinned) ? s.pinned : null; }, set pinned(v) { s.pinned = v; },
     get places() { return s.steps!; }, set places(v) { s.steps = v; },
     get notes() { return s.notes ?? 0; }, set notes(v) { s.notes = v; },
     get forms() { return s.forms!; }, set forms(_) { /* won, never bought */ },

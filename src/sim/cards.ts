@@ -1,12 +1,34 @@
 import type { State } from './engine';
+import { type SkillId, markOf } from './data';
+import { FILE_OF, FIRST_KEPT } from './library';
 
 /* What the filing cabinet means in a fight: whether a card is his, what a slot's level brings, and what each form may do. */
 const sets = new WeakMap<string[], { n: number; of: Set<string> }>();
 /** Whether a card has been unlocked, by the name it has in a save. Asked many times a tick, so the answer is kept until his cards change. */
 export function has(s: State, card: string): boolean {
+  const own = KNACKS[card]; if (own) return markOf(s.used?.[own.skill] ?? 0) >= KNACK_AT;
   const all = s.cards; if (!all?.length) return false;
-  let k = sets.get(all); if (!k || k.n !== all.length) sets.set(all, k = { n: all.length, of: new Set(all) }); return k.of.has(card);
+  let k = sets.get(all); if (!k || k.n !== all.length) sets.set(all, k = { n: all.length, of: new Set(all) }); if (!k.of.has(card)) return false;
+  // a habit is at work only while its drawer is one of the two kept open
+  const f = FILE_OF[card]; return !f || (s.kept ?? FIRST_KEPT).includes(f);
 }
+
+/** The mark at which a skill learns something about itself. */
+export const KNACK_AT = 5;
+/** What each skill learns at that mark. These were passives bought with points; now they come from using the skill, and the fight still asks for them by their old names. Names and lines are drafts. */
+export const KNACKS: Record<string, { skill: SkillId; name: string; text: string; line: string }> = {
+  'not-fair': { skill: 'bonk', name: 'Not Fair', text: 'Counts a trapped foe as a staggered one.', line: 'It was not a duel. It was a foot in a trap.' },
+  'bad-mood': { skill: 'frenzy', name: 'Bad Mood', text: 'Lasts 3 seconds longer.', line: 'I was nearly done. Then I remembered something else.' },
+  'big-mouthful': { skill: 'bite', name: 'Big Mouthful', text: 'Can heal twice as much at a time.', line: 'Chewing is for people with time.' },
+  'pocketful': { skill: 'sand', name: 'Pocketful', text: 'Softens one more hit.', line: 'Bigger pockets. Same sand.' },
+  'bigger-teeth': { skill: 'frost', name: 'Bigger Teeth', text: 'Holds for 3 seconds longer.', line: 'Found a bigger one. It found me first.' },
+  'blow-harder': { skill: 'gale', name: 'Blow Harder', text: 'Ready 4 seconds sooner when it bursts a burn.', line: 'Patched the patch.' },
+  'proper-edge': { skill: 'sharpen', name: 'Proper Edge', text: 'The sharpened skill hits half as hard again.', line: 'You could shave with it. I will not.' },
+  'deeper-bag': { skill: 'rummage', name: 'Deeper Bag', text: 'Takes 3 more seconds off every rest.', line: 'There is a second bottom.' },
+  'double-stitch': { skill: 'snack', name: 'Double Stitch', text: 'Heals again, half as much, 4 seconds later.', line: 'The first one was for practice.' },
+};
+/** What a skill learns at its fifth mark, if that has been written. */
+export const knackOf = (skill: SkillId) => Object.values(KNACKS).find((k) => k.skill === skill);
 
 /** What the three steps of a slot bring: open, then whatever is in it is ready when a fight starts and rests half as long after its first use, then it rests a fifth less as well. */
 export const BREAK_AT = { ready: 2, quick: 3 };

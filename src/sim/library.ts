@@ -1,4 +1,4 @@
-import { FOES, SKILLS, SKILL_IDS, type SkillId } from './data';
+import { FOES, REGIONS, type RegionId, SKILLS, SKILL_IDS, type SkillId } from './data';
 import { type Grip, type ItemId, type Kit, ITEMS } from './hoard';
 
 /* The filing cabinet: drawers, each one sort of goblin he is, with folders inside. A folder is a line of cards, passives and skills, unlocked in order with points from levelling.
@@ -16,15 +16,15 @@ export const FILES: Record<FileId, { name: string; ico: string; about: string; /
 /** What one skill leaves behind for another. `gives` and `takes` are what "goes with" is worked out from. */
 export type Tie = 'burn' | 'trap' | 'stagger' | 'soft' | 'sharp' | 'quick' | 'wait' | 'low';
 export const TIES: Record<Tie, { name: string }> = { burn: { name: 'Burning' }, trap: { name: 'Trapped' }, stagger: { name: 'Staggered' }, soft: { name: 'Softened' }, sharp: { name: 'Sharpened' }, quick: { name: 'Quicker rest' }, wait: { name: 'Held back' }, low: { name: 'Nearly dead' } };
-export type From = 'always' | 'foe' | 'boss' | 'item' | 'deed' | 'tree';
-export const FROMS: Record<From, string> = { always: 'With levels', foe: 'Foes', boss: 'Bosses', item: 'Rare things', deed: 'Things he did', tree: 'Points' };
+export type From = 'always' | 'depth' | 'foe' | 'boss' | 'item' | 'deed' | 'tree';
+export const FROMS: Record<From, string> = { always: 'With levels', depth: 'Found in the depths', foe: 'Foes', boss: 'Bosses', item: 'Rare things', deed: 'Things he did', tree: 'Points' };
 export interface Page { id: string; name: string; file: FileId; ico: string; from: From; where: string; /** The level that brings it, for those that come by themselves. */ level?: number; /** The skill in data.ts. */ skill: SkillId; gives: Tie[]; takes: Tie[]; text: string; /** One dry line about it. Drafts until George has said yes. */ line?: string }
 
 /* name | picture | from | where | gives | takes | folder:step | what it does | its line. Folders are counted: 0 is Basics, 1.1 the first folder inside the first. */
 const BOOK: Record<FileId, string> = {
   unarmed: `
 Headbutt|bonk|always|||stagger,sharp||A run-up and a forehead. Hits twice as hard on a staggered foe.
-Tantrum|frenzy|always||quick|||Swing, cast and recover 40% faster for 6 seconds.
+Tantrum|frenzy|depth||quick|||Swing, cast and recover 40% faster for 6 seconds.
 Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that from a burning foe.
 Hold My Drink|drink|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
 The Five Slaps|slaps|deed|Doctor Marrow’s manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
@@ -49,8 +49,8 @@ Bad Eggs|puffed|foe|Beat The Canary twenty times|wait|burn|1:3|Slows the wind-up
 Wrong Bottle|kindle|deed|Threw three kinds in one fight|||1:4|Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.|They all had labels once.
 Swig|snack|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
   tinker: `
-Patched Bellows|gale|always|||burn||Bursts any burn into one big flare.
-Jaw Trap|frost|always||trap|||Traps the foe for 5 seconds. Everything it does is 40% slower.
+Patched Bellows|gale|depth|||burn||Bursts any burn into one big flare.
+Jaw Trap|frost|depth||trap|||Traps the foe for 5 seconds. Everything it does is 40% slower.
 Sharpen|sharpen|boss|The Sexton|sharp||2:1|The next skill that does damage hits twice as hard.
 Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skills are ready 6 seconds sooner.
 Wind-Up Rat|tinker|always|Born with it||quick||Gnaws at the foe until it winds down. Every other skill he uses winds it up again.|I did not build in the biting.
@@ -58,7 +58,7 @@ Tripwire|wire|tree||stagger||1:1|Set in advance. When the foe starts a big move,
 Kettle|puffed|tree|||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
 Loose Screw|sharpen|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
   mend: `
-Quick Stitches|snack|always|||||Heals a fifth of his health.`,
+Quick Stitches|snack|depth|||||Heals a fifth of his health.`,
   hob: ``,
   arson: `
 Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
@@ -73,13 +73,35 @@ const SKILL_OF = Object.fromEntries(SKILL_IDS.map((k) => [slug(SKILLS[k].name), 
 export const PAGES: Page[] = (Object.keys(BOOK) as FileId[]).flatMap((file) => BOOK[file].trim().split('\n').filter((l) => SKILL_OF[slug(l.split('|')[0])]).map((l) => {
   const [name, ico, from, where, gives, takes, at, words, line] = l.split('|'), ties = (t: string) => (t ? (t.split(',') as Tie[]) : []), id = slug(name), skill = SKILL_OF[id], S = SKILLS[skill], level = from === 'always' ? S.unlock || 1 : undefined;
   if (at) SEAT[id] = { limb: `${file}/${at.split(':')[0]}`, after: +at.split(':')[1] };
-  return { id, name, file, ico, from: from as From, where: level ? (level > 1 ? `Comes at level ${level}` : 'He has always done this') : S.from ? `From ${FOES[S.from].name}` : S.deed ?? (where || 'Unlocked with a point'), level, skill, gives: ties(gives), takes: ties(takes), text: words, line: line || undefined };
+  return { id, name, file, ico, from: from as From, where: level ? (level > 1 ? `Comes at level ${level}` : 'He has always done this') : S.at ? `${REGIONS.find((r) => r.id === S.at!.place)!.name}, depth ${S.at.depth}` : S.from ? `From ${FOES[S.from].name}` : S.deed ?? (where || 'Unlocked with a point'), level, skill, gives: ties(gives), takes: ties(takes), text: words, line: line || undefined };
 }));
 export const PAGE: Record<string, Page> = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 /** The page of a skill in data.ts, if the cabinet has one. */
 export const pageOf = (skill: SkillId): Page | undefined => PAGES.find((p) => p.skill === skill);
 /** The skills that come by themselves by a level. */
 export const byLevel = (level: number) => PAGES.filter((p) => p.level && p.level <= level).map((p) => p.id);
+
+// ---- what kind of thing a skill is, and what it leaves on a foe or wants to find there
+/** Every skill is one of four kinds, and the kind is the shape of its medal everywhere. */
+export type Kind = 'setup' | 'payoff' | 'answer' | 'keep';
+export const KINDS: Record<Kind, { name: string; does: string }> = { setup: { name: 'Sets up', does: 'Leaves the foe in a state that something else wants.' }, payoff: { name: 'Cashes in', does: 'Hits far harder on a foe in the right state.' }, answer: { name: 'Answers', does: 'Stops a big move.' }, keep: { name: 'Keeps him going', does: 'Heals him, or readies his other skills sooner.' } };
+/** The four states a player can see on a foe. The other ties stay in the sentence. */
+export const SEALS = ['burn', 'trap', 'stagger', 'sharp'] as const;
+export type Seal = (typeof SEALS)[number];
+const seals = (l: Tie[]) => SEALS.filter((t) => l.includes(t));
+export const leaves = (p: Page): Seal[] => seals(p.gives), wants = (p: Page): Seal[] => seals(p.takes);
+/** The cast it stops, by the colour the foe shows. */
+export const stops = (p: Page): 'red' | 'violet' | null => (/violet cast/.test(p.text) ? 'violet' : /red cast|big move, it stops/.test(p.text) ? 'red' : null);
+/** Where the rule of thumb below is wrong. */
+const KIND: Record<string, Kind> = { bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep' };
+export const kindOf = (p: Page): Kind => KIND[p.id] ?? (SKILLS[p.skill].rules.includes('counter') ? 'answer' : wants(p).length ? 'payoff' : leaves(p).length ? 'setup' : SKILLS[p.skill].power === 'none' ? 'keep' : 'payoff');
+/** Who among a set of skills meets a seal on this one: those that want what it leaves, or leave what it wants. */
+export const meets = (p: Page, t: Seal, way: 'leaves' | 'wants', among: (string | null)[]) => among.filter((k): k is string => !!k && k !== p.id && !!PAGE[k]).map((k) => PAGE[k]).filter((q) => (way === 'leaves' ? wants(q) : leaves(q)).includes(t));
+/** Where a skill is found, if it is found somewhere: its own depth, its boss's first landing, or where its foe is first met. */
+export function siteOf(p: Page): { place: RegionId; depth: number } | null {
+  const S = SKILLS[p.skill]; if (S.at) return S.at; if (!S.from) return null; const boss = REGIONS.find((r) => r.boss === S.from); if (boss) return { place: boss.id, depth: 5 };
+  const r = REGIONS.find((x) => x.foes.includes(S.from!) || x.later?.[S.from!]); return r ? { place: r.id, depth: r.later?.[S.from] ?? r.foes.indexOf(S.from) + 1 } : null;
+}
 
 /** Why b belongs beside a, or null. What a leaves behind for b comes first. */
 export function goes(a: Page, b: Page): { tie: Tie; first: Page; then: Page } | null {
@@ -102,7 +124,7 @@ const HOLDS: Record<string, Grip> = { 'armed/one-handed': 'one', 'armed/two-hand
 export interface Limb { id: string; name: string; about: string; rungs: Rung[]; fruit: Fruit[]; /** The passive of the folder above that it opens after, counted from 1. */ after: number; limbs: Limb[] }
 /* `Name after n` opens after the nth passive of Basics; one in brackets is inside it. George named Battering Ram, Martial Artist, Barfighting, One-handed, Two-handed and Scrapping. The rest are drafts. */
 const SHAPE: Record<FileId, string> = {
-  unarmed: 'Battering Ram 1, Martial Artist 2, Barfighting 2', armed: 'One-handed 1 (Scrapping), Two-handed 1', alchemy: 'Throwing It 1, Drinking It 1', tinker: 'Traps 1, Odds and Ends 2',
+  unarmed: 'Battering Ram 1, Martial Artist 1, Barfighting 1', armed: 'One-handed 1 (Scrapping), Two-handed 1', alchemy: 'Throwing It 1, Drinking It 1', tinker: 'Traps 1, Odds and Ends 2',
   mend: 'Second Helpings 1', hob: 'Mother’s Side 1, Father’s Side 2', arson: '', gem: '',
 };
 /** Every folder, by id: `armed`, `armed/one-handed`, `armed/one-handed/scrapping`. */
@@ -113,14 +135,11 @@ const THEME: Record<string, string> = { Scrapping: 'Best when it breaks. He was 
    In order: name | what it does | its price | his line. One with a price comes last in its folder, so that it can always be given back. */
 const WRITTEN: Record<string, string> = {
   'unarmed': `
-Not Fair|Headbutt counts a trapped foe as a staggered one.||It was not a duel. It was a foot in a trap.
 Kick Them Down|Every stagger lasts 1 second longer.||The floor helps.`,
   'unarmed/battering-ram': `
 Running Start|The first bare-knuckle skill in every fight hits three times as hard.||Good morning.
 Follow Through|After a bare-knuckle skill, his next swing comes at once and hits twice as hard.||While I was there anyway.`,
   'unarmed/barfighting': `
-Bad Mood|Tantrum lasts 3 seconds longer.||I was nearly done. Then I remembered something else.
-Big Mouthful|Bite can heal twice as much at a time.||Chewing is for people with time.
 Grudge|Every blow he takes makes his next bare-knuckle skill 10% harder, up to twice as hard.||I keep a list. It is mostly drawings.
 Sore Loser|Below half health he is always 40% faster, as if in a Tantrum.|Healing does a third less.|Winning is the only thing I am good at losing at.`,
   'unarmed/martial-artist': `
@@ -128,7 +147,6 @@ Fists First|Bare-knuckle skills hit 25% harder for every one he carries.|His oth
   'armed': `
 Fourth Time Lucky|Every fourth swing hits three times as hard.||I count on my fingers. Then I use them.`,
   'armed/one-handed/scrapping': `
-Pocketful|Pocket Sand softens one more hit.||Bigger pockets. Same sand.
 Bigger Lid|Any block stays up for half a second longer.||Bigger pot, once.
 Behind the Lid|For 3 seconds after any block, everything hurts half as much.||It is nice back here.
 Shove|Blocking a plain blow staggers the foe for a second.||Lids go both ways.`,
@@ -137,13 +155,8 @@ Topped Up|Setting a burning foe alight again adds to the fire, up to three times
 Warm Arm|A bottle thrown straight after another one hits 40% harder.||And another. And another.`,
   'tinker': `
 Quick Fingers|Tinkering skills take no time to use.||Already done. You blinked.
-Spare Parts|Every tinkering skill takes 1 second off the rest of his other learnt skills.||Something is always left over. I never ask what.
-Blow Harder|Patched Bellows is ready 4 seconds sooner when it bursts a burn.||Patched the patch.`,
-  'tinker/traps': `
-Bigger Teeth|Jaw Trap holds for 3 seconds longer.||Found a bigger one. It found me first.`,
+Spare Parts|Every tinkering skill takes 1 second off the rest of his other learnt skills.||Something is always left over. I never ask what.`,
   'tinker/odds-and-ends': `
-Proper Edge|A sharpened skill hits two and a half times as hard, not twice.||You could shave with it. I will not.
-Deeper Bag|Rummage takes 3 more seconds off every rest.||There is a second bottom.
 Perpetual Motion|Every learnt skill rests a third less.|He never swings.|Too busy to hit you. Hold on.`,
   'mend': `
 Thick Skin|Plain blows hurt 12% less.||I moisturise with gravel.
@@ -152,7 +165,6 @@ Stubborn|Once a fight, a blow that would finish him leaves him standing instead.
 Shell|Everything hurts a third less.|Every learnt skill rests a fifth longer.|I live here now.`,
   'mend/second-helpings': `
 Seconds|Grub heals twice as much.||Firsts were good. Seconds are better.
-Double Stitch|Quick Stitches heals again, half as much, 4 seconds later.||The first one was for practice.
 Crust|Healing he does not need is kept, up to 15% extra health.||I am saving it.
 Walking Wounded|He heals from all the damage he does.|He has half as much health.|You should see the other half.`,
   'hob': `
@@ -224,7 +236,7 @@ export const inFile = (f: FileId) => PAGES.filter((p) => p.file === f);
 // ---- what he has, and what may be done with it
 export interface Shelf {
   known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Cards unlocked with points, by cardId. */ unlocked: string[]; /** Points he has ever had: one a level, and a few for quests. */ points: number; /** Hidden drawers that something he did has opened. */ met: FileId[];
-  /** The one skill he is after. */ wanted: string | null; /** How many of its three steps each of his four slots has taken. */ places: number[]; /** What bosses and people teach him. */ notes: number; /** What he has learnt to turn into. */ forms: TemperId[]; /** What he has on him, everything he has found, and which weapons are still broken. The same three as in the game's own save. */ kit: Kit; things: ItemId[]; broken: ItemId[]; /** What he turns into, if anything. */ form: TemperId | null; /** Who sets it off once it is full: the player, or the goblin by himself. */ auto: 'tap' | 'every' | 'boss';
+  /** The one skill he is after. */ wanted: string | null; /** The two drawers kept open. Only their habits are at work. */ kept: FileId[]; /** The sealed skills he can see, and the one he has pinned. */ rumours: string[]; pinned: string | null; /** How many of its three steps each of his four slots has taken. */ places: number[]; /** What bosses and people teach him. */ notes: number; /** What he has learnt to turn into. */ forms: TemperId[]; /** What he has on him, everything he has found, and which weapons are still broken. The same three as in the game's own save. */ kit: Kit; things: ItemId[]; broken: ItemId[]; /** What he turns into, if anything. */ form: TemperId | null; /** Who sets it off once it is full: the player, or the goblin by himself. */ auto: 'tap' | 'every' | 'boss';
 }
 export const total = (l: Limb) => under(l).reduce((n, q) => n + LINE[q.id].length, 0);
 export const takenIn = (s: Shelf, l: Limb) => under(l).reduce((n, q) => n + LINE[q.id].filter((e) => s.unlocked.includes(cardId(q.id, e))).length, 0);
@@ -234,6 +246,12 @@ export const upNext = (s: Shelf, id: string) => { const i = LINE[id].findIndex((
 export const spare = (s: Shelf) => s.points - s.unlocked.length;
 /** What foes and finds teach stays off every page until it is his. Only what points or levels bring can be seen coming. */
 export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || ((p.from === 'tree' || !!p.level) && open(s, p.file));
+/** What is sealed in a folder: found somewhere he can go, not his yet, and only the nearest one in each place. Nothing about it is given away but where, and what is said. */
+export const sealedIn = (s: Shelf, folder: string) => s.rumours.filter((k) => folderOf(k) === folder).map((k) => PAGE[k]);
+/** The nearest thing still to be found in each of these places. */
+export function rumoursFor(known: string[], places: RegionId[]): string[] {
+  return places.flatMap((place) => { const l = PAGES.filter((p) => !known.includes(p.id) && SKILLS[p.skill].rumour && siteOf(p)?.place === place).sort((a, b) => siteOf(a)!.depth - siteOf(b)!.depth); return l[0] ? [l[0].id] : []; });
+}
 /** A hidden drawer is on no page at all until something he did has opened it, or he has a skill that belongs there. */
 export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || (f === 'hob' && !!s.forms.length) || s.known.some((k) => PAGE[k]?.file === f);
 /** A folder is reached once the passive it comes after is his. */
@@ -244,6 +262,15 @@ export function standing(s: Shelf, id: string, i: number): 'his' | 'next' | { af
   const n = upNext(s, id); if (s.unlocked.includes(cardId(id, LINE[id][i]))) return 'his';
   if (i > n) return { after: entryName(id, LINE[id][i - 1]) }; const at = blocks(s, id), up = at && upOf(at); return up ? { after: entryName(up, LINE[up][upTo(up, LIMBS[at].after) - 1]), folder: folderName(up) } : 'next';
 }
+/** The drawer each habit is filed in. Skills are not here: a skill works whatever drawer it came from. */
+export const FILE_OF: Record<string, FileId> = Object.fromEntries(Object.entries(LINE).flatMap(([limb, l]) => l.filter((e) => 'rung' in e).map((e) => [cardId(limb, e), treeOf(limb)])));
+/** How many drawers can be kept open, and which two are open before he has chosen. */
+export const KEPT = 2, FIRST_KEPT: FileId[] = ['unarmed', 'armed'];
+/** The two drawers a save from before this rule starts with: those he has put the most points in. */
+export const firstKept = (unlocked: string[]): FileId[] => { const n = (f: FileId) => unlocked.filter((k) => FILE_OF[k] === f).length, l = (Object.keys(FILES) as FileId[]).filter(n).sort((a, b) => n(b) - n(a)).slice(0, KEPT); return [...l, ...FIRST_KEPT.filter((f) => !l.includes(f))].slice(0, KEPT); };
+export const awake = (s: Shelf, f: FileId) => s.kept.includes(f);
+/** Opens a drawer or shuts it. False when two are open already. */
+export function keep(s: Shelf, f: FileId) { if (awake(s, f)) { s.kept = s.kept.filter((k) => k !== f); return true; } if (s.kept.length >= KEPT || !open(s, f)) return false; s.kept = [...s.kept, f]; return true; }
 /** Unlocks the next card in a folder for a point, and says which it was. */
 export function unlock(s: Shelf, id: string): Entry | null {
   const n = upNext(s, id), e = LINE[id][n]; if (!e || !open(s, treeOf(id)) || standing(s, id, n) !== 'next' || spare(s) < 1) return null; s.unlocked.push(cardId(id, e));
