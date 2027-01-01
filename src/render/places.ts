@@ -30,7 +30,7 @@ function patch(group: THREE.Group, at: THREE.Vector3, prize: Kit, tall: number) 
 
 /** A canary the size of a cottage, asleep on what he came for. */
 export function* loft(): Building {
-  const { group, at, r, rr, s, eye, view, light, set } = room(211, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#143038', haze: 0.03, mist: '#3a8088', mistK: 0.5, focus: 17, near: 0.09, far: 0.24, blur: 0.36, air: 0.017, exposure: 1.18, behind: 0.5, ...CLEAR });
+  const { group, at, r, rr, s, eye, view, light, set } = room(211, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#143038', haze: 0.03, mist: '#3a8088', mistK: 0.5, focus: 17, near: 0.09, far: 0.24, blur: 0.36, air: 0.017, exposure: 1.18, behind: 0.65, ...CLEAR });
   light('#5a98a0', '#0c0a0c', 0.85, '#8fd8dc', 2.6, [-10, 18, -8]);
   const WOOD = ['6a4a34', '7e5a3e', '58402e'];
   // the beam he sits on, as wide as a road, and the posts that hold it
@@ -201,7 +201,7 @@ export function* wreck(): Building {
 const STEP = 0.86;
 /** A church bell the right way up for soup. */
 export function* bell(): Building {
-  const { group, at, r, rr, s, eye, view, light, set } = room(631, 5, [0.2, 3.1, 17], { aim: [0.9, 2.6, 0], fov: 34, at: [0.42, 0.82], room: [5, 6.6], back: '#1c4048', haze: 0.027, mist: '#3a8088', mistK: 0.45, focus: 17, near: 0.09, far: 0.24, blur: 0.24, air: 0.018, exposure: 1.18, behind: 0.5, ...CLEAR }), BX = 1.42, BZ = 0.35;
+  const { group, at, r, rr, s, eye, view, light, set } = room(631, 5, [0.2, 3.1, 17], { aim: [0.9, 2.6, 0], fov: 34, at: [0.42, 0.82], room: [5, 6.6], back: '#1c4048', haze: 0.027, mist: '#3a8088', mistK: 0.45, focus: 17, near: 0.09, far: 0.24, blur: 0.24, air: 0.018, exposure: 1.18, behind: 0.8, ...CLEAR }), BX = 1.42, BZ = 0.35;
   light('#5a98a0', '#120c0a', 0.8, '#80d0dc', 1.6, [-8, 14, -10]);
   // the bell on its crown over the fire: one lip, one waist, three bands
   { const k = new Kit(0, 0), GOLD = 'c88c3c', prof: [number, number][] = [[0.14, 0.36], [0.42, 0.4], [0.56, 0.56], [0.62, 0.86], [0.7, 1.14], [0.86, 1.36], [1.06, 1.48], [1.1, 1.56]];
