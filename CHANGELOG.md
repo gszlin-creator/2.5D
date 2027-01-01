@@ -16,6 +16,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - The line about his new looks no longer sounds as if he had put on his oddities, and an empty oddity place no longer shows a boot.
 
 To try: Places, go back to the Tithe Chapel and watch him fight for a minute. Then push on into the next new place and see if its first room feels hard and its last one easy.
+
 ## 0.22 · A new Hobgoblin · 1 Jan 2027
 
 - The Hobgoblin has a new body: narrow bare shoulders, strong arms, a belly in rolls, huge thighs and broad bare feet with claws. He gets wider all the way down.
