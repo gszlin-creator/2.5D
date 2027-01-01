@@ -182,7 +182,10 @@ export class Stage {
     });
   }
   /** Before the first picture: everything it is drawn with is made at once, side by side, while the loading page is up. */
-  async light() { const { shaders } = this; shaders.ask(under([this.scene], (o) => o !== this.site?.group && [...this.sites.values()].some((s) => s.group === o)), this.cam, this.scene); this.studio.ahead(shaders); await shaders.done(); this.coat(); }
+  async light() {
+    const { shaders } = this, id = this.foe || this.job ? null : this.soon[0]; if (id) { const b = this.solids.get(id) ?? this.body(id); b.ahead(Infinity); shaders.ask(under([b.mesh]), this.cam, this.scene); } // the first foe is seconds away
+    shaders.ask(under([this.scene], (o) => o !== this.site?.group && [...this.sites.values()].some((s) => s.group === o)), this.cam, this.scene); await shaders.done(); this.coat();
+  }
   /** The surfaces of the world are painted once, as soon as there is something to paint them with. */
   private coated = false; private coat() { if (!this.coated) { paintSurfaces(this.gl); this.coated = true; } }
   private prepare() {
@@ -264,6 +267,8 @@ export class Stage {
     this.scene.fog = this.haze;
     this.scene.add(this.world.group, this.hero.mesh, this.sun, this.sun.target, this.amb, this.lamp, ...this.posts, this.burst, this.sky, this.sparks.points, this.art.group, this.motes, this.shafts, this.papers.mesh, this.loose.group, this.payoff.group, this.cam);
     this.cam.add(this.receipt.mesh);
+    // what is here already is asked for at once, and is made while the rest is being set out
+    this.studio.ahead(this.shaders); this.shaders.ask(under([this.scene]), this.cam, this.scene);
   }
 
   /** Give back what graphics memory can be made again, while something else has the screen. Nothing may be drawn until `wake`. */
