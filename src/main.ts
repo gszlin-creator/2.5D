@@ -130,7 +130,7 @@ function frame(now: number) {
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
-  if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => setTimeout(() => { panel.dressed(stage.face()); panel.pay(); })); } // his pictures take a moment, so they are taken while the page turns
+  if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => { panel.dressed(stage.face()); panel.pay(); }); } // his pictures take a moment, so they are taken while the page turns
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
   sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
