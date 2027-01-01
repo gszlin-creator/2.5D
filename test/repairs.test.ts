@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { REGIONS, SKILLS, bossFor } from '../src/sim/data';
-import { type State, catchUp, makeEnemy, maxHp, newGame, step, unlocked } from '../src/sim/engine';
-import { EASE, leftAt } from '../src/sim/footing';
+import { SKILLS } from '../src/sim/data';
+import { type State, catchUp, maxHp, newGame, step, unlocked } from '../src/sim/engine';
 import { asked } from '../src/sim/measure';
 import { tuck } from '../src/sim/library';
 import { shelfOf } from '../src/sim/shelf';
-
-describe('how tough a place is', () => {
-  it('leaves a cleared place at the room where its boss last fell', () => {
-    expect(leftAt(6, 'chapel')).toBe(5); expect(leftAt(20, 'chapel')).toBe(5); expect(leftAt(25, 'chapel')).toBe(5); expect(leftAt(26, 'chapel')).toBe(25); expect(leftAt(26, 'rootvault')).toBe(20); expect(leftAt(41, 'rootvault')).toBe(40);
-    for (let m = 6; m < 90; m++) for (const r of REGIONS) { const at = leftAt(m, r.id); if (at < m) expect(bossFor(at)).toBe(r.boss); }
-  });
-  it('opens a new place hard and ends it easy, but not the first', () => {
-    const hp = (m: number) => makeEnemy('cutpurse', m).maxHp; expect(hp(6) / hp(5)).toBeGreaterThan(1.5); expect(hp(26)).toBeGreaterThan(hp(30)); expect(hp(1)).toBe(makeEnemy('cutpurse', 1).hp); expect(EASE[0]).toBeGreaterThan(EASE[4]);
-    for (let m = 2; m <= 3; m++) expect(hp(m)).toBeGreaterThan(hp(m - 1));
-  });
-  it('keeps every boss ahead of the foes around him', () => { const over = (m: number) => makeEnemy('watchman', m).maxHp / makeEnemy('cutpurse', m).maxHp; expect(over(45)).toBeGreaterThan(over(5)); });
-});
 
 describe('what he picks up', () => {
   it('goes into an empty slot, never over one he chose, and only with the right thing in his hand', () => {

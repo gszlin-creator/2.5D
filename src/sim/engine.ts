@@ -1,14 +1,13 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type Grip, type WeaponId, WEAPONS, WEAPON_IDS,
-  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, type RegionId, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
+  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
   BOSS_EVERY, WORK_IDS, bossFor, lookOf, regionAt, roomOf, isBossMile, xpFor,
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
 import { CARDS, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
-import { OLD_PAY, leftAt, toughness } from './footing';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
@@ -249,21 +248,21 @@ function opening(s: State, e: Enemy) {
 }
 
 export function makeEnemy(id: FoeId, mile: number): Enemy {
-  const f = FOES[id], by = toughness(id, mile), hp = Math.round(62 * by.hp * f.hp);
-  return { id, hp, maxHp: hp, dmg: 7 * by.dmg * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+  const f = FOES[id], hp = Math.round(62 * growth(mile, ...TOUGHER.hp) * f.hp);
+  return { id, hp, maxHp: hp, dmg: 7 * growth(mile, ...TOUGHER.dmg) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
 }
 
 function spawn(s: State, ev: Event[]) {
   let id: FoeId;
   if (s.bossRun) id = bossFor(s.mile);
-  // a place he goes back to is as he left it
+  // the neighbours have heard about him: a place he goes back to fights as hard as the deepest room, and pays as well
   else if (s.place) { const { foes } = placeOf(s); id = foes[Math.floor(rand(s) * foes.length)]; }
   else {
     // each room opens with a new face, then mixes in the ones already met
     const { foes } = regionAt(s.mile), room = roomOf(s.mile);
     id = !s.kills && room <= foes.length ? foes[room - 1] : foes[Math.floor(rand(s) * Math.min(room, foes.length))];
   }
-  s.enemy = makeEnemy(id, s.place && !s.bossRun ? leftAt(s.mile, s.place) : s.mile);
+  s.enemy = makeEnemy(id, s.mile);
   s.mode = 'fight';
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
@@ -741,7 +740,7 @@ const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 
 function win(s: State, e: Enemy, ev: Event[]) {
   pockets(s, ev);
-  const r = FOES[e.id].reward * (s.place ? OLD_PAY : 1);
+  const r = FOES[e.id].reward;
   const gold = Math.round(paid(s.mile) * r * (works(s, 'merchant') ? 1.15 : 1) * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold') * (ate(s, 'chowder') ? 1.25 : 1));
   // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
   const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));

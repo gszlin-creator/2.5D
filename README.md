@@ -57,7 +57,7 @@ One of everything, never two (`ITEMS` in `src/sim/hoard.ts`): a weapon, a set of
 
 ## Where he fights
 
-He pushes on through the rooms, or goes back to any region whose boss has fallen (`setPlace`, chosen under Places, beside Gloomreach). An old place stays as he left it: its foes are as tough as in the room where he last beat its boss (`leftAt` in `src/sim/footing.ts`), so he goes back and flattens them, and pay three fifths of what his deepest room does (`OLD_PAY`). Only the way on clears rooms. Two things decide where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. A perk holds when passing through, too. Challenging a boss brings him back to it.
+He pushes on through the rooms, or goes back to any region whose boss has fallen (`setPlace`, chosen under Places, beside Gloomreach). Foes there are as tough as in his deepest room and pay as well, so an old place never goes stale, but only the way on clears rooms. Two things decide where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. A perk holds when passing through, too. Challenging a boss brings him back to it.
 
 ## Errands
 
@@ -65,7 +65,7 @@ Somebody in Gloomreach can ask things of him (`src/sim/errands.ts`): a few steps
 
 ## Pace
 
-`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it, and `CREEPS` in `src/sim/footing.ts`. `TOUGHER` is for bosses, who are what stops him. Ordinary foes climb more slowly than he grows (`CREEPS`), and each new place opens harder than it ends (`EASE`). A rank multiplies, so it is always worth the same share, and his level brings them. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured for 0.23, with two simulated players who come for ten minutes three times a day and leave him fighting: room 20 on day one, 35 on day two, 50 on day three, 75 on day five, 100 on day seven or eight, then a stop near 106. With an everyday set of skills an ordinary foe takes about 4 seconds on day one, one to three on days two to five, and three to ten after that. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
+`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A rank multiplies, so it is always worth the same share, and his level brings them. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured before his strength came from levels, with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Not measured again since; the first three bosses now fall at about the same time or sooner. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
 ## The jobs
 

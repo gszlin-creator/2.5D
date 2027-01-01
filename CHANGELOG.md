@@ -4,18 +4,15 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.23 · Old places stay beaten · 1 Jan 2027
+## 0.22.2 · Six small repairs · 1 Jan 2027
 
-- A place he has cleared stays as weak as he left it. Go back to the Tithe Chapel and he goes through it like a door. It pays about three fifths of what his deepest room does for each foe, but they fall much faster.
-- A new place starts hard and ends easy. The first room hits hardest, and by the fifth he is on top of it. Only the very first place opens gently.
-- Ordinary foes grow more slowly than he does, so he gets quicker at them as he levels. Bosses are exactly as tough as before.
 - A new skill goes into an empty slot by itself, and the game says so. It never moves one you chose.
 - The second step of a skill slot now helps against bosses too: the first rest in every fight is half as long. The Eel Omelette does more: after its first use in a fight, each skill is ready again at once.
 - The bars beside Power now mean something. A full bar is enough for the boss ahead, so they drop when a new boss is waiting and fill as he gets stronger.
 - The "Still alive" page lists the skills he learnt while you were away.
 - The line about his new looks no longer sounds as if he had put on his oddities, and an empty oddity place no longer shows a boot.
 
-To try: Places, go back to the Tithe Chapel and watch him fight for a minute. Then push on into the next new place and see if its first room feels hard and its last one easy.
+To try: take a skill out of one slot, play until he learns a new one, and see it go in by itself. Then open Goblin, Loadouts, and look at the bars beside Power.
 
 ## 0.22.1 · The Sexton's shovel · 1 Jan 2027
 
