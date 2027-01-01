@@ -1,5 +1,6 @@
-import { FOES, type FoeId, GRIPS, JOBS, JOBS_LEVEL, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, placeName, regionAt } from './data';
-import { type State, clearedOf, crafted, findsOf, hasKept, isBroken, metFind, spotOpen, unlocked } from './engine';
+import { FOES, type FoeId, GRIPS, JOBS, JOBS_LEVEL, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS } from './data';
+import { type State, crafted, findsOf, hasKept, isBroken, metFind, spotOpen, unlocked } from './engine';
+import { diveOf, foesAt, openTo } from './depth';
 import { ITEMS, type ItemId, SPOTS4, USES } from './hoard';
 import { TAKEN_APART, keepsakeOf } from './keepsakes';
 import { FILES, FROMS, LIMBS, LINE, PAGES, TIES, entryName, folderName, open, shown, standing, treeOf } from './library';
@@ -12,7 +13,7 @@ export const KINDS: Record<Kind, string> = { skills: 'Skills', things: 'Things',
 /** Where the page of a thing is. */
 export type To =
   | { at: 'skill'; id: string } | { at: 'passive'; limb: string } | { at: 'thing'; id: ItemId } | { at: 'find'; id: FindId } | { at: 'keep'; id: KeepId; spot: SpotId } | { at: 'keepsake'; id: ItemId }
-  | { at: 'supper'; id: SupperId } | { at: 'upgrade'; id: AlterId } | { at: 'foe'; id: FoeId } | { at: 'road'; id: RegionId | 'on' } | { at: 'city' } | { at: 'spot'; id: SpotId };
+  | { at: 'supper'; id: SupperId } | { at: 'upgrade'; id: AlterId } | { at: 'foe'; id: FoeId } | { at: 'road'; id: RegionId } | { at: 'city' } | { at: 'spot'; id: SpotId };
 export interface Entry { kind: Kind; name: string; /** What it does, or is. */ text: string; /** Where it is filed, and how he stands with it. */ note: string; his: boolean; to: To; /** Other words that should find it. */ also: string }
 const low = (name: string) => name.replace('The ', 'the ');
 
@@ -29,12 +30,12 @@ export function everything(s: State): Entry[] {
     for (const id of SUPPER_IDS) add('things', SUPPERS[id].name, SUPPERS[id].text, s.suppers?.some((x) => x.id === id) ? 'Supper. Eaten' : 'Supper', !!s.cooked?.[id], { at: 'supper', id }, JOBS.cook.name, ...SUPPERS[id].needs.map((f) => FINDS[f].name));
     for (const id of ALTER_IDS) add('things', ALTERS[id].name, ALTERS[id].text, `Upgrade, ${GRIPS[ALTERS[id].grip]}. ${crafted(s, id) ? 'Made' : 'Not made yet'}`, crafted(s, id), { at: 'upgrade', id }, JOBS.tinker.name, FINDS[ALTERS[id].find].name);
   }
-  for (const id of new Set(REGIONS.flatMap((r) => [...r.foes, r.boss]))) {
-    if (!s.beaten?.[id]) continue; const homes = REGIONS.filter((r) => r.boss === id || r.foes.includes(id)), boss = homes[0].boss === id, k = SKILL_IDS.find((x) => SKILLS[x].from === id);
+  for (const id of new Set(REGIONS.flatMap((r) => [...foesAt(r), r.boss]))) {
+    if (!s.beaten?.[id]) continue; const homes = REGIONS.filter((r) => r.boss === id || foesAt(r).includes(id)), boss = homes[0].boss === id, k = SKILL_IDS.find((x) => SKILLS[x].from === id);
     add('foes', FOES[id].name, k ? (unlocked(s, k) ? `Taught him ${SKILLS[k].name}.` : `Still has ${SKILLS[k].name} to teach.`) : `Beaten ${s.beaten[id]} ${s.beaten[id] === 1 ? 'time' : 'times'}.`, `${boss ? 'Boss of' : 'Lives in'} ${homes.map((r) => r.name).join(' and ')}`, true, { at: 'foe', id }, boss ? 'boss' : '');
   }
   add('places', 'Gloomreach', 'People to talk to, and things to buy with gold.', 'City', true, { at: 'city' }, 'shop');
-  const now = regionAt(s.mile), been = clearedOf(s); for (const r of [now, ...been.filter((x) => x !== now)]) add('places', r.name, PERKS[r.perk].text, been.includes(r) ? 'Cleared' : `He has got to ${placeName(s.mile)}`, true, { at: 'road', id: r === now ? 'on' : r.id }, 'road', ...r.foes.concat(r.boss).filter((f) => s.beaten?.[f]).map((f) => FOES[f].name));
+  for (const r of openTo(s)) add('places', r.name, PERKS[r.perk].text, `He has been to depth ${diveOf(s, r.id).deep}`, true, { at: 'road', id: r.id }, 'road', ...foesAt(r).concat(r.boss).filter((f) => s.beaten?.[f]).map((f) => FOES[f].name));
   if (works) for (const id of SPOT_IDS) { const p = SPOTS[id], can = spotOpen(s, id); add('places', p.name, `${p.doing}. ${p.near}.`, can ? JOBS[p.job].name : `${JOBS[p.job].name}. Beat ${low(FOES[p.after!].name)} to open it`, can, { at: 'spot', id }, p.find && metFind(s, p.find) ? FINDS[p.find].name : ''); }
   return out;
 }

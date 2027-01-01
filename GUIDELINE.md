@@ -27,6 +27,7 @@ A page brings words and says which piece each goes on. How a piece looks and mov
 | Ways | `ways` | Other ways to see the same things (strongest, newest, A to Z), or a setting. |
 | Card | class `bk-card` | One thing: a skill, an item, a foe, a job. Dark is a thing like any other, `his` is cream, `next` has a bright edge and can be had now, `no` has a broken edge and cannot yet. |
 | Tile | class `bk-tile` | A place something goes into. `has` when it is full. |
+| Steps | `steps` | A number he can set, by ones and by tens. |
 | Plaque | `act` | Pressing it does something here. |
 | Pennant | `flag` | Pressing it takes him somewhere. The cream one marks where he is. |
 | Stud | `stud`, or `ready` on a choice | The gold diamond. It means one thing everywhere: there is something for him here. |

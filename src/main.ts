@@ -7,7 +7,8 @@ import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
-import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, placeOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { foesAt, placeOf } from './sim/depth';
+import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
 import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
 import { errandsFor } from './sim/errands';
@@ -45,7 +46,7 @@ const state: State = saved?.state ?? newGame((Math.random() * 2 ** 31) | 0);
 const trial = TRIAL ? await import('./ui/trial') : null;
 if (trial && !saved) trial.begin(state);
 // whoever he may meet first, fetched while the rest is being set out
-const first = [...(state.enemy ? [state.enemy.id] : []), ...placeOf(state).foes]; want(first);
+const first = [...(state.enemy ? [state.enemy.id] : []), ...foesAt(placeOf(state), state.mile)]; want(first);
 
 const foe = document.getElementById('foe')!;
 // clear of the foe's name and health, and elsewhere of his own
@@ -66,7 +67,7 @@ const frameFight = () => {
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
 await told(0.5); stage.wear(looksOf(state));
-const panel = new Panel(Object.assign(document.createElement('canvas'), { width: 68, height: 68 }), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+const panel = new Panel(Object.assign(document.createElement('canvas'), { width: 68, height: 68 }), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.

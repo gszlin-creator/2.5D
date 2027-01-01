@@ -132,9 +132,8 @@ export const SLOT_LEVELS = [1, 1, 1, 1];
 
 export const TICK = 0.1;
 export const RAGE_AFTER = 50;
-export const BOSS_EVERY = 5;
-/** Wins that clear a room: five in the first region, then five more for each region after it, up to twenty. */
-export const killsFor = (mile: number) => 5 * Math.min(4, Math.ceil(mile / BOSS_EVERY));
+/** Wins that take him a depth further: five for the first five depths, then five more for every five after, up to twenty. */
+export const killsFor = (depth: number) => 5 * Math.min(4, Math.ceil(depth / 5));
 export const OFFLINE_CAP_S = 8 * 60 * 60;
 
 export type FoeId = 'cutpurse' | 'spindle' | 'phial' | 'knucklebone' | 'watchman' | 'leechling' | 'hound' | 'crab' | 'wisp' | 'ferryman'
@@ -250,14 +249,12 @@ export const JOB_PACE = 0.05;
 export const GRUB = { heals: 0.08, every: 12 };
 /** Every rank multiplies what its slot does. Its price climbs steeply while there is something new to meet, then only a little faster than what a deeper room pays, so progress slows and never stops. */
 export const RANK = 1.1;
-/** How a foe's health and blows grow from room to room: steeply for the first twenty, gently after. */
-export const growth = (mile: number, steep: number, gentle: number) => steep ** Math.min(19, mile - 1) * gentle ** Math.max(0, mile - 20);
+/** Growth from depth to depth: steeply for the first twenty, gently after. */
+export const growth = (depth: number, steep: number, gentle: number) => steep ** Math.min(19, depth - 1) * gentle ** Math.max(0, depth - 20);
 /** [first, steep, gentle, where it bends] */
 export const PRICE = { xp: [30, 1.75, 1.25, 12] };
 const climb = ([first, steep, gentle, bend]: number[], n: number) => Math.round(first * steep ** Math.min(bend, n) * gentle ** Math.max(0, n - bend));
 export const xpFor = (level: number) => climb(PRICE.xp, level - 1);
-export const TOUGHER = { hp: [1.18, 1.06], dmg: [1.12, 1.04] } as const;
-export const isBossMile = (mile: number) => mile % BOSS_EVERY === 0;
 
 /** The Merchant's notes on a foe: a first impression, and a correction once he has beaten one. */
 export const NOTES: Record<FoeId, [string, string]> = {
@@ -279,8 +276,8 @@ export const NOTES: Record<FoeId, [string, string]> = {
 };
 export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have reached terms.', 'Resting my face.'];
 
-/** It never comes up for air. New regions go deeper or sideways: add one here and its look in src/render/regions.ts.
-    `foes` arrive one new face per room, in this order; `boss` waits in the last. */
+/** It never comes up for air. Four places side by side: add one here and its look in src/render/regions.ts.
+    `foes` arrive one new face a depth, in this order; `later` is who joins them, and from what depth, one line for each; `boss` waits at the landings. */
 export type RegionId = 'chapel' | 'undercroft' | 'pit' | 'rootvault';
 /** What a place is good for. It holds whether he is passing through or has gone back. */
 export type Perk = 'practice' | 'xp' | 'gold' | 'grub';
@@ -290,33 +287,18 @@ export const PERKS: Record<Perk, { text: string; by: number }> = {
   gold: { text: '50% more gold.', by: 1.5 },
   grub: { text: 'One foe in three drops grub.', by: 1 / 3 },
 };
-export interface Region { id: RegionId; name: string; quip: string; perk: Perk; foes: FoeId[]; boss: FoeId }
+export interface Region { id: RegionId; name: string; quip: string; perk: Perk; foes: FoeId[]; later?: Partial<Record<FoeId, number>>; boss: FoeId }
 export const REGIONS: Region[] = [
-  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial', 'knucklebone'], boss: 'watchman' },
-  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], boss: 'ferryman' },
-  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['knucklebone', 'crow', 'cap', 'spindle'], boss: 'toad' },
-  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['phial', 'cairn', 'crow', 'wisp'], boss: 'moth' },
+  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial', 'knucklebone'], later: { wisp: 12 }, boss: 'watchman' },
+  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], later: { knucklebone: 12 }, boss: 'ferryman' },
+  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['knucklebone', 'crow', 'cap', 'spindle'], later: { cairn: 12, crab: 25 }, boss: 'toad' },
+  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['phial', 'cairn', 'crow', 'wisp'], later: { leechling: 12, cap: 25 }, boss: 'moth' },
 ];
-/** Rooms are counted from the first, five to a region; after the last region it starts again, a floor further down. */
-export const regionAt = (mile: number) => REGIONS[Math.floor((mile - 1) / BOSS_EVERY) % REGIONS.length];
-export const roomOf = (mile: number) => ((mile - 1) % BOSS_EVERY) + 1;
-export const floorOf = (mile: number) => Math.floor((mile - 1) / (BOSS_EVERY * REGIONS.length)) + 1;
-/** Short enough for the top of a phone: from the second floor on, the floor replaces the place's first word. */
-export const placeName = (mile: number) => { const n = regionAt(mile).name, f = floorOf(mile), r = `\u00a0${roomOf(mile)}`; return f > 1 ? `Floor\u00a0${f}, ${n.split(' ').pop()}${r}` : n + r; };
-export const bossFor = (mile: number): FoeId => regionAt(mile).boss;
 
-/** Said on reaching a room, counted from the first. */
-export const ROOM_NOTES: Record<number, string> = {
-  2: 'The shelves are full of skulls. Alphabetical.',
-  3: 'Names and debts in gold leaf. Half are crossed out.',
-  4: 'Someone has turned the lamps down. Saving oil.',
-  5: 'Someone is counting. Someone with no lungs.',
-  7: 'An old debt floated past, going the other way.',
-  8: 'Something underwater answers to a whistle.',
-  9: 'The lamps stop here. Mine does not.',
-  10: 'A boat, a bell, and a queue of nobody.',
-  12: 'A shift bell. Nobody alive went in.',
-  14: 'They are digging for pennies. By hand.',
-  17: 'The roots move when I hum.',
-  19: 'Big face in the wall. Asleep, I hope.',
+/** Said the first time he reaches a depth. */
+export const DEPTH_NOTES: Record<RegionId, Record<number, string>> = {
+  chapel: { 2: 'The shelves are full of skulls. Alphabetical.', 3: 'Names and debts in gold leaf. Half are crossed out.', 4: 'Someone has turned the lamps down. Saving oil.', 5: 'Someone is counting. Someone with no lungs.' },
+  undercroft: { 2: 'An old debt floated past, going the other way.', 3: 'Something underwater answers to a whistle.', 4: 'The lamps stop here. Mine does not.', 5: 'A boat, a bell, and a queue of nobody.' },
+  pit: { 2: 'A shift bell. Nobody alive went in.', 4: 'They are digging for pennies. By hand.' },
+  rootvault: { 2: 'The roots move when I hum.', 4: 'Big face in the wall. Asleep, I hope.' },
 };

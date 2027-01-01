@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Event, type State, giftIn, grown, keepFor, makeEnemy, maxHp, mended, might, newGame, settle, step, tapGift, wear, works } from '../src/sim/engine';
 import { FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
 import { REGIONS } from '../src/sim/data';
-import { placeOf } from '../src/sim/engine';
+import { placeOf } from '../src/sim/depth';
 import { against, fought } from '../src/sim/worth';
 
 const run = (s: State, ticks: number) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) ev.push(...step(s)); return ev; };

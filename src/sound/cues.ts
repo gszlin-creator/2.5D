@@ -48,7 +48,7 @@ export function heard(e: Event): Beat[] {
     case 'thing': return [[0.45, 'find']];
     case 'learn': case 'form': return [[0.5, 'learn']];
     case 'level': return [[0.4, 'level']];
-    case 'mile': return [[0.3, 'toll']];
+    case 'deeper': return [[0.3, 'toll']];
     case 'bossReady': return [[0.8, 'ready']];
     case 'made': return [[0, 'made']];
     case 'rare': return [[0.45, 'find']];

@@ -1,13 +1,14 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type Grip, type WeaponId, WEAPONS, WEAPON_IDS,
-  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
-  BOSS_EVERY, WORK_IDS, bossFor, lookOf, regionAt, roomOf, isBossMile, xpFor,
+  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, type RegionId, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
+  WORK_IDS, lookOf, xpFor,
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
 import { CARDS, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
+import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
@@ -82,6 +83,7 @@ export interface State {
   xp: number;
   gold: number;
   party: Fighter[];
+  /** How deep he is fighting now, where he is. */
   mile: number;
   kills: number;
   mode: 'walk' | 'fight' | 'down';
@@ -90,8 +92,9 @@ export interface State {
   bossReady: boolean;
   bossRun: boolean;
   bossesBeaten: number;
-  /** A cleared region he has gone back to. Missing while he pushes on. */
-  place?: RegionId;
+  /** Where he fights, and how far he has been in each place. What both mean is in depth.ts. */
+  place: RegionId;
+  dives: Partial<Record<RegionId, Dive>>;
   /** Kills by foe. Missing in older saves. */
   beaten?: Partial<Record<FoeId, number>>;
   /** Skills learnt from foes so far. Missing in older saves. */
@@ -187,7 +190,7 @@ export type Event =
   | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number; helped?: boolean } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; make: Make } | { t: 'rare'; id: FindId } | { t: 'kept'; id: KeepId; from: SpotId; last: boolean } | { t: 'helped'; job: WorkId } | { t: 'roof' } | { t: 'eat'; amount: number }
   | { t: 'full' } | { t: 'turn'; id: FormId } | { t: 'shrink'; id: FormId }
   | { t: 'level'; level: number; unlocked: string[]; /** Which of those went into an empty slot. */ put: string[] }
-  | { t: 'mile'; mile: number } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
+  | { t: 'deeper'; depth: number } | { t: 'landed'; depth: number; /** The place that opened with it. */ opens?: RegionId } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
 
 export function newGame(seed = 7): State {
   const me: Fighter = {
@@ -196,7 +199,7 @@ export function newGame(seed = 7): State {
   };
   const s: State = {
     v: 2, seed, level: 1, xp: 0, gold: 0, party: [me],
-    mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
+    place: 'chapel', dives: { chapel: { deep: 1, land: 0 } }, mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
     kit: firstKit(), things: [...FIRST_THINGS], cards: [], steps: [1, 1, 1, 1], forms: [], notes: 0,
   };
   me.hp = maxHp(s);
@@ -248,20 +251,13 @@ function opening(s: State, e: Enemy) {
 }
 
 export function makeEnemy(id: FoeId, mile: number): Enemy {
-  const f = FOES[id], hp = Math.round(62 * growth(mile, ...TOUGHER.hp) * f.hp);
-  return { id, hp, maxHp: hp, dmg: 7 * growth(mile, ...TOUGHER.dmg) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+  const f = FOES[id], by = toughness(id, mile), hp = Math.round(62 * by.hp * f.hp);
+  return { id, hp, maxHp: hp, dmg: 7 * by.dmg * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
 }
 
 function spawn(s: State, ev: Event[]) {
-  let id: FoeId;
-  if (s.bossRun) id = bossFor(s.mile);
-  // the neighbours have heard about him: a place he goes back to fights as hard as the deepest room, and pays as well
-  else if (s.place) { const { foes } = placeOf(s); id = foes[Math.floor(rand(s) * foes.length)]; }
-  else {
-    // each room opens with a new face, then mixes in the ones already met
-    const { foes } = regionAt(s.mile), room = roomOf(s.mile);
-    id = !s.kills && room <= foes.length ? foes[room - 1] : foes[Math.floor(rand(s) * Math.min(room, foes.length))];
-  }
+  // a depth opens with whoever is new there, then mixes in the ones already met
+  const at = placeOf(s), met = foesAt(at, s.mile), id = s.bossRun ? at.boss : (!s.kills && !diveOf(s).stay && newcomer(at, s.mile)) || met[Math.floor(rand(s) * met.length)];
   s.enemy = makeEnemy(id, s.mile);
   s.mode = 'fight';
   for (const f of s.party) {
@@ -735,7 +731,7 @@ function pockets(s: State, ev: Event[]) {
 /** A haul that comes in without him being there. */
 function quiet(s: State, job: 'forage' | 'dig', ev: Event[]) { const what = job === 'forage' ? 'grub' : 'scrap'; if (job === 'dig' || !rule(s, 'small')) s[what] = (s[what] ?? 0) + 1; turnUp(s, spotOf(s, job), 1, ev); }
 
-/** What a plain foe in this room is worth. */
+/** What a plain foe at this depth is worth. */
 const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 
 function win(s: State, e: Enemy, ev: Event[]) {
@@ -767,19 +763,19 @@ function win(s: State, e: Enemy, ev: Event[]) {
   }
   follow(s, ev);
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
-  const on = () => { s.mile++; s.kills = 0; ev.push({ t: 'mile', mile: s.mile }); };
-  if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); grow(s, ev); s.timer = 9.4; /* long enough to see it fall, be paid, and be told where he is */ }
-  else if (!s.bossReady && !s.place && ++s.kills >= killsFor(s.mile)) {
-    if (isBossMile(s.mile)) { s.bossReady = true; ev.push({ t: 'bossReady' }); } else on();
-  }
+  const on = () => { deeper(s); ev.push({ t: 'deeper', depth: s.mile }); };
+  if (s.bossRun) {
+    const next = REGIONS[REGIONS.indexOf(placeOf(s)) + 1], opens = s.beaten[e.id] === 1 && next && !s.dives[next.id] ? next.id : undefined;
+    landed(s); s.bossRun = false; s.bossesBeaten++; ev.push({ t: 'landed', depth: s.mile, opens }); on(); grow(s, ev); s.timer = 9.4; /* long enough to see it fall, be paid, and be told where he is */
+  } else if (!s.bossReady && !diveOf(s).stay && ++s.kills >= winsFor(s)) { if (blocked(s)) { meet(s); ev.push({ t: 'bossReady' }); } else on(); }
   ev.push({ t: 'walk' });
 }
 
 /** Bosses are worth writing down. Nothing else he fights is. */
-function study(s: State, ev: Event[]) { const amount = 6 + 2 * Math.ceil(s.mile / BOSS_EVERY); s.notes = (s.notes ?? 0) + amount; ev.push({ t: 'notes', amount }); }
+function study(s: State, ev: Event[]) { const amount = 6 + 2 * Math.ceil(s.mile / 5); s.notes = (s.notes ?? 0) + amount; ev.push({ t: 'notes', amount }); }
 /** What the bosses behind him have taught him to turn into. The first one goes on at once. */
 function grow(s: State, ev: Event[]) {
-  for (const id of Object.keys(FORM_AT) as FormId[]) if (s.mile > FORM_AT[id] && !s.forms?.includes(id)) { s.forms = [...(s.forms ?? []), id]; s.form ??= id; ev.push({ t: 'form', id }); }
+  for (const id of Object.keys(FORM_AT) as FormId[]) if (REGIONS.every((r) => s.beaten?.[r.boss] && diveOf(s, r.id).land >= FORM_AT[id]) && !s.forms?.includes(id)) { s.forms = [...(s.forms ?? []), id]; s.form ??= id; ev.push({ t: 'form', id }); }
 }
 /** Whatever his points bring on the way to what he wants. */
 function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id, put: s.party[0].slots.some((x) => x?.skill === id) }); }
@@ -799,11 +795,7 @@ const earned = (s: State, id: WeaponId) => { const { foe, job, hauls } = WEAPONS
 /** Hand over whatever he has earned and does not have yet. */
 function finds(s: State, ev: Event[]) { for (const id of WEAPON_IDS) if (earned(s, id)) bring(s, id, ev); }
 
-/** Where he is fighting: the region he has gone back to, or the deepest he has reached. */
-export const placeOf = (s: State) => REGIONS.find((r) => r.id === s.place) ?? regionAt(s.mile);
 const perk = (s: State, p: keyof typeof PERKS) => (placeOf(s).perk === p ? PERKS[p].by : 1);
-/** Regions whose boss has fallen, other than the one he is already working through. */
-export const clearedOf = (s: State) => REGIONS.filter((r, i) => (i + 1) * BOSS_EVERY < s.mile && r !== regionAt(s.mile));
 
 export const jobOf = (s: State): JobId => s.job ?? 'fight';
 export const jobMarks = (s: State, job: WorkId) => markOf(s.worked?.[job] ?? 0);
@@ -936,7 +928,7 @@ export const ripe = (s: State) => { const j = jobOf(s); return j !== 'fight' && 
 export function help(s: State): boolean { if (!ripe(s)) return false; s.helped = true; return true; }
 
 /** The one next thing worth doing, and why. Whatever else the game grows should speak through this and not through a list of quests. */
-export type Next = { say: string; name: string; make: Make; skill?: undefined; set?: undefined } | { say: string; name: string; skill: SkillId; /** He has it in his four, but is holding the wrong thing for it. */ hold?: true; make?: undefined; set?: undefined } | { say: string; name: string; set: number; make?: undefined; skill?: undefined } | null;
+export type Next = { say: string; name: string; /** Back to pushing on. */ push: true; make?: undefined; skill?: undefined; set?: undefined } | ({ push?: undefined } & ({ say: string; name: string; make: Make; skill?: undefined; set?: undefined } | { say: string; name: string; skill: SkillId; /** He has it in his four, but is holding the wrong thing for it. */ hold?: true; make?: undefined; set?: undefined } | { say: string; name: string; set: number; make?: undefined; skill?: undefined })) | null;
 /** The first big move of a boss that nothing in his four answers, and the nearest skill that would. Asked after a loss, and never before one. */
 export function missing(s: State, boss: FoeId): { kind: Cast['kind']; skill: SkillId; how: 'hold' | 'use' | 'learn' } | null {
   const four = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : [])), shelf = shelfOf(s), id = (k: SkillId) => pageOf(k)!.id;
@@ -956,8 +948,8 @@ function keptFor(s: State, boss: FoeId) {
   const now = s.party[0].slots.map((x) => (x && pageOf(x.skill)?.id) ?? null); return k.four!.every((x, n) => (x ?? null) === now[n]) && SPOTS4.every((p) => (k.kit[p] ?? null) === (s.kit[p] ?? null)) ? -1 : i;
 }
 export function nextUp(s: State): Next {
-  if (s.level < JOBS_LEVEL || s.bossRun) return null;
-  const job = jobOf(s);
+  const job = jobOf(s), d = diveOf(s), on: Next = d.fell && job === 'fight' && !s.bossRun ? { say: d.boss ? `${FOES[placeOf(s).boss].name} still waits` : `He fell, and stays at depth ${s.mile}`, name: 'Push on', push: true } : null;
+  if (s.level < JOBS_LEVEL || s.bossRun) return on;
   if (job !== 'fight') return s.goal && !s.making && canMake(s, s.goal) ? { say: s.goal.what === 'supper' ? 'Enough to cook' : s.goal.what === 'mend' ? 'Enough to mend it' : 'Enough to make it', name: nameOf(s.goal), make: s.goal } : null;
   const lost = s.bossReady && s.beatenBy ? s.beatenBy : null;
   if (lost) { // what would have stopped it, then what he put by for it. Dinner comes last
@@ -967,7 +959,7 @@ export function nextUp(s: State): Next {
   }
   // what he is holding is broken, and there is something he can do about it
   const make: Make = { what: 'mend', id: handOf(s) }; if (isBroken(s, make.id) && !s.making && canGet(s, make)) return { say: canMake(s, make) ? 'Broken. He can mend it now' : 'Broken. It can be mended', name: nameOf(make), make };
-  return lost && !s.suppers?.length ? dinner(s) : null;
+  return lost && !s.suppers?.length ? dinner(s) : on;
 }
 function dinner(s: State): Next {
   // the supper that goes with what he already carries
@@ -1052,8 +1044,8 @@ export function step(s: State): Event[] {
     const boss = s.bossRun; if (boss) { s.beatenBy = e.id; if (rule(s, 'hot')) digest(s); }
     s.party[0].hp = 0; s.party[0].casting = null; if (s.party[0].turned) shrink(s, s.party[0], ev);
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;
-    // a fall costs him a little of the room, never all of it
-    if (!s.bossReady && !s.place) s.kills = Math.max(0, s.kills - 5);
+    // losing to a boss costs him nothing
+    if (!boss) back(s);
     ev.push({ t: 'down', boss });
   }
   return ev;
@@ -1088,7 +1080,7 @@ interface Old { gear?: unknown; ranks?: unknown; owned?: WeaponId[]; hand?: Weap
 function takeUp(s: State) {
   const old = s as State & Old, was = new Set<ItemId>(old.owned ?? ['cleaver']), broken = (s.broken ?? []).filter((k) => was.has(k));
   // from before there were weapons to find: whatever he has already done would have brought him some
-  if (!old.owned) { s.beaten = { ...s.beaten }; for (let m = BOSS_EVERY; m < s.mile; m += BOSS_EVERY) s.beaten[bossFor(m)] ||= 1; for (const id of WEAPON_IDS) if (earned(s, id)) was.add(id); }
+  if (!old.owned) for (const id of WEAPON_IDS) if (earned(s, id)) was.add(id);
   for (const k of FROM_SACK) if (s.learnt?.includes(k)) was.add(k);
   const past = REGIONS.filter((r) => s.beaten?.[r.boss]).map((r) => r.id), more = ITEM_IDS.filter((k) => ITEMS[k].land && past.includes(ITEMS[k].land!) && !was.has(k));
   s.things = [...new Set<ItemId>([...FIRST_THINGS, ...was, ...more])]; s.broken = [...broken, ...more.filter((k) => ITEMS[k].place === 'hand')]; s.freshThings = [...more];
@@ -1145,10 +1137,9 @@ export function setJob(s: State, job: JobId): boolean {
   return true;
 }
 
-/** Go back to a cleared region, or push on with null. It takes him off whatever job he was at. */
-export function setPlace(s: State, id: RegionId | null): boolean {
-  if (id ? s.place === id || !clearedOf(s).some((r) => r.id === id) : !s.place) return false;
-  if (id) s.place = id; else delete s.place;
+/** Send him to a place to repeat one depth, or with none to push on. It takes him off whatever job he was at. Told to stay just where he is, he does not even look up. */
+export function dive(s: State, id: RegionId, stay?: number): boolean {
+  const was = `${s.place} ${s.mile}`; if (!order(s, id, stay)) return false; if (jobOf(s) === 'fight' && !s.bossRun && was === `${s.place} ${s.mile}`) return true;
   if (jobOf(s) === 'fight' || !setJob(s, 'fight')) { Object.assign(s, { job: 'fight', enemy: null, bossRun: false, mode: 'walk', timer: 2.4 }); Object.assign(s.party[0], { casting: null, queued: null }); }
   return true;
 }
@@ -1158,12 +1149,12 @@ export const seen = (s: State, id: ItemId) => { s.freshThings = s.freshThings?.f
 
 export function challenge(s: State): boolean {
   if (!s.bossReady || s.bossRun) return false;
-  delete s.work; delete s.place; delete s.helped; delete s.under;
+  delete s.work; delete s.helped; delete s.under;
   Object.assign(s, { job: 'fight', bossRun: true, enemy: null, mode: 'walk', timer: 2.4 });
   return true;
 }
 
-export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number; grub: number; scrap: number; /** Suppers cooked and alterations made. */ made: number; found: ItemId[]; /** Skills he picked up. */ learnt: string[]; notes: number; rare: FindId[]; kept: KeepId[] }
+export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; depths: number; grub: number; scrap: number; /** Suppers cooked and alterations made. */ made: number; found: ItemId[]; /** Skills he picked up. */ learnt: string[]; notes: number; rare: FindId[]; kept: KeepId[] }
 
 /** What the relic skills became, for saves made while there were relics. */
 const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 'sharpen', idol: 'bite', soul: 'rummage' };
@@ -1184,14 +1175,13 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   const now = (k: string) => RENAMED[k] ?? k as SkillId;
   if (s.relics) { s.learnt = [...new Set([...(s.learnt ?? []), ...s.relics.map(now)])]; delete s.relics; }
   // from before foes taught anything: whatever the rooms already cleared would have given
-  s.learnt ??= SKILL_IDS.filter((k) => { const { from } = SKILLS[k]; for (let m = 1; from && m < s.mile; m++) { const r = regionAt(m), n = roomOf(m); if ((n === BOSS_EVERY ? r.boss : r.foes[n - 1]) === from) return true; } return false; });
+  s.learnt ??= SKILL_IDS.filter((k) => SKILLS[k].from && metBy(s.mile).includes(SKILLS[k].from!)); chart(s);
   for (const f of s.party) {
     f.slots = f.slots.map((x) => { if (!x) return x; const skill = now(x.skill), k = SKILLS[skill]; return k ? { skill, rule: k.rules.includes(x.rule) ? x.rule : k.rules[0] } : null; });
     f.cds = Object.fromEntries(Object.entries(f.cds).map(([k, v]) => [now(k), v]));
     if (f.casting && !SKILLS[f.casting.id]) f.casting = null;
     if (f.queued && !SKILLS[f.queued]) f.queued = null;
   }
-  if (s.place && !clearedOf(s).some((r) => r.id === s.place)) delete s.place;
   if (!s.kit) takeUp(s);
   // nothing on him that is not in the collection, and nothing in it that no longer exists
   s.things = [...new Set([...FIRST_THINGS, ...s.things.filter((k) => ITEMS[k])])]; s.broken = s.broken?.filter((k) => ITEMS[k] && k !== 'cleaver' && s.things.includes(k)); s.freshThings = s.freshThings?.filter((k) => ITEMS[k]);
@@ -1230,9 +1220,9 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
 
 /** Play out time away with the real rules, capped, and without starting boss fights. */
 export function catchUp(s: State, seconds: number): Away {
-  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, mile: s.mile, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
-  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0, grub: 0, scrap: 0, made: 0, notes: 0, found: [], learnt: [], rare: [], kept: [] };
+  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, deep: diveOf(s).deep, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
+  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, depths: 0, grub: 0, scrap: 0, made: 0, notes: 0, found: [], learnt: [], rare: [], kept: [] };
   for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.made++; else if (e.t === 'rare') away.rare.push(e.id); else if (e.t === 'kept') away.kept.push(e.id); else if (e.t === 'thing') away.found.push(e.id); else if (e.t === 'learn') away.learnt.push(SKILLS[e.id].name); else if (e.t === 'level') away.learnt.push(...e.unlocked); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
-  away.levels = s.level - from.level; away.miles = s.mile - from.mile; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap; away.notes = (s.notes ?? 0) - from.notes;
+  away.levels = s.level - from.level; away.depths = diveOf(s).deep - from.deep; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap; away.notes = (s.notes ?? 0) - from.notes;
   return away;
 }

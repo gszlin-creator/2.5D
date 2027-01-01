@@ -1,8 +1,8 @@
 <body style="background:#111;margin:0"><canvas id="c" style="display:block"></canvas><script type="module">
 // The hunt (goblin-gather.ts) on a road, until there is a place to hunt in. ?place=rootvault&w=390&h=560. Runs by itself; with &still=1, call frame(seconds) for each picture.
-import * as THREE from 'three';import {Stage} from '/src/render/stage.ts';import {newGame,looksOf} from '/src/sim/engine.ts';import {stalked,WAYS_TO_GATHER} from '/src/render/goblin-gather.ts';
+import * as THREE from 'three';import {Stage} from '/src/render/stage.ts';import {chart} from '/src/sim/depth.ts';import {newGame,looksOf} from '/src/sim/engine.ts';import {stalked,WAYS_TO_GATHER} from '/src/render/goblin-gather.ts';
 const q=new URLSearchParams(location.search),c=document.getElementById('c');c.style.width=(q.get('w')||390)+'px';c.style.height=(q.get('h')||560)+'px';
-const st=window.st=new Stage(c,()=>{}),s=newGame(3);s.mile={chapel:2,undercroft:7,pit:12,rootvault:17}[q.get('place')||'rootvault'];s.mode='walk';s.timer=99;s.enemy=null;st.resize();st.wear(looksOf(s));st.restore(s);
+const st=window.st=new Stage(c,()=>{}),s=newGame(3);s.mile={chapel:2,undercroft:7,pit:12,rootvault:17}[q.get('place')||'rootvault'];chart(Object.assign(s,{dives:null,place:undefined}));s.mode='walk';s.timer=99;s.enemy=null;st.resize();st.wear(looksOf(s));st.restore(s);
 Object.defineProperty(st,'walking',{get:()=>false,set(){}});
 const LONG=6,GOT=WAYS_TO_GATHER.hunt.time,ALL=LONG+GOT,start=st.x,mat=(c)=>new THREE.MeshBasicMaterial({color:c}),arrow=new THREE.Group(),shaft=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.8,5),mat(0xe8dcc0)),tail=new THREE.Mesh(new THREE.ConeGeometry(.05,.16,4),mat(0xd84a38)),head=new THREE.Mesh(new THREE.ConeGeometry(.035,.12,4),mat(0xa8b0b8));
 head.position.y=.44;tail.position.y=-.36;arrow.add(shaft,tail,head);arrow.visible=false;st.scene.add(arrow);

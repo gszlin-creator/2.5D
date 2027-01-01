@@ -12,7 +12,7 @@ export function duel(from: State, rot: (Slot | null)[], manual = false): number 
   for (let i = 0; i < 3000; i++) {
     const hp = s.enemy ? s.enemy.hp / s.enemy.maxHp : 0, left = f.hp / maxHp(s);
     if (manual && s.enemy?.cast && s.enemy.cast.left < 0.7) { tap(s, 'guard'); }
-    for (const e of step(s)) { if (e.t === 'down') return -hp; if (e.t === 'mile') return left; }
+    for (const e of step(s)) { if (e.t === 'down') return -hp; if (e.t === 'landed') return left; }
   }
   return -1;
 }
@@ -29,10 +29,4 @@ export function sample(from: State, n: number) {
     if (v > top) { top = v; best = rot; }
   }
   return { share: wins / n, top, best };
-}
-
-/** Walk to the first time a boss waits on this mile. */
-export function reach(s: State, mile: number) {
-  while (!(s.mile === mile && s.bossReady)) { if (s.bossReady) { s.bossReady = false; s.mile++; s.kills = 0; } step(s); }
-  return s;
 }

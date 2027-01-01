@@ -3,7 +3,8 @@ import { act, but, folders, front, head as group, hushed, level as deep, make, n
 import { BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, type Shelf, type Step, type TemperId, WISHES, answers, canTurn, entryName, fits, folderName, folderOf, foldersOf, giveBack, goes, gripHeld, gripOf, handFor, hisForm, inFile, learn, needs, open, pathTo, placeCost, playedBy, raise, shown, spare, standing, stepsLeft, stuck, takenIn, treeOf, unlock, upNext, want, withIn, working, works } from '../../sim/library';
 import { type Item, type ItemId, type Kit, ITEMS, SPOTS4, placeOfSpot, putOn } from '../../sim/hoard';
 import { type Against, BOSS_IDS, type Worth, asked, measure } from '../../sim/measure';
-import { bossFor, markOf } from '../../sim/data';
+import { markOf } from '../../sim/data';
+import { placeOf } from '../../sim/depth';
 import type { State } from '../../sim/engine';
 
 /* One cabinet. A drawer for each sort of goblin he is, folders side by side in the drawer, and in each folder a line of cards: what he has, what he could
@@ -258,7 +259,7 @@ export class Cabinet {
     if (k.boss && this.here.at !== 'brief') a.append(act('plain', 'Brief', () => this.go({ at: 'brief', id: k.boss! }))); e.append(a); return e;
   }
   private sets(b: HTMLElement, s: Shelf) {
-    const now = make(`<article class="bk-card four now"><header><b>Now</b></header>${this.row(this.now, true)}${this.meters(this.worth(this.now))}<small>A full bar is enough for ${BRIEFS[bossFor(this.h.body().mile) as BossId].name}.</small></article>`), a = make('<div class="bk-acts"></div>'); a.append(act('gold', 'Try something against it', () => { this.mock = [this.now, this.now]; this.against = 'all'; this.go({ at: 'compare' }); })); now.append(a); b.append(front('Goblin', 'Everything he is, kept in sets. Changing sets is free.', this.h.him()), now, group('Kept'));
+    const now = make(`<article class="bk-card four now"><header><b>Now</b></header>${this.row(this.now, true)}${this.meters(this.worth(this.now))}<small>A full bar is enough for ${BRIEFS[placeOf(this.h.body()).boss as BossId].name}.</small></article>`), a = make('<div class="bk-acts"></div>'); a.append(act('gold', 'Try something against it', () => { this.mock = [this.now, this.now]; this.against = 'all'; this.go({ at: 'compare' }); })); now.append(a); b.append(front('Goblin', 'Everything he is, kept in sets. Changing sets is free.', this.h.him()), now, group('Kept'));
     this.h.sets.forEach((k, i) => { if (!k.boss) b.append(this.kit(s, i)); }); b.append(group('For bosses')); this.h.sets.forEach((k, i) => { if (k.boss) b.append(this.kit(s, i)); });
   }
   private compare(b: HTMLElement, s: Shelf) {

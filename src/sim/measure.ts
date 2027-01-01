@@ -1,4 +1,5 @@
-import { type FoeId, FOES, MARKS, RAGE_AFTER, SKILLS, type SkillId, TICK, bossFor, markOf } from './data';
+import { type FoeId, FOES, MARKS, RAGE_AFTER, SKILLS, type SkillId, TICK, markOf } from './data';
+import { placeOf } from './depth';
 import type { Kit } from './hoard';
 import { type State, makeEnemy, maxHp, step } from './engine';
 
@@ -14,7 +15,7 @@ const SECONDS = 50, LATER = [0, 1.7, 3.9];
 const BARE: Kit = { hand: 'cleaver', wear: null, sack1: null, sack2: null };
 
 function trial(from: State, four: (In | null)[], foe: FoeId, later: number, kit: Kit) {
-  const s = structuredClone(from), f = s.party[0]; delete s.job; delete s.grub; delete s.place; s.form = null; s.steps = four.map((x) => x?.level ?? 1); Object.assign(s, { kit, things: [...from.things], freshThings: [], keeps: {} });
+  const s = structuredClone(from), f = s.party[0]; delete s.job; delete s.grub; s.form = null; s.steps = four.map((x) => x?.level ?? 1); Object.assign(s, { kit, things: [...from.things], freshThings: [], keeps: {} });
   f.slots = four.map((x) => x && { skill: x.skill, rule: SKILLS[x.skill].rules[0] }); s.used = {};
   for (const x of four) if (x) { const m = markOf(x.uses ?? 0); s.used[x.skill] = m ? MARKS[m - 1] : 0; }
   Object.assign(f, { hp: maxHp(s), cds: {}, casting: null, queued: null, swing: 0.5, guard: 0, frenzy: 0, begun: [] }); f.rests = {}; Object.values(kit).forEach((k, i) => { if (k) f.rests![k as 'orb'] = (later * 9 + i * 11) % 40; }); s.seed = 7; s.mode = 'fight'; s.bossRun = true;
@@ -33,7 +34,7 @@ function trial(from: State, four: (In | null)[], foe: FoeId, later: number, kit:
   return { dealt: dealt / SECONDS, taken: taken / SECONDS, healed: healed / SECONDS };
 }
 /** What the boss ahead asks of him: to bring it down before it loses its temper, and to be standing until then. Healing helps, and a third of what it deals is plenty. */
-export function asked(s: State): Omit<Worth, 'power'> { const e = makeEnemy(bossFor(s.mile), s.mile), blows = e.dmg / FOES[e.id].swing; return { damage: e.maxHp / RAGE_AFTER, defence: blows * RAGE_AFTER, sustain: blows / 3 }; }
+export function asked(s: State): Omit<Worth, 'power'> { const e = makeEnemy(placeOf(s).boss, s.mile), blows = e.dmg / FOES[e.id].swing; return { damage: e.maxHp / RAGE_AFTER, defence: blows * RAGE_AFTER, sustain: blows / 3 }; }
 const bare = new Map<string, number>();
 export function measure(from: State, four: (In | null)[], against: Against = 'all', kit: Kit = from.kit): Worth {
   const foes: FoeId[] = against === 'all' ? ['watchman', 'ferryman'] : [against], full = maxHp(from), n = foes.length * LATER.length; let damage = 0, sustain = 0, through = 0;

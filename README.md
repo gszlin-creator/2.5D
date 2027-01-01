@@ -49,7 +49,7 @@ Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). Ther
 
 Everything he can learn is under Goblin (`src/ui/cabinet/`, rules in `src/sim/library.ts`): drawers, then folders side by side as dividers, each one line of cards in order. He gets one point a level (`cards` in the save). A skill joins by itself once it is in `SKILLS` and has a card; `src/sim/shelf.ts` is the cabinet looking straight at the save, so nothing is kept twice. A folder can ask for a sort of weapon (`HOLDS`), and a skill held with the wrong one rests until he changes.
 
-Each of the four slots takes three steps: open, ready when a fight starts with its first rest halved, and a fifth less rest (`BREAKS`). They cost study notes (`placeCost`), which come only from bosses and people, never from a night away. His forms are won, not bought: Hobgoblin from the boss of room 20, Fomorelin from the boss of room 60 (`FORM_AT`). `measure.ts` fights a few rounds to say what a change is worth.
+Each of the four slots takes three steps: open, ready when a fight starts with its first rest halved, and a fifth less rest (`BREAKS`). They cost study notes (`placeCost`), which come only from bosses and people, never from a night away. His forms are won, not bought: Hobgoblin by beating all four bosses, Fomorelin by beating all four at depth 30 (`FORM_AT`). `measure.ts` fights a few rounds to say what a change is worth.
 
 ## The Sack
 
@@ -57,7 +57,14 @@ One of everything, never two (`ITEMS` in `src/sim/hoard.ts`): a weapon, a set of
 
 ## Where he fights
 
-He pushes on through the rooms, or goes back to any region whose boss has fallen (`setPlace`, chosen under Places, beside Gloomreach). Foes there are as tough as in his deepest room and pay as well, so an old place never goes stale, but only the way on clears rooms. Two things decide where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. A perk holds when passing through, too. Challenging a boss brings him back to it.
+The four places are equals, and each has a depth of its own that never ends (`src/sim/depth.ts`, chosen under Places, beside Gloomreach). `State.mile` is the depth he is at, in `State.place`; `State.dives` keeps, for each place, the deepest he has been, the last landing he has beaten and his orders.
+
+- **Depth** goes up by wins, never by time: five a depth at first, twenty later (`killsFor`). Where he is more than ten behind his best anywhere, one win is enough. Each depth is tougher, and pays 13% more gold and 12% more experience. Bosses climb a little faster than ordinary foes (`BOSSES`, `CREEPS`).
+- **Landings** are 5, 10 and every ten after (`isLanding`). The place's boss blocks the way until it is beaten. Losing to it costs nothing. The first win over a place's boss opens the next place.
+- **Push or Stay** (`dive` in `engine.ts`): with no depth he pushes on from his deepest; with one he repeats it, all night if need be. An ordinary foe that beats him while he pushes sends him up one depth and changes him to Stay (`back`); a ribbon offers to push on again.
+- **Foes** are listed by place in `REGIONS`: `foes` come one a depth from the start, and `later` names each newcomer and the depth it joins at. A new creep is one more entry there.
+
+What decides where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. Saves from when the places were one road of rooms are carried over by `chart`.
 
 ## Errands
 
@@ -65,7 +72,7 @@ Somebody in Gloomreach can ask things of him (`src/sim/errands.ts`): a few steps
 
 ## Pace
 
-`RANK`, `PRICE` and `TOUGHER` in `src/sim/data.ts` set it. A rank multiplies, so it is always worth the same share, and his level brings them. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured before his strength came from levels, with simulated players who come for ten minutes three times a day and leave him fighting: room 5 within the first ten minutes, room 20 on day three, room 40 about day eight, room 60 about day thirteen, room 100 about day twenty-four. Not measured again since; the first three bosses now fall at about the same time or sooner. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
+`RANK` and `PRICE` in `src/sim/data.ts` set it, with `BOSSES` and `CREEPS` in `src/sim/depth.ts`. A rank multiplies, so it is always worth the same share, and his level brings them. Prices and foes both climb steeply at first and gently after a bend, so that bosses need preparing for but nothing becomes a wall. Measured with simulated players who come for ten minutes three times a day and leave him fighting: the Sexton falls in the first five minutes. Going round all four places, each is at about depth 10 after a day, 20 after two and 30 after three; keeping to one, it is at 30, 50 and 60. Saves from before ranks multiplied are given the rank that is worth as much (`settle`).
 
 ## The jobs
 
@@ -156,14 +163,14 @@ Fonts: Underdeep Poster for names and titles, cut from Grenze Gotisch and Grenze
 
 It never comes up for air: no sky, sun or horizon. Time is kept by the lamps, which are lit, turned down, put out and lit again.
 
-A region is five rooms, and a room takes five wins in the first region, five more in each region after it, and never more than twenty. Each of the first four opens with a new foe and mixes in the ones already met; the boss waits in the fifth. Beating the Sexton gets the Vestry Key, which opens the Undercroft. After the last region the list starts again a floor further down, and harder.
+Four places, side by side, each with no bottom. How depth works is under Where he fights. Beating the Sexton gets the Vestry Key, which opens the Undercroft; the Undertow opens the Pit, and The Takings the Rootvault.
 
-| Region | Foes | Boss |
-| --- | --- | --- |
-| Tithe Chapel | Candle End, Last Bell, Holy Water, Old Bones | The Sexton (block) |
-| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
-| Penny Pit | Old Bones, The Canary, Night Shift, Last Bell | The Takings |
-| Rootvault | Holy Water, Loose Ceiling, The Canary, Leading Light | The Old Growth |
+| Place | From the start | From depth 12 | From depth 25 | Boss |
+| --- | --- | --- | --- | --- |
+| Tithe Chapel | Candle End, Last Bell, Holy Water, Old Bones | Leading Light | | The Sexton (block) |
+| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | Old Bones | | The Undertow (break, then block) |
+| Penny Pit | Old Bones, The Canary, Night Shift, Last Bell | Loose Ceiling | Salvage | The Takings |
+| Rootvault | Holy Water, Loose Ceiling, The Canary, Leading Light | Blocked Drain | Night Shift | The Old Growth |
 
 To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). It also needs a `perk`. Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 

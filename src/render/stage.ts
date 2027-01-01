@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status, placeOf } from '../sim/engine';
+import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status } from '../sim/engine';
+import { foesAt, placeOf } from '../sim/depth';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
-import { FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, type WeaponId, type WorkId, regionAt } from '../sim/data';
+import { FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, type WeaponId, type WorkId} from '../sim/data';
 import { trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
@@ -76,7 +77,7 @@ const SHOTS = {
 const MAX = 700;
 const FIRE: readonly string[] = ['kindle', 'coals', 'gale'];
 /** Events that are the outcome of a skill. */
-const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'thing', 'mark', 'level', 'mile', 'bossReady', 'walk', 'spawn']);
+const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'thing', 'mark', 'level', 'deeper', 'bossReady', 'walk', 'spawn']);
 /** Things to be told that a win brings with it. */
 const NEWS = new Set<Event['t']>(['learn', 'thing', 'mark', 'level', 'form']);
 /** Square pixels with simple physics. */
@@ -151,10 +152,10 @@ export class Stage {
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
   private near = new Set<FoeId>();
-  private expect(mile: number, a = regionAt(mile)) { const b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); const here = [...this.near], next = [...new Set([...b.foes, b.boss])].filter((id) => !this.near.has(id)); this.chief = a.boss;
+  private expect(depth: number, a = this.home) { this.home = a; const b = REGIONS[(REGIONS.indexOf(a) + 1) % REGIONS.length]; this.near = new Set([...foesAt(a, depth), a.boss]); const here = [...this.near], next = [...new Set([...foesAt(a, depth + 5), ...b.foes, b.boss])].filter((id) => !this.near.has(id)); this.chief = a.boss;
     // each twice: once for its skin, and again for putting it together
     want(here); this.soon = [...here, ...here, ...next, ...next]; }
-  private chief: FoeId | null = null;
+  private home = REGIONS[0]; private chief: FoeId | null = null;
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
   private work: SpotId[] = []; private rising = new Map<SpotId, Building>(); private worker = false;
@@ -501,7 +502,7 @@ export class Stage {
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
       case 'form': this.later(1.6, () => { const p = this.heroAt; this.art.coil(p, EMBER, 0.9, 2.8, 1.2); this.pulse(p, 0xffb040, 16); this.number(FORMS[BODY[e.id]].name, 'word', p, 2.7, { over: 'He can be a' }); }); break;
       case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
-      case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
+      case 'deeper': this.expect(e.depth); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
   }
