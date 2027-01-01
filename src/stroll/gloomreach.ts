@@ -36,7 +36,7 @@ export function gloomWay() {
 
 const FLAGS = ['7c7868', '848070', '747264', '8a8070'];
 export interface Scene { group: THREE.Group; town: Town; water: Water; update(t: number): void; fireworks(): void }
-export function* gloomreach(): Generator<void, Scene> {
+export function* gloomreach(ready?: () => Uint8Array | undefined): Generator<void, Scene> {
   const t = new Town(), g = t.group, r = rng(77), rr = (a: number, b: number) => a + r() * (b - a);
   const hill = (x0: number, x1: number, y: number, z: number, h: number) => t.put(terrace(x0, x1, y, z, h, Math.round(x0 * 3 + y)));
   const put = (h: House, x: number, y: number, z: number, tilt = 0, more: { turn?: number; sag?: number } = {}) => t.put(house(h), { x, y, z, tilt, turn: more.turn }, false, more.sag ?? 1);
@@ -128,7 +128,7 @@ export function* gloomreach(): Generator<void, Scene> {
   for (let i = 0; i < 24; i++) t.put(new Kit(0, 0).add('rock', chip(rr(6, 10), -60 + i * 5.2, rr(8, 34), rr(66, 74), i * 17 + 2, 1.2, 5), { c: '24403f' }), { shadow: false }, true); yield;
   // a stair is all corners, and shaded like one the whole of it goes dull: between its rails only the deepest are kept
   const stairs = [12, -14, 8].map((x, i) => ({ ...FLIGHTS[i], x, half: [2.1, 2.3, 6.5][i] - 0.35 }));
-  yield* t.done(new THREE.Vector3(-28, -1, -46), new THREE.Vector3(26, 17, 4), (x, y, z, v) => (stairs.some((f) => Math.abs(x - f.x) < f.half && z < f.z0 && z > f.z1 && y < f.y1 + 0.5) ? 84 + Math.max(0, v - 84) * 0.25 : v));
+  yield* t.done(new THREE.Vector3(-28, -1, -46), new THREE.Vector3(26, 17, 4), (x, y, z, v) => (stairs.some((f) => Math.abs(x - f.x) < f.half && z < f.z0 && z > f.z1 && y < f.y1 + 0.5) ? 84 + Math.max(0, v - 84) * 0.25 : v), ready);
 
   const water = new Water(-1.0, '#020a0c'); water.mesh.position.set(0, -1.0, 34); g.add(water.mesh);
   g.add(shaft('#58b8bc', 0.22, [24, 40, -50], [6, 0, -30], 3, 7), shaft('#58b8bc', 0.16, [-30, 40, 10], [-6, -2, 24], 3, 8), motes(60, [-16, 20, 0, 14, -26, 4], '#ffc070', 2.2, r), motes(60, [-20, 22, 9, 20, -46, -26], '#ffd890', 2.2, r));

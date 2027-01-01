@@ -27,6 +27,9 @@ export function want(names: string[]) {
 /** Once these are here, or will not be coming. */
 export const here = (names: string[]) => { want(names); return Promise.race([Promise.all(names.map((n) => shelf.get(n)?.done)), new Promise((f) => setTimeout(f, PATIENCE))]); };
 
+/** What is in one of these files, if it has come, for things that are not models. It is not kept: the next time it is fetched again. */
+export const bytes = (name: string) => { const b = shelf.get(name)?.got; if (b) shelf.delete(name); return b; };
+
 /** Every joint of a model, in an order that is the same each time it is drawn up. */
 const jointsOf = (m: Model) => { const all: Joint[] = []; m.root.traverse((j) => { if (j instanceof Joint) all.push(j); }); return all; };
 /** For a build: what goes in the file of a model drawn up by `stocked`, and what that is called. */

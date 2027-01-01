@@ -77,8 +77,10 @@ export class Cells {
   /** All of it, as a block that stands by itself. ease: softens some places by hand. */
   *done(ease?: (x: number, y: number, z: number, v: number) => number): Generator<void, Nook> {
     const { W, H, D, lo } = this, data = new Uint8Array(W * H * D); yield* this.look(0, W, (x, y, z, v) => { data[(z * H + y) * W + x] = ease && v ? ease(lo.x + (x + 0.5) / CELLS, lo.y + (y + 0.5) / CELLS, lo.z + (z + 0.5) / CELLS, v) : v; });
-    return { map: block(data, W, H, D), at: lo, size: new THREE.Vector3(W, H, D).divideScalar(CELLS) };
+    return this.kept(data)!;
   }
+  /** The block made of what was found another time, if it is the right size. */
+  kept(data?: Uint8Array): Nook | null { const { W, H, D, lo } = this; return data?.length === W * H * D ? { map: block(data as Uint8Array<ArrayBuffer>, W, H, D), at: lo, size: new THREE.Vector3(W, H, D).divideScalar(CELLS) } : null; }
 }
 
 /** The shade of an endless road, a stretch at a time, in a block that goes round and round. */

@@ -114,14 +114,14 @@ Everything has one place, and only one. If a second page needs it, that page has
 
 Measured with `npm run build`, then `node tools/speed.mjs` (add `fight menu` for only those). It runs the built game on a processor slowed four times, about a phone a few years old, and prints a row for each scene. The milliseconds wander by a third from run to run, so compare with live in the same minute (`--dir`) before blaming a change.
 
-| What | Column | Allowed | 0.17 measured |
+| What | Column | Allowed | 0.18 measured |
 | --- | --- | --- | --- |
 | Longest it stands still, on the road, at a boss or opening a menu | `freeze` | 700 ms | 170 to 640 ms |
 | An ordinary frame | `ms` | 33 | 14 to 31 |
 | Things drawn in a frame on the road | `draws` | 260 | 118 to 246 |
 | Triangles in a frame on the road, in thousands | `thousand triangles` | 650 | 282 to 639 |
-| The page itself, sent | first line | 1.7 MB | 1.57 MB |
-| Into Gloomreach | last line | 15 s | 11 to 14 s |
+| The page itself, sent | first line | 1.7 MB | 1.63 MB |
+| Into Gloomreach | last line | 10 s | about 7.5 s |
 
 Gloomreach draws more than the road does (411 things, 1.5 million triangles at the gate), because the water shows it all again. It may not grow.
 

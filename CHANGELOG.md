@@ -8,6 +8,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 - The game opens on a storybook page instead of a blank one: he walks past crooked houses with his sack while seven lamps are lit, one by one, and then the page turns to the road.
 - Going into Gloomreach has its own page, by night, which turns in and turns away again.
+- The wait for Gloomreach is shorter by a third again.
 
 To try: close the game and open it again, then go to Places and into Gloomreach.
 
