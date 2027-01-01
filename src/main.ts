@@ -84,7 +84,7 @@ function resume(at: number) {
 }
 await told(0.75); await here(first);
 if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
-stage.restore(state);
+stage.restore(state); await stage.begin();
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.
 const moved: string | undefined = import.meta.env.VITE_MOVED_TO;
