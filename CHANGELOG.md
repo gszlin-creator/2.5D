@@ -8,7 +8,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 - There is one search. The glass in the top right corner of all four menus finds skills, things, foes and places together, and pressing one takes you to it. The two old Finds, under Goblin and Sack, are gone.
 - Repair has a collection of its own. Every weapon that comes home broken has something inside it that its last owner left there, and mending it gets it out. There are six so far. The weapons themselves are only in the Sack.
-- On the closed Duo the Goblin page shows two rows of drawers at once, not one.
+- On the closed Duo the Goblin page shows two rows of drawers at once, not one. Opened from the home screen, the pages inside Jobs now use the whole width.
 
 To try: press the glass and type "hook" or "burn", then open Jobs, Repair, Collection. Mend something if there is anything broken.
 
