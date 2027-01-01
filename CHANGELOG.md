@@ -4,6 +4,17 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.16 · A place for everything · 1 Jan 2027
+
+- The storybook is on every menu: each page opens with a painted picture, its name on a ribbon and a turning sun, in the colours of its level. Pages inside menus have the wheel, stars and vines behind them too.
+- Every page has the same top at the same height: the way back in the left corner, then the picture. Scroll down and the strip says the page's name instead.
+- Everything is filed once. His gear is only in the Sack. The foes he has met moved from Jobs to Places, beside the roads he meets them on.
+- Jobs shows his grub and scrap at the top.
+- A boss's page has a button that starts the fight when that boss is waiting.
+- The message after being away is made of the same pieces.
+
+To try: open all four menus one after another, go into a drawer, a weapon and a job, and look for Foes under Places.
+
 ## 0.15 · One storybook · 1 Jan 2027
 
 - Every menu is now built from one set of pieces: Goblin, Sack, Jobs, Places, every page inside them, the shops and talk in Gloomreach, and the volume.

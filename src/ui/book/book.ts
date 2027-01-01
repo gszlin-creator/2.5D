@@ -1,9 +1,11 @@
 import './book.css';
+import { cutAll, sign } from '../kit';
 import { hang } from './art';
+import { scenery } from './scene';
 
 /* The pieces every page is built from. A page brings the words and says which piece they go on; how a piece looks and moves is decided here
    and in book.css, and nowhere else. The rules for using them are in GUIDELINE.md, under Interface. */
-hang();
+hang(); setTimeout(scenery, 0);
 
 /** Build from markup. Everything passed in is our own text, never a player's. */
 export const make = <T extends HTMLElement = HTMLElement>(html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T; };
@@ -37,11 +39,19 @@ export const folders = (label: string, list: Choice[], per = list.length) => cho
 export const ways = (label: string, list: Choice[], loose = false) => choices(make(`<div class="bk-ways${loose ? ' loose' : ''}" role="group" aria-label="${label}"></div>`), list);
 
 /** The strip across the top of every page. The way back is always its left corner, and says where it goes; then the page's name, or its parts; then what there is to spend. */
-export function strip(o: { /** Where back goes, how deep that is (0 is the fight), and how. */ back?: { to: string; level: number; go(): void }; level: number; title?: string; parts?: { label: string; list: Choice[] }; count?: { n: number; word: string } }) {
+export function strip(o: { /** Where back goes, how deep that is (0 is the fight), and how. */ back?: { to: string; level: number; go(): void }; level: number; title?: string; parts?: { label: string; list: Choice[] }; count?: { n: number | string; word: string }[] }) {
   const e = make(`<nav class="bk-strip ${level(o.level)}"></nav>`);
   if (o.back) { const b = but(`bk-back ${o.back.level ? level(o.back.level) : 'out'}`, `<i></i><span>${o.back.to}</span>`, o.back.go); b.setAttribute('aria-label', o.back.level ? `Back to ${o.back.to}` : 'Back to the fight'); e.append(b); }
   if (o.title) e.append(make(`<h2>${o.title}</h2>`)); if (o.parts) e.append(choices(make(`<div role="group" aria-label="${o.parts.label}"></div>`), o.parts.list));
-  if (o.count) e.append(make(`<p class="bk-count${o.count.n ? '' : ' none'}"><b>${o.count.n}</b> ${o.count.word}</p>`)); return e;
+  for (const c of o.count ?? []) e.append(make(`<p class="bk-count${+c.n === 0 ? ' none' : ''}"><b>${c.n}</b> ${c.word}</p>`)); return e;
+}
+/** The picture at the head of every page, straight under the strip: where he is, painted, with its name on a ribbon and his word on it below.
+    `who` is him, on the first page of a tab; anything else is a medal, the same one that was pressed to get here. It goes up with the page; the strip stays. */
+export function front(title: string, say: string, who: HTMLElement | string) {
+  const him = typeof who !== 'string', e = make(`<header class="bk-front${him ? ' his' : ''}"><div class="bk-scene"><i class="bk-sun"></i><span class="bk-who">${him ? '' : `<canvas class="chip bare" data-id="${who}" data-state="ready"></canvas>`}</span><div class="slab bk-ribbon${title.length > 7 ? ' long' : ''}" data-fill="var(--green)" data-key="var(--bone)">${sign(title)}</div></div>${say ? `<p>${say}</p>` : ''}</header>`);
+  if (him) e.querySelector('.bk-who')!.append(who); cutAll(e);
+  // once the ribbon has gone up with the page, the strip says its name instead
+  new IntersectionObserver(([x]) => e.closest('.page:has(> .bk-strip), .pages, .k-page, #sheet')?.querySelector('.bk-strip')?.classList.toggle('bk-named', !x.isIntersecting && e.isConnected)).observe(e.querySelector('.bk-ribbon')!); return e;
 }
 /** The parts of a page that has a name of its own in the strip: a second strip under the first. */
 export const parts = (label: string, list: Choice[], n: number) => choices(make(`<div class="bk-parts ${level(n)}" role="group" aria-label="${label}"></div>`), list);

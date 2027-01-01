@@ -56,7 +56,6 @@ export const mono: Look = {
     if (him) { const k = Math.round(h * 0.6 / him.h), x0 = Math.round(w - him.w * k * 0.72), y0 = Math.round(h - him.h * k * 0.62); s.fill((x, y) => (y > h * 0.4 && him.get(Math.floor((x - x0) / k), Math.floor((y - y0) / k)) ? (s.d[y * w + x] === INK ? DEEP : INK) : 0)); }
     claws(s, w * 0.2, top + 96, far * 0.5, 9, INK); return s;
   },
-  shard(w, h) { const s = new Sheet(w, h); fill(s, [[w * 0.3, 0], [w, 0], [w, h], [0, h]], LEAF); fill(s, [[w * 0.3, 0], [w, 0], [w, h], [0, h]], (x, y) => (dots(x, y, 1 - x / w * 1.3, 10) ? INK : 0)); claws(s, w * 0.74, h * 0.04, h * 0.95, 8, INK); fill(s, [[w * 0.24, h * 0.12], [w * 0.32, h * 0.1], [w * 0.2, h * 0.62], [w * 0.13, h * 0.64]], PALE); return s; },
   disc(s, id, state) {
     const n = s.w, on = state === 'on' || state === 'answer', off = state === 'cool' || state === 'empty', q = (id ?? '').length % 2, p: Pt[] = q ? [[9, 12], [n - 14, 7], [n - 8, n - 16], [16, n - 9]] : [[13, 8], [n - 8, 12], [n - 14, n - 9], [8, n - 14]];
     if (!off) fill(s, move(p, 4, 5), on ? PALE : LEAF); const e: Pt[][] = on ? [[[14, 24], [2, 1], [30, 10]], [[n - 32, 10], [n - 2, 0], [n - 10, 26]]] : []; const o = new Sheet(n, n); for (const a of [p, ...e]) fill(o, a, off ? INK : on ? LEAF : PALE); o.edge(off ? MOSS : INK, off ? 2 : 3); s.stamp(o);
