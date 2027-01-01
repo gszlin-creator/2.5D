@@ -2,8 +2,8 @@ import { chips } from '../kit';
 import { act, but, folders, front, head as group, hushed, level as deep, make, note, plunge, still, strip, stud, tell, ways } from '../book/book';
 import { BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, type Shelf, type Step, type TemperId, WISHES, answers, canTurn, entryName, fits, folderName, folderOf, foldersOf, giveBack, goes, gripHeld, gripOf, handFor, hisForm, inFile, learn, needs, open, pathTo, placeCost, playedBy, raise, shown, spare, standing, stepsLeft, stuck, takenIn, treeOf, unlock, upNext, want, withIn, working, works } from '../../sim/library';
 import { type Item, type ItemId, type Kit, ITEMS, SPOTS4, placeOfSpot, putOn } from '../../sim/hoard';
-import { type Against, BOSS_IDS, type Worth, measure } from '../../sim/measure';
-import { markOf } from '../../sim/data';
+import { type Against, BOSS_IDS, type Worth, asked, measure } from '../../sim/measure';
+import { bossFor, markOf } from '../../sim/data';
 import type { State } from '../../sim/engine';
 
 /* One cabinet. A drawer for each sort of goblin he is, folders side by side in the drawer, and in each folder a line of cards: what he has, what he could
@@ -26,7 +26,7 @@ const FOR = { hand: 'fight', wear: 'coat', sack: 'junk' };
 /** Its picture, and the picture of what it does. */
 const itsIco = (x: Item) => x.like ?? x.shape ?? FOR[x.place];
 /** The four things he has on him: what each is called, its picture and what it brings. */
-const carried = (x: Set4) => SPOTS4.map((p) => { const id = x.kit[p], it = id ? ITEMS[id] : null; return { id, it, name: it?.name ?? 'Nothing', ico: it ? itsIco(it) : FOR[placeOfSpot(p)], skill: !!it?.rest }; });
+const carried = (x: Set4) => SPOTS4.map((p) => { const id = x.kit[p], it = id ? ITEMS[id] : null; return { id, it, name: it?.name ?? 'Nothing', ico: it ? itsIco(it)  : '', skill: !!it?.rest }; });
 type Spot = { at: 'files' } | { at: 'file'; id: FileId } | { at: 'beside'; slot: number } | { at: 'with'; skill: string } | { at: 'places' } | { at: 'form' } | { at: 'wants' } | { at: 'sets' } | { at: 'brief'; id: BossId } | { at: 'compare' } | { at: 'choose'; side: 0 | 1; /** Below nothing for what he carries: -1 the weapon, then the coat and the sack, and -5 what he turns into. */ slot: number };
 type View = 'files' | 'best' | 'new';
 const VIEWS: Record<View, string> = { files: 'Drawers', best: 'Best fit', new: 'Newest' };
@@ -125,11 +125,11 @@ export class Cabinet {
       const b = but('', `${medal(q?.ico ?? '', !q ? 'cool' : p === k || this.hinted === i ? 'on' : idle ? 'cool' : 'ready')}<span>${q?.name ?? 'Empty'}</span>${tag}`, () => (p ? this.put(p, i) : this.beside(i))); b.setAttribute('aria-label', p ? `Put ${PAGE[p].name} in place of ${q?.name ?? 'nothing'}, power ${Math.round(then || now)}` : `${q?.name}: see what could go here`); e.append(b); });
     return e;
   }
-  /** Power, and what it is made of. was: what to hold it up against. */
+  /** Power, and what it is made of. A bar is full when it is enough for the boss ahead. was: what to hold it up against. */
   private meters(w: Worth, was?: Worth, small = false) {
-    const top = { damage: Math.max(w.damage, was?.damage ?? 0) * 1.15, defence: Math.max(w.defence, was?.defence ?? 0) * 1.15, sustain: Math.max(w.sustain, was?.sustain ?? 0, w.damage * 0.03) * 1.15 };
+    const need = asked(this.h.body()), top = (k: keyof typeof need) => Math.max(need[k], was ? Math.max(w[k], was[k]) : 0);
     const d = (k: keyof Worth) => (!was ? '' : same(w[k], was[k]) ? '<u>same</u>' : `<u class="${w[k] > was[k] ? 'up' : 'down'}">${w[k] > was[k] ? '+' : '−'}${num(k, Math.abs(w[k] - was[k]))}</u>`);
-    return `<div class="worth${small ? ' small' : ''}"><p class="power"><small>Power</small><b>${num('power', w.power)}</b>${d('power')}</p><dl>${PARTS.map((k) => `<div><dt>${PART[k]}</dt><dd><i><s style="width:${Math.min(100, (w[k] / top[k]) * 100)}%"></s>${was ? `<q style="left:${Math.min(100, (was[k] / top[k]) * 100)}%"></q>` : ''}</i><b>${num(k, w[k])}</b>${d(k)}</dd></div>`).join('')}</dl></div>`;
+    return `<div class="worth${small ? ' small' : ''}"><p class="power"><small>Power</small><b>${num('power', w.power)}</b>${d('power')}</p><dl>${PARTS.map((k) => `<div><dt>${PART[k]}</dt><dd><i><s style="width:${Math.min(100, (w[k] / top(k)) * 100)}%"></s>${was ? `<q style="left:${Math.min(100, (was[k] / top(k)) * 100)}%"></q>` : ''}</i><b>${num(k, w[k])}</b>${d(k)}</dd></div>`).join('')}</dl></div>`;
   }
   private beside(slot: number) { this.tab = 'use'; this.open = true; this.stacks.use.length = 1; this.hinted = slot; this.go({ at: 'beside', slot }); }
   private put(id: string, slot: number) {
@@ -258,7 +258,7 @@ export class Cabinet {
     if (k.boss && this.here.at !== 'brief') a.append(act('plain', 'Brief', () => this.go({ at: 'brief', id: k.boss! }))); e.append(a); return e;
   }
   private sets(b: HTMLElement, s: Shelf) {
-    const now = make(`<article class="bk-card four now"><header><b>Now</b></header>${this.row(this.now, true)}${this.meters(this.worth(this.now))}</article>`), a = make('<div class="bk-acts"></div>'); a.append(act('gold', 'Try something against it', () => { this.mock = [this.now, this.now]; this.against = 'all'; this.go({ at: 'compare' }); })); now.append(a); b.append(front('Goblin', 'Everything he is, kept in sets. Changing sets is free.', this.h.him()), now, group('Kept'));
+    const now = make(`<article class="bk-card four now"><header><b>Now</b></header>${this.row(this.now, true)}${this.meters(this.worth(this.now))}<small>A full bar is enough for ${BRIEFS[bossFor(this.h.body().mile) as BossId].name}.</small></article>`), a = make('<div class="bk-acts"></div>'); a.append(act('gold', 'Try something against it', () => { this.mock = [this.now, this.now]; this.against = 'all'; this.go({ at: 'compare' }); })); now.append(a); b.append(front('Goblin', 'Everything he is, kept in sets. Changing sets is free.', this.h.him()), now, group('Kept'));
     this.h.sets.forEach((k, i) => { if (!k.boss) b.append(this.kit(s, i)); }); b.append(group('For bosses')); this.h.sets.forEach((k, i) => { if (k.boss) b.append(this.kit(s, i)); });
   }
   private compare(b: HTMLElement, s: Shelf) {
@@ -291,7 +291,7 @@ export class Cabinet {
     return e;
   }
   private tray(s: Shelf, p: Page) {
-    const own = s.known.includes(p.id), on = s.slots.includes(p.id), e = make(`<section class="bk-slip tray" aria-label="${p.name}">${medal(p.ico, on ? 'on' : own ? 'ready' : 'cool')}<div>${this.won === p.id ? '<small class="bk-state won">Unlocked. He has it now.</small>' : ''}<b>${p.name}</b><p>${p.text}</p>${p.line ? `<p class="bk-quip">${p.line}</p>` : ''}</div></section>`), side = e.lastElementChild!, f = this.facts(s, p); const shut = but('shut-it', '<i></i>', () => this.back()); shut.setAttribute('aria-label', 'Close'); e.append(shut);
+    const own = s.known.includes(p.id), on = s.slots.includes(p.id), e = make(`<section class="bk-slip tray" aria-label="${p.name}">${medal(p.ico, on ? 'on' : own ? 'ready' : 'cool')}<div>${this.won === p.id ? `<small class="bk-state won">Unlocked. ${on ? 'It went into his empty slot.' : 'He has it now.'}</small>` : ''}<b>${p.name}</b><p>${p.text}</p>${p.line ? `<p class="bk-quip">${p.line}</p>` : ''}</div></section>`), side = e.lastElementChild!, f = this.facts(s, p); const shut = but('shut-it', '<i></i>', () => this.back()); shut.setAttribute('aria-label', 'Close'); e.append(shut);
     if (own && !on && !this.into(this.now, p.id, 0)) e.append(make(`<p class="ask">Needs ${GRIPS[needs(p.id)!].needs}, and he has none yet.</p>`), f);
     else if (own && !on) {
       const now = this.worth(this.now), ways = s.slots.map((_, i) => this.into(this.now, p.id, i)!), all = ways.map((w) => this.worth(w)), best = this.hinted >= 0 ? this.hinted : all.reduce((a, w, i) => (w.power > all[a].power ? i : a), 0), out = s.slots[best]!, mine = s.uses[p.id] ?? 0, his = s.uses[out] ?? 0;

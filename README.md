@@ -49,7 +49,7 @@ Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). Ther
 
 Everything he can learn is under Goblin (`src/ui/cabinet/`, rules in `src/sim/library.ts`): drawers, then folders side by side as dividers, each one line of cards in order. He gets one point a level (`cards` in the save). A skill joins by itself once it is in `SKILLS` and has a card; `src/sim/shelf.ts` is the cabinet looking straight at the save, so nothing is kept twice. A folder can ask for a sort of weapon (`HOLDS`), and a skill held with the wrong one rests until he changes.
 
-Each of the four slots takes three steps: open, ready when a fight starts, and a fifth less rest (`BREAKS`). They cost study notes (`placeCost`), which come only from bosses and people, never from a night away. His forms are won, not bought: Hobgoblin from the boss of room 20, Fomorelin from the boss of room 60 (`FORM_AT`). `measure.ts` fights a few rounds to say what a change is worth.
+Each of the four slots takes three steps: open, ready when a fight starts with its first rest halved, and a fifth less rest (`BREAKS`). They cost study notes (`placeCost`), which come only from bosses and people, never from a night away. His forms are won, not bought: Hobgoblin from the boss of room 20, Fomorelin from the boss of room 60 (`FORM_AT`). `measure.ts` fights a few rounds to say what a change is worth.
 
 ## The Sack
 
