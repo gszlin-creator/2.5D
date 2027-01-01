@@ -101,7 +101,7 @@ Everything has one place, and only one. If a second page needs it, that page has
 
 1. **Start from the library of bodies** (`src/render/frames/library.ts`): a body type, a size and a weight, then layers. Forms stand on it too; only the Merchant has bones of his own. Special moves go through the same skeleton.
 2. **Start from a real animal.** Bent joints, weight on the feet, one side leading.
-3. **A few big masses, one skin.** Small detail only at the face, hands and joints. In plain grey and filled black nobody should be able to name the shapes it was built from.
+3. **A few big masses, one skin.** Small detail only at the face, hands and joints. A hide is one colour that darkens towards the belly: `calm` in `clay.ts` holds its spots back. Cloth has a few folds of different widths, never even stripes. In plain grey and filled black nobody should be able to name the shapes it was built from.
 4. **Nothing mirrored.** Something is broken, missing or grown over, and it comes from the place it lives in.
 5. **Eyes** are plain dark beads or none. Light comes from what it carries.
 6. **Sizes.** Small ones up to his height, big ones about 3 units, bosses 5 to 6.5. He stays at least 90 points tall on a phone in a boss fight.

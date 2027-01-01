@@ -248,7 +248,7 @@ export class World {
       const own = tuft.clone(), tile = new THREE.InstancedBufferAttribute(new Float32Array(PLANTS), 1); own.setAttribute('tile', tile);
       const plants = inst(own, plant, PLANTS, false, group), bushes = inst(bush, leaf, 20, true, group);
       plants.setColorAt(0, C.set(0xffffff)); bushes.setColorAt(0, C);
-      this.group.add(group);
+      group.visible = false; /* bare until it is laid */ this.group.add(group);
       const at = new THREE.Vector3(); this.lamps.push(at);
 
       this.chunks.push({
@@ -412,7 +412,7 @@ export class World {
           // where it meets the stone it turns white, in broken lines
           float foam=step(1.95+n1.r*.5,f)*step(.52,n2.r)*(1.-uFlood);alb=mix(alb,vec3(.30,.42,.40),foam*.7);
           // slag: a black skin, cracked, with the heat showing through
-          float crust=smoothstep(.02,.16,abs(n1.g-.5)+abs(n2.r-.5)*.35);
+          float crust=smoothstep(.0,.07,abs(n1.g-.5)+abs(n2.r-.5)*.35);
           alb=mix(alb,vec3(.045,.03,.028)*(.6+n2.b),uMelt);diffuseColor.rgb=alb;`)
         .replace('#include <opaque_fragment>', /* glsl */ `
           float shine=.0;${TAIL.replace('normalize(vWN)', 'wn')}
@@ -421,7 +421,7 @@ export class World {
           for(int i=1;i<4;i++){lights+=burn(pow(lightAt(vW.xz+far*(float(i)*.8)).rgb,vec3(1.9)));}
           lights/=1.+.9*max(lights.r,max(lights.g,lights.b));float fr=.05+.95*pow(1.-clamp(dot(V,wn),0.,1.),4.);
           outgoingLight+=(lights*.30+uMist*.3)*fr*(1.-uMelt)+uGlint*step(.93,n1.b*.5+n2.g*.62)*(1.-uMelt);
-          outgoingLight+=uFlame*mix(1.5,.012,crust)*vec3(1.,.42,.22)*uMelt*(.85+.15*sin(uT*1.3+vW.x));
+          outgoingLight+=uFlame*mix(.75,.008,crust)*vec3(1.,.34,.1)*uMelt*(.85+.15*sin(uT*1.3+vW.x));
           #include <opaque_fragment>`);
     };
     this.river = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK * COUNT, 10).rotateX(-Math.PI / 2), m);

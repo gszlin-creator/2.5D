@@ -10,7 +10,7 @@ import type { Joint, Mat } from './rig';
 type V = [number, number, number];
 export type Work = 'hide' | 'fur' | 'wet' | 'stone' | 'wood' | 'horn' | 'metal' | 'lit' | 'cloth' | 'skin' | 'jute';
 /** c is the middle tone. under: what it turns to on the belly side. amp: how deeply it is worked, 1 by default. */
-export interface Stuff { c: THREE.Color; under?: THREE.Color; over?: THREE.Color; moss?: number; work: Work; amp: number }
+export interface Stuff { c: THREE.Color; under?: THREE.Color; over?: THREE.Color; moss?: number; work: Work; amp: number; /** One plain hide: pores and patches held back by this much, 0..1. */ calm?: number }
 export const stuff = (hex: string, work: Work, o: { under?: string; moss?: number; amp?: number } = {}): Stuff => ({ c: new THREE.Color('#' + hex), under: o.under ? new THREE.Color('#' + o.under) : undefined, moss: o.moss, work, amp: o.amp ?? 1 });
 
 const hash = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -144,8 +144,8 @@ export class Clay {
       case 'skin': return [0, (noise(p.x * 1.7, p.y * 1.7, p.z * 1.7) - 0.5) * 0.3 + n.y * 0.08];
       default: {
         // skin: slack folds across the limb, pores where it is thick
-        const w = noise(p.x * 1.7, p.y * 1.7, p.z * 1.7), fold = Math.sin(s * 26 + noise(q * 4, s * 2, 9) * 5) * step(0.35, 0.75, noise(p.x * 2.3 + 5, p.y * 2.3, p.z * 2.3)), pore = noise(p.x * 9, p.y * 9, p.z * 9);
-        return [(fold * 0.013 + (pore - 0.5) * 0.02) * A, (w - 0.5) * 0.5 + fold * 0.16 + (pore - 0.5) * 0.35 + n.y * 0.08];
+        const w = noise(p.x * 1.7, p.y * 1.7, p.z * 1.7), loud = 1 - (m.calm ?? 0), fold = Math.sin(s * 26 + noise(q * 4, s * 2, 9) * 5) * step(0.35, 0.75, noise(p.x * 2.3 + 5, p.y * 2.3, p.z * 2.3)), pore = noise(p.x * 9, p.y * 9, p.z * 9);
+        return [(fold * 0.013 + (pore - 0.5) * 0.02) * A, (w - 0.5) * 0.5 * loud + fold * 0.16 * loud + (pore - 0.5) * 0.35 * loud + n.y * 0.08];
       }
     }
   }
@@ -227,8 +227,8 @@ export class Clay {
       // light gathers on worn edges and leaves the places nothing touches
       let open = 0; for (const e of [2, 4.5, 8]) open += Math.min(1, Math.max(0, at(q.copy(p).addScaledVector(n, e * C)) / (e * C))); open /= 3;
       const bulge = (at(q.copy(p).setX(p.x + 2 * C)) + at(q.copy(p).setX(p.x - 2 * C)) + at(q.copy(p).setY(p.y + 2 * C)) + at(q.copy(p).setY(p.y - 2 * C)) + at(q.copy(p).setZ(p.z + 2 * C)) + at(q.copy(p).setZ(p.z - 2 * C))) / (12 * C);
-      let tint = m.c; if (m.under) tint = c.copy(m.c).lerp(m.under, step(0.1, -0.65, n.y + (noise(p.x * 4, p.y * 4, p.z * 4) - 0.5) * 0.7)); let r = tint.r, g = tint.g, b = tint.b, w = WORK[m.work];
-      if (m.over) { const q = c.setRGB(r, g, b).lerp(m.over, step(0.1, 0.7, n.y + (noise(p.x * 5, p.y * 5, p.z * 5) - 0.5) * 0.8)); r = q.r; g = q.g; b = q.b; }
+      let tint = m.c; if (m.under) tint = c.copy(m.c).lerp(m.under, step(0.1, -0.65, n.y + (noise(p.x * 4, p.y * 4, p.z * 4) - 0.5) * 0.7 * (1 - (m.calm ?? 0)))); let r = tint.r, g = tint.g, b = tint.b, w = WORK[m.work];
+      if (m.over) { const q = c.setRGB(r, g, b).lerp(m.over, step(0.1, 0.7, n.y + (noise(p.x * 5, p.y * 5, p.z * 5) - 0.5) * 0.8 * (1 - (m.calm ?? 0)))); r = q.r; g = q.g; b = q.b; }
       if (m.moss && n.y + (noise(p.x * 3.4, p.y * 3.4, p.z * 3.4) - 0.5) * 1.3 > 1.1 - m.moss) { r = 0.075; g = 0.105; b = 0.026; w = 12; p.addScaledVector(n, 0.02); }
       p.addScaledVector(n, h); this.bent(p); p.toArray(pos, i * 3); col.set([r, g, b], i * 3); kind.set([w, m.work === 'lit' ? 0 : Math.max(0, Math.min(1, 0.04 + open * 0.52 + tone * 0.42 + Math.max(-0.2, Math.min(0.26, bulge * 0.5))))], i * 2);
     }
