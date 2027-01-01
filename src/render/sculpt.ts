@@ -31,9 +31,11 @@ export function flesh(j: Joint, m: Mat, spine: [number, number, number, number, 
   const noise = (p: THREE.Vector3) => Math.sin(p.x * pitch * 1.9 + p.z * pitch * 1.1 + 1.3) * Math.sin(p.y * pitch * 1.7 + p.x * pitch * 0.6) + 0.6 * Math.sin(p.z * pitch * 2.7 - p.y * pitch * 2.1 + 0.7);
   // which way is sideways, settled once for the whole length so the skin never twists
   const run = curve.getPoint(1).sub(curve.getPoint(0)), flat = Math.abs(run.x) > Math.max(Math.abs(run.y), Math.abs(run.z)) ? new THREE.Vector3(0, 0, -Math.sign(run.x)) : new THREE.Vector3(run.z < -Math.abs(run.y) ? -1 : 1, 0, 0);
+  // a whole ring is asked for at a time, so the last one is remembered
+  const ring = (u: number) => { const t = curve.getTangent(u), side = flat.clone().addScaledVector(t, -flat.dot(t)).normalize(); return { u, c: curve.getPoint(u), t, side, top: new THREE.Vector3().crossVectors(t, side), w: size(u, 3), h: size(u, 4) }; };
+  let last: ReturnType<typeof ring> | null = null;
   const at: Skin = (u, q) => {
-    u = Math.min(1, Math.max(0, u)); const c = curve.getPoint(u), t = curve.getTangent(u), side = flat.clone().addScaledVector(t, -flat.dot(t)).normalize(), top = new THREE.Vector3().crossVectors(t, side);
-    const w = size(u, 3), h = size(u, 4), n = side.clone().multiplyScalar(Math.sin(q) / w).addScaledVector(top, Math.cos(q) / h).normalize(), p = c.addScaledVector(side, Math.sin(q) * w).addScaledVector(top, Math.cos(q) * h);
+    u = Math.min(1, Math.max(0, u)); if (last?.u !== u) last = ring(u); const { side, top, w, h } = last, c = last.c.clone(), t = last.t.clone(), n = side.clone().multiplyScalar(Math.sin(q) / w).addScaledVector(top, Math.cos(q) / h).normalize(), p = c.addScaledVector(side, Math.sin(q) * w).addScaledVector(top, Math.cos(q) * h);
     p.addScaledVector(n, noise(p) * lump + (o.fold ? o.fold * (Math.sqrt(Math.abs(Math.sin(u * (o.folds ?? 6) * Math.PI))) - 1) : 0));
     return { p, n, t };
   };

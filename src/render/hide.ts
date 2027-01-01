@@ -119,23 +119,29 @@ export function solidHide(u: Tints) {
   return m;
 }
 
+const REACH = [2, 3.4, 5.2];
 /** Shade in the places light does not get to, worked out once from how the shapes crowd each other at rest. */
 export function crevices(parts: { g: THREE.BufferGeometry; at: THREE.Matrix4 }[], cell: number) {
-  const full = new Set<number>(), key = (x: number, y: number, z: number) => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512;
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
-  const pts = parts.map(({ g, at }) => { const p = g.attributes.position.clone() as THREE.BufferAttribute; p.applyMatrix4(at); return p; });
-  for (const p of pts) for (let i = 0; i + 2 < p.count; i += 3) {
-    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
-    const s = Math.min(14, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / cell));
-    for (let u = 0; u <= s; u++) for (let v = 0; v <= s - u; v++) { const k = s ? u / s : 0, l = s ? v / s : 0, m = 1 - k - l; full.add(key(a.x * m + b.x * k + c.x * l, a.y * m + b.y * k + c.y * l, a.z * m + b.z * k + c.z * l)); }
+  const box = new THREE.Box3(), a = new THREE.Vector3(), n = new THREE.Vector3(), { floor, sqrt } = Math;
+  const pts = parts.map(({ g, at }) => { const p = g.attributes.position.clone() as THREE.BufferAttribute; p.applyMatrix4(at); return p.array; }); if (!pts.length) return;
+  for (const p of pts) for (let i = 0; i < p.length; i += 3) box.expandByPoint(a.set(p[i], p[i + 1], p[i + 2]));
+  // which cells have something in them. This runs for every creep as it turns up, so it is plain numbers in one flat list
+  const X = floor(box.min.x / cell) - 1, Y = floor(box.min.y / cell) - 1, Z = floor(box.min.z / cell) - 1, W = floor(box.max.x / cell) - X + 2, H = floor(box.max.y / cell) - Y + 2, D = floor(box.max.z / cell) - Z + 2, full = new Uint8Array(W * H * D);
+  for (const p of pts) for (let i = 0; i + 8 < p.length; i += 9) {
+    const ax = p[i], ay = p[i + 1], az = p[i + 2], bx = p[i + 3] - ax, by = p[i + 4] - ay, bz = p[i + 5] - az, cx = p[i + 6] - ax, cy = p[i + 7] - ay, cz = p[i + 8] - az, ex = cx - bx, ey = cy - by, ez = cz - bz;
+    const s = Math.min(14, Math.ceil(sqrt(Math.max(bx * bx + by * by + bz * bz, cx * cx + cy * cy + cz * cz, ex * ex + ey * ey + ez * ez)) / cell)), f = s ? 1 / s : 0;
+    for (let u = 0; u <= s; u++) for (let v = 0; v <= s - u; v++) full[floor((ax + (bx * u + cx * v) * f) / cell) - X + W * (floor((ay + (by * u + cy * v) * f) / cell) - Y + H * (floor((az + (bz * u + cz * v) * f) / cell) - Z))] = 1;
   }
   const dirs: THREE.Vector3[] = []; for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 7, r = Math.sqrt(1 - y * y), q = i * 2.39996; dirs.push(new THREE.Vector3(Math.cos(q) * r, y, Math.sin(q) * r)); }
   parts.forEach(({ g, at }, k) => {
     const p = pts[k], N = g.attributes.normal, col = g.attributes.color, kind = g.attributes.kind, turn = new THREE.Matrix3().setFromMatrix4(at);
-    for (let i = 0; i < p.count; i++) {
+    for (let i = 0; i < col.count; i++) {
       if (kind.getX(i) === 5) continue;
-      a.fromBufferAttribute(p, i); n.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); let hit = 0, all = 0;
-      for (const d of dirs) { const f = d.dot(n); if (f < 0.12) continue; for (const s of [2, 3.4, 5.2]) { all += f; b.copy(a).addScaledVector(n, cell * 0.7).addScaledVector(d, s * cell); if (full.has(key(b.x, b.y, b.z))) { hit += f * (s < 3 ? 1 : 0.8); } } }
+      n.fromBufferAttribute(N, i).applyMatrix3(turn).normalize(); const ax = p[i * 3] + n.x * cell * 0.7, ay = p[i * 3 + 1] + n.y * cell * 0.7, az = p[i * 3 + 2] + n.z * cell * 0.7; let hit = 0, all = 0;
+      for (const d of dirs) {
+        const f = d.dot(n); if (f < 0.12) continue; all += f * 3;
+        for (let q = 0; q < 3; q++) { const s = REACH[q] * cell, x = floor((ax + d.x * s) / cell) - X, y = floor((ay + d.y * s) / cell) - Y, z = floor((az + d.z * s) / cell) - Z; if (x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D && full[x + W * (y + H * z)]) hit += f * (q ? 0.8 : 1); }
+      }
       const s = Math.min(1, (hit / all) * 1.35); col.setXYZ(i, col.getX(i) * (1 - s * 0.74), col.getY(i) * (1 - s * 0.78), col.getZ(i) * (1 - s * 0.64));
     }
   });

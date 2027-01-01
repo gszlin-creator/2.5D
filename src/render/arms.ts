@@ -3,6 +3,7 @@ import type { WeaponId } from '../sim/data';
 import { Clay, type Stuff, stuff } from './clay';
 import type { Bar } from './dodge';
 import { held, M, type Make } from './props';
+import { stocked } from './larder';
 import { Joint, type Model } from './rig';
 
 /* The weapons he finds. Each is drawn once, gripped at the origin and running out along z with its edge down, then used
@@ -93,9 +94,9 @@ export function heavyArm(id: WeaponId): Model {
 }
 
 /** A hole with the spoil heaped round it, for whatever is standing in it. */
-export function pit(): Model {
+export const pit = stocked('prop-pit', (): Model => {
   const root = new Joint(), c = new Clay(root, 0.05, 0.05), soil = stuff('5c4230', 'hide'), wet = stuff('3c2c24', 'hide'), stone = stuff('7c7870', 'stone');
   c.lathe(root, M.hole, [[-0.05, 0.62, 0.62, -0.62], [0.03, 0.6, 0.6, -0.6]], new THREE.Matrix4(), 20, 0.03, { k: 0.02 });
   for (let i = 0; i < 13; i++) { const q = i * 0.483 + 0.2, s = 0.15 + ((i * 7) % 5) * 0.026, d = 0.7 + ((i * 3) % 4) * 0.035; c.rock(root, i % 3 ? soil : wet, [Math.cos(q) * d, 0.02, Math.sin(q) * d], [s * 1.45, s, s * 1.2], i + 2, { turn: [0, -q, 0], k: 0.07 }); if (i % 4 === 1) c.rock(root, stone, [Math.cos(q) * d, s, Math.sin(q) * d], [0.09, 0.07, 0.08], i, { k: 0.02 }); }
   return { root, w: 2.2, h: 1.4, pose() {} };
-}
+});

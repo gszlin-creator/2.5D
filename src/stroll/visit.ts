@@ -69,7 +69,7 @@ function hush() { if (talk.hidden) return; talk.hidden = true; $('bar').hidden =
 talk.onclick = (e) => {
   const b = (e.target as Element).closest<HTMLElement>('button'), w = WHO[talk.dataset.who as WhoId]; if (leaving) return hush(); if (!b) { if (lines.length > 1) { lines.shift(); draw(); } return; } cue('tap'); const d = b.dataset, id = talk.dataset.who as WhoId;
   if ('next' in d) lines.shift(); else if ('stall' in d) { stall = true; held = null; lines = ['Take your time.']; } else if ('errand' in d) { const done = errands!.topic(id) === 'It is done.'; lines = errands!.raise(id); if (done) cue('jingle'); } else if ('chat' in d) { stall = false; lines = [w.hello[w.hello.length - 1]]; }
-  else if (d.ware) { held = d.ware; lines = [shop!.wares(id).find((x) => x.id === held)!.say]; } else if ('buy' in d) { const ok = shop!.buy(held as never); if (ok) cue('jingle'); lines = [ok ? TILL[id].sold : TILL[id].poor]; if (ok) { held = null; } }
+  else if (d.ware) { held = d.ware; lines = [shop!.wares(id).find((x) => x.id === held)!.say]; } else if ('buy' in d) { const ok = shop!.buy(held as never); if (ok) cue('coins'); lines = [ok ? TILL[id].sold : TILL[id].poor]; if (ok) { held = null; } }
   else if ('bye' in b.dataset) { lines = [w.bye]; leaving = true; draw(); setTimeout(() => { if (leaving) hush(); }, 1500); return; } else { const a = w.asks[+b.dataset.ask!]; asked.add(a); lines = [...a.say]; if (a.then === 'fireworks') then = () => { hush(); walk.fireworks(); for (let i = 0; i < 6; i++) { cue('light', { wait: i * 0.75 }); cue('blaze', { wait: 0.8 + i * 0.75 }); } }; }
   draw(); talk.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
 };

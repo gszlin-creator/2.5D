@@ -5,7 +5,6 @@ import { clamp, type Cue, ease, Feet, glance, type Limb, mirror, mix, Motor, pla
    which is most of what makes them unpleasant. They step in fours, or threes, never two neighbours at once. */
 
 export interface CrawlerPlan { /** Everything else is measured from here, in the space of the root. */ at: V; /** The left legs, front to back. */ legs: Limb[]; head?: V; back?: V; ways: { heft: number; /** How many front pairs go up to strike. */ stab?: number; rear?: number; ride?: number; lie?: number; /** Sideways, like a crab. */ aside?: number; gape?: number; calm?: number } }
-export type Crawler = ReturnType<typeof crawler>;
 export function crawler(root: Joint, plan: CrawlerPlan) {
   const { at, ways: w } = plan, body = root.joint(at), head = body.joint(plan.head ?? [0, 0, 0]), back = body.joint(plan.back ?? [0, 0, 0]);
   const legs = plan.legs.flatMap((l) => [1, -1].map((s) => new Reach(root, body, [0, 0, 0], mirror(l, s), s, [0.5 * s, 1, 0]))), n = plan.legs.length, feet = new Feet(legs, w.heft * 0.7, (i) => [i ^ 1, i - 2, i + 2].filter((k) => k >= 0 && k < n * 2), 0.24), motor = new Motor(w.heft), tall = at[1], X = new Spring(), Y = new Spring(), Z = new Spring();

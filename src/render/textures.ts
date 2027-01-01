@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Paint, ramp, type RGB } from './paint';
+import { Paint, type RGB } from './paint';
 
 export function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -44,27 +44,6 @@ export function leafCard() {
     const q = r() * 6.28, d = Math.sqrt(r()) * 13, x = 20 + Math.cos(q) * d, y = 20 + Math.sin(q) * d, a = q + (r() - 0.5) * 1.6, n = 8 + r() * 5, v = 165 + r() * 60, c = Math.cos(a), e = Math.sin(a);
     for (let k = 0; k < n; k += 0.5) { const w = Math.sin((k / n) * 3.0 + 0.1) * 3; for (let j = -w; j <= w; j += 0.5) { const t = Math.abs(j) < 0.4 ? v - 50 : j > 0 ? v + 25 : v - 12; s.set(x + c * (k - n / 2) - e * j, y + e * (k - n / 2) + c * j, [t, t, t - 8]); } }
   }
-  return tex(s.canvas());
-}
-
-export function noiseTile(hexes: string[], w = 32, h = 32, stretch = 1, seed = 3) {
-  const s = new Paint(w, h), r = rng(seed), c = ramp(...hexes);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w;) { const n = 1 + Math.floor(r() * 3 * stretch), k = c[Math.floor(r() * c.length)]; for (let i = 0; i < n; i++, x++) s.set(x, y, k); }
-  return tex(s.canvas(), true);
-}
-
-export function crescent() {
-  const s = new Paint(48, 48);
-  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
-    const a = Math.hypot(x - 22, y - 24), b = Math.hypot(x - 15, y - 24);
-    if (a < 22 && b > 21) s.set(x, y, a < 19.5 ? [255, 255, 255] : [150, 226, 255]);
-  }
-  return tex(s.canvas());
-}
-
-export function ringTex() {
-  const s = new Paint(48, 48);
-  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const a = Math.hypot(x - 23.5, y - 23.5); if (a < 23 && a > 19.5) s.set(x, y, [255, 255, 255]); }
   return tex(s.canvas());
 }
 

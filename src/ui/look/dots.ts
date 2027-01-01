@@ -27,8 +27,12 @@ export class Sheet {
   fill(f: (x: number, y: number) => number, x0 = 0, y0 = 0, x1 = this.w, y1 = this.h) { x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(this.w, Math.ceil(x1)); y1 = Math.min(this.h, Math.ceil(y1)); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const c = f(x, y); if (c) this.d[y * this.w + x] = c; } return this; }
   /** Everything drawn so far gets an edge n dots wide, thicker below and to the right by dx, dy. */
   edge(c: number, n = 1, dx = 0, dy = 0) {
-    const { w, h, d } = this, was = d.slice(); 
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (was[y * w + x]) for (let j = -n; j <= n + dy; j++) for (let i = -n; i <= n + dx; i++) { if (n > 1 && Math.abs(i) + Math.abs(j) > n + 1 + dx + dy) continue; const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < w && Y < h && !d[Y * w + X]) d[Y * w + X] = c; }
+    const { w, h, d } = this, MAX = 250, left = new Uint8Array(w * h), right = new Uint8Array(w * h);
+    // how far along its row the nearest drawn dot is, either way
+    for (let y = 0, o = 0; y < h; y++, o += w) { for (let x = 0, k = MAX; x < w; x++) left[o + x] = k = d[o + x] ? 0 : Math.min(MAX, k + 1); for (let x = w - 1, k = MAX; x >= 0; x--) right[o + x] = k = d[o + x] ? 0 : Math.min(MAX, k + 1); }
+    // and how far off one may be to edge this dot, in each row near it
+    const rows: [number, number, number][] = []; for (let j = -n; j <= n + dy; j++) { const room = n > 1 ? n + 1 + dx + dy - Math.abs(j) : MAX; if (room >= 0) rows.push([j, Math.min(n + dx, room), Math.min(n, room)]); }
+    for (let y = 0, o = 0; y < h; y++) for (let x = 0; x < w; x++, o++) if (left[o]) for (const [j, before, after] of rows) { const Y = y - j; if (Y < 0 || Y >= h) continue; const q = Y * w + x; if (left[q] <= before || right[q] <= after) { d[o] = c; break; } }
     return this;
   }
   stamp(o: Sheet, x = 0, y = 0) { x = Math.round(x); y = Math.round(y); for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) { const c = o.d[j * o.w + i]; if (c) this.set(x + i, y + j, c); } return this; }
