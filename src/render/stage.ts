@@ -182,7 +182,7 @@ export class Stage {
     });
   }
   /** Before the first picture: everything it is drawn with is made at once, side by side, while the loading page is up. */
-  async begin() { const { shaders } = this; shaders.ask(under([this.scene], (o) => o !== this.site?.group && [...this.sites.values()].some((s) => s.group === o)), this.cam, this.scene); await shaders.done(); paintSurfaces(this.gl); }
+  async light() { const { shaders } = this; shaders.ask(under([this.scene], (o) => o !== this.site?.group && [...this.sites.values()].some((s) => s.group === o)), this.cam, this.scene); this.studio.ahead(shaders); await shaders.done(); paintSurfaces(this.gl); }
   private prepare() {
     this.shaders.some();
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some

@@ -8,7 +8,7 @@ import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
 import { foesAt, placeOf } from './sim/depth';
-import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, shouts, spotOpen, step } from './sim/engine';
 import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
 import { errandsFor } from './sim/errands';
@@ -85,7 +85,7 @@ function resume(at: number) {
 }
 await told(0.75); await here(first);
 if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
-stage.restore(state); await stage.begin();
+stage.restore(state); await stage.light();
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.
 const moved: string | undefined = import.meta.env.VITE_MOVED_TO;
@@ -132,7 +132,7 @@ function frame(now: number) {
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
   if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => { panel.dressed(stage.face()); panel.pay(); }); } // his pictures take a moment, so they are taken while the page turns
-  numbers.resize(...stage.grid); numbers.frame(dt);
+  numbers.resize(...stage.grid); if (drawn === 3) numbers.expect(shouts(state)); numbers.frame(dt);
   panel.frame(stage.owed);
   sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
