@@ -207,12 +207,12 @@ export class Numbers {
   }
   clear() { for (const p of this.live) this.drop(p); this.live = []; this.sparks = []; }
 
-  /** What he may shout before long: films of it are made ahead, a drawing at a time and only while nothing else is being said. */
+  /** What he may shout before long: films of it are made ahead, a drawing at a time, while nothing else is being said and only where there is time to spare: a phone that falls behind paints them as they are shown. */
   expect(names: string[]) { const id = `${names}|${this.wide}|${this.box}`; if (id === this.hoped || !this.box[0]) return; this.hoped = id; this.ahead = names.map((n) => filmed(n, KINDS[n === SENDOFF ? 'paid' : n === FLOURISH ? 'paidboss' : 'call'], this.wide * this.cell, this.box[1]).film); }
   private hoped = ''; private ahead: Reel[] = [];
 
   frame(dt: number) {
-    if (!this.live.some((p) => p.k.scroll) && this.ahead.length && !STILL && !this.ahead[0].more()) this.ahead.shift();
+    if (dt < 0.02 && !this.live.some((p) => p.k.scroll) && this.ahead.length && !STILL && !this.ahead[0].more()) this.ahead.shift();
     if (!this.live.length && !this.sparks.length) { if (!this.clean) { this.g.clearRect(0, 0, this.w, this.h); this.clean = true; } return; }
     const { g } = this; this.clean = false; g.clearRect(0, 0, this.w, this.h); g.imageSmoothingEnabled = false;
     for (const p of this.live) p.t += dt;
