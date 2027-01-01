@@ -179,10 +179,10 @@ function hideOf(rim: string, k: number, from: V, u: Tints, panes: number) {
 /** A figure that stands in the scene as a solid thing. rim: the colour of the cold light behind it, how strong, and from where as the camera sees it. */
 export class Figure {
   readonly group = new THREE.Group(); readonly mesh = this.group; readonly tall: number;
-  readonly u: Tints = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, gone: { value: 0 }, glow: { value: 0 } }; private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined;
+  readonly u: Tints = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, gone: { value: 0 }, glow: { value: 0 } }; private hide: THREE.MeshStandardMaterial; private tip: THREE.Object3D | undefined; private hand: THREE.Object3D | undefined;
   constructor(private model: Creature, rim = '#2f8f94', k = 1.1, from: V = [0.2, 0.9, 0]) {
     this.hide = hideOf(rim, k, from, this.u, (model.root.userData.panes as number | undefined) ?? 1.7); this.tall = (model.h - FOOT) * 0.85; if (model.root.userData.ink) model.root.userData.ink = { ...model.root.userData.ink, hair: true } satisfies Ink; bake(model.root, this.hide); this.group.add(model.root); this.group.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData.ink) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
-    this.tip = model.root.getObjectByName('tip');
+    this.tip = model.root.getObjectByName('tip'); this.hand = model.root.getObjectByName('palm');
   }
   pose(turn: number, p: Pose) { this.group.rotation.y = turn; this.model.pose(p); }
   /** Put this weapon in his hand. */
@@ -190,6 +190,8 @@ export class Figure {
   /** Show what his gear has earned him. */
   wear(got: Looks) { this.model.wear?.(got); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
+  /** Where something he holds up would be. */
+  palm(v: THREE.Vector3) { if (this.hand) { this.group.updateMatrixWorld(true); this.hand.getWorldPosition(v); } }
   /** The end of his rod, if he holds one. */
   rodEnd(v: THREE.Vector3) { if (!this.tip) return null; this.group.updateMatrixWorld(true); return this.tip.getWorldPosition(v); }
 }

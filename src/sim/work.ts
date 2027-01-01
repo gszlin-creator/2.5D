@@ -12,7 +12,7 @@ export type KeepId = 'boot' | 'bottle' | 'teeth' | 'feather' | 'buttons' | 'chim
 export interface Spot { id: SpotId; job: WorkId; name: string; near: string; doing: string; quip: string; find?: FindId; /** The boss that has to fall first. */ after?: FoeId }
 export const SPOTS: Record<SpotId, Spot> = {
   quay: { id: 'quay', job: 'forage', name: 'Tallow Quay', near: 'Under the chapel', doing: 'Fishing', quip: 'Gone fishing. Keep my place.', find: 'eel' },
-  loft: { id: 'loft', job: 'forage', name: 'The Loft', near: 'Top of Penny Pit', doing: 'Egg fishing', quip: 'She sleeps. Mostly.', find: 'egg', after: 'toad' },
+  loft: { id: 'loft', job: 'forage', name: 'The Loft', near: 'Top of Penny Pit', doing: 'Pinching eggs', quip: 'She sleeps. Mostly.', find: 'egg', after: 'toad' },
   shelf: { id: 'shelf', job: 'forage', name: 'Top Shelf', near: 'Deep in Rootvault', doing: 'Foraging', quip: 'The good stuff is always up there.', find: 'cap', after: 'moth' },
   seam: { id: 'seam', job: 'dig', name: 'Penny Pit', near: 'Behind the coin', doing: 'Digging', quip: 'Finders, keepers. Diggers, owners.', find: 'penny' },
   row: { id: 'row', job: 'dig', name: 'Paupers’ Row', near: 'Behind Tithe Chapel', doing: 'Digging', quip: 'Nobody has complained yet.', find: 'nail', after: 'watchman' },

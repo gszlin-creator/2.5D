@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { RegionId } from '../sim/data';
 import type { SpotId } from '../sim/work';
+import type { Way } from './goblin-gather';
 import type { View } from './lens';
 import { type Building, den, quay, seam } from './painted';
 import { bell, loft, row, shelf, wreck } from './places';
@@ -27,10 +28,12 @@ export interface Site {
   view?: View;
   /** Told the size of the picture in its own pixels. */
   resize?(w: number, h: number): void;
-  /** Where a fish comes up, from his feet. */
+  /** Where the haul comes up, from his feet. */
   catch?: THREE.Vector3;
   /** What comes up, if it is not a fish. */
   brings?: 'egg' | 'cap';
+  /** How he gets it: with a rod, unless it says otherwise. See goblin-gather.ts. */
+  way?: Way;
   /** Something that wears away with every haul, n being hauls so far. Live, it says where the piece came off and whether that was the last one. */
   wear?(n: number, live: boolean): { at: THREE.Vector3; through: boolean } | null;
 }

@@ -7,6 +7,8 @@ import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
 import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
 import { rack, WHET } from './arms';
+import { GATHERS } from './goblin-gather';
+import { longbow } from './longbow';
 import { trim } from './goblin-trim';
 import type { Looks } from './goblin-gear';
 import type { WeaponId } from '../sim/data';
@@ -91,13 +93,15 @@ export function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet
   for (const [y, z] of [[0.012, 0.4], [0.008, 0.66], [-0.04, 0.88]]) rod.limb([[0, y, z - 0.02], [0, y - 0.045, z], [0, y, z + 0.02]], [0.006, 0.007, 0.006], brass);
   // the fishing line looks for this by name
   rod.joint([0, -0.07, 1.04]).name = 'tip';
+  // and whatever he has just pulled up goes where this is
+  slots.gripL.joint([0, 0.04, 0.02]).name = 'palm';
   const pick = mattock(right()), hammer = sledge(right()), ladle = spoon(right());
   const needle = right(1.05).bar([0, 0, -0.08], [0, 0, 0.36], 0.024, 0.008, ivory);
   const tongs = b.L.hand.joint([0, -0.12, 0.03]); for (const x of [-1, 1]) tongs.limb([[0.035 * x, 0, -0.16], [0.022 * x, 0, 0.1], [-0.02 * x, 0, 0.26], [-0.012 * x, 0, 0.44]], [0.014, 0.014, 0.016, 0.012], iron);
   const scrap = b.L.hand.joint([0, -0.13, 0.06]); scrap.scale.setScalar(U); patch(scrap);
   const thread = b.root.joint([0, 0, 0]).bar([0, 0, 0], [0, 0, 1], 0.015, 0.015, mat('d8504a'));
   const bellows = b.root.joint([0, 0.6, 0.86]); bellows.scale.setScalar(1.05 * U); const { puff, boards } = pair(bellows);
-  return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, ladle, tongs, needle, scrap, thread, bellows, puff, boards };
+  return { blade, lid, lamp, hung: b.lamp, flask, jaws, pot, bonce, stone, rod, pick, hammer, ladle, tongs, needle, scrap, thread, bellows, puff, boards, longbow: longbow(b) };
 }
 
 /** How far down the working side of a weapon reaches, all along it, so the whetstone runs over it and never through it. */
@@ -121,5 +125,5 @@ export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; k
   const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
   const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as WeaponId] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
   const wear = (got: Looks) => extra?.wear(got); if (wearing !== 'bare' && wearing.looks) wear(wearing.looks);
-  return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, wear, extra, bones: b, kit, pose: poser(b, kit) };
+  return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, wear, extra, bones: b, kit, pose: poser(b, kit, GATHERS) };
 }

@@ -21,17 +21,12 @@ function room(seed: number, x: number, eye: P3, v: Omit<View, 'eye' | 'lamps' | 
   const set = (id: Item, px: number, y: number, z: number, o = {}) => s.put(model(id), { x: px, y, z, ...o });
   return { group, at, r, rr, s, eye: E, view, light, rock, set };
 }
-/** A line from the end of his rod to whatever he is after. out: when it is in the air. */
-function tackle(group: THREE.Group, rest: THREE.Vector3, end: Kit) {
-  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 1, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.54, 0.4), fog: false })), hook = loosePart(end, false); group.add(line, hook);
-  const tip = V(0.2, 0.98, 1.0), p = V(0, 0, 0), d = V(0, 0, 0), UP = V(0, 1, 0);
-  return (t: number, k: number, rod: THREE.Vector3 | null | undefined, tug: number) => {
-    if (rod) tip.copy(rod).sub(group.position); const out = k > 0.14;
-    p.copy(rest); p.x += Math.sin(t * 0.9) * 0.05; p.y += Math.sin(t * 1.3) * 0.03 + tug * 0.05 * Math.sin(t * 26); hook.position.copy(p); hook.rotation.z = Math.sin(t * 1.1) * 0.16;
-    d.copy(p).sub(tip); line.position.copy(tip).addScaledVector(d, 0.5); line.scale.y = d.length(); line.quaternion.setFromUnitVectors(UP, d.normalize()); line.visible = hook.visible = out;
-  };
+/** What he roots about in, `at` a spot one arm's reach in front of him, and the thing in it that comes up between his hands as the haul nears. Where his arms end is set in goblin-gather.ts. */
+const REACH = V(0.49, 0, 0.35);
+function patch(group: THREE.Group, at: THREE.Vector3, prize: Kit, tall: number) {
+  const it = loosePart(prize); it.position.copy(at); group.add(it);
+  return (t: number, k: number) => { const up = Math.max(0, (k - 0.8) / 0.2), tug = Math.sin(t * 27) * Math.min(1, up * 4); it.visible = up > 0; it.position.y = at.y - tall * (1 - Math.min(1, up * 1.3) * 0.75); it.rotation.set(0, 0, 0.12 * tug); };
 }
-const gaff = () => new Kit(0, 0).add('iron', [new THREE.TorusGeometry(0.1, 0.022, 6, 12, 4.2).rotateZ(2.4).translate(0, -0.1, 0), ball(0.045, 0, 0.03, 0, 1, 1, 1, 6)], { c: 'e0c080' });
 
 /** A canary the size of a cottage, asleep on what he came for. */
 export function* loft(): Building {
@@ -57,6 +52,8 @@ export function* loft(): Building {
   const cageAt = (x: number, y: number, z: number, q: number, c: string, shadow: boolean) => { const k = new Kit(0, 0).chain([0, 6, 0], [0, 1.45, 0], 0, 1.2); k.add('iron', [...Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 6.283, c0 = Math.cos(a), s0 = Math.sin(a); return limb([[c0 * 0.62, 0, s0 * 0.62], [c0 * 0.62, 0.8, s0 * 0.62], [c0 * 0.42, 1.25, s0 * 0.42], [0, 1.45, 0]], [0.028, 0.028], 5, 3); }), new THREE.TorusGeometry(0.63, 0.04, 5, 20).rotateX(1.571), new THREE.TorusGeometry(0.63, 0.03, 5, 20).rotateX(1.571).translate(0, 0.75, 0), tube(0.63, 0.6, 0.08, 0, -0.02, 0, 18)], { c }); s.put(k, { x, y, z, s: q, shadow }); };
   cageAt(-1.75, 3.7, -1.7, 1.0, 'b08a48', true); yield; cageAt(-5.8, 2.6, -6, 1.5, '6a6a5c', false); yield; cageAt(5.8, 5.4, -10, 2, '4a5c5c', false); yield;
   { const k = new Kit(0, 0); for (let i = 0; i < 70; i++) { const x = rr(-6, 0.4), z = rr(-1.4, 0.85); k.add('bark', limb([[x, 0.02, z], [x + rr(-0.3, 0.3), 0.05, z + rr(-0.12, 0.12)]], [0.018, 0.01], 4, 1), { c: ['c8a058', 'a88448'][i % 2] }); } s.put(k); yield; }
+  // the edge of the nest has slid down onto the end of the beam, and not all of what was in it stayed awake
+  const HIM = V(-0.32, 0, 0.42), HEAP = HIM.clone().add(REACH); { const k = new Kit(0, 0).add('bark', ball(0.3, HEAP.x, -0.03, HEAP.z, 1.35, 0.5, 0.8, 12), { c: '7c5c3c' }); for (let i = 0; i < 64; i++) { const a = rr(0, 6.28), q = 0.16 + 0.28 * (i / 64), h = 0.2 - q * 0.36, w = rr(0.16, 0.3), y = HEAP.y + h + rr(0, 0.05); k.add('bark', limb([[HEAP.x + Math.cos(a) * q * 1.3 - Math.sin(a) * w, y + rr(-0.05, 0.05), HEAP.z + Math.sin(a) * q * 0.8 + Math.cos(a) * w * 0.6], [HEAP.x + Math.cos(a) * q * 1.4, y + 0.04, HEAP.z + Math.sin(a) * q * 0.9], [HEAP.x + Math.cos(a) * q * 1.3 + Math.sin(a) * w, y + rr(-0.05, 0.05), HEAP.z + Math.sin(a) * q * 0.8 - Math.cos(a) * w * 0.6]], [0.026, 0.02], 5, 2), { c: ['a07c4c', 'c09a5c', 'd0ac68', '8c6a40'][i % 4] }); } s.put(k); yield; }
   s.put(new Kit(0, 0).add('iron', limb([[-0.4, 4.6, -1.8], [0.3, 4.75, -1.2], [0.9, 4.4, -0.7], [0.95, 4.1, -0.6]], [0.05, 0.035], 7, 4), { c: '4a4a50' }), { shadow: false }); s.put(new Kit(0, 0).lantern(3.4, 3.0, -17, 1.3).lantern(-3.6, 5.4, -12, 1.1), { shadow: false });
   group.add(yield* s.done(eye)); yield;
 
@@ -77,13 +74,13 @@ export function* loft(): Building {
   const hang = loosePart(new Kit(0, 0).lantern(0, 0, 0, 0.85), false); hang.position.set(0.95, 4.05, -0.6); group.add(hang);
   const lamps = new Lamps(group).key('#ffb05c', 60, 16, V(0.6, 3.9, 2.4), V(0.9, 0.6, -0.6), 1.1, 0).put('#ffa850', 24, 13, 0.95, 3.6, 0.5, 1.2).put('#ff943e', 8, 5, -1.45, 0.6, -0.8, 0.2).put('#ffa850', 18, 9, 3.4, 2.5, -16.6, 0.5).put('#ffa850', 14, 9, -3.6, 4.9, -11.6, 0.4).put('#ffd8b0', 13, 9, 2.6, 1.8, 4.6);
   view.lamps = lamps.air; group.add(shaft('#58b8bc', 0.34, [8, 18, -18], [1.5, -2, -10], 1.4, 3.6), motes(34, [-4, 6, -1, 6, -3, 3], '#ffd880', 2.4, r), motes(16, [-4, 8, 0, 9, -16, -5], '#80d8d8', 1.4, r));
-  const rest = V(1.62, -0.02, 0.95), work = tackle(group, rest, gaff());
+  const work = patch(group, HEAP, new Kit(0, 0).add('wax', lathe([[0, 0], [0.13, 0.04], [0.2, 0.15], [0.2, 0.26], [0.13, 0.42], [0, 0.5]], 16), { c: 'f0f0dc' }), 0.5);
   return {
-    group, region: null, plot, spot: V(-0.45, 0.0, 0.92).add(at), turn: Math.PI / 2 - 0.62, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view, catch: V(2.1, -0.4, 0.3), brings: 'egg',
-    update(t, k, rod) {
+    group, region: null, plot, spot: HIM.clone().add(at), turn: Math.PI / 2 - 0.62, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view, catch: REACH, brings: 'egg', way: 'forage',
+    update(t, k) {
       lamps.flicker(t); hang.rotation.z = Math.sin(t * 0.8) * 0.045; const b = Math.sin(t * 1.15), near = Math.max(0, (k - 0.84) / 0.16);
       // it breathes, and just before the egg goes it opens its eyes and looks at nobody in particular
-      const awake = near > 0.25 && near < 0.95; shut.visible = !awake; wide.visible = awake; bird.scale.set(BIG * (1 + b * 0.008), BIG * (1 + b * (awake ? 0 : 0.02)), BIG * (1 + b * 0.012)); work(t, k, rod, near);
+      const awake = near > 0.25 && near < 0.95; shut.visible = !awake; wide.visible = awake; bird.scale.set(BIG * (1 + b * 0.008), BIG * (1 + b * (awake ? 0 : 0.02)), BIG * (1 + b * 0.012)); work(t, k);
     },
   };
 }
@@ -93,18 +90,21 @@ export function* shelf(): Building {
   const { group, at, r, rr, s, eye, view, light, set } = room(307, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#12363c', haze: 0.028, mist: '#38a098', mistK: 0.55, focus: 17, near: 0.09, far: 0.26, blur: 0.36, air: 0.018, exposure: 1.18, behind: 0.75, ...CLEAR });
   light('#5cb0a8', '#0a0c10', 0.9, '#90e8d8', 2.8, [12, 18, -10]);
   // a bracket: a half moon of fungus, banded, pale underneath
-  const bracket = (x: number, y: number, z: number, q: number, cs: [string, string, string], tilt = 0, shadow = true, turn = 0) => { const k = new Kit(0, 0);
-    k.add('cap', lathe([[1.02, -0.05], [1.0, 0.06], [0.86, 0.13]], 34).scale(q, q, q * 0.72), { c: cs[2] }).add('cap', lathe([[0.87, 0.125], [0.62, 0.17]], 34).scale(q, q, q * 0.72), { c: cs[0] }).add('cap', lathe([[0.63, 0.165], [0.4, 0.2]], 34).scale(q, q, q * 0.72), { c: cs[1] }).add('cap', lathe([[0.41, 0.195], [0, 0.21]], 34).scale(q, q, q * 0.72), { c: cs[0] });
+  const bracket = (x: number, y: number, z: number, q: number, cs: [string, string, string], tilt = 0, shadow = true, turn = 0, rim = 0.13, mid = 0.17) => { const k = new Kit(0, 0);
+    k.add('cap', lathe([[1.02, -0.05], [1.0, 0.06], [0.86, rim]], 34).scale(q, q, q * 0.72), { c: cs[2] }).add('cap', lathe([[0.87, rim - 0.005], [0.62, mid]], 34).scale(q, q, q * 0.72), { c: cs[0] }).add('cap', lathe([[0.63, mid - 0.005], [0.4, 0.2]], 34).scale(q, q, q * 0.72), { c: cs[1] }).add('cap', lathe([[0.41, 0.195], [0, 0.21]], 34).scale(q, q, q * 0.72), { c: cs[0] });
     k.add('wax', lathe([[0, -0.36], [0.25, -0.35], [0.5, -0.3], [0.72, -0.23], [0.9, -0.14], [1.02, -0.05]], 34).scale(q, q, q * 0.72), { c: 'd8cca8' }); s.put(k, { x, y, z, tilt, turn, shadow }); };
   const OCHRE: [string, string, string] = ['8c5a34', 'a8743e', 'e0c088'], PLUM: [string, string, string] = ['6c4450', '84545c', 'c8a090'], FAR: [string, string, string] = ['3c5a58', '46686a', '6c9088'];
-  bracket(-2.95, -0.75, -0.55, 3.55, OCHRE); yield;
+  // his own is flat enough to kneel on
+  bracket(-2.95, -0.75, -0.55, 3.55, OCHRE, 0, true, 0, 0.19, 0.203); yield;
   bracket(2.45, -1.93, -0.45, 1.75, PLUM, 0.04); yield; bracket(5.0, 2.7, -2.6, 2.1, PLUM, -0.06); yield; bracket(-5.4, 3.9, -2.8, 2.6, OCHRE, 0.05); yield; bracket(3.4, 5.6, -3.4, 1.7, OCHRE); yield;
   // the trunk it all grows on: a wall of bark, folded, each fold one shape
   for (let i = 0; i < 15; i++) { const x = -9.5 + i * 1.32, z = -4.9 - Math.abs(i - 9) * 0.05 + (i % 2) * 0.35; if (i > 5 && i < 9) continue; s.put(new Kit(0, 0).add('bark', limb([[x + rr(-0.3, 0.3), -5, z], [x + rr(-0.25, 0.25), 0, z], [x + rr(-0.3, 0.3), 5, z], [x + rr(-0.5, 0.5), 13, z - 0.4]], [0.85, 0.78, 0.8, 0.95], 9, 6), { c: ['5c4a3c', '66503e', '50443a'][i % 3] })); yield; }
   // through the split in it, the rest of the wood, a long way down and a long way up
   for (const [x, z, w] of [[-1.6, -15, 0.9], [0.9, -20, 1.3], [-0.4, -28, 1.6], [2.4, -30, 2]] as const) { s.put(new Kit(0, 0).add('bark', limb([[x, -12, z], [x + 0.3, 2, z], [x - 0.2, 20, z]], [w * 1.2, w], 10, 4), { c: '35565a' }), { shadow: false }); for (let i = 0; i < 3; i++) bracket(x + (i % 2 ? w : -w), 0.6 + i * 3.1 + rr(-0.6, 0.6), z + 0.4, w * 1.3, FAR, 0, false); yield; }
-  // the hot caps, down where he cannot reach
-  const HX = 1.62, HY = 0.42, hot = new Kit(0, 0); for (const [x, y, z, h, w] of [[HX, -1.95, 0.35, 0.95, 0.36], [HX + 0.62, -1.95, 0.1, 1.35, 0.46], [HX - 0.5, -1.98, 0.2, 0.55, 0.24], [HX + 1.25, -1.95, 0.3, 0.8, 0.32], [HX + 0.25, -1.98, 0.75, 0.42, 0.2], [HX + 1.0, -1.98, 0.75, 0.35, 0.18]].map(([x, y, z, h, w]) => [x, y + HY, z, h, w])) hot.add('bark', limb([[x, y, z], [x + 0.03, y + h * 0.5, z], [x, y + h, z]], [w * 0.34, w * 0.22, w * 0.26], 8, 3), { c: 'f0dcb8' }).add('cap', lathe([[w, -0.06], [w * 1.02, 0], [w * 0.8, w * 0.42], [w * 0.4, w * 0.72], [0, w * 0.82]], 16).translate(x, y + h, z), { burn: 'flame', k: 0.42, c: 'ff4020' }).add('wax', [0, 1, 2, 3, 4].map((i) => { const a = i * 1.3 + x, q = i ? 0.62 : 0; return ball(w * 0.13, x + Math.sin(a) * w * q, y + h + w * (i ? 0.56 : 0.8), z + Math.cos(a) * w * q, 1, 0.6, 1, 6); }), { c: 'fff0c8' }); s.put(hot, { shadow: false }); yield;
+  // the hot caps: the big ones down where he cannot reach, and a patch of young ones in the moss where he can
+  const HX = 1.62, HY = 0.42, hot = new Kit(0, 0), grow = (k: Kit, x: number, y: number, z: number, h: number, w: number) => k.add('bark', limb([[x, y, z], [x + 0.03, y + h * 0.5, z], [x, y + h, z]], [w * 0.34, w * 0.22, w * 0.26], 8, 3), { c: 'f0dcb8' }).add('cap', lathe([[w, -0.06], [w * 1.02, 0], [w * 0.8, w * 0.42], [w * 0.4, w * 0.72], [0, w * 0.82]], 16).translate(x, y + h, z), { burn: 'flame', k: 0.42, c: 'ff4020' }).add('wax', [0, 1, 2, 3, 4].map((i) => { const a = i * 1.3 + x, q = i ? 0.62 : 0; return ball(w * 0.13, x + Math.sin(a) * w * q, y + h + w * (i ? 0.56 : 0.8), z + Math.cos(a) * w * q, 1, 0.6, 1, 6); }), { c: 'fff0c8' });
+  for (const [x, y, z, h, w] of [[HX, -1.95, 0.35, 0.95, 0.36], [HX + 0.62, -1.95, 0.1, 1.35, 0.46], [HX - 0.5, -1.98, 0.2, 0.55, 0.24], [HX + 1.25, -1.95, 0.3, 0.8, 0.32], [HX + 0.25, -1.98, 0.75, 0.42, 0.2], [HX + 1.0, -1.98, 0.75, 0.35, 0.18]]) grow(hot, x, y + HY, z, h, w); s.put(hot, { shadow: false }); yield;
+  const HIM = V(-1.0, -0.04, 0.4), BED = HIM.clone().add(REACH); BED.y = -0.07; { const k = new Kit(0, 0).add('dirt', ball(0.34, BED.x + 0.04, BED.y - 0.04, BED.z, 1.4, 0.4, 0.8, 12), { c: '4c6a44' }); for (const [x, z, h, w] of [[0.36, -0.1, 0.3, 0.13], [0.5, 0.1, 0.17, 0.09], [0.2, -0.34, 0.24, 0.11], [0.3, 0.26, 0.11, 0.07], [-0.02, -0.42, 0.14, 0.08]]) grow(k, BED.x + x, BED.y, BED.z + z, h, w); s.put(k, { shadow: false }); const moss = new Kit(0, 0); for (let i = 0; i < 11; i++) { const a = i * 0.571; fern(moss, r, BED.x + 0.05 + Math.cos(a) * 0.36, BED.y, BED.z + Math.sin(a) * 0.2, rr(0.13, 0.22), 6, ['5f9a6a', '7f9a5c', '4f8f80'][i % 3]); } s.put(moss); yield; }
   // what else has moved in
   set('candles0', -1.5, -0.04, -1.2); set('tuft0', -3.6, 0, -1.4, { s: 1.1 }); set('tuft1', -0.35, -0.15, -1.5, { s: 0.9 }); set('tuft0', -4.9, -0.05, 0.6, { s: 0.8, turn: 2 }); set('tuft1', 5.6, 3.05, -1.9, { s: 1.1 }); set('tuft0', 3.6, 5.9, -2.9, { s: 1.2 }); yield;
   { const k = new Kit(0, 0).add('bark', staves(0.36, 0.26, 0.42, -2.45, 0.2, -0.75, 12), { c: 'b08450' }).add('bark', new THREE.TorusGeometry(0.33, 0.03, 6, 16, Math.PI).translate(-2.45, 0.4, -0.75), { c: '8a6438' }); for (let i = 0; i < 7; i++) k.add('cap', ball(0.13, -2.45 + Math.cos(i) * 0.18, 0.44 + (i % 2) * 0.05, -0.75 + Math.sin(i) * 0.18, 1, 0.7, 1, 8), { c: i % 2 ? 'e85838' : 'c8a070' }); s.put(k); yield; }
@@ -114,10 +114,10 @@ export function* shelf(): Building {
 
   const lamps = new Lamps(group).key('#ffb268', 54, 16, V(1.2, 4.4, 3.0), V(-0.8, 0.3, -0.4), 1.05, 0).put('#ff6a3c', 26, 8, HX + 0.4, 0.5, 1.2, 0.7).put('#ffa850', 16, 9, -3.4, 2.9, -1.0, 0.8).put('#ff943e', 7, 5, -1.5, 0.6, -0.9, 0.2).put('#50e0c8', 40, 13, 4.4, 5.2, -1.2, 0, 1.6).put('#50e0c8', 22, 16, 0.5, 7, -11).put('#ffd8b0', 9, 9, 1.4, 2.2, 5);
   view.lamps = lamps.air; group.add(shaft('#58d8c8', 0.5, [3, 20, -17], [-1, -2, -11], 1.2, 3.2), motes(44, [-5, 6, -2, 7, -3, 3], '#80f0d8', 2.4, r), motes(22, [1.4, 4, -1.4, 2.4, -0.5, 1.4], '#ff9050', 2.6, r));
-  const work = tackle(group, V(HX + 0.02, -0.2, 0.62), gaff());
+  const young = new Kit(0, 0); grow(young, 0, 0, 0, 0.34, 0.17); const work = patch(group, BED, young, 0.46);
   return {
-    group, region: null, plot, spot: V(-0.45, -0.02, 0.92).add(at), turn: Math.PI / 2 - 0.62, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view, catch: V(2.1, -0.4, 0), brings: 'cap',
-    update(t, k, rod) { lamps.flicker(t); work(t, k, rod, Math.max(0, (k - 0.86) / 0.14)); },
+    group, region: null, plot, spot: HIM.clone().add(at), turn: Math.PI / 2 - 0.62, shot: [0, 0, 1], look: V(0, 0, 0), clear: 0, lights: [], view, catch: REACH, brings: 'cap', way: 'forage',
+    update(t, k) { lamps.flicker(t); work(t, k); },
   };
 }
 
