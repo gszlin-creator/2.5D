@@ -1,13 +1,13 @@
 {
   "name": "underdeep",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run --testTimeout 20000",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "touched": "node tools/systems.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^6.0.1",
