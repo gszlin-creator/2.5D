@@ -26,7 +26,7 @@ b, h2, h3, #tabs button, .price, .go { -webkit-font-smoothing: none; letter-spac
 /* the skills */
 .disc { width: 58px; height: 58px; } .chip { position: absolute; left: 50%; top: 50%; width: var(--chip); height: var(--chip); margin: calc(var(--chip) / -2) 0 0 calc(var(--chip) / -2); image-rendering: pixelated; } .skill .disc { filter: none; }
 .chip.on { visibility: hidden; } .skill .chip.ready { clip-path: inset(calc((1 - var(--cd, 1)) * 100%) 0 0 0); } .skill.lamp .chip.ready { clip-path: inset(calc(100% - var(--k, 0%)) 0 0 0); } .disc.cool .chip.ready { visibility: hidden; }
-.skill.cool .chip.ready { opacity: .55; } .skill:is(.cast, .queued, .answer) .chip.on, .row.sel .chip.on { visibility: visible; } .skill em, .disc em { font-size: 25px; font-family: var(--goth); font-weight: 400; color: #fff; padding-top: 4px; } .shut .disc em { color: var(--faint); } .bare { position: static; margin: 0; width: 68px; height: 68px; }
+.skill.cool .chip.ready { opacity: .55; } .skill:is(.cast, .queued, .answer) .chip.on { visibility: visible; } .skill em, .disc em { font-size: 25px; font-family: var(--goth); font-weight: 400; color: #fff; padding-top: 4px; } .shut .disc em { color: var(--faint); } .bare { position: static; margin: 0; width: 68px; height: 68px; }
 .skill.cast .disc { scale: 1; animation: kick .28s steps(6); } @keyframes kick { 30% { translate: 0 -16px; } 60% { translate: 0 3px; } } .skill.answer .disc { scale: 1; animation: hop .36s steps(4) infinite alternate; } @keyframes hop { to { translate: 0 -10px; } }
 .burst, .skill.answer .burst { inset: 50% auto auto 50%; width: 88px; height: 88px; margin: -44px; background: conic-gradient(from 8deg, currentColor 12%, #0000 0 20%, currentColor 0 34%, #0000 0 45%, currentColor 0 58%, #0000 0 66%, currentColor 0 80%, #0000 0 90%, currentColor 0); filter: none; clip-path: polygon(50% 0, 64% 22%, 94% 14%, 82% 42%, 100% 62%, 74% 70%, 70% 100%, 48% 80%, 20% 96%, 22% 66%, 0 50%, 24% 36%, 12% 8%, 40% 20%); animation: none !important; } .disc { z-index: 1; }
 
@@ -36,17 +36,15 @@ b, h2, h3, #tabs button, .price, .go { -webkit-font-smoothing: none; letter-spac
 
 /* panels */
 .panel { grid-template-rows: 66px minmax(0, 1fr); } .shout canvas { image-rendering: pixelated; display: block; } :is([data-layout=tall], [data-layout=rail], [data-layout=strip]).open #pops { display: none; }
-.ico img.thing { width: calc(var(--w) * 2px); margin: 0 -8px; } .things img.thing { width: calc(var(--w) * 1.5px); height: auto !important; }
+.ico img.thing { width: calc(var(--w) * 2px); margin: 0 -8px; }
 #game:not([data-layout=rail]) #sheet::after { background: linear-gradient(#0000, var(--soot) 40%); height: calc(92px + var(--sab)); }
-.row b, .row.sel b { font-size: 25px; } .row b { color: var(--mid); } .row.sel b, .row.sel small, .row.sel select { color: var(--on); } .row.sel { rotate: 0deg; } .row.sel .disc { width: 50px; height: 50px; } .row.sel .what { padding-top: 7px; } .row.sel + .info { padding-top: 6px; } .row small { font-size: 16.5px; } .row small i { color: var(--stat); }
-.info { text-shadow: 0 1px 2px var(--soot); } .info span { color: var(--faint); }
-.item { color: var(--card); } .item q, .uses, .pocket small { color: var(--card2) !important; } .item b, .pocket b { font-size: 18.75px; line-height: 1.1; color: var(--mid); } .pocket b { text-decoration-thickness: 2px; text-decoration-color: var(--stat); } .stat { color: var(--stat); }
+
+.item { color: var(--card); } .item q { color: var(--card2) !important; } .item b { font-size: 18.75px; line-height: 1.1; color: var(--mid); } .stat { color: var(--stat); }
 .ico { width: 60px; height: 64px; display: grid; place-items: center; } .item { grid-template-columns: 60px minmax(0, 1fr); } .ico .thing:not(span) { max-width: none; } .ico .bare { margin: 0 -4px; }
-.ico .patch { rotate: 0deg; clip-path: none; font-size: 18.75px; background: none; color: var(--green); padding: 0; right: -4px; bottom: -4px; text-shadow: 2px 0 var(--soot), -2px 0 var(--soot), 0 2px var(--soot), 0 -2px var(--soot), 2px 2px var(--soot), -2px 2px var(--soot), 2px -2px var(--soot), -2px -2px var(--soot); }
+
 .price { font-size: 25px; color: var(--tagink); } .price.word { font-size: 25px; } .price.no.word { font-size: 18.75px; } .price.no { color: var(--card2); opacity: .8; } .price.on { color: var(--on); } .price:not(:disabled):active { translate: 0 4px; }
-.mend { clip-path: none; background: #0007; color: var(--card); } .mend i { background: #0000; box-shadow: inset 400px 0 var(--green); opacity: .5; } .mend:disabled { color: var(--faint); }
-.twist { color: var(--card); } .twist b { font-size: 18.75px; line-height: 1.1; color: var(--mid); } .twist[aria-pressed=true], .twist[aria-pressed=true] b { color: var(--on); } .things b { align-items: center; } .things .thing:not(span) { height: 40px; } .things .bare { width: 34px; height: 34px; }
-.bag .disc { width: 52px; height: 52px; } .bag button .disc > i { background: none; } .learn{ font-size: 25px; rotate: 0deg; color: var(--on); }
+
+.bag .disc { width: 52px; height: 52px; } .bag button .disc > i { background: none; }
 .practice b { font: 800 16px/1.15 'Alegreya Sans', sans-serif; color: var(--mid); }
 
 /* they come in the way they were made */
@@ -57,7 +55,6 @@ b, h2, h3, #tabs button, .price, .go { -webkit-font-smoothing: none; letter-spac
 [data-layout=strip] { --chip: 51px; } [data-layout=strip] .disc { width: 46px; height: 46px; } [data-layout=strip] :is(.skill, .disc) em { font-size: 25px; }
 #game[data-layout=strip] #tabs button { font-size: 18.75px; } [data-layout=strip] .hp { height: 26px; top: 4px; } [data-layout=strip] .hp p { top: 28px; } [data-layout=strip] .hp b, [data-layout=strip] .purse b, [data-layout=strip] #foe.long b { font-size: 18.75px; } [data-layout=strip] #foe b { font-size: 25px; } [data-layout=strip] #hud #level { font-size: 18.75px; top: 48px; }
 [data-layout=strip] #castName, [data-layout=strip] #castbar.long #castName { font-size: 25px; --o: 2px; } [data-layout=strip] #castbar { rotate: 0deg; } [data-layout=strip] #boss b { font-size: 18.75px; } #game[data-layout=strip] .panel { grid-template-rows: 54px minmax(0, 1fr); }
-[data-layout=strip] .row b, [data-layout=strip] .row.sel b { font-size: 18.75px; }
 
 /* open Duo and desktop */
 #game[data-layout=book] .panel { grid-template-rows: 164px minmax(0, 1fr); } [data-layout=book] #castbar { bottom: calc(126px + var(--sab) + var(--lift, 0px)); }
@@ -70,27 +67,26 @@ b, h2, h3, #tabs button, .price, .go { -webkit-font-smoothing: none; letter-spac
 :root[data-look=mono] { --soot: #060805; --hi: #f4fbe0; --mid: #f4fbe0; --bone: #f4fbe0; --bone2: #cfe0a0; --faint: #8ba65a; --green: #b4dc30; --stat: #b4dc30; --card: #f4fbe0; --card2: #b4c890; --tagink: #060805; --tabink: #f4fbe0; --on: #060805; }
 [data-look=mono] #foeHp { background: #f4fbe0; } [data-look=mono] .foehp { height: 18px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 [data-look=mono] .skill .disc em { font-size: 37.5px; --o: 3px; } [data-look=mono] .skill.cool .chip.ready { opacity: .4; } [data-look=mono] .skill .burst { display: none; } [data-look=mono] .practice .marks path[fill='#eab042'] { fill: #f4fbe0; } [data-look=mono] .marks path[fill='#4a4436'] { fill: #5d8420; }
-[data-look=mono] #game .mend, [data-look=mono] .mend { background: #2b4014; } [data-look=mono] .price.no { color: #8ba65a; opacity: 1; }
+ [data-look=mono] .price.no { color: #8ba65a; opacity: 1; }
 
 [data-layout=strip] #tabs { gap: 6px; } [data-look=mono] [data-layout=strip] .skill .disc em { font-size: 25px; --o: 2px; }
 
-[data-look=mono] [data-layout=strip] .item { grid-template-columns: 52px minmax(0, 1fr); padding-right: 88px; } [data-look=mono] [data-layout=strip] .price { width: 76px; } [data-look=mono] [data-layout=strip] .mend { font-size: 14.5px; padding-inline: 8px; } [data-look=mono] [data-layout=strip] .ico { width: 52px; }
-[data-look=mono] .row.sel .what { padding-left: 6px; } [data-look=mono] #castTip { position: relative; top: 4px; } [data-look=mono] .skill.cool .chip.ready { filter: sepia(1) hue-rotate(35deg) saturate(3) brightness(.8); }
-[data-look=mono] [data-layout=strip] .ico .patch { right: auto; left: 0; bottom: -10px; }
+[data-look=mono] [data-layout=strip] .item { grid-template-columns: 52px minmax(0, 1fr); padding-right: 88px; } [data-look=mono] [data-layout=strip] .price { width: 76px; } [data-look=mono] [data-layout=strip] .ico { width: 52px; }
+ [data-look=mono] #castTip { position: relative; top: 4px; } [data-look=mono] .skill.cool .chip.ready { filter: sepia(1) hue-rotate(35deg) saturate(3) brightness(.8); }
 
 /* The playbill: names and titles in Underdeep Poster (tools/poster.py), a great first letter hanging below the line. 40px, or 20px for the small cut, is one dot to a pixel; numbers keep the gothic pixels. */
 @font-face { font-family: 'Underdeep Poster Small'; src: url('./poster-s.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Middle'; src: url('./poster-m.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Large'; src: url('./poster-l.woff2') format('woff2'); } @font-face { font-family: 'Underdeep Poster Huge'; src: url('./poster-x.woff2') format('woff2'); }
 :root[data-look=mono] { --post: 'Underdeep Poster Middle', var(--goth); --fine: 'Underdeep Poster Small', var(--goth); --great: 'Underdeep Poster Large', var(--goth); }
-[data-look=mono] :is(.item b, .pocket b, .twist b) { font: 400 20px/20px var(--fine); }
-[data-look=mono] :is(#foeName, #castName, #bossName, #tabs button, .row b, .price.word) { font-family: var(--post); -webkit-font-smoothing: none; }
+[data-look=mono] :is(.item b) { font: 400 20px/20px var(--fine); }
+[data-look=mono] :is(#foeName, #castName, #bossName, #tabs button, .price.word) { font-family: var(--post); -webkit-font-smoothing: none; }
 [data-look=mono] .cap { font-family: var(--great); position: relative; top: .2em; } [data-look=mono] .lo { font: 400 .5em/1 var(--fine); position: relative; top: -.14em; }
-[data-look=mono] #game#game :is(.row b, .row.sel b, #tabs button), [data-look=mono] #game #bossName{ font-size: 40px; line-height: 30px; } [data-look=mono] #game#game :is(.row b, #tabs button), [data-look=mono] #game #bossName { font-size: 40px; line-height: 30px; } [data-look=mono] .price.word { font-size: 40px; } [data-look=mono] .price.no.word { font: 400 20px/1 var(--fine); }
+[data-look=mono] #game#game :is( #tabs button), [data-look=mono] #game #bossName{ font-size: 40px; line-height: 30px; } [data-look=mono] #game#game :is( #tabs button), [data-look=mono] #game #bossName { font-size: 40px; line-height: 30px; } [data-look=mono] .price.word { font-size: 40px; } [data-look=mono] .price.no.word { font: 400 20px/1 var(--fine); }
 [data-look=mono] #foe #foeName { font-size: 60px; line-height: 50px; } [data-look=mono] #foe.long #foeName { font-size: 40px; line-height: 36px; } [data-look=mono] .foehp { margin-top: 14px; }
 [data-look=mono] #castbar #castName { font-size: 60px; line-height: 36px; } [data-look=mono] #castbar.long #castName { font-size: 40px; line-height: 30px; }
 [data-look=mono] [data-layout=strip] #foe#foe #foeName { font-size: 40px; line-height: 36px; } [data-look=mono] [data-layout=strip] #castbar#castbar #castName { font-size: 40px; line-height: 28px; }
 @media (min-width: 1100px) { [data-look=mono] [data-layout=book] #foe #foeName { font-size: 80px; line-height: 64px; } [data-look=mono] [data-layout=book] #foe.long #foeName { font-size: 60px; } }
 [data-look=mono] #boss small { display: block; margin-bottom: 7px; } [data-look=mono] #boss #bossName { padding-bottom: 5px; }
-[data-look=mono] #game#game[data-layout=strip] #tabs button { font: 400 20px/1 var(--fine); } [data-look=mono] [data-layout=strip] .item { column-gap: 9px; } [data-look=mono] [data-layout=strip] .ico .patch { bottom: -14px; }
+[data-look=mono] #game#game[data-layout=strip] #tabs button { font: 400 20px/1 var(--fine); } [data-look=mono] [data-layout=strip] .item { column-gap: 9px; }
 [data-look=mono] #castbar { height: 98px; padding-top: 8px; } [data-look=mono] [data-layout=strip] #castbar { height: 74px; padding-top: 5px; } [data-look=mono] #castbar #castTip { top: 9px; } [data-look=mono] [data-layout=strip] #castbar #castTip { top: 7px; } [data-look=mono] #castbar.long #castTip { top: 5px; }
 [data-look=mono] .price:not(.word), [data-look=mono] .price:not(.word) b { font: 400 25px/1 var(--goth); }
 /* the finisher's call has the floor to itself for as long as it lasts; the skills can still be pressed */
@@ -98,7 +94,6 @@ b, h2, h3, #tabs button, .price, .go { -webkit-font-smoothing: none; letter-spac
 .lo { font-style: normal; }
 [data-look=mono] [data-layout=strip] .stat { font-size: 15.5px; letter-spacing: -.2px; }
 [data-look=mono] .purse b { color: #f4fbe0; } .panel > canvas.wall { padding: 0; }
-[data-layout=rail] .ico .patch { right: auto; left: 0; bottom: -10px; } [data-look=mono] [data-layout=rail] .row.sel .what { padding-left: 14px; }
 
 [data-look=mono] [data-layout=rail] .item { grid-template-columns: 54px minmax(0, 1fr); } [data-look=mono] [data-layout=rail] .ico { width: 54px; }
 #game.working #castName { text-shadow: none; } #game.working #castTip { text-shadow: none; }

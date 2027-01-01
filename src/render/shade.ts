@@ -48,11 +48,11 @@ export class Cells {
   at(x: number, y: number, z: number) { return (z + PAD) * this.slab + (y + PAD) * this.row + x + PAD; }
   /** Fill what a mesh stands in. What swings or burns keeps nothing dark, and is left out. */
   *stand(g: THREE.BufferGeometry, M?: THREE.Matrix4): Generator<void> {
-    const P = g.attributes.position, ix = g.index!, r = g.drawRange, end = Math.min(ix.count, r.start + r.count), skin = g.attributes.skin as THREE.BufferAttribute | undefined, { lo, full, row, slab } = this, X = this.W + PAD * 2, Y = this.H + PAD * 2, Z = this.D + PAD * 2, c = new Float32Array(9), v = new THREE.Vector3();
+    const P = g.attributes.position.array, ix = g.index!.array, r = g.drawRange, end = Math.min(ix.length, r.start + r.count), skin = g.attributes.skin?.array, E = M?.elements, { lo, full, row, slab } = this, X = this.W + PAD * 2, Y = this.H + PAD * 2, Z = this.D + PAD * 2, c = new Float32Array(9);
     for (let i = r.start; i + 2 < end; i += 3) {
       if (i % 9000 === 0) yield;
-      const a = ix.getX(i); if (skin && (skin.getZ(a) > 0 || skin.getY(a) > 0)) continue;
-      for (let j = 0; j < 3; j++) { v.fromBufferAttribute(P, j ? ix.getX(i + j) : a); if (M) v.applyMatrix4(M); c[j * 3] = (v.x - lo.x) * CELLS + PAD; c[j * 3 + 1] = (v.y - lo.y) * CELLS + PAD; c[j * 3 + 2] = (v.z - lo.z) * CELLS + PAD; }
+      const a = ix[i] * 4; if (skin && (skin[a + 2] > 0 || skin[a + 1] > 0)) continue;
+      for (let j = 0; j < 9; j += 3) { const k = ix[i + j / 3] * 3; let x = P[k], y = P[k + 1], z = P[k + 2]; if (E) { const X = x, Y = y; x = E[0] * X + E[4] * Y + E[8] * z + E[12]; y = E[1] * X + E[5] * Y + E[9] * z + E[13]; z = E[2] * X + E[6] * Y + E[10] * z + E[14]; } c[j] = (x - lo.x) * CELLS + PAD; c[j + 1] = (y - lo.y) * CELLS + PAD; c[j + 2] = (z - lo.z) * CELLS + PAD; }
       if (Math.max(c[0], c[3], c[6]) < 0 || Math.max(c[1], c[4], c[7]) < 0 || Math.max(c[2], c[5], c[8]) < 0 || Math.min(c[0], c[3], c[6]) >= X || Math.min(c[1], c[4], c[7]) >= Y || Math.min(c[2], c[5], c[8]) >= Z) continue;
       const ux = c[3] - c[0], uy = c[4] - c[1], uz = c[5] - c[2], wx = c[6] - c[0], wy = c[7] - c[1], wz = c[8] - c[2], n = Math.max(1, Math.min(600, Math.ceil(Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, wx * wx + wy * wy + wz * wz, (ux - wx) ** 2 + (uy - wy) ** 2 + (uz - wz) ** 2)) * 1.3)));
       for (let j = 0; j <= n; j++) for (let k = 0; k <= n - j; k++) { const x = Math.floor(c[0] + (ux * j + wx * k) / n), y = Math.floor(c[1] + (uy * j + wy * k) / n), z = Math.floor(c[2] + (uz * j + wz * k) / n); if (x >= 0 && y >= 0 && z >= 0 && x < X && y < Y && z < Z) full[z * slab + y * row + x] = 1; }
@@ -62,13 +62,13 @@ export class Cells {
   ground(floor: (x: number, z: number) => number) { for (let z = -PAD; z < this.D + PAD; z++) for (let x = -PAD; x < this.W + PAD; x++) { const top = Math.min(this.H + PAD, Math.floor((floor(this.lo.x + (x + 0.5) / CELLS, this.lo.z + (z + 0.5) / CELLS) - this.lo.y) * CELLS)); for (let y = -PAD, i = this.at(x, y, z); y < top; y++, i += this.row) this.full[i] = 1; } }
   /** Look all ways from every empty cell beside something, between two places along x, and hand over what was found. */
   *look(x0: number, x1: number, out: (x: number, y: number, z: number, v: number) => void): Generator<void> {
-    const { W, H, D, full, row, slab } = this, ways = WAYS.map(([x, y, z, w]) => [x + y * row + z * slab, w] as const), seen = new Uint8Array(full.length), side = ways.map((w) => w[0]);
+    const { W, H, D, full, row, slab } = this, ways = WAYS.map(([x, y, z, w]) => [x + y * row + z * slab, w] as const), seen = new Uint8Array(full.length), side = ways.map((w) => w[0]), step = Int32Array.from(side), far = Int32Array.from(WAYS, (w) => w[3].length), weigh = WAYS.map((w) => Float64Array.from(w[3]));
     // 1: beside something. What is further off is open air, and nothing ever asks about it
     for (let i = slab + row + 1; i < full.length - slab - row - 1; i++) if (full[i]) for (const o of side) seen[i + o] = 1; yield;
     const val = new Uint8Array(full.length);
     for (let z = -1; z <= D; z++) { for (let y = -1; y <= H; y++) for (let x = Math.max(-1, x0 - 1), i = this.at(x, y, z); x <= Math.min(W, x1); x++, i++) {
       if (full[i] || !seen[i]) continue; let s = 0;
-      for (let q = 0; q < 26; q++) { const o = ways[q][0], w = ways[q][1]; for (let m = 0, j = i + o; m < w.length; m++, j += o) if (full[j]) { s += w[m]; break; } }
+      for (let q = 0; q < 26; q++) { const o = step[q], n = far[q]; for (let m = 0, j = i + o; m < n; m++, j += o) if (full[j]) { s += weigh[q][m]; break; } }
       val[i] = 1 + (s / 26) * 254;
     } if (z % 3 === 0) yield; }
     // a cell that is filled, or next to nothing, borrows from its neighbours, so that looking between two cells never dips

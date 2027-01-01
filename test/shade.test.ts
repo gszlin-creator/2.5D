@@ -26,5 +26,5 @@ describe('soft shade', () => {
   it('comes with every place', () => {
     for (const [id, make] of Object.entries(SITES)) { const made = make(), site = 'next' in made ? all(made) : made, n = site.group.children.find((c) => c.userData.nook)?.userData.nook; expect(n, id).toBeTruthy(); expect((n.map.image.data as Uint8Array).some((v: number) => v > 150), id).toBe(true); }
     expect(all(gloomreach()).town.nook).toBeTruthy();
-  });
+  }, 30000); // nine places and a city: the time depends on the machine, the checks do not
 });

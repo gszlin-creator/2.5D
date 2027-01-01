@@ -1,5 +1,5 @@
 import { FOES, SKILLS, SKILL_IDS, type SkillId } from './data';
-import { type Grip, type ItemId, type Kit, ITEMS, SPOTS4, placeOfSpot } from './hoard';
+import { type Grip, type ItemId, type Kit, ITEMS } from './hoard';
 
 /* The filing cabinet: drawers, each one sort of goblin he is, with folders inside. A folder is a line of cards, passives and skills, unlocked in order with points from levelling.
    A SKILL APPEARS BY ITSELF ONCE IT IS IN THE GAME: the moment data.ts has one of the same name. Until then it waits in BOOK and is on no page, and neither is a folder or a drawer with nothing in it. */
@@ -204,8 +204,6 @@ export const works = (skill: string, hand: ItemId) => { const g = needs(skill); 
 export const working = (four: (string | null)[], hand: ItemId) => four.map((k) => (k && works(k, hand) ? k : null));
 /** What he would hold to use a skill: what he has now if that will do, or else the first thing he owns that will. Null when he owns nothing of the kind. */
 export function handFor(things: ItemId[], hand: ItemId, skill: string): ItemId | null { if (works(skill, hand)) return hand; return things.find((h) => ITEMS[h].place === 'hand' && works(skill, h)) ?? null; }
-/** What each of the four places holds, and whether that brings a skill. */
-export const carriedIn = (kit: Kit) => SPOTS4.map((spot) => ({ spot, place: placeOfSpot(spot), item: kit[spot] ? ITEMS[kit[spot]!] : null }));
 
 /** One card in a folder's line: a passive, or a skill that points can buy. Each costs a point. */
 export type Entry = { rung: number } | { skill: string };

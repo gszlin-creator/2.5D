@@ -1,6 +1,6 @@
 import { chips } from '../kit';
 import { act, but, folders, front, head as group, hushed, level as deep, make, note, plunge, still, strip, stud, tell, ways } from '../book/book';
-import { BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, type Shelf, type Step, type TemperId, TIES, TIE_IDS, WISHES, answers, canTurn, entryName, find, fits, folderName, folderOf, foldersOf, giveBack, goes, gripHeld, gripOf, handFor, hisForm, inFile, learn, needs, open, pathTo, placeCost, playedBy, raise, settle, shown, spare, standing, stepsLeft, stuck, takenIn, treeOf, unlock, upNext, want, withIn, working, works } from '../../sim/library';
+import { BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, type Shelf, type Step, type TemperId, TIES, TIE_IDS, WISHES, answers, canTurn, entryName, find, fits, folderName, folderOf, foldersOf, giveBack, goes, gripHeld, gripOf, handFor, hisForm, inFile, learn, needs, open, pathTo, placeCost, playedBy, raise, shown, spare, standing, stepsLeft, stuck, takenIn, treeOf, unlock, upNext, want, withIn, working, works } from '../../sim/library';
 import { type Item, type ItemId, type Kit, ITEMS, SPOTS4, placeOfSpot, putOn } from '../../sim/hoard';
 import { type Against, BOSS_IDS, type Worth, measure } from '../../sim/measure';
 import { markOf } from '../../sim/data';
@@ -42,7 +42,7 @@ const num = (k: keyof Worth, v: number) => (k === 'sustain' && v < 100 && v >= 0
 /** Two fights are never quite alike, so anything under two parts in a hundred is no difference. */
 const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(a, b) * 0.02;
 export interface Loadout { name: string; four: Four | null; kit: Kit; form: TemperId | null; boss?: BossId }
-export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Loadout[]; /** Only in a trial copy: stands in for going and doing it. */ pretend?(q: Step): void; /** He shuts it. */ out(): void; /** When he uses a skill, and its twists. */ more(skill: string): HTMLElement[]; /** A picture of him. */ him(): HTMLElement; /** Whether this boss is waiting for him now, and off to meet it. */ waiting(id: BossId): boolean; meet(): void }
+export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Loadout[]; /** He shuts it. */ out(): void; /** When he uses a skill, and its twists. */ more(skill: string): HTMLElement[]; /** A picture of him. */ him(): HTMLElement; /** Whether this boss is waiting for him now, and off to meet it. */ waiting(id: BossId): boolean; meet(): void }
 
 export class Cabinet {
   open = false; tab: Tab = 'use'; private stacks: Record<Tab, Spot[]> = { use: [ROOT.use], sets: [ROOT.sets] }; /** The folder each drawer was left at. */ private left = new Map<FileId, string>(); private wish = 'mates'; private just: string | null = null; /** The skill he has only just been given. */ private won: string | null = null;
@@ -316,9 +316,6 @@ export class Cabinet {
   private learnt(news: string[]) { const k = news[news.length - 1]; this.open = true; this.folder(folderOf(k)); this.hinted = -1; this.picked = k; this.just = k; this.won = k; this.draw(); }
   /** Something out in the world has taught him one. */
   taught(id: string) { const s = this.h.get(); if (learn(s, id)) { this.h.keep(); this.learnt([id]); } }
-  /** A level, and the point that comes with it. */
-  level() { const s = this.h.get(); s.points++; const news = settle(s); this.h.keep(); if (news.length) this.learnt(news); else { this.draw(); this.say(`He gained a level. ${many(spare(s), 'point')} to spend.`); } }
-  private did(q: Step) { const s = this.h.get(); this.h.pretend!(q); const news = settle(s); this.h.keep(); if (news.length) this.learnt(news); else this.draw(); }
   private words_(q: Step): { name: string; how: string } { const e = LINE[q.limb][q.n], g = 'rung' in e ? LIMBS[q.limb].rungs[e.rung] : null; return { name: entryName(q.limb, e), how: `${g ? 'Passive' : 'Skill'}. ${g ? g.text : PAGE[(e as { skill: string }).skill].text}` }; }
   /** Only the way there. What is behind him folds up, what is next stands out, the rest waits. */
   private path(b: HTMLElement, s: Shelf, id: string) {
@@ -326,7 +323,7 @@ export class Cabinet {
     b.append(front(p.name, `${p.text} ${many(stepsLeft(s, id), 'point')} to go.`, p.ico));
     const e = make('<ol class="path"></ol>'); if (done) e.append(make(`<li class="past"><b>${many(done, 'card')} behind him</b></li>`));
     left.forEach((q, i) => { const w = this.words_(q), now = !i, li = make(`<li class="${now ? 'now' : ''}${i === left.length - 1 ? ' prize' : ''}"><b>${w.name}</b>${i === left.length - 1 ? '' : `<span>${w.how}</span>`}${now ? '<em class="how">Unlocks by itself with his next point. He gets one every level.</em>' : ''}</li>`);
-      if (now && this.h.pretend) { const a = make('<div class="bk-acts"></div>'); a.append(act('plain', 'Pretend he gained a level', () => this.did(q))); li.append(a); } e.append(li); });
+      e.append(li); });
     b.append(e); const a = make('<div class="bk-acts end"></div>'); a.append(act('plain', 'Open its drawer', () => this.folder(folderOf(id))), act('plain', 'Work towards something else', () => { this.want(null); })); b.append(a);
   }
   private wants(b: HTMLElement, s: Shelf) {

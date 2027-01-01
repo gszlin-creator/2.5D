@@ -19,7 +19,7 @@ import { ARMS, heavyArm, pit } from './arms';
 import { type Light, LOOKS } from './regions';
 import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
-import { type Model, type Pose, still } from './rig';
+import { type Model, type Pose } from './rig';
 import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Nook, feet, useNook } from './shade';
@@ -28,6 +28,7 @@ import { FINDS, KEEPS, type SpotId } from '../sim/work';
 import { ITEMS } from '../sim/hoard';
 import type { FormId as RuleForm } from '../sim/cards';
 import { type Giant, GIANTS } from './giants';
+import { Studio } from './studio';
 import { Solid } from './solid';
 import { BOSS, CREEP, HUSH, hurry, Payoff } from './payoff';
 import { Papers, Receipt } from './spectacle';
@@ -381,11 +382,12 @@ export class Stage {
     const set = SHOTS[kind]; this.shot = set[this.shotN++ % set.length]; this.shotAt = this.t;
   }
   /** The Merchant's portrait for the menus. */
-  face() { return still(this.gl, goblin({ looks: this.looks }), 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
+  face() { return this.studio.take('cleaver', this.looks, 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
+  private studio = new Studio(() => this.gl);
   /** A cut-out of him, holding this, to paste over the menus. `taller` says how much his crown and swords add, halved, so that his face stays near where it was and they stop short of the gold. */
   cutout(hand: WeaponId | 'fists', pose: 'idle' | 'hone' | 'swing' | 'lamp') {
     const [yaw, how] = ({ idle: [-0.35, { anim: 'stand' }], hone: [-0.5, { anim: 'hone', k: 0.4 }], swing: [0.35, { anim: 'ready', k: 0.6 }], lamp: [-0.4, { anim: 'cast', k: 0.6 }] } as const)[pose];
-    const of = (looks: Looks) => trim(still(this.gl, goblin({ weapon: hand, looks }), yaw, how)), him = of(this.looks);
+    const of = (looks: Looks) => trim(this.studio.take(hand, looks, yaw, how)), him = of(this.looks);
     if (this.looks.sack || this.looks.coat) him.dataset.taller = `${(1 + him.height / of({}).height) / 2}`; return him;
   }
   private number(what: string | number, kind: Kind, at: THREE.Vector3, up: number, o: Told = {}) {

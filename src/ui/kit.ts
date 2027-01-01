@@ -88,7 +88,6 @@ const G: Record<Glyph, string> = {
   wire: `<path d="M3 14h6v32H3zM39 14h6v32h-6z"/><path d="M6 20c12 7 24 7 36 0v4c-12 7-24 7-36 0z"/><path d="M20 26h8l3 12H17zM22 39h4v5h-4z"/>`,
   boss: `<path d="M24 12c11 0 17 6 17 14 0 5-3 8-6 9l-1 10H14l-1-10c-3-1-6-4-6-9 0-8 6-14 17-14z"/><path d="M9 19C2 17 0 9 3 1c2 6 6 9 13 10zM39 19c7-2 9-10 6-18-2 6-6 9-13 10z"/><path d="M12 25l10 4-3 6-7-2zM36 25l-10 4 3 6 7-2zM24 34l2 5h-4zM18 40h2v5h-2zM23 41h2v4h-2zM28 40h2v5h-2z" ${HOLE}/>`,
 };
-export const glyph = (k: Glyph) => `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${G[k]}</svg>`;
 
 /** Every picture has to be learnt before it can be drawn small. */
 export const ready = Promise.all([learnIcons(G, 40), document.fonts.load('25px "Underdeep Gothic Pixel"'), ...['Small', 'Middle', 'Large', 'Huge'].map((n) => document.fonts.load(`40px "Underdeep Poster ${n}"`))]).then(() => { document.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip); });

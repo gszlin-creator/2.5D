@@ -128,11 +128,11 @@ export class Kit {
     const m: Model = { pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), uv: new Float32Array(n * 2), skin: new Uint8Array(n * 4), tint: new Float32Array(n * 4), idx: new Uint32Array(ni), lights: this.lights, foot: this.foot };
     let v = 0, k = 0;
     this.parts.forEach(({ g, skin, o }, j) => {
-      const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, c = count[j], col = o.c ? lin(o.c) : new THREE.Color(1, 1, 1), code = o.burn ? { flame: 1, lamp: 2, spore: 3 }[o.burn] : 0;
+      const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, c = count[j], col = o.c ? lin(o.c) : new THREE.Color(1, 1, 1), code = o.burn ? { flame: 1, lamp: 2, spore: 3 }[o.burn] : 0, lay = layer(skin);
       m.pos.set(P as Float32Array, v * 3); m.nor.set(N as Float32Array, v * 3); m.uv.set(U as Float32Array, v * 2);
       for (let i = 0; i < c; i++) {
         const y = P[i * 3 + 1], ao = code ? 1 : this.low ? Math.min(1, 0.5 + (0.5 * Math.max(0, y)) / this.low) : 1, b = (o.k ?? 1) * ao;
-        m.skin.set([layer(skin), code, (o.hang ?? 0) * 255 * Math.min(1, Math.max(0, (6 - y) / 5)), o.flow ? 2 : 0], (v + i) * 4); m.tint.set([col.r * b, col.g * b, col.b * b, o.c || o.burn ? 0 : 1], (v + i) * 4);
+        const at = (v + i) * 4; m.skin[at] = lay; m.skin[at + 1] = code; m.skin[at + 2] = (o.hang ?? 0) * 255 * Math.min(1, Math.max(0, (6 - y) / 5)); m.skin[at + 3] = o.flow ? 2 : 0; m.tint[at] = col.r * b; m.tint[at + 1] = col.g * b; m.tint[at + 2] = col.b * b; m.tint[at + 3] = o.c || o.burn ? 0 : 1;
       }
       if (g.index) for (let i = 0; i < g.index.count; i++) m.idx[k++] = v + g.index.array[i]; else for (let i = 0; i < c; i++) m.idx[k++] = v + i;
       v += c; g.dispose();
@@ -154,7 +154,7 @@ export class Pour {
     const g = this.geometry; g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2)); g.setAttribute('skin', new THREE.BufferAttribute(this.skin, 4)); g.setAttribute('tint', new THREE.BufferAttribute(this.tint, 4, true)); g.setIndex(new THREE.BufferAttribute(this.idx, 1));
     for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
   }
-  clear() { this.v = this.n = this.close = 0; this.lights.length = this.shades.length = this.loose.length = 0; }
+  clear() { this.v = this.n = this.close = 0; this.lights.length = this.shades.length = this.loose.length = this.things.length = 0; }
   get used() { return this.v; }
   /** x is measured from the mesh; x0 is where the mesh stands, for the light. */
   put(m: Model, x: number, y: number, z: number, x0: number, o: { s?: number; sy?: number; turn?: number; lean?: number; tilt?: number; stone?: THREE.Color; kerb?: boolean; glow?: number } = {}) {
@@ -169,7 +169,7 @@ export class Pour {
       tint[k * 4] = Math.min(255, Math.sqrt((m.tint[i * 4] * (w ? sr : 1)) / 4) * 255); tint[k * 4 + 1] = Math.min(255, Math.sqrt((m.tint[i * 4 + 1] * (w ? sg : 1)) / 4) * 255); tint[k * 4 + 2] = Math.min(255, Math.sqrt((m.tint[i * 4 + 2] * (w ? sb : 1)) / 4) * 255);
     }
     for (let i = 0; i < m.idx.length; i++) idx[this.n++] = m.idx[i] + base;
-    this.v += c;
+    this.v += c; this.things.push({ from: first, to: this.n, box: new THREE.Box3() });
     if (o.kerb) this.loose.push({ x: x + x0, z, r: m.foot * s * 0.8, from: first, to: this.n });
     for (const l of m.lights) { const a = l.x * s, b = l.y * sy, d = l.z * s; this.lights.push({ burn: l.burn, r: l.r * Math.max(0.6, s), k: l.k * (o.glow ?? 1), x: M[0] * a + M[4] * b + M[8] * d + x + x0, y: M[1] * a + M[5] * b + M[9] * d + y, z: M[2] * a + M[6] * b + M[10] * d + z }); }
     if (m.foot) this.shades.push({ x: x + x0, z, r: m.foot * s * 1.5, k: 0.72 });
@@ -178,9 +178,28 @@ export class Pour {
   private close = 0;
   /** Everything so far throws shadows; what follows stands too far back for it. */
   near() { this.close = this.n; }
-  shade(m: THREE.Mesh) { m.onBeforeShadow = () => this.geometry.setDrawRange(0, this.close || this.n); m.onAfterShadow = () => this.geometry.setDrawRange(0, this.n); }
+  /** Draws only what a view can have in it. Most of what stands about is outside the lamp that throws the shadows, and much of it outside the picture. */
+  shade(m: THREE.Mesh) {
+    const to = (cam: THREE.Camera, n: number) => {
+      SEEN.setFromProjectionMatrix(MAT.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(m.matrixWorld)); let a = n, b = 0;
+      for (const t of this.things) if (t.from < n && SEEN.intersectsBox(t.box)) { a = Math.min(a, t.from); b = Math.max(b, t.to); }
+      this.geometry.setDrawRange(a, Math.max(0, b - a));
+    };
+    m.onBeforeShadow = (_gl, _m, _cam, lamp) => to(lamp, this.close || this.n); m.onBeforeRender = (_gl, _scene, cam) => to(cam, this.n); m.onAfterShadow = m.onAfterRender = () => this.geometry.setDrawRange(0, this.n);
+  }
+  /** Each thing in it: its corners, and the room it takes up with a little over for what sways. */
+  private things: { from: number; to: number; box: THREE.Box3 }[] = [];
+  /** Puts the things in order along the road, so that those in view lie together and can be drawn in one go. */
+  private sort() {
+    const { pos, idx } = this, was = idx.slice(0, this.n), close = this.close || this.n; let at = 0;
+    for (const t of this.things) { t.box.makeEmpty(); for (let i = t.from; i < t.to; i++) { const k = was[i] * 3; t.box.expandByPoint(AT.set(pos[k], pos[k + 1], pos[k + 2])); } t.box.expandByScalar(0.4); }
+    this.things.sort((a, b) => +(a.from >= close) - +(b.from >= close) || a.box.min.x + a.box.max.x - b.box.min.x - b.box.max.x);
+    const moved = new Map<number, number>(); for (const t of this.things) { idx.set(was.subarray(t.from, t.to), at); moved.set(t.from, at); const n = t.to - t.from; t.from = at; t.to = at += n; }
+    for (const l of this.loose) { const n = l.to - l.from; l.from = moved.get(l.from)!; l.to = l.from + n; }
+  }
   pour() {
     const g = this.geometry, up = (a: THREE.BufferAttribute, n: number) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
+    this.sort();
     for (const a of Object.values(g.attributes)) up(a as THREE.BufferAttribute, this.v); up(g.index!, this.n); g.setDrawRange(0, this.n);
   }
   /** Hide what stands by the kerb inside a circle, or bring it all back. */
@@ -190,4 +209,4 @@ export class Pour {
     if (any) { const a = this.geometry.index!; a.clearUpdateRanges(); a.addUpdateRange(0, this.n); a.needsUpdate = true; }
   }
 }
-const MAT = new THREE.Matrix4(), EUL = new THREE.Euler();
+const MAT = new THREE.Matrix4(), EUL = new THREE.Euler(), SEEN = new THREE.Frustum(), AT = new THREE.Vector3();
