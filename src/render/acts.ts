@@ -6,7 +6,7 @@ import type { Combo, Status } from '../sim/engine';
    is a small act of its own: the tool comes out and is held up, it is used, and only then does the result land on the foe.
    Nothing here changes when a skill is ready or what it does. */
 
-export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp';
+export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp' | 'jab' | 'lean' | 'swig' | 'set' | 'stand';
 /** pose: what he does, from when to when. hit: when the result shows. end: when he is free for the next. All in seconds. */
 export interface Act { pose: readonly (readonly [Move, number, number])[]; hit: number; end: number }
 export const ACTS: Record<SkillId, Act> = {
@@ -25,11 +25,19 @@ export const ACTS: Record<SkillId, Act> = {
   grave: { pose: [['cut', 0.1, 0.42], ['cut', 0.45, 0.77], ['cut', 0.8, 1.1]], hit: 1.02, end: 1.3 },
   reel: { pose: [['charge', 0, 0.35], ['cut', 0.35, 0.6], ['cutUp', 0.6, 1.05]], hit: 0.5, end: 1.1 },
   change: { pose: [['tantrum', 0, 0.6], ['cut', 0.6, 0.95]], hit: 0.72, end: 1.05 },
+  timber: { pose: [['cut', 0, 1.9]], hit: 0.8, end: 1.5 },
+  spin: { pose: [['tantrum', 0, 1.3]], hit: 1.05, end: 1.35 },
+  stuck: { pose: [['cut', 0, 1.15]], hit: 0.48, end: 1 },
+  slaps: { pose: [['jab', 0, 0.55]], hit: 0.23, end: 0.55 },
+  still: { pose: [['stand', 0, 3]], hit: 3, end: 3.05 },
+  wire: { pose: [['set', 0, 1]], hit: 0.55, end: 1 },
   // answers to a foe's big move cannot wait
   sand: { pose: [['fling', 0, 0.5]], hit: 0.2, end: 0.5 },
   guard: { pose: [['guard', 0, 0.9]], hit: 0, end: 0.9 },
+  lean: { pose: [['lean', 0, 0.9]], hit: 0, end: 0.9 },
+  drink: { pose: [['swig', 0, 0.9]], hit: 0, end: 0.9 },
 };
-export const ANSWERS: readonly string[] = ['sand', 'guard'];
+export const ANSWERS: readonly string[] = ['sand', 'guard', 'lean', 'drink'];
 /** The strokes of the bellows, as he pulls and as the wind leaves. */
 export const STROKE = 0.35, STROKES = [0.3, 0.65, 1] as const;
 

@@ -17,7 +17,7 @@ export const SPOTS: Record<SpotId, Spot> = {
   seam: { id: 'seam', job: 'dig', name: 'Penny Pit', near: 'Behind the coin', doing: 'Digging', quip: 'Finders, keepers. Diggers, owners.', find: 'penny' },
   row: { id: 'row', job: 'dig', name: 'Paupers’ Row', near: 'Behind Tithe Chapel', doing: 'Digging', quip: 'Nobody has complained yet.', find: 'nail', after: 'watchman' },
   wreck: { id: 'wreck', job: 'dig', name: 'Low Tide', near: 'Below the Undercroft', doing: 'Salvaging', quip: 'It was like this when I found it.', find: 'flint', after: 'ferryman' },
-  den: { id: 'den', job: 'tinker', name: 'Inside the Sack', near: 'On his back', doing: 'Tinkering', quip: 'It is not broken. It is waiting.' },
+  den: { id: 'den', job: 'tinker', name: 'Inside the Sack', near: 'On his back', doing: 'Hammering', quip: 'It is not broken. It is waiting.' },
   bell: { id: 'bell', job: 'cook', name: 'The Dinner Bell', near: 'Fell off Tithe Chapel', doing: 'Cooking', quip: 'It still rings if you stir it wrong.' },
 };
 export const SPOT_IDS = Object.keys(SPOTS) as SpotId[];
@@ -96,7 +96,7 @@ export const MENDS: Partial<Record<ItemId, Mend>> = {
   spade: { scrap: 15, finds: { nail: 1 } }, hook: { scrap: 25, finds: { flint: 1 } }, sock: { scrap: 35, finds: { penny: 2 } }, club: { scrap: 45, finds: { nail: 2 } },
   pick: { scrap: 20, finds: { penny: 1 } }, fish: { scrap: 20, finds: { eel: 1 } },
 };
-export const COOK = { grub: 10, blows: 12, lasts: 40 };
+export const COOK = { grub: 10, blows: 12 };
 export const FIT = { scrap: 40, more: 20, finds: 3, blows: 20 };
 export const MEND_BLOWS = 14;
 
@@ -131,12 +131,12 @@ export const ROOTS: Record<WorkId, { hand: string; idle: string; hint: [string, 
   ] },
   cook: { hand: 'Lend a hand', idle: 'Eat well', hint: ['pays when you tap', 'pays once he has eaten'], knots: [
     K('taste', 'Tasting Spoon', 'trunk', '', [...SOON('Every stir comes'), 'A supper needs 5 grub, not 10.'], 'Smaller Plates'),
-    K('stir', 'Stir It Properly', 'hand', 'taste', ['A stir you tap counts for half a stir more.', 'A stir you tap counts for another half.', 'Tap five times while he cooks, and that supper lasts half as long again.'], 'Made with Care'),
+    K('stir', 'Stir It Properly', 'hand', 'taste', ['A stir you tap counts for half a stir more.', 'A stir you tap counts for another half.', 'Tap five times while he cooks, and that supper lasts for one boss more.'], 'Made with Care'),
     K('stock', 'Bones for Stock', 'hand', 'stir', ['A supper needs 1 less grub.', 'A supper needs 1 less again.', 'When a supper runs out, he gets back the rare things that went into it.'], 'Bones for Stock'),
     K('same', 'Same Again', 'hand', 'stock', ['When a supper runs out he makes the same again by himself, if he has what it takes.'], 'Same Again', 'Every supper needs twice the grub.'),
     K('lunch', 'Packed Lunch', 'idle', 'taste', ['Grub heals 1% more.', 'Grub heals another 1% more.', 'He eats grub twice as often in a fight.'], 'Greasy Fingers'),
-    K('seconds', 'Second Helpings', 'idle', 'lunch', ['A supper lasts 10 more fights.', 'A supper lasts another 10 fights.', 'He has room for two different suppers at once.'], 'Two Stomachs'),
-    K('hot', 'Eat It Hot', 'idle', 'seconds', ['With a supper in him, all his skills rest 15% less.'], 'Eat It Hot', 'Suppers last half as long.'),
+    K('seconds', 'Second Helpings', 'idle', 'lunch', ['Every supper leaves 1 grub over for later.', 'Every supper leaves another 1 over.', 'He has room for two different suppers at once.'], 'Two Stomachs'),
+    K('hot', 'Eat It Hot', 'idle', 'seconds', ['With a supper in him, all his skills rest 15% less.'], 'Eat It Hot', 'Losing to a boss finishes his supper too.'),
   ] },
   tinker: { hand: 'Lend a hand', idle: 'Good work', hint: ['pays when you tap', 'pays in the finished thing'], knots: [
     K('fiddle', 'Fiddling', 'trunk', '', [...SOON('Every blow comes'), 'An upgrade needs 2 rare finds, not 3.'], 'Spare Parts'),

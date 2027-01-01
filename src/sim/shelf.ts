@@ -5,7 +5,7 @@ import { PAGE, PAGES, type Shelf, pageOf, settle, works as suits } from './libra
 
 /* The filing cabinet, looking straight at his save. Nothing is kept twice: what the cabinet changes here is changed in the save itself. */
 export function shelfOf(s: State): Shelf {
-  s.cards ??= []; s.places ??= [1, 1, 1, 1]; s.rares ??= []; s.freshSkills ??= [];
+  s.cards ??= []; s.steps ??= [1, 1, 1, 1]; s.forms ??= []; s.freshSkills ??= [];
   const f = s.party[0];
   return {
     get known() { return PAGES.filter((p) => unlocked(s, p.skill)).map((p) => p.id); }, set known(_) { /* follows from his level, his cards and the foes he has beaten */ },
@@ -17,9 +17,9 @@ export function shelfOf(s: State): Shelf {
     get points() { return s.level - 1; }, set points(_) { /* one a level */ },
     get met() { return s.used?.kindle && s.used.gale ? ['arson' as const] : []; }, set met(_) { /* opened by what he has done */ },
     get wanted() { return s.wanted ?? null; }, set wanted(v) { s.wanted = v; },
-    get places() { return s.places!; }, set places(v) { s.places = v; },
+    get places() { return s.steps!; }, set places(v) { s.steps = v; },
     get notes() { return s.notes ?? 0; }, set notes(v) { s.notes = v; },
-    get rare() { return s.rares!; }, set rare(v) { s.rares = v; },
+    get forms() { return s.forms!; }, set forms(_) { /* won, never bought */ },
     get kit() { return s.kit; }, set kit(v) { for (const p of SPOTS4) wear(s, p, v[p]); },
     get things() { return s.things; }, set things(_) { /* found, never given back */ },
     get broken() { return s.broken ?? []; }, set broken(_) { /* the bench's business */ },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, WEAPON_IDS } from '../src/sim/data';
-import { type Event, type State, crafted, fit, hasKept, metFind, nextKept, setDone, learn, unlearn, lineOf, canUnlearn, maxHp, rackOf, isBroken, makeEnemy, canGet, giftIn, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, uproot, want } from '../src/sim/engine';
+import { type Event, type State, crafted, fit, hasKept, metFind, nextKept, setDone, learn, unlearn, lineOf, canUnlearn, maxHp, rackOf, isBroken, makeEnemy, canGet, giftIn, canMake, challenge, goTo, help, jobOf, newGame, nextUp, paceOf, priceOf, ripe, rule, setJob, settle, spare, spotOpen, step, jobSteps, treeOpen, uproot, want } from '../src/sim/engine';
 import { ITEMS, firstKit } from '../src/sim/hoard';
 import { ALTERS, ALTER_IDS, GRIP_IDS, MENDS, FINDS, FIND_IDS, KEEPS, ROOTS, SETS, SPOTS, SPOT_IDS, SUPPERS, SUPPER_IDS, altersFor, type Knot, type KnotId, knotOf } from '../src/sim/work';
 
@@ -36,11 +36,12 @@ describe('places and rare finds', () => {
 
 describe('suppers and alterations', () => {
   it('asking for something he cannot make sends him for it, says when he has enough, and brings him back to the fight', () => {
-    const s = at({ bossReady: true, mile: 5, beatenBy: 'watchman' }), n = nextUp(s)!; expect(n.make).toEqual({ what: 'supper', id: 'eel' });
-    expect(want(s, n.make)).toBe('gathering'); expect(jobOf(s)).toBe('forage'); expect(nextUp(s)).toBeNull();
-    until(s, () => !!nextUp(s)); expect(canMake(s, n.make)).toBe(true); expect(want(s, nextUp(s)!.make)).toBe('making'); expect(jobOf(s)).toBe('cook');
-    const ev = until(s, () => jobOf(s) === 'fight'); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.suppers).toEqual([{ id: 'eel', left: 40 }]); expect(s.goal).toBeUndefined();
-    expect(nextUp(s)).toBeNull(); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); run(s, 20); until(s, () => s.mode !== 'fight'); expect(s.suppers![0].left).toBe(39);
+    const s = at({ bossReady: true, mile: 5, beatenBy: 'watchman' }); s.party[0].slots[2] = { skill: 'guard', rule: 'counter' }; const n = nextUp(s)!; expect(n.make).toEqual({ what: 'supper', id: 'eel' });
+    expect(want(s, n.make!)).toBe('gathering'); expect(jobOf(s)).toBe('forage'); expect(nextUp(s)).toBeNull();
+    until(s, () => !!nextUp(s)); expect(canMake(s, n.make!)).toBe(true); expect(want(s, nextUp(s)!.make!)).toBe('making'); expect(jobOf(s)).toBe('cook');
+    const ev = until(s, () => jobOf(s) === 'fight'); expect(ev.some((e) => e.t === 'made')).toBe(true); expect(s.suppers).toEqual([{ id: 'eel', bosses: 1 }]); expect(s.goal).toBeUndefined();
+    expect(nextUp(s)).toBeNull(); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); s.party[0].hp = 1; until(s, () => s.mode === 'down'); expect(s.suppers![0].bosses).toBe(1);
+    until(s, () => s.mode === 'fight'); s.enemy!.hp = 1; until(s, () => s.mode !== 'fight'); expect(s.suppers![0].bosses).toBe(1); until(s, () => s.mode === 'walk'); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); s.enemy!.hp = 1; until(s, () => s.mode !== 'fight'); expect(s.bossesBeaten).toBe(1); expect(s.suppers).toBeUndefined();
   });
   it('a new thing on the bench gives back what the last one took', () => {
     const s = at({ grub: 20, finds: { eel: 1, cap: 1 }, scrap: 40 }); want(s, { what: 'supper', id: 'eel' }); expect(s.grub).toBe(10); run(s, 60); want(s, { what: 'supper', id: 'cap' });
@@ -107,8 +108,12 @@ describe('roots', () => {
     const d = grown('dig', 'deeper'); goTo(d, 'seam'); until(d, () => !!d.finds?.penny); expect(d.finds!.penny).toBe(2); goTo(d, 'seam'); expect(d.stay).toBeGreaterThan(0); setJob(d, 'fight'); expect(d.stay).toBeUndefined();
   });
   it('cooking: the same again, by himself', () => {
-    const c = grown('cook', 'same', { grub: 30, suppers: [{ id: 'eel', left: 1 }] }); until(c, () => c.suppers?.[0].left === 40, 4000); expect(c.grub).toBe(24); expect(c.finds!.eel).toBe(0); expect(jobOf(c)).toBe('fight');
-    const h = grown('cook', 'hot', { grub: 30, finds: { eel: 1, cap: 1 } }); for (const id of ['eel', 'cap'] as const) { want(h, { what: 'supper', id }); until(h, () => jobOf(h) === 'fight'); } expect(h.suppers).toEqual([{ id: 'eel', left: 30 }, { id: 'cap', left: 30 }]);
+    const boss = (s: State, wins: boolean) => { Object.assign(s, { mile: 5, bossReady: true }); expect(challenge(s)).toBe(true); until(s, () => s.mode === 'fight'); if (wins) s.enemy!.hp = 1; else s.party[0].hp = 0.01; until(s, () => s.mode !== 'fight'); };
+    const c = grown('cook', 'same', { grub: 30, finds: { eel: 1 }, suppers: [{ id: 'eel', bosses: 1 }] }); boss(c, true); expect(c.suppers).toEqual([{ id: 'eel', bosses: 1 }]); expect(c.grub).toBe(24); expect(c.finds!.eel).toBe(1); expect(jobOf(c)).toBe('fight');
+    const h = grown('cook', 'hot', { grub: 30, finds: { eel: 1, cap: 1 } }); for (const id of ['eel', 'cap'] as const) { want(h, { what: 'supper', id }); until(h, () => jobOf(h) === 'fight'); } expect(h.suppers).toEqual([{ id: 'eel', bosses: 1 }, { id: 'cap', bosses: 1 }]); expect(h.grub).toBe(24); boss(h, false); expect(h.suppers).toBeUndefined();
+  });
+  it('has nothing to teach until he has done a fair bit of it', () => {
+    const s = at({ worked: { dig: 99 } }); expect(treeOpen(s, 'dig')).toBe(false); s.worked!.dig = 100; expect(treeOpen(s, 'dig')).toBe(true); const old = at({ worked: { dig: 20 }, jobKnots: { elbow: 1 } }); expect(treeOpen(old, 'dig')).toBe(true);
   });
   it('tinkering: room for a third, and it goes when the marks do', () => {
     const d = grown('tinker', 'two', { scrap: 1e4, finds: { flint: 9, penny: 9, nail: 9 } }); for (const id of ['hotiron', 'butcher', 'nails'] as const) { want(d, { what: 'alter', id }); until(d, () => jobOf(d) === 'fight'); } expect(rackOf(d, 'one')).toEqual(['hotiron', 'butcher', 'nails']); uproot(d, 'tinker'); expect(rackOf(d, 'one')).toEqual(['butcher', 'nails']);
@@ -129,3 +134,5 @@ it('upgrades from when each belonged to one weapon go onto the racks, two at mos
   const s = at({ things: ['cleaver', 'spade', 'hook', 'sock'], crafted: ['hotiron', 'deep', 'barb', 'spark', 'loaded'], altered: { cleaver: ['hotiron'], spade: ['deep'], hook: ['barb'], pick: ['spark'], sock: ['loaded'] } } as never);
   settle(s); expect(s.racks).toEqual({ one: ['hotiron'], two: ['deep', 'barb'] }); expect(s.crafted).toEqual(['hotiron', 'deep', 'barb', 'spark']); expect(isBroken(s, 'spade')).toBe(false); expect('altered' in s).toBe(false);
 });
+
+it('a supper from when they lasted so many fights now lasts until the next boss', () => { const s = at({ suppers: [{ id: 'eel', left: 31 }] } as never); settle(s); expect(s.suppers).toEqual([{ id: 'eel', bosses: 1 }]); });

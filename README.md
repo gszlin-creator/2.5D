@@ -28,7 +28,7 @@ The Merchant fights like a goblin: he brawls (Headbutt, Tantrum, and swings that
 
 ## Skills learnt from foes
 
-There is one list of skills and no second system beside it. Some come with levels; the rest are learnt by beating a foe often enough (`from` and `wins` in `SKILLS`, `src/sim/data.ts`): a boss teaches at the first win, the others after 8 to 120 wins, or 300 for Salvage. The test for a new one: it must open a combination that was not there before. A bigger version of an existing skill does not get in.
+There is one list of skills and no second system beside it. Some come with levels, some are cards in the filing cabinet, and a few are taught by something he does (`deed`). The rest are learnt by beating a foe often enough (`from` and `wins` in `SKILLS`, `src/sim/data.ts`): a boss teaches at the first win, the others after 8 to 120 wins, or 300 for Salvage. The test for a new one: it must open a combination that was not there before. A bigger version of an existing skill does not get in.
 
 | Skill | From | What it does to the others |
 | --- | --- | --- |
@@ -36,6 +36,8 @@ There is one list of skills and no second system beside it. Some come with level
 | Sharpen | The Sexton | Doubles whichever damaging skill comes next |
 | Bite | Blocked Drain | Heals for half its damage, and twice that from a burning foe |
 | Rummage | The Undertow | Takes 6 seconds off every other skill's rest |
+
+The first batch of new skills is for two-handed weapons and fists, so that each sort of weapon has an answer to a boss: Lean On It blocks with a two-handed weapon, Tripwire works with anything (`STOPS_A`, `test/batch.test.ts`).
 
 Older pairs still stand: Pot Lid or Pocket Sand to stagger, then Headbutt; Lit Bottle, then Patched Bellows. Pocket Sand also blinds, softening the next hit.
 
@@ -47,15 +49,19 @@ Using a skill is what improves it (`MARKS`, `TWISTS` in `src/sim/data.ts`). Ther
 
 Everything he can learn is under Goblin (`src/ui/cabinet/`, rules in `src/sim/library.ts`): drawers, then folders side by side as dividers, each one line of cards in order. He gets one point a level (`cards` in the save). A skill joins by itself once it is in `SKILLS` and has a card; `src/sim/shelf.ts` is the cabinet looking straight at the save, so nothing is kept twice. A folder can ask for a sort of weapon (`HOLDS`), and a skill held with the wrong one rests until he changes.
 
-Each of the four slots has a level of its own, paid in study notes (`placeCost`), which come from bosses, rare finds at work and regions with nothing left to find. `measure.ts` fights a few rounds to say what a change is worth.
+Each of the four slots takes three steps: open, ready when a fight starts, and a fifth less rest (`BREAKS`). They cost study notes (`placeCost`), which come only from bosses and people, never from a night away. His forms are won, not bought: Hobgoblin from the boss of room 20, Fomorelin from the boss of room 60 (`FORM_AT`). `measure.ts` fights a few rounds to say what a change is worth.
 
 ## The Sack
 
-One of everything, never two (`ITEMS` in `src/sim/hoard.ts`): a weapon, a set of clothes and two oddities. Each gives one skill or one effect of its own, only while he has it on him, and never changes a learnt skill. They come from foes, bosses, jobs and the people of Gloomreach (`src/sim/till.ts`), and nothing has ranks to buy: his level makes him stronger (`grown` in `engine.ts`). To add one: an entry in `ITEMS`, what it does in `give` or where `works` is asked, and a shape in `src/render/arms.ts` for a weapon.
+One of everything, never two (`ITEMS` in `src/sim/hoard.ts`): a weapon, a set of clothes and two oddities. Each gives one skill or one effect of its own, only while he has it on him, and never changes a learnt skill. Each comes from one source and no other: a shop in Gloomreach (`price`, `src/sim/till.ts`), a region's foes, a boss or a job. Shop prices are set against what he earns. Nothing has ranks to buy: his level makes him stronger (`grown` in `engine.ts`). To add one: an entry in `ITEMS`, what it does in `give` or where `works` is asked, and a shape in `src/render/arms.ts` for a weapon.
 
 ## Where he fights
 
-He pushes on through the rooms, or goes back to any region whose boss has fallen (`setPlace`, chosen under Fight in Jobs). Foes there are as tough as in his deepest room and pay as well, so an old place never goes stale, but only the way on clears rooms. Two things decide where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. A perk holds when passing through, too. Challenging a boss brings him back to it.
+He pushes on through the rooms, or goes back to any region whose boss has fallen (`setPlace`, chosen under Places, beside Gloomreach). Foes there are as tough as in his deepest room and pay as well, so an old place never goes stale, but only the way on clears rooms. Two things decide where to go: a skill still to be learnt there, and what the place is good for (`PERKS`): practice in the Chapel, experience in the Undercroft, gold in the Pit, grub in the Rootvault. A perk holds when passing through, too. Challenging a boss brings him back to it.
+
+## Errands
+
+Somebody in Gloomreach can ask things of him (`src/sim/errands.ts`): a few steps, told in talk, that end in a skill only they can teach. Each step is a number the game keeps anyway, counted from when they asked. There is one so far, Doctor Marrow's manual, to try the pattern. The Places page says how far along it is. A new one is an entry in `ERRANDS`.
 
 ## Pace
 
@@ -63,18 +69,18 @@ He pushes on through the rooms, or goes back to any region whose boss has fallen
 
 ## The jobs
 
-He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; tinker with weapons. The rule that keeps it one game: **fighting makes him stronger, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
+He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; repair weapons. The rule that keeps it one game: **fighting makes him stronger, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
 
-**Go** on any job opens its page, and every page has the same three parts, always in sight: where, collection, skill tree. There are two levels, made of different things (`src/ui/levels.ts`): the list is green, a job's page oak and gold. Whatever leads down wears the colour of where it goes, and the way back is always top left and says where it goes.
+**Go** on any job opens its page, and every page has the same parts, always in sight: where, collection and, from his third mark at that job, tricks. Fight's page is only the foes he has met. There are two levels, made of different things (`src/ui/levels.ts`): the list is green, a job's page oak and gold. Whatever leads down wears the colour of where it goes, and the way back is always top left and says where it goes.
 
 - **Places** (`SPOTS`). The activity belongs to the place: fishing at Tallow Quay, egg fishing in the Loft, foraging on the Top Shelf; digging in Penny Pit and Paupers' Row, salvage at Low Tide. All pay the same grub or scrap. What differs is what turns up.
 - **Collections** (`SETS`, `KEEPS`). A rare thing every twelfth haul, which feeds the pot or the bench, and three to keep, at 10, 50 and 150 hauls. No luck in any of it. A finished place gives 1 more a haul. A new place needs its three before it ships.
-- **Suppers** (`SUPPERS`): grub and one or two rare finds, for 40 fights.
+- **Suppers** (`SUPPERS`): grub and one or two rare finds. Each lasts until he next beats a boss.
 - **Repairs** (`MENDS`, `State.broken`). Every weapon he finds comes home broken. He can hold it, but it gives no skill and no effect until it is mended at the bench. A weapon with no price of its own costs `PLAIN`. The bench lists only what is waiting, so it stays short however many weapons there are.
 - **Racks** (`ALTERS`, `State.racks`). Upgrades belong to a sort of weapon (`Grip`: one hand, two hands, fists), never to one weapon, and work on every weapon of that sort. A rack holds two at once. Once made they are his, and changing over is free. A new weapon needs no upgrades of its own.
-- **Skill trees** (`ROOTS`). Ten points, earned by doing the job, unlock steps one at a time, laid out like his skill drawers: the Basics, then one side that pays when you tap and one that pays while you do not, each ending in a step with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere.
+- **Tricks** (`ROOTS`). Paused: nothing is to be added to these or to the racks for now. Ten marks, earned by doing the job, teach steps one at a time, laid out like his skill drawers: the Basics, then one side that pays when you tap and one that pays while you do not, each ending in a step with a price. They are about the job alone. What makes him a better fighter is learnt elsewhere.
 - **Lend a hand.** In the last quarter of a haul a tap anywhere on the picture brings in one more. Nothing is lost by not tapping.
-- **One ribbon** (`nextUp`, `want`). When a boss has beaten him it says which supper would help; a tap takes him to where the missing thing is; when there is enough it offers to cook; then he goes back to the fight by himself.
+- **One ribbon** (`nextUp`, `want`). When a boss has beaten him it offers the best answer, in this order: a skill that stops the move he had nothing for (`missing`), a set he kept for that boss, a repair, a supper. For the last two a tap takes him to where the missing thing is; when there is enough it offers to cook; then he goes back to the fight by himself.
 
 The pages are in `src/ui/trades.ts`, the places in `src/render/places.ts` and `sites.ts`, the small things in `src/render/props.ts`. `tools/job-pictures.mjs` makes the pictures. `VITE_TRIAL=1 npx vite build` makes a copy with its own save and three starting points (`src/ui/trial.ts`).
 

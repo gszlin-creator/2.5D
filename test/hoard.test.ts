@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Event, type State, giftIn, grown, keepFor, makeEnemy, maxHp, mended, might, newGame, settle, step, tapGift, wear, works } from '../src/sim/engine';
-import { EMPTY_PAYS, FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
+import { FIND_AFTER, ITEMS, ITEM_IDS, type ItemId, SPOTS4, type Spot, leftIn, putOn } from '../src/sim/hoard';
+import { REGIONS } from '../src/sim/data';
 import { placeOf } from '../src/sim/engine';
 import { against, fought } from '../src/sim/worth';
 
@@ -33,11 +34,11 @@ describe('the collection', () => {
     expect(wear(s, 'sack1', 'orb') && wear(s, 'sack2', 'tin') && wear(s, 'sack2', 'orb')).toBe(true);
     expect(s.kit).toMatchObject({ sack1: 'tin', sack2: 'orb' }); expect(putOn(s.kit!, 'sack1', null).sack1).toBeNull();
   });
-  it('finds one thing for so many foes, brings weapons home broken, then pays instead', () => {
+  it('finds one thing for so many foes, brings weapons home broken, then has nothing more', () => {
     const s = newGame(2), land = placeOf(s).id, wins = (n: number) => { const ev: Event[] = []; while (n > 0) { if (s.enemy) { s.enemy.hp = 0.01; s.enemy.dmg = 0; } const e = step(s); ev.push(...e); n -= e.filter((x) => x.t === 'kill').length; s.mile = 1; s.kills = 0; s.bossReady = false; } return ev; };
     const left = leftIn(land, s.things!), ev = wins(FIND_AFTER * (left.length + 1));
     for (const id of left) { expect(s.things!.filter((k) => k === id)).toHaveLength(1); expect(!!s.broken?.includes(id)).toBe(ITEMS[id].place === 'hand'); }
-    expect(ev.filter((e) => e.t === 'notes')).toHaveLength(1); expect(s.notes).toBe(EMPTY_PAYS.notes);
+    expect(left.length).toBe(1); expect(leftIn(land, s.things!)).toEqual([]); expect(ev.some((e) => e.t === 'notes')).toBe(false); expect(s.notes).toBe(0);
   });
   it('holds a broken weapon but gets nothing from it until it is mended', () => {
     const s = fight('jotunn', 6, true); expect(works(s, 'jotunn')).toBe(false); expect(giftIn(s, 'hand')).toBeNull(); expect(tapGift(s, 'hand')).toBe(false);
@@ -89,10 +90,10 @@ describe('growing and buying', () => {
     const t = newGame(1); while (t.mode !== 'fight') step(t); t.beaten = { knucklebone: 39 }; t.enemy = makeEnemy('knucklebone', 1); t.enemy.hp = 0.01; while (t.enemy) step(t);
     expect(t.things).toContain('skulls'); expect(t.learnt ?? []).not.toContain('skulls');
   });
-  it('has a price on what may be sold, and none on what is earned', () => {
-    for (const id of ITEM_IDS) { const k = ITEMS[id], sold = !!(k.land || k.wins); expect(!!k.price).toBe(sold); if (sold) expect(Number.isInteger(k.price)).toBe(true); }
-    expect(ITEMS.orb.price).toBeGreaterThan(ITEMS.bell.price!);
+  it('has one source for everything, and only one', () => {
+    for (const id of ITEM_IDS) { const k = ITEMS[id], from = [k.price, k.land, k.foe, k.job].filter(Boolean).length; expect(from, id).toBe(['cleaver', 'merchant'].includes(id) ? 0 : 1); }
   });
+  it('has something for every region’s foes to give', () => { for (const r of REGIONS) expect(leftIn(r.id, []), r.id).toHaveLength(1); });
 });
 
 describe('trying things out', () => {

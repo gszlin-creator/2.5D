@@ -1,10 +1,12 @@
 import './sack.css';
 import { FOES, JOBS, JOBS_LEVEL, REGIONS, WEAPONS, type WeaponId, regionAt } from '../sim/data';
 import { type State, clearedOf, keepFor, wear } from '../sim/engine';
-import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4, type Spot, USES, leftIn, placeOfSpot, putOn } from '../sim/hoard';
+import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4, type Spot, USES, placeOfSpot, putOn } from '../sim/hoard';
 import { type Fought, against, fought } from '../sim/worth';
 import { SUPPERS } from '../sim/work';
 import { chips, find, thing } from './kit';
+import { lasting } from './trades';
+import { KEEPERS, sellerOf } from '../stroll/wares';
 import PICS from './sack-pictures.json';
 
 /* The Sack: what he has on him, and everything else he has found. Two levels and no more. The first page is him and his four places. Behind each place is
@@ -49,7 +51,7 @@ export class Sack {
 
   /** How he fights with this on him. Remembered until something about him changes. */
   private worth(s: State, kit = s.kit!): Fought | undefined {
-    const f = s.party[0], key = JSON.stringify([kit, s.level, s.mile, f.slots, s.twists, s.broken, s.racks, s.cards, s.places, s.form, s.suppers?.map((m) => m.id)]), w = this.cache.get(key);
+    const f = s.party[0], key = JSON.stringify([kit, s.level, s.mile, f.slots, s.twists, s.broken, s.racks, s.cards, s.steps, s.form, s.suppers?.map((m) => m.id)]), w = this.cache.get(key);
     if (!w && !this.queue.has(key)) { if (this.cache.size > 300) this.cache.clear(); const at = structuredClone(s); this.queue.set(key, () => this.cache.set(key, fought(at, kit))); if (this.queue.size === 1) setTimeout(() => this.work(), 30); } return w;
   }
   /** Fights still to be tried out. Each takes a moment, so they are done a few at a time and never while he waits for a page. */
@@ -98,7 +100,7 @@ export class Sack {
       const id = kit[p], k = id && ITEMS[id], off = !!id && !!s.broken?.includes(id), fresh = p !== 'sack2' && [...this.marked].some((x) => ITEMS[x].place === placeOfSpot(p));
       sides[i < 2 ? 0 : 1].append(but(`k-spot${this.put === p ? ' k-landed' : ''}`, `<span class="k-what">${SPOT_NAMES[p]}</span>${pic(id)}<b>${k ? k.name : 'Empty'}</b>${k ? off ? '<small class="k-off">Broken</small>' : `<small>${this.kind(k)} ${k.gives}</small>` : '<small>Room for one more</small>'}${fresh ? '<em>New</em>' : ''}`, () => this.into(p, 'dive')));
     });
-    b.append(m); if (s.level >= JOBS_LEVEL) { const eat = s.suppers ?? []; b.append(but('k-supper', `<span>${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><span><b>${eat.map((x) => SUPPERS[x.id].name).join(' and ') || 'No supper'}</b><small>${eat.length ? `${eat.map((x) => x.left).join(' and ')} fights left. ${eat.map((x) => SUPPERS[x.id].text).join(' ')}` : 'A supper helps in every fight for a while.'}</small></span><u>Cook</u>`, () => this.h.cook())); }
+    b.append(m); if (s.level >= JOBS_LEVEL) { const eat = s.suppers ?? []; b.append(but('k-supper', `<span>${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><span><b>${eat.map((x) => SUPPERS[x.id].name).join(' and ') || 'No supper'}</b><small>${eat.length ? `${lasting(eat.map((x) => x.bosses))}. ${eat.map((x) => SUPPERS[x.id].text).join(' ')}` : 'A supper helps until he next beats a boss.'}</small></span><u>Cook</u>`, () => this.h.cook())); }
     const l = SPOTS4.flatMap((p) => kit[p] ?? []);
     b.append(make('<h3>What that gives him</h3>'), make(`<ul class="k-gives">${l.map((id) => `<li${s.broken?.includes(id) ? ' class="k-off"' : ''}><b>${ITEMS[id].gives}</b> ${this.kind(ITEMS[id])}<p>${s.broken?.includes(id) ? 'Nothing until it’s mended.' : ITEMS[id].says}</p></li>`).join('')}</ul>`));
   }
@@ -146,15 +148,18 @@ export class Sack {
     i.value = this.words; i.oninput = () => { this.words = i.value; show(); }; const c = make('<div class="k-chips" role="group" aria-label="Only"></div>'); for (const k in KIND) c.append(but('', KIND[k][0], () => { this.only = this.only === k ? null : k; this.draw(); }, this.only === k)); b.append(i, c, out); show();
   }
 
-  /** Where the rest of it is. An emptied place still pays. */
+  /** Where the rest of it is. Each thing comes from one place only. */
   private left(b: HTMLElement, s: State) {
-    b.append(make('<p class="k-about">Every place he fights in gives up its things one by one.</p>')); const been = [...new Set([...clearedOf(s), regionAt(s.mile)])];
+    b.append(make('<p class="k-about">Everything comes from one place only: a shop, a foe, a boss or a job.</p>')); const been = [...new Set([...clearedOf(s), regionAt(s.mile)])];
     for (const r of REGIONS.filter((x) => been.includes(x))) {
-      const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && (r.boss === ITEMS[id].foe || r.foes.includes(ITEMS[id].foe!)))), has = all.filter((id) => s.things!.includes(id)), drops = leftIn(r.id, s.things!).length, e = make(`<section class="k-land"><h3>${r.name}<span>${has.length} of ${all.length}</span></h3><div class="k-bar"><s style="width:${(has.length / all.length) * 100}%"></s></div></section>`);
+      const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && (r.boss === ITEMS[id].foe || r.foes.includes(ITEMS[id].foe!)))), has = all.filter((id) => s.things!.includes(id)), e = make(`<section class="k-land"><h3>${r.name}<span>${has.length} of ${all.length}</span></h3><div class="k-bar"><s style="width:${(has.length / all.length) * 100}%"></s></div></section>`);
       const g = make('<ul class="k-stamps"></ul>'); for (const id of [...has, ...all.filter((x) => !has.includes(x))]) { const k = ITEMS[id], own = has.includes(id); g.append(make(`<li class="${own ? '' : 'k-gone'}">${pic(own ? id : null)}<span>${own ? k.name : k.foe ? `Beat ${k.wins ? `${k.wins} of ` : ''}${FOES[k.foe].name.replace('The ', 'the ')}` : 'Not yet'}</span></li>`)); }
-      e.append(g); if (!drops) e.append(make('<p class="k-about">Its foes have nothing more to give, so they pay in study material and gold.</p>')); b.append(e);
+      e.append(g); b.append(e);
     }
+    const shops = ITEM_IDS.filter((id) => ITEMS[id].price).sort((x, y) => ITEMS[x].price! - ITEMS[y].price!), his = shops.filter((id) => s.things!.includes(id));
+    b.append(make(`<section class="k-land"><h3>Gloomreach<span>${his.length} of ${shops.length}</span></h3><div class="k-bar"><s style="width:${(his.length / shops.length) * 100}%"></s></div><ul class="k-stamps">${[...his, ...shops.filter((x) => !his.includes(x))].map((id) => { const own = his.includes(id); return `<li class="${own ? '' : 'k-gone'}">${pic(own ? id : null)}<span>${own ? ITEMS[id].name : `${KEEPERS[sellerOf(id)!]}, ${gold(ITEMS[id].price!)} gold`}</span></li>`; }).join('')}</ul></section>`));
     const jobs = ITEM_IDS.filter((id) => ITEMS[id].job && !s.things!.includes(id)); if (jobs.length) b.append(make('<h3>From his jobs</h3>'), make(`<ul class="k-gives">${jobs.map((id) => { const j = ITEMS[id].job!; return `<li><b>${JOBS[j].name}</b><p>Something turns up in the end. ${s.worked?.[j] ?? 0} of ${WEAPONS[id as WeaponId].hauls} hauls.</p></li>`; }).join('')}</ul>`));
   }
 }
-function whence(k: Item) { return k.foe ? (k.wins ? `${k.wins} wins over ${FOES[k.foe].name.replace('The ', 'the ')}` : `The first win over ${FOES[k.foe].name.replace('The ', 'the ')}`) : k.job ? JOBS[k.job].name : k.land ? REGIONS.find((r) => r.id === k.land)!.name : 'He has always had it'; }
+const gold = (n: number) => (n < 1e5 ? n.toLocaleString('en-GB') : n < 1e6 ? `${Math.round(n / 1000)}k` : `${n / 1e6}m`);
+function whence(k: Item) { return k.price ? `Bought from ${KEEPERS[sellerOf(k.id)!].replace('The ', 'the ')} in Gloomreach` : k.foe ? (k.wins ? `${k.wins} wins over ${FOES[k.foe].name.replace('The ', 'the ')}` : `The first win over ${FOES[k.foe].name.replace('The ', 'the ')}`) : k.job ? JOBS[k.job].name : k.land ? REGIONS.find((r) => r.id === k.land)!.name : 'He has always had it'; }

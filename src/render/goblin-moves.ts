@@ -89,6 +89,8 @@ const DUSTED = (up: number) => F({ lean: 0.3, turn: 0.12 * up, hip: [0, 0.47, -0
 const TADA = F({ lean: 0.02, hip: [0, 0.53, -0.04], footL: [0.17, 0, 0.12], footR: [-0.17, 0, -0.08], heelR: 0, handL: [0.6, 1.0, 0.14], handR: [-0.6, 1.0, 0.14], gripL: 0, gripR: 0, face: [-0.24, 0, 0.1], jaw: 0.45, ears: 0.08, sack: [-0.05, 0, 0] });
 const BOW = F({ lean: 1.02, hip: [0, 0.4, -0.16], footL: [0.16, 0, 0.24], footR: [-0.2, 0, -0.2], heelL: -0.3, heelR: 0.2, handL: [0.12, 0.42, 0.5], handR: [-0.58, 0.78, -0.14], gripL: 0.4, gripR: 0.1, face: [0.5, 0, 0], jaw: 0.3, ears: 0.04, sack: [-0.5, 0, 0] });
 const BRACED = F({ lean: 0.72, turn: -0.15, hip: [0, 0.37, -0.06], footR: [-0.19, 0, -0.2], heelR: 0.5, handL: [0.14, 0.66, 0.5], gripL: 1.6, handR: [-0.46, 0.45, -0.04], face: [0.12, 0.1, 0], ears: -0.1 });
+const PROPPED = F({ lean: 0.5, turn: -0.1, hip: [0, 0.36, -0.1], footR: [-0.19, 0, -0.2], heelR: 0.5, handR: [-0.2, 0.62, 0.5], aim: [0.1, 1, 0.1], two: 1, gripL: 1.6, face: [0.16, 0.1, 0], ears: -0.1 });
+const SWIG = F({ lean: 0.06, turn: 0.1, hip: [0, 0.48, -0.04], handL: [0.12, 1.02, 0.42], gripL: 1.5, face: [-0.45, 0, 0], jaw: 0.5, ears: 0.06, sack: [-0.4, 0, 0] });
 const REEL = F({ lean: -0.02, turn: 0.3, roll: 0.16, hip: [0, 0.48, -0.12], footL: [0.18, 0, 0.18], heelL: -0.4, handL: [0.5, 0.92, 0.24], gripL: 0, handR: [-0.52, 0.66, 0.06], aim: [-0.7, 0.3, 0.6], face: [-0.25, 0, 0.25], jaw: 0.5, ears: -0.14, sack: [-0.5, 0, 0], on: -0.12 });
 const SPREAD: Stance = { ...REST, lean: 0.06, hip: [0, 0.56, 0], footL: [0.14, 0, 0], footR: [-0.13, 0, 0], handL: [0.46, 0.98, 0.2], handR: [-0.46, 0.94, 0.2], gripL: 0, aim: [-0.4, 0.9, 0.1], face: [-0.35, 0.5, 0], tip: 1.36, lift: 0.2, on: -0.55, sack: [-0.05, 0, 0.1] };
 const UPRIGHT: Stance = { ...REST, lean: 0.16, hip: [0, 0.545, -0.02], footL: [0.13, 0, 0.04], footR: [-0.12, 0, -0.03], handL: [0.36, 0.52, 0.16], handR: [-0.37, 0.5, 0.14], aim: [0.1, 0.3, 1], face: [-0.16, 0, 0], sack: [-0.12, 0, 0] };
@@ -146,6 +148,12 @@ const ONCE: Record<string, [number, Stance][]> = {
   dust: [[0, HEAVE], [0.2, DUSTED(1)], [0.36, DUSTED(-1)], [0.52, DUSTED(1)], [0.68, DUSTED(-1)], [1, REST]],
   bow: [[0, HEAVE], [0.16, TADA], [0.36, TADA], [0.55, BOW], [0.78, BOW], [1, REST]],
   guard: [[0, FIGHT], [0.1, BRACED], [0.85, BRACED], [1, FIGHT]],
+  // behind the haft, with both hands on it
+  lean: [[0, FIGHT], [0.1, PROPPED], [0.85, PROPPED], [1, FIGHT]],
+  // one good mouthful first
+  swig: [[0, FIGHT], [0.25, SWIG], [0.7, SWIG], [1, FIGHT]],
+  // down on his hunkers to tie a knot
+  set: [[0, FIGHT], [0.25, HUNKERS], [0.45, { ...HUNKERS, handL: [0.2, 0.2, 0.5] }], [0.65, HUNKERS], [1, FIGHT]],
   cast: [[0, FIGHT], [0.38, F({ lean: 0.16, turn: 0.3, handL: [0.34, 1.06, 0.4], gripL: 1.5, handR: [-0.46, 0.5, 0], face: [-0.12, -0.2, 0], jaw: 0.35 })]],
   hurt: [[0, FIGHT], [0.16, REEL], [0.55, REEL], [1, FIGHT]],
   down: [[0, REEL], [0.24, SPREAD]],
@@ -299,7 +307,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
 
   /** Each tool is out of the sack only while it is wanted. */
   function show(g: Kit, anim: string, k: number) {
-    g.lid.visible = anim === 'guard'; g.flask.visible = anim === 'lob' && k < 0.42; g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
+    g.lid.visible = anim === 'guard'; g.flask.visible = (anim === 'lob' && k < 0.42) || (anim === 'swig' && k < 0.8); g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
     g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone' && !own?.bare; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
     g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul' || anim === 'dust' || anim === 'bow');
   }

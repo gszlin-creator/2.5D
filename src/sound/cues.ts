@@ -18,10 +18,11 @@ export const WIND: Partial<Record<SkillId, readonly Beat[]>> = {
   skulls: [0, 1, 2].flatMap((i): Beat[] => [[0.18 + i * 0.28, 'swish'], ...(i < 2 ? [[0.52 + i * 0.28, 'skull', { take: i }] as const] : [])]),
   sharpen: [0.2, 0.45, 0.7, 0.92].map((t, i): Beat => [t, 'hone', { take: i }]), rummage: [0, 1, 2, 3, 4].map((i): Beat => [0.2 + i * 0.17, 'clatter', { take: i }]),
   bite: every('scurry', [0.05, 0.22, 0.38]), bonk: every('scurry', [0.05, 0.2, 0.35, 0.5]), snack: [0, 1, 2].map((i): Beat => [0.1 + i * 0.333, 'stitch', { take: i }]),
-  guard: [[0, 'lid']], gale: [0.3, 0.65, 1].map((t, i): Beat => [t, 'puff', { take: i }]),
+  guard: [[0, 'lid']], lean: [[0, 'lid', { vol: 0.8 }]], timber: [[0.45, 'swish']], spin: [0.1, 0.35, 0.58, 0.8].map((t, i): Beat => [t, 'swish', { vol: 0.5 + i * 0.15 }]), stuck: [[0.25, 'swish']],
+  slaps: [[0.1, 'swish', { vol: 0.5 }]], drink: [[0.1, 'bottle', { vol: 0.4 }]], wire: [0.2, 0.4].map((t, i): Beat => [t, 'stitch', { take: i }]), gale: [0.3, 0.65, 1].map((t, i): Beat => [t, 'puff', { take: i }]),
 };
 
-const LANDS: Partial<Record<SkillId, Cue>> = { kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found' };
+const LANDS: Partial<Record<SkillId, Cue>> = { kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found', timber: 'slam', spin: 'chop', stuck: 'chomp', slaps: 'slap', still: 'keen', wire: 'chain' };
 
 /** The moment a blow or a skill is seen to land. He swings all day, so his plain blows stay behind the music. */
 export function landing(id: SkillId | 'swing', move: string, flare: boolean, crit?: Combo): Beat[] {
@@ -42,9 +43,10 @@ export function heard(e: Event): Beat[] {
     case 'broken': return [[0, 'broken']];
     case 'stagger': return [[0, 'stagger'], ...(e.perfect ? [[0.1, 'perfect'] as const] : [])];
     case 'spike': return [[0, 'spike']];
+    case 'wrench': return [[0, 'chop'], [0.02, 'slam', { vol: 0.7 }]];
     case 'mark': case 'jobMark': return [[0.4, 'mark']];
     case 'thing': return [[0.45, 'find']];
-    case 'learn': return [[0.5, 'learn']];
+    case 'learn': case 'form': return [[0.5, 'learn']];
     case 'level': return [[0.4, 'level']];
     case 'mile': return [[0.3, 'toll']];
     case 'bossReady': return [[0.8, 'ready']];

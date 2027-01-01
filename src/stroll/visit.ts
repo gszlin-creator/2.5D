@@ -7,13 +7,14 @@ import { STOPS, type StopId } from './gloomreach';
 import { type Ask, CROWD, WHO, type WhoId } from './people';
 import { Stroll } from './stage';
 import { type Shop, TILL } from './wares';
+import type { Errands } from '../sim/errands';
 
 /* A walk through Gloomreach. He keeps to the way; the player says where to, or taps somebody to go and talk to them. It is laid
    over whatever page asks for it, and when he leaves, all of it goes: the paper, the picture and the graphics memory. */
 
 export interface Trip {
   /** What his gear looks like today. */ looks?: Looks;
-  /** The people sell things only if there is a purse to sell to. */ shop?: Shop;
+  /** The people sell things only if there is a purse to sell to. */ shop?: Shop; /** And ask things of him only if there is somebody to keep count. */ errands?: Errands;
   /** The way out: where it goes, and what to do then. Called with the picture still up, so that the page under it can be made ready. */ back?: { text: string; go(): void };
 }
 const PAGE = `<canvas id="city" role="img" aria-label="The Merchant, a small goblin with a large sack, walking through a crooked, lamplit city underground"></canvas>
@@ -26,7 +27,7 @@ const NOTE = ['.....#######', '...#########', '...#########', '...##.....##', '.
 /** Opens the city and lets him walk about in it until he leaves. */
 export async function visit(trip: Trip = {}) {
 const town = document.createElement('main'); town.id = 'town'; town.innerHTML = PAGE; document.body.append(town);
-const $ = <T extends HTMLElement>(id: string) => town.querySelector(`#${id}`) as T, over = new AbortController(), ORDER = Object.keys(STOPS) as StopId[], { shop, back } = trip;
+const $ = <T extends HTMLElement>(id: string) => town.querySelector(`#${id}`) as T, over = new AbortController(), ORDER = Object.keys(STOPS) as StopId[], { shop, errands, back } = trip;
 let walk: Stroll; try { walk = new Stroll($<HTMLCanvasElement>('city'), trip.looks); } catch (e) { town.remove(); throw e; }
 const where = $<HTMLButtonElement>('where'), leave = $<HTMLButtonElement>('leave'), map = $('map'), talk = $('talk'), arrive = $('arrive'), quiet = $<HTMLButtonElement>('quiet');
 let bound: StopId | null = null, meet: WhoId | null = null, open = false, shown = '', arrived = 0, gone = false;
@@ -59,7 +60,7 @@ function draw() {
   const rows = leaving ? '' : more ? button('data-next', 'Go on')
     : it ? `<div class="ware"><b>${it.gives}</b>${it.says}<small>${it.goes}</small></div>${it.his ? '<p class="his">He has this already.</p>' : button('data-buy', `Buy the ${it.name}${coins(it.cost)}`, it.can ? '' : ' poor')}${button('data-stall', 'Something else', ' bye')}`
     : stall ? wares.map((x) => button(`data-ware="${x.id}"`, `<b>${x.name}</b>${x.his ? '<span class="cost">His</span>' : coins(x.cost)}<small>${x.gives}</small>`, x.his ? ' done' : x.can ? '' : ' poor')).join('') + button('data-chat', 'Never mind', ' bye')
-    : (wares.length ? button('data-stall', TILL[id].ask, ' sells') : '') + w.asks.map((a, i) => button(`data-ask="${i}"`, a.ask, asked.has(a) ? ' done' : '')).join('') + button('data-bye', 'Good evening.', ' bye');
+    : (wares.length ? button('data-stall', TILL[id].ask, ' sells') : '') + (errands?.topic(id) ? button('data-errand', errands.topic(id)!, ' sells') : '') + w.asks.map((a, i) => button(`data-ask="${i}"`, a.ask, asked.has(a) ? ' done' : '')).join('') + button('data-bye', 'Good evening.', ' bye');
   talk.innerHTML = `<h2>${lockup(it ? it.name : w.name)}<small>${it ? w.name : w.trade}</small></h2>${stall && shop ? `<span class="purse" aria-label="His gold">${coins(shop.gold())}</span>` : ''}<p>${lines[0]}</p>${rows}`;
   cover(); if (!more && then) { const f = then; then = null; setTimeout(f, 700); }
 }
@@ -67,7 +68,7 @@ function cover() { const wide = innerWidth >= 800 && innerWidth > innerHeight; w
 function hush() { if (talk.hidden) return; talk.hidden = true; $('bar').hidden = false; walk.face(null); cover(); shown = ''; label(); }
 talk.onclick = (e) => {
   const b = (e.target as Element).closest<HTMLElement>('button'), w = WHO[talk.dataset.who as WhoId]; if (leaving) return hush(); if (!b) { if (lines.length > 1) { lines.shift(); draw(); } return; } cue('tap'); const d = b.dataset, id = talk.dataset.who as WhoId;
-  if ('next' in d) lines.shift(); else if ('stall' in d) { stall = true; held = null; lines = ['Take your time.']; } else if ('chat' in d) { stall = false; lines = [w.hello[w.hello.length - 1]]; }
+  if ('next' in d) lines.shift(); else if ('stall' in d) { stall = true; held = null; lines = ['Take your time.']; } else if ('errand' in d) { const done = errands!.topic(id) === 'It is done.'; lines = errands!.raise(id); if (done) cue('jingle'); } else if ('chat' in d) { stall = false; lines = [w.hello[w.hello.length - 1]]; }
   else if (d.ware) { held = d.ware; lines = [shop!.wares(id).find((x) => x.id === held)!.say]; } else if ('buy' in d) { const ok = shop!.buy(held as never); if (ok) cue('jingle'); lines = [ok ? TILL[id].sold : TILL[id].poor]; if (ok) { held = null; } }
   else if ('bye' in b.dataset) { lines = [w.bye]; leaving = true; draw(); setTimeout(() => { if (leaving) hush(); }, 1500); return; } else { const a = w.asks[+b.dataset.ask!]; asked.add(a); lines = [...a.say]; if (a.then === 'fireworks') then = () => { hush(); walk.fireworks(); for (let i = 0; i < 6; i++) { cue('light', { wait: i * 0.75 }); cue('blaze', { wait: 0.8 + i * 0.75 }); } }; }
   draw(); talk.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
