@@ -4,7 +4,7 @@
 /* the second row: his gear, small and without names */
 #skills { flex-wrap: wrap; row-gap: 7px; } #gifts { flex-basis: 100%; display: flex; justify-content: center; gap: 8px; order: 9; } #gifts.away { visibility: hidden; }
 .gift { position: relative; width: 46px; height: 44px; pointer-events: auto; display: grid; place-items: center; } .gift .chip { --chip: 44px; transition: opacity .2s; } .gift.none { opacity: .35; } .gift.still .chip { opacity: .75; } .gift.cool .chip { opacity: .35; } .gift.off .chip { opacity: .25; filter: grayscale(1); }
-.gift em { position: relative; font: 400 25px/1 var(--goth); color: #fff; text-shadow: 2px 0 #0a0d0c, -2px 0 #0a0d0c, 0 2px #0a0d0c, 0 -2px #0a0d0c; } .gift.off em { color: #ff8a6a; } .gift.asked { animation: hop .36s steps(4) infinite alternate; } .gift.set::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: #d6a038; }
+.gift em { position: relative; font: 400 25px/1 var(--goth); color: #fff; text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink); } .gift.off em { color: var(--sore); } .gift.asked { animation: hop .36s steps(4) infinite alternate; } .gift.set::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--gold); }
 .skill[hidden], .gift[hidden] { display: none; }
 
 .skill.idle .disc { opacity: .45; }
@@ -23,4 +23,4 @@
 [data-layout=rail] #gifts .gift { width: 38px; height: 38px; } [data-layout=rail] .gift .chip { --chip: 38px; }
 
 /* the Sack */
-.spot { display: block; font-size: 14px; opacity: .8; } .hoard { display: flex; flex-wrap: wrap; gap: 6px; } .hoard span { width: 46px; height: 46px; display: grid; place-items: center; background: #14382f; } .hoard .new { box-shadow: inset 0 0 0 2px #d6a038; } .hoard .thing { max-width: 40px; max-height: 40px; }
+.spot { display: block; font-size: 14px; opacity: .8; } .hoard { display: flex; flex-wrap: wrap; gap: 6px; } .hoard span { width: 46px; height: 46px; display: grid; place-items: center; background: var(--bottle); } .hoard .new { box-shadow: inset 0 0 0 2px var(--gold); } .hoard .thing { max-width: 40px; max-height: 40px; }

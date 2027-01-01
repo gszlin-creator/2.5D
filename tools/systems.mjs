@@ -12,7 +12,7 @@ export const SYSTEMS = [
   ['Shared middle', /^src\/(main|render\/stage|sim\/engine|sim\/data|ui\/panel|ui\/kit)\.ts$/],
   ['Skills and cabinet', /^src\/(sim\/(library|shelf|cards)\.ts|ui\/cabinet\/)/],
   ['Gear, Sack and shops', /^src\/(sim\/(hoard|till)\.ts|ui\/(sack|compare)|stroll\/wares)/],
-  ['Jobs', /^src\/(sim\/work\.ts|ui\/(trades|levels|joined|trial)\.|render\/(sites|places|painted)\.ts)/],
+  ['Jobs', /^src\/(sim\/work\.ts|ui\/(trades|joined|trial)\.|render\/(sites|places|painted)\.ts)/],
   ['Gloomreach and errands', /^src\/(stroll\/|sim\/errands\.ts)/],
   ['Fight rules and balance', /^src\/(sim\/|carry\.ts)/],
   ['Sound', /^(src\/sound\/|public\/sound\/|src\/ui\/ears\.ts)/],
@@ -22,7 +22,7 @@ export const SYSTEMS = [
   ['Places, light and the lens', /^src\/render\//],
   ['Interface', /^(src\/ui\/|index\.html|stroll\.html)/],
   ['Building and releases', /^(\.github\/|src\/version|tools\/(release|systems)|CHANGELOG|CLAUDE|package|vite|tsconfig|\.gitignore)/],
-  ['Tools, tests and notes', /^(tools|test)\/|^README/],
+  ['Tools, tests and notes', /^(tools|test)\/|^(README|GUIDELINE)/],
 ];
 export const systemOf = (file) => SYSTEMS.find(([, fits]) => fits.test(file))?.[0];
 

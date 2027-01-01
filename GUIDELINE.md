@@ -1,0 +1,107 @@
+# The look of Underdeep
+
+What every new page, place, character and creep is held to. George approved the style behind it between 30 December 2026 and 1 January 2027; the numbers are Claude's, measured on the game as it stands. `README.md` says how things are built. This says what they have to look like, and how to check.
+
+**In one line:** an old storybook about a goblin, painted in big clear pixels, lit by amber lamps in a teal dark.
+
+## For everything
+
+1. Everything is clearly pixel: paint, light, haze, glow, pictures in the interface. No smooth gradients, no speckle.
+2. Every shape reads at a glance, and the eye goes first to the Merchant, then to the foe, then to what can be pressed.
+3. Nothing is done twice. If a piece, a body or a prop exists, use it. If it nearly fits, improve it for everyone.
+4. It is judged moving, in the running game, at the sizes at the end of this page.
+5. The tone is goblin: sly, grand and slightly shabby. Never cute, never gritty.
+
+## Interface
+
+A page brings words and says which piece each goes on. How a piece looks and moves is decided in `src/ui/book/` and nowhere else. Ask for pieces through `book.ts`; the drawings are in `art.ts`, the sizes and movement in `book.css`.
+
+### The pieces
+
+| Piece | How to ask for it | Use it for |
+| --- | --- | --- |
+| Strip | `strip` | The top of every page inside a menu. Back is always its left corner and says where it goes. Then the page's name or its parts, then what there is to spend. |
+| Parts | `parts` | The parts of a page that already has a name in its strip. |
+| Folders | `folders` | What is filed on this page: two to four side by side, more in two rows. |
+| Ways | `ways` | Other ways to see the same things (strongest, newest, A to Z), or a setting. |
+| Card | class `bk-card` | One thing: a skill, an item, a foe, a job. Dark is a thing like any other, `his` is cream, `next` has a bright edge and can be had now, `no` has a broken edge and cannot yet. |
+| Tile | class `bk-tile` | A place something goes into. `has` when it is full. |
+| Plaque | `act` | Pressing it does something here. |
+| Pennant | `flag` | Pressing it takes him somewhere. The cream one marks where he is. |
+| Stud | `stud`, or `ready` on a choice | The gold diamond. It means one thing everywhere: there is something for him here. |
+| Tag | `<em>` | One or two words: new, now, a kind. |
+| Heading, note | `head`, `note` | Between groups; a line in the page's own voice. |
+| Bar | `bar` | How far along something is. |
+| Said | `tell` | What has just been done, with Undo if it can be undone. |
+| Slip | class `bk-slip` | A small paper laid over the picture: talk, a shop, the volume. |
+
+A new piece goes into `src/ui/book/` and into this table. Do not write it inside a page.
+
+### How they are used
+
+- **Four levels, four materials.** 1 green lacquer, 2 oak and gold, 3 velvet, 4 night. Whatever leads down wears the colour of the level it leads to. Two levels are plenty; a third is for small helper pages, and a fourth needs a reason.
+- **One gold plaque to a card.** Gold is the one thing worth pressing. Anything else is plain or outlined, and taking something back is underlined text.
+- **Cream is his, or chosen.** Green is what there is, gold is rules, rewards and great moments. Red and violet belong to foes and bad news. Colours come from the names at the top of `book.css`; a page's own file holds none.
+- **Three kinds of lettering.** Underdeep Poster for names, titles and buttons. Gothic Pixel for big numbers. Alegreya Sans for sentences. Reading sizes are 14, 15.5 and 17; poster 20 and 40; numbers 25 and 37.5. Nothing smaller than 14.
+- **Words.** Short and plain, in the game's voice. A button says what happens: "Unlock", "Mend it", "All drawers". Never "OK" or "Back" alone.
+- **Room for a thumb.** Anything pressed is at least 44 points high. Nothing important sits under the bottom row.
+- **Movement says where things are.** Opening a menu, its cards unroll one after another. Going deeper zooms into what was pressed, going back zooms out of it (`plunge`). What is newly his is stamped. Nothing moves for longer than about a third of a second apart from the first unrolling, and all of it is off when the device asks for less motion.
+- **The world stays in view.** Menus are quiet. Grandeur is for bosses arriving, new places and finishers.
+
+### A new page, step by step
+
+1. Say what level it is on and what leads to it.
+2. `strip`, then `folders` or `ways` if there is more than one screen of things, then cards.
+3. Its own style sheet says only where things go, and everything in it starts with the page's own name, such as `#cab`.
+4. Run `npx vitest run test/standard.test.ts`, then look at it at all the sizes below.
+
+## Places
+
+1. **Haze sits only far behind.** Never in front of the action or level with it, except close round a lamp.
+2. **Three depths, three brightnesses.** Where he stands is the sharpest and has the strongest light. The middle is plainer, darker and cooler. The far is pale and simple. They still separate with the colour taken out.
+3. **He stands at least 25 apart in grey** from what is right behind him, on a scale of 0 to 255. Measure it (below). If it fails, raise `behind` for the place, which quietens what is behind him, or move a lamp; do not put an outline round him.
+4. **One shape to a stone, crate and pillar.** Dirt, wear and broken joints are painted onto the ground so they hold still. Nothing slides as he walks. A road is always clearly a road.
+5. **Soft painted shade where things meet**, in flat steps, holding still. `test/shade.test.ts` fails without it.
+6. **Light has a reason.** Amber lamps, teal dark, flat steps near him, glow in pixel rings. The brightest yellow belongs to fire, blows and loot.
+7. **One big idea each.** Far too big, one warm hole in the dark, looking out from inside, a story told by the walls, or black water. Then plenty of small things to find, kept quieter than he is.
+8. **Underground, always.** No sky, sun or horizon.
+9. **It has a past.** What was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
+
+## Characters
+
+- **The Merchant** stands out most, always. Young, bald, small, a gymnast's muscle, big head, big sack. Darker green skin in flat pixel-edged panels, glowing amber eyes without pupils, big ears, an even grin of white pointed teeth. Red and gold are his, and no one else wears the two together.
+- **His forms** keep his face, eyes, grin, ears and red and gold, so that they are still him. The Hobgoblin is tall, fat and lumbering. The Fomorelin is a hulk, twice as tall as a person.
+- **People** stand like people: weight on one leg, hip out, ribs leaning the other way, one shoulder lower, head forward. Cloth hangs in thin sheets. Each has one thing that says what they do, large enough to read at game size.
+- **Heights, in units.** Merchant 1.58. Hobgoblin 2.95. Fomorelin 5.2. A person 2.6, which is what everything else is measured against.
+- **Panels of skin and cloth are the same size in the picture** on every body. A bigger body gets more of them, not larger ones.
+- **Outlines.** One dark pixel round him and his forms, thinner on everyone else. A fine lamplit edge on the upper left only. An edge all the way round looks like a sticker.
+
+## Creeps and bosses
+
+1. **Start from the library of bodies** (`src/render/frames/library.ts`): a body type, a size and a weight, then layers. Forms stand on it too; only the Merchant has bones of his own. Special moves go through the same skeleton.
+2. **Start from a real animal.** Bent joints, weight on the feet, one side leading.
+3. **A few big masses, one skin.** Small detail only at the face, hands and joints. In plain grey and filled black nobody should be able to name the shapes it was built from.
+4. **Nothing mirrored.** Something is broken, missing or grown over, and it comes from the place it lives in.
+5. **Eyes** are plain dark beads or none. Light comes from what it carries.
+6. **Sizes.** Small ones up to his height, big ones about 3 units, bosses 5 to 6.5. He stays at least 90 points tall on a phone in a boss fight.
+7. **Moves.** It looks like scenery, then gets up. A clear pose, a very quick strike that lands when the damage does, a held pose, a slow return. A foot on the ground stays there. Heavier is slower. Heads stay level, and hands and tails arrive late.
+8. **It also stands at least 25 apart in grey** from what is behind it, and it is never the same green, or red and gold, as he is.
+9. **Effects** are whole bright pixels and short light on the ground. No strokes drawn on the floor, little smoke. Each skill shows its tool, the act and the result, each long enough to see.
+
+## Before it is called done
+
+With `npm run dev` running:
+
+```
+node tools/standard.mjs out work:quay road:chapel street:surgery fight:hound fight:watchman:hobgoblin
+```
+
+It leaves a picture of each and prints the grey of him and the foe (`body`) and of what is right behind them (`behind`). They should be 25 or more apart. `N=12 GAP=0.1` in front gives twelve pictures in a row, to judge movement.
+
+- [ ] Seen moving in the running game, not only as a still.
+- [ ] Seen at a bar phone (390 x 844), the closed iPhone Duo (386 x 532 in Chrome), a small phone (360 x 640) and George's Mac (1440 x 820).
+- [ ] Measured: 25 or more apart in grey.
+- [ ] `npm test` passes. `test/standard.test.ts` keeps pages on the shared pieces, and `test/shade.test.ts` keeps the shade.
+- [ ] Anything that could not be checked, such as a real phone, is said so.
+
+Changing a rule here needs George's yes. Changing a number needs a measurement.
