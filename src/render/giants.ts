@@ -62,7 +62,7 @@ function sexton(): Model {
   { const cord: V[] = [[-0.42, 0.5, 0.2], [-0.2, 0.74, 0.12], [0.02, 0.92, -0.46], [0.42, 0.84, -0.62], [0.46, 0.5, -0.5], [0.4, 0.2, 0.3], [0.05, 0.06, 0.42], [-0.3, 0.2, 0.36], [-0.42, 0.5, 0.2]]; chest.limb(cord, cord.map(() => 0.03), rope); }
   for (const [x, y, z, h, r] of [[-0.38, 0.72, -0.2, 0.24, 0.055], [-0.48, 0.66, -0.14, 0.13, 0.05], [0.44, 0.68, -0.2, 0.18, 0.055]] as const) candle(chest, x, y, z, h, r);
   /** Bare from the elbow down: two long bones, a wrist, and a gravedigger's hands. */
-  const cuffs: Joint[] = [], fists: Joint[] = [], arm = (i: number) => {
+  const cuffs: Joint[] = [], hung: THREE.Quaternion[] = [], fists: Joint[] = [], arm = (i: number) => {
     const l = man.arms[i], s = l.s, a = shell(l.up, arm0[i][0]), f = shell(l.mid, arm0[i][1]), h = shell(l.end, arm0[i][2]), cuff = cuffs[i] = l.mid.joint([0, 0, 0]); fists[i] = h.joint([GRIP[0] * -s, GRIP[1], GRIP[2]]);
     clay.run(a, pit, [[-0.06 * s, 0.02, 0, 0.17], [0.03 * s, -0.3, 0.01, 0.12], [0.06 * s, -0.78, 0, 0.09]], { k: 0.12 }).run(f, worn, [[0, 0.03, -0.01, 0.095], [0.01 * s, -0.2, 0.0, 0.1], [0, -0.5, 0.01, 0.062], [0, -0.8, 0.02, 0.058]], { k: 0.05 }).run(f, worn, [[0.03 * s, -0.12, 0.05, 0.03], [0.02 * s, -0.45, 0.06, 0.024], [0, -0.78, 0.06, 0.03]], { k: 0.04 });
     // a fist closed round something as thick as a handle, which lies across the palm at GRIP
@@ -78,9 +78,9 @@ function sexton(): Model {
   return man.model({ w: 5, h: 4.1, solid: true }, ({ t, coil: k, hit, low }) => {
     // the skirts go where his hips go, a little after, and do not turn with them
     const h = man.hips, [x, y, z] = h.home.toArray(), dx = h.position.x - x, dy = h.position.y - y, dz = h.position.z - z, sway = Math.sin(t * 0.8); front.shift(dx * 0.8, dy * 0.6, dz * 0.9 + hit * 0.22 + low * 0.14).bend(-hit * 0.34 + sway * 0.015, 0, -dx * 0.4 + sway * 0.02); train.shift(dx * 0.6, dy * 0.6, dz * 0.4).bend(hit * 0.14 + k * 0.06, 0, -dx * 0.5 - sway * 0.02); cape.bend(k * 0.3 - hit * 0.5 + low * 0.1, 0, sway * 0.03 - dx * 0.3); loose(t);
-  }, () => {
-    // wherever his arms go, the ends of his sleeves hang down from the elbow
-    const own = root.getWorldQuaternion(new THREE.Quaternion()).invert(); cuffs.forEach((j) => { const q = j.parent!.getWorldQuaternion(new THREE.Quaternion()).premultiply(own); j.quaternion.copy(q.clone().invert().multiply(q.slerp(new THREE.Quaternion(), 0.8))); });
+  }, ({ dt }) => {
+    // wherever his arms go, the ends of his sleeves hang down from the elbow, and swing there in their own time
+    const own = root.getWorldQuaternion(new THREE.Quaternion()).invert(); cuffs.forEach((j, i) => { const q = j.parent!.getWorldQuaternion(new THREE.Quaternion()).premultiply(own), to = q.clone().slerp(new THREE.Quaternion(), 0.8); if (dt && hung[i]) hung[i].rotateTowards(to, dt * 14); else hung[i] = to; j.quaternion.copy(q.invert().multiply(hung[i])); });
   });
 }
 

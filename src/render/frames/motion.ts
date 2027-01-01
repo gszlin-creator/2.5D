@@ -119,7 +119,7 @@ export class Reach {
     const c = clamp((this.l1 * this.l1 + d * d - this.l2 * this.l2) / (2 * this.l1 * d), -1, 1), s = Math.sqrt(1 - c * c); U.copy(n).multiplyScalar(c).addScaledVector(p, s); W.crossVectors(n, p).normalize();
     const K = H.clone().addScaledVector(U, this.l1), a = basis(U, W).multiply(this.b1).multiply(this.r1); v1.copy(H).addScaledVector(n, d).sub(K).normalize(); const b = basis(v1, W).multiply(this.b2).multiply(this.r2), e = F.multiply(this.r3);
     // and nothing with muscles on it turns faster than this, however late it is, except to keep hold of a tool
-    const most = dt > 0 ? dt * (bend ? 64 : 32) : 9, go = (j: Joint, to: THREE.Quaternion) => { j.quaternion.rotateTowards(to, most); };
+    const most = dt > 0 ? dt * (bend ? 40 : 32) : 9, go = (j: Joint, to: THREE.Quaternion) => { j.quaternion.rotateTowards(to, most); };
     go(this.up, Q.invert().multiply(a)); go(this.mid, q1.copy(a).invert().multiply(b)); go(this.end, q1.copy(b).invert().multiply(e));
     return over;
   }
