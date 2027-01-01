@@ -8,7 +8,7 @@ import './ui/joined.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
 import { foesAt, placeOf } from './sim/depth';
-import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, spotOpen, step } from './sim/engine';
+import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, shouts, spotOpen, step } from './sim/engine';
 import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
 import { errandsFor } from './sim/errands';
@@ -55,7 +55,7 @@ const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidde
   const view = document.getElementById('view')!.getBoundingClientRect(), tops = ['castbar', 'boss', 'skills', ...(view.height < 500 ? [] : ['hint'])].map((id) => document.getElementById(id)!.getBoundingClientRect()).filter((r) => r.height && r.top > view.top + view.height * 0.45 && r.left < view.left + view.width * 0.6).map((r) => r.top);
   return Math.min(view.bottom, ...tops) - view.top;
 });
-const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o));
+const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o)); if (jobOf(state) === 'fight') stage.early();
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
   const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();
@@ -85,7 +85,7 @@ function resume(at: number) {
 }
 await told(0.75); await here(first);
 if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
-stage.restore(state);
+stage.restore(state); await stage.light();
 
 // Only in a copy built to send players on to a new address: a link that takes the save along.
 const moved: string | undefined = import.meta.env.VITE_MOVED_TO;
@@ -132,7 +132,7 @@ function frame(now: number) {
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
   if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => { panel.dressed(stage.face()); panel.pay(); }); } // his pictures take a moment, so they are taken while the page turns
-  numbers.resize(...stage.grid); numbers.frame(dt);
+  numbers.resize(...stage.grid); if (drawn === 3) numbers.expect(shouts(state)); numbers.frame(dt);
   panel.frame(stage.owed);
   sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }

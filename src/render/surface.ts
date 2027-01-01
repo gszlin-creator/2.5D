@@ -170,17 +170,19 @@ const stack = (mag: THREE.MagnificationTextureFilter) => {
 const colour = stack(THREE.NearestFilter), slope = stack(THREE.NearestFilter);
 
 /** Paint every surface. Called once at the start, and again if the phone takes the graphics memory back. */
+const paint = new THREE.ShaderMaterial({ uniforms: { which: { value: 0 } }, vertexShader: VERT, fragmentShader: PAINT, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+const tilt = new THREE.ShaderMaterial({ uniforms: { which: { value: 0 }, relief: { value: 1 }, src: { value: colour.texture } }, vertexShader: VERT, fragmentShader: SLOPE, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+/** What it is done with, so that the chip can be asked for it ahead. */
+export const BRUSHES = [paint, tilt];
 export function paintSurfaces(gl: THREE.WebGLRenderer, city = false) {
   const some = city ? SKINS : SKINS.slice(0, ROAD); for (const t of [colour, slope]) t.setSize(SIZE, SIZE, some.length);
   const was = gl.getRenderTarget(), quad = new FullScreenQuad();
-  const paint = new THREE.ShaderMaterial({ uniforms: { which: { value: 0 } }, vertexShader: VERT, fragmentShader: PAINT, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
-  const tilt = new THREE.ShaderMaterial({ uniforms: { which: { value: 0 }, relief: { value: 1 }, src: { value: colour.texture } }, vertexShader: VERT, fragmentShader: SLOPE, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   for (const [mat, out] of [[paint, colour], [tilt, slope]] as const) some.forEach((_, i) => {
     out.texture.generateMipmaps = i === some.length - 1; // the small copies are made once, when the stack is full
     mat.uniforms.which.value = i; if (mat === tilt) tilt.uniforms.relief.value = RELIEF[i];
     quad.material = mat; gl.setRenderTarget(out, i); quad.render(gl);
   });
-  gl.setRenderTarget(was); quad.dispose(); paint.dispose(); tilt.dispose();
+  gl.setRenderTarget(was); quad.dispose();
 }
 
 /* ---- Light from small things ---- */

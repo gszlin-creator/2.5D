@@ -3,6 +3,7 @@ import { type Ink, ink } from './ink';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Clay, type Work } from './clay';
 import { creasing, hide } from './hide';
+import { type Ready, under } from './ready';
 
 /* Characters are small 3D puppets, drawn each step into a tiny pixel canvas and shown as a flat
    sprite. That gives hand-drawn-looking pixels from every side, and any pose, without frame sheets. */
@@ -199,6 +200,7 @@ export class Puppet {
     this.cam.position.y = mid + Math.sin(TILT) * 7;
   }
 
+  ahead(shaders: Ready) { shaders.ask(under([this.scene]), this.cam, this.scene); shaders.ask(under([flat]), flatCam, flat); }
   draw(gl: THREE.WebGLRenderer, yaw: number, pose: Pose) {
     this.model.pose(pose);
     const step = Math.PI / 8;

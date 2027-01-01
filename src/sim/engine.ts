@@ -1,4 +1,5 @@
 import {
+  FLOURISH, SENDOFF,
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type Grip, type WeaponId, WEAPONS, WEAPON_IDS,
   FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, type RegionId, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
@@ -235,6 +236,8 @@ export const haste = (f: Fighter, s: State) => (f.frenzy > 0 || (has(s, 'sore-lo
 /** Whether this is on him and in one piece. */
 export const works = (s: State, id: ItemId) => SPOTS4.some((p) => s.kit[p] === id) && !s.broken?.includes(id);
 /** The gear skill in a place, if there is one and it is not broken. */
+/** Everything he may call out as he fights, as he is now. */
+export const shouts = (s: State) => [SENDOFF, ...s.party[0].slots.flatMap((x) => (x ? [SKILLS[x.skill].name] : [])), ...(['sack1', 'sack2', 'hand', 'wear'] as const).flatMap((p) => { const id = giftIn(s, p); return id ? [ITEMS[id].gives] : []; }), ...(s.bossReady || s.bossRun ? [FLOURISH] : [])];
 export const giftIn = (s: State, spot: Spot): ItemId | null => { const id = s.kit[spot]; return id && ITEMS[id].rest && works(s, id) ? id : null; };
 /** Long fights turn against you, so out-healing a boss is not a plan. */
 export const rage = (e: Enemy) => 1 + 0.05 * Math.max(0, e.age - RAGE_AFTER);
