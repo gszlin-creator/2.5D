@@ -4,6 +4,29 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.20.3 · Bosses step in without a hitch · 1 Jan 2027
+
+- The game no longer stops for the best part of a second on an older phone as a boss arrives. His body is put together bit by bit while he is still a few rooms off.
+
+To try: fight any boss, and watch the moment he steps in.
+
+## 0.20.2 · A quicker start · 1 Jan 2027
+
+- The game opens about half a second sooner on an older phone. His portraits are painted while the page is turning, instead of before it.
+
+To try: close the game and open it again, and check his portrait is there, top left, once the page has turned.
+
+## 0.20.1 · What the critiques left alone · 1 Jan 2027
+
+- The Takings is covered in coins again. They had turned into a tangle of rings.
+- Blocked Drain has one skin colour that darkens underneath, in place of spots all over.
+- The Sexton's robe hangs in a few heavy folds instead of even stripes.
+- The Old Growth has lighter bark, and every boss has a quieter room behind it, so they all stand out.
+- The Hobgoblin and the Fomorelin get a quieter room behind them too. The Fomorelin was hard to pick out in Penny Pit.
+- The pink glow far off in Penny Pit is gone. What is left is small and amber.
+
+To try: start a boss fight in Penny Pit, then walk the road there and look past him.
+
 ## 0.20 · Once upon a time · 1 Jan 2027
 
 - The game opens on a storybook page instead of a blank one: he walks past crooked houses with his sack while seven lamps are lit, one by one, and then the page turns to the road.

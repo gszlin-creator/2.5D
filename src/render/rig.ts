@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { type Ink, ink } from './ink';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Clay, type Work } from './clay';
-import { crevices, hide } from './hide';
+import { creasing, hide } from './hide';
 
 /* Characters are small 3D puppets, drawn each step into a tiny pixel canvas and shown as a flat
    sprite. That gives hand-drawn-looking pixels from every side, and any pose, without frame sheets. */
@@ -156,15 +156,17 @@ export const FOOT = 0.36;
 export const shapes = (j: Joint) => [...j.parts, ...j.children.flatMap((c) => c.children.filter((m): m is THREE.SkinnedMesh => m instanceof THREE.SkinnedMesh).map((m) => m.geometry.toNonIndexed()))];
 
 /** Welds the shapes on each joint into one mesh. */
-export function bake(root: Joint, m: THREE.Material, nook = 0.06) {
+export const bake = (root: Joint, m: THREE.Material, nook = 0.06) => { for (const _ of baking(root, m, nook)); };
+/** The same a little at a time, for a big foe still a few rooms off. */
+export function* baking(root: Joint, m: THREE.Material, nook = 0.06): Generator<void> {
   root.updateMatrixWorld(true);
   // what was sculpted on a back that bends goes to whichever part of the back it sits on
   const shared: Joint[] = []; root.traverse((j) => { if (j instanceof Joint && j.userData.spread && j.parts.length) shared.push(j); });
   for (const j of shared) { for (const g of j.parts) { g.computeBoundingSphere(); const at = g.boundingSphere!.center.clone().applyMatrix4(j.matrixWorld), to = (j.userData.spread as (p: THREE.Vector3) => [Joint, number][])(at).sort((a, b) => b[1] - a[1])[0][0]; g.applyMatrix4(to.matrixWorld.clone().invert().multiply(j.matrixWorld)); g.boundingSphere = null; to.parts.push(g); } j.parts = []; }
   const all: Joint[] = []; root.traverse((j) => { if (j instanceof Joint && j.parts.length) all.push(j); });
   const clay = root.userData.clay as Clay | undefined; if (clay) { for (const j of all) clay.carry(j); if (!clay.empty) clay.build(m); }
-  if (m !== skin) { root.updateMatrixWorld(true); crevices(all.flatMap((j) => j.parts.map((g) => ({ g, at: j.matrixWorld }))), nook); }
-  for (const j of all) { const mesh = new THREE.Mesh(mergeGeometries(j.parts), m); mesh.frustumCulled = false; j.add(mesh); j.parts = []; }
+  if (m !== skin) { root.updateMatrixWorld(true); yield* creasing(all.flatMap((j) => j.parts.map((g) => ({ g, at: j.matrixWorld }))), nook); }
+  for (const j of all) { yield; const mesh = new THREE.Mesh(mergeGeometries(j.parts), m); mesh.frustumCulled = false; j.add(mesh); j.parts = []; }
   // a skin made beforehand takes the paint of wherever he is drawn
   root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.material = m; });
   if (root.userData.ink) ink(root, root.userData.ink as Ink);

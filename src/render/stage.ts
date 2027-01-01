@@ -19,7 +19,7 @@ import { type Light, LOOKS } from './regions';
 import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
 import { type Model, type Pose } from './rig';
-import { laid } from './larder';
+import { laid, want } from './larder';
 import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Nook, feet, useNook } from './shade';
@@ -149,7 +149,10 @@ export class Stage {
   /** Foes further in, being modelled a few milliseconds at a time so that nothing stutters when they turn up. */
   private soon: FoeId[] = []; private made = new Map<FoeId, Model>();
   private near = new Set<FoeId>();
-  private expect(mile: number, a = regionAt(mile)) { const b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); this.soon = [...new Set([...a.foes, a.boss, ...b.foes, b.boss])]; }
+  private expect(mile: number, a = regionAt(mile)) { const b = regionAt(mile + 5); this.near = new Set([...a.foes, a.boss]); const here = [...this.near], next = [...new Set([...b.foes, b.boss])].filter((id) => !this.near.has(id)); this.chief = a.boss;
+    // each twice: once for its skin, and again for putting it together
+    want(here); this.soon = [...here, ...here, ...next, ...next]; }
+  private chief: FoeId | null = null;
   private model(id: FoeId) { let m = this.made.get(id); if (!m) this.made.set(id, m = (GIANTS[id]?.make ?? BEASTS[id]!)()); return m; }
   /** Work places going up, a few milliseconds at a time, once he is far enough along to have jobs. */
   private work: SpotId[] = []; private rising = new Map<SpotId, Building>(); private worker = false;
@@ -178,10 +181,12 @@ export class Stage {
     if (this.t > 1 && !this.near.has(this.soon[0]) && this.payoff.prepare(this.foe ? 2.5 : 4)) return;
     const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
     if (!id) return;
-    if (this.solids.has(id)) { this.soon.shift(); return; }
+    const ms = this.ringX !== null && !this.foe ? 10 : this.foe ? 2.5 : 4, body = this.solids.get(id); if (body) { if (body.ahead(ms)) this.soon.shift(); return; }
     const fresh = !this.made.has(id), m = this.model(id); if (fresh) return;
-    if (((m.root.userData.clay as Clay | undefined)?.ahead(this.foe ? 2.5 : 4)) ?? true) this.soon.shift();
+    if (((m.root.userData.clay as Clay | undefined)?.ahead(ms)) ?? true) { if (this.soon.includes(id, 1)) this.soon.shift(); else this.body(id); }
   }
+  /** Begins on a foe's body. It is whole once `ahead` says so. */
+  private body(id: FoeId) { const giant = GIANTS[id], s = new Solid(this.model(id), giant?.size ?? 1, !!giant, true); this.solids.set(id, s); return s; }
   private him = goblin(); private hero = new Figure(this.him); private catchOf: Thing | null = null; private catches = new Map<string, Thing>(); private rod = new THREE.Vector3(); private haze = new THREE.Fog(0xffffff, 17, 52);
   private solids = new Map<FoeId, Solid>();
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
@@ -403,7 +408,7 @@ export class Stage {
   private firstBurn = 0;
 
   private spawn(id: FoeId) {
-    const boss = !!FOES[id].boss, giant = GIANTS[id]; let s = this.solids.get(id); if (!s) this.solids.set(id, s = new Solid(this.model(id), giant?.size ?? 1, !!giant));
+    const boss = !!FOES[id].boss, giant = GIANTS[id], s = this.solids.get(id) ?? this.body(id); s.ahead(Infinity);
     this.corpses = this.corpses.filter((c) => c.a !== s); s.dispose();
     this.foe = Object.assign(s, { id, boss, giant, born: this.t }); this.ready = this.out = 0; this.due = 9; this.blowAt = this.slamAt = -9; this.firstBurn = 0;
     if (boss && this.ringX !== null) { this.x = this.ringX - this.gap / 2; this.dir.set(this.ringX - this.x, roadZ(this.ringX) - roadZ(this.x)).normalize(); }
@@ -493,7 +498,7 @@ export class Stage {
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;
     }
   }
-  approachBoss() { this.ending = null; this.dying = null; this.payoff.stow(); if (!calm) { this.shot = [-1.05, 0.17, 0]; this.shotAt = this.t; } this.ringX = this.x + 7.9; this.world.showRing(this.ringX); if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.walking = true; }
+  approachBoss() { if (this.chief) this.soon = [this.chief, ...this.soon.filter((id) => id !== this.chief)]; this.ending = null; this.dying = null; this.payoff.stow(); if (!calm) { this.shot = [-1.05, 0.17, 0]; this.shotAt = this.t; } this.ringX = this.x + 7.9; this.world.showRing(this.ringX); if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.walking = true; }
   /** Lasting conditions come from the state every frame, so they can never drift from the rules. */
   /** ahead: seconds since the rules last moved. They go in tenths of a second, and a body that moved with them would go in jerks. */
   setFight(s: State, ahead = 0) {
@@ -1060,7 +1065,7 @@ export class Stage {
       // a place without a fight: he still comes forward, and what is right behind him steps back
       if (view) { v.lift ??= 1; v.behind ??= 0.35; v.foot = at.y; }
       if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
-      if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.22 : 0.5; }
+      if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.22 : 0.5; v.behind = this.shape ? 0.6 : foe?.giant ? 0.3 : 0; v.foot = at.y + (this.shape ? 2 : 0); }
       this.art.low = this.stand; (this.motes.geometry as THREE.BufferGeometry).setDrawRange(0, this.stand && foe ? mp.count >> 1 : mp.count); this.world.hush(this.stand && !!foe);
       if (!view) { const s = this.stood2, p1 = this.foeAt; if (this.stand) { s.a.set(at.x, at.z, 2.6); s.b.set(p1.x, p1.z, foe ? 1.8 + (foe.giant ? foe.tall * 0.55 : 1.2) : 0.01); } v.stand = this.stand ? s : undefined; env.uClear.value = this.layered ? 1 : 0; env.uStandA.value.copy(s.a); env.uStandB.value.copy(s.b); if (!this.stand) env.uStandA.value.z = 0; }
       // what stands on the ground shades it
