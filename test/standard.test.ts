@@ -26,4 +26,5 @@ test('the cabinet keeps its rules to itself', () => {
   expect(loose).toEqual([]);
 });
 test.each(Object.entries(code))('%s asks for its buttons', (_f, s) => expect(s.match(/<button|createElement\('button'\)/g)).toBeNull());
-test('every piece has its line in the guideline', () => { for (const k of ['bk-card', 'bk-tile', 'bk-slip', '`strip`', '`parts`', '`folders`', '`ways`', '`act`', '`flag`', '`head`', '`tell`']) expect(guide).toContain(k); });
+test('every piece has its line in the guideline', () => { for (const k of ['bk-card', 'bk-tile', 'bk-slip', '`strip`', '`front`', '`parts`', '`folders`', '`ways`', '`act`', '`flag`', '`head`', '`tell`']) expect(guide).toContain(k); });
+test.each(Object.entries({ ...code, 'src/ui/panel.ts': read('src/ui/panel.ts') }))('%s has the picture at the head of its pages, and no title of its own', (_f, s) => { expect(s).toMatch(/\bfront\(/); expect(s.match(/<h[12]\b|class="(?:head|title)\b/g)).toBeNull(); });

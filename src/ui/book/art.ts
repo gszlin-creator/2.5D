@@ -4,7 +4,7 @@ import { Sheet, hash, ramp } from '../look/dots';
    whose corners stay as they are while its middle stretches, so one drawing does for a button and for a whole page. */
 const [INK, DEEP, CREAM, BRASS, GOLD, BRIGHT, WHITE, LIP] = ramp('060d0c 0b1f1b f8e8c0 7a4e1a d6a038 ffdf8a fff6dc e2c98e');
 /** What each level is made of: its face, its shade, its rule and its light. 1 lacquer, 2 oak, 3 velvet, 4 night. */
-const LEVELS = ['14382f 0b1f1b 2c6a56 79b896', '46290f 26170b 8a5a26 e0a83e', '4a1a2f 250c18 913d58 ea8592', '19245c 0a0f2b 4558aa 94aaf6'].map(ramp);
+export const LEVELS = ['14382f 0b1f1b 2c6a56 79b896', '46290f 26170b 8a5a26 e0a83e', '4a1a2f 250c18 913d58 ea8592', '19245c 0a0f2b 4558aa 94aaf6'].map(ramp);
 /** Each dot of a picture, in picture dots, so that it stays sharp on a phone's finer screen. */
 const DOT = 4, MID = 4;
 

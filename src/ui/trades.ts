@@ -1,12 +1,12 @@
-import { act, but, flag, folders, head, make, note, parts, strip } from './book/book';
+import { act, but, flag, folders, front, head, make, note, parts, strip } from './book/book';
 import { type Glyph, disc, find, piece, shot } from './kit';
 import { FROM_SACK, ITEMS, ITEM_IDS, type ItemId } from '../sim/hoard';
-import { FOES, type FoeId, GRIPS, type Grip, JOBS, type JobId, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
+import { FOES, type FoeId, GRIPS, type Grip, JOBS, MARKS, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS, WEAPONS, type WeaponId, type WorkId, placeName, regionAt } from '../sim/data';
 import { type State, isBroken, nameOf, rackOf, rackOpen, rackRoom, benchFor, canGet, canMake, clearedOf, crafted, findsOf, handOf, hasKept, hauledAt, alongOf, canUnlearn, jobMarks, jobOf, learn, lineOf, lineOpen, unlearn, metFind, nextFind, nextKept, ownedOf, priceOf, rule, setDone, spare, treeOpen, spotOf, spotOpen, unlocked, uproot } from '../sim/engine';
 import { ALTERS, ALTER_IDS, type AlterId, FINDS, type FindId, GRIP_IDS, KEEPS, type KeepId, type Knot, type KnotId, MENDS, type Make, ROOTS, SETS, SPOTS, SPOT_IDS, type SpotId, SUPPERS, SUPPER_IDS, type SupperId, altersFor } from '../sim/work';
 
 /* What "Go" opens. Every job has the same page: where to do it, what there is to collect and, once he has done enough of it, its
-   tricks, always in that order and always in sight, and nothing lies deeper than that. Where he fights is under Places. Holds no rules. */
+   tricks, always in that order and always in sight, and nothing lies deeper than that. Where he fights, and what, is under Places. Holds no rules. */
 export interface Hands { get(): State; act(ok: boolean): void; redraw(way?: 'dive' | 'rise' | 'top'): void; /** Off to a place of work, or to a fight, behind the curtain. */ go(id: SpotId): void; fight(id: RegionId | null): void; want(m: Make): void; fit(id: AlterId): void; sheet: HTMLElement }
 /** Weapons waiting for the bench, and what one gives once it is mended. */
 const brokenOf = (s: State) => ownedOf(s).filter((w) => isBroken(s, w)).reverse();
@@ -18,6 +18,9 @@ export type Part = 'where' | 'kept' | 'tree';
 
 const ICO: Record<KnotId, Glyph> = { patience: 'forage', wrists: 'fish', streak: 'frenzy', small: 'change', nose: 'bite', keepnet: 'sack', nights: 'lantern', elbow: 'dig', crack: 'pick', cart: 'junk', props: 'grave', gravel: 'sand', settled: 'snack', deeper: 'boss', taste: 'cook', stir: 'club', stock: 'skulls', same: 'reel', lunch: 'snack', seconds: 'coat', hot: 'kindle', fiddle: 'tinker', glow: 'kindle', offcuts: 'sock', two: 'rummage', measure: 'spade', start: 'gale', string: 'hook' };
 const PARTS: Record<WorkId, [string, string, string]> = { forage: ['Where', 'Collection', 'Tricks'], dig: ['Where', 'Collection', 'Tricks'], cook: ['The pot', 'Collection', 'Tricks'], tinker: ['The bench', 'Weapons', 'Tricks'] };
+/** What he has to work with, for the strip. */
+export const stock = (s: State, ...l: ('grub' | 'scrap')[]) => l.map((k) => ({ n: (s[k] ?? 0) < 1e4 ? s[k] ?? 0 : `${Math.floor((s[k] ?? 0) / 1000)}k`, word: k }));
+const SAYS: Record<WorkId, string[]> = { forage: ['Every place gives grub. What else turns up depends on where he is.', 'One of everything. Two of the good ones.', 'Things his hands have learnt.'], dig: ['Every place gives scrap. What else turns up depends on where he is.', 'Dirt keeps the best things.', 'Things his back has learnt.'], cook: ['It is not burnt. It is finished.', 'Every supper he has cooked at least once.', 'Things his tongue has learnt.'], tinker: ['It was broken when I found it.', 'Every weapon he has found. Tap one to see what it does.', 'Things his thumbs have learnt.'] };
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`, low = (name: string) => name.replace('The ', 'the ');
 export { nameOf };
 export const plural = (id: FindId) => (id === 'penny' ? 'Old Pennies' : `${FINDS[id].name}s`);
@@ -37,33 +40,33 @@ const gathered = (s: State, job: WorkId): [number, number] => {
 };
 const HANDS = ITEM_IDS.filter((k) => ITEMS[k].place === 'hand');
 const ownedAt = (s: State, id: SpotId) => +metFind(s, SPOTS[id].find!) + SETS[id]!.filter((_, i) => hasKept(s, id, i)).length;
+/** How many kinds of foe he has beaten, and how many there are. */
+export const foesMet = (s: State): [number, number] => { const all = foes(); return [all.filter((f) => s.beaten?.[f]).length, all.length]; };
 const foes = () => [...new Set(REGIONS.flatMap((r) => [...r.foes, r.boss]))] as FoeId[];
 const dish = (id: SupperId) => `<span class="dish n${SUPPERS[id].needs.length}">${SUPPERS[id].needs.map(find).join('')}</span>`;
 
 export class Trades {
-  job: JobId | null = null; private part: Part = 'where'; private rack: Grip | null = null; private toRack = false; private was: JobId | null = null; private side: Knot['side'] = 'trunk'; private fresh = -1; private seen: string | null = null;
+  job: WorkId | null = null; private part: Part = 'where'; private rack: Grip | null = null; private toRack = false; private was: WorkId | null = null; private side: Knot['side'] = 'trunk'; private fresh = -1; private seen: string | null = null;
   constructor(private h: Hands) {}
   /** 1 is the list of jobs. */
   get level() { return this.job ? 2 : 1; }
-  open(job: JobId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = job === 'fight' ? 'kept' : part; this.rack = rack; if (job !== this.was) this.side = 'trunk'; this.was = job; this.toRack = !!rack; this.fresh = -1; this.seen = null; }
+  open(job: WorkId | null, part: Part = 'where', rack: Grip | null = null) { this.job = job; this.part = part; this.rack = rack; if (job !== this.was) this.side = 'trunk'; this.was = job; this.toRack = !!rack; this.fresh = -1; this.seen = null; }
   back() { this.job = this.rack = null; this.fresh = -1; this.seen = null; this.h.redraw('rise'); }
 
   /** The whole sheet, below the first level. */
   page(s: State): HTMLElement[] {
-    const job = this.job!, trail = strip({ level: 2, back: { to: 'All jobs', level: 1, go: () => this.back() }, title: JOBS[job].name }), body = make('<div class="body"></div>');
-    if (job === 'fight') { this.foes(body, s); return [trail, body]; }
+    const job = this.job!, trail = strip({ level: 2, back: { to: 'All jobs', level: 1, go: () => this.back() }, title: JOBS[job].name, count: stock(s, job === 'forage' || job === 'cook' ? 'grub' : 'scrap') }), body = make('<div class="body"></div>');
     const all: Part[] = treeOpen(s, job) ? ['where', 'kept', 'tree'] : ['where', 'kept']; if (!all.includes(this.part)) this.part = 'where';
     const [n, of] = gathered(s, job), left = spare(s, job), noted = (p: Part) => p === 'kept' ? `${n} of ${of}` : p === 'tree' ? (left ? `<em>${count(left, 'mark')}</em>` : `${jobMarks(s, job)} of 10`) : this.brief(s, job);
     const tabs = parts(JOBS[job].name, all.map((p, i) => ({ name: PARTS[job][i], note: noted(p), on: this.part === p, go: () => { this.part = p; this.fresh = -1; this.seen = null; this.h.redraw('top'); } })), 2);
-    if (this.part === 'kept') this.shelf(body, s, job); else if (this.part === 'tree') this.tree(body, s, job); else if (job === 'cook') this.pot(body, s); else if (job === 'tinker') this.bench(body, s); else this.places(body, s, job);
+    body.append(front(JOBS[job].name, SAYS[job][all.indexOf(this.part)], job)); if (this.part === 'kept') this.shelf(body, s, job); else if (this.part === 'tree') this.tree(body, s, job); else if (job === 'cook') this.pot(body, s); else if (job === 'tinker') this.bench(body, s); else this.places(body, s, job);
     return [trail, tabs, body];
   }
-  private brief(s: State, job: WorkId) { return job === 'cook' ? `${s.grub ?? 0} grub` : job === 'tinker' ? `${s.scrap ?? 0} scrap` : count(SPOT_IDS.filter((k) => SPOTS[k].job === job && spotOpen(s, k)).length, 'place'); }
+  private brief(s: State, job: WorkId) { return job === 'cook' ? (s.suppers?.length ? 'Fed' : 'Nothing in him') : job === 'tinker' ? `${brokenOf(s).length} to mend` : count(SPOT_IDS.filter((k) => SPOTS[k].job === job && spotOpen(s, k)).length, 'place'); }
 
   // ---- where
   private places(body: HTMLElement, s: State, job: 'forage' | 'dig') {
     const here = spotOf(s, job), at = jobOf(s) === job, haul = job === 'dig' ? 'load' : 'haul';
-    body.append(note(`${job === 'dig' ? `Every place gives scrap. He has ${s.scrap ?? 0}.` : `Every place gives grub. He has ${s.grub ?? 0}.`} What else turns up depends on where he is.`));
     for (const id of SPOT_IDS.filter((k) => SPOTS[k].job === job)) {
       const p = SPOTS[id], open = spotOpen(s, id), on = at && here === id, f = p.find!, next = nextKept(s, id);
       const e = make(`<section class="bk-card card place${on ? ' on' : ''}${open ? '' : ' no'}">${shot(id)}<div><b>${p.name}</b><i>${p.doing}</i>${open ? `<span>${find(f)}${FINDS[f].name} in ${count(nextFind(s, id), haul)}</span><span>${next ? `Something new in ${count(next, haul)}` : `Collection finished: 1 more ${job === 'dig' ? 'scrap' : 'grub'} a ${haul}`}</span>` : `<span>Beat ${low(FOES[p.after!].name)} to open it</span>`}</div></section>`);
@@ -124,10 +127,9 @@ export class Trades {
   private tile(id: string, pic: string, name: string, note: string, has: boolean, f?: () => void) { const b = but(`bk-tile tile${has ? ' has' : ''}`, `<span class="pic">${pic}</span><b>${name}</b><small>${note}</small>`, f ?? (() => { this.seen = this.seen === id ? null : id; this.h.redraw(); }), this.seen === id); b.disabled = !has && !f; return b; }
   private shelf(body: HTMLElement, s: State, job: WorkId) {
     if (job === 'cook') {
-      body.append(note('Every supper he has cooked at least once.')); const g = make('<div class="tiles three"></div>');
+      const g = make('<div class="tiles three"></div>');
       for (const id of SUPPER_IDS) { const n = s.cooked?.[id] ?? 0; g.append(this.tile(id, dish(id), SUPPERS[id].name, n ? `Cooked ${count(n, 'time')}` : 'Not yet', !!n)); } body.append(g);
     } else if (job === 'tinker') {
-      body.append(note('Every weapon he has found. Tap one to see what it does.'));
       for (const g of GRIP_IDS) {
         const all = ITEM_IDS.filter((w) => ITEMS[w].grip === g); if (!all.length) continue; const own = all.filter((w) => ownedOf(s).includes(w)), t = make('<div class="tiles three"></div>');
         body.append(head(GRIPS[g], `${own.length} of ${all.length}`));
@@ -150,8 +152,9 @@ export class Trades {
     const pot = SPOTS[at].job === 'forage', uses = pot ? SUPPER_IDS.filter((k) => SUPPERS[k].needs.includes(id as FindId)).map((k) => SUPPERS[k].name) : [...brokenOf(s).filter((w) => MENDS[w]?.finds[id as FindId]).map((w) => `mending the ${ITEMS[w].name}`), ...ALTER_IDS.filter((k) => ALTERS[k].find === id && !crafted(s, k) && rackOpen(s, ALTERS[k].grip)).slice(0, 3).map((k) => ALTERS[k].name)];
     const e = make(`<div class="bk-card his about">${find(id as FindId)}<p><b>${f.name}</b><q>${f.quip}</q>${uses.length ? ` For ${uses.join(', ')}.` : ''}</p></div>`); e.append(act('line', pot ? 'Cook' : 'Repair', () => { this.open(pot ? 'cook' : 'tinker'); this.h.redraw('top'); })); return e;
   }
-  private foes(body: HTMLElement, s: State) {
-    const met = new Set<FoeId>(), all = foes(); body.append(note(`Everything he has beaten, ${all.filter((f) => s.beaten?.[f]).length} of ${all.length}. Some of them teach him something.`));
+  /** Everything he has fought, for the Places page, filed by where it lives. */
+  foes(body: HTMLElement, s: State) {
+    const met = new Set<FoeId>();
     for (const r of REGIONS) {
       const all = ([...r.foes, r.boss] as FoeId[]).filter((f) => !met.has(f)); all.forEach((f) => met.add(f)); if (!all.length) continue;
       body.append(head(r.name, `${all.filter((f) => s.beaten?.[f]).length} of ${all.length}`)); const g = make('<div class="tiles two foes"></div>');

@@ -4,7 +4,7 @@ import { type State, clearedOf, keepFor, wear } from '../sim/engine';
 import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4, type Spot, USES, placeOfSpot, putOn } from '../sim/hoard';
 import { type Fought, against, fought } from '../sim/worth';
 import { SUPPERS } from '../sim/work';
-import { type Choice, act, bar, but, folders, head, make, note, plunge, still, strip, stud, tell, unroll, ways } from './book/book';
+import { type Choice, act, bar, but, folders, front, head, make, note, plunge, still, strip, stud, tell, unroll, ways } from './book/book';
 import { chips, find, thing } from './kit';
 import { halo } from './look/fable';
 import { lasting } from './trades';
@@ -18,6 +18,7 @@ const pic = (id: ItemId | null, cls = '') => `<span class="k-pic ${cls}${id ? ''
 
 const SPOT_NAMES: Record<Spot, string> = { hand: 'Weapon', wear: 'Clothing', sack1: 'Oddity', sack2: 'Oddity' };
 const ABOUT: Record<Place, string> = { hand: 'What he hits with. It also decides which skills he can use.', wear: 'Hat and coat come together, as one set.', sack: 'He keeps two odd things within reach.' };
+const ICO: Record<Place, string> = { hand: 'fight', wear: 'coat', sack: 'sack' };
 const PUT: Record<Place, string> = { hand: 'Hold it', wear: 'Wear it', sack: 'Pack it' };
 const SORTS = { best: 'Strongest', new: 'Newest', name: 'A to Z' } as const;
 type Sort = keyof typeof SORTS;
@@ -43,6 +44,8 @@ export class Sack {
     this.root.addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest('button')?.getBoundingClientRect(); if (r) this.press = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, true);
     this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.spot) { e.stopPropagation(); this.back(); } });
   }
+  /** Opens on everything that fits one place. */
+  at(spot: Spot) { this.reset([...this.marked]); this.spot = spot; this.draw('open'); }
   /** From the top, as when he opens it again. */
   reset(newly: ItemId[] = []) { this.tab = 'on'; this.spot = null; this.picked = null; this.only = null; this.words = ''; this.marked = new Set(newly); }
   private back() { this.spot = null; this.picked = null; this.only = null; this.draw('rise'); }
@@ -92,7 +95,7 @@ export class Sack {
       const id = kit[p], k = id && ITEMS[id], off = !!id && !!s.broken?.includes(id), fresh = p !== 'sack2' && [...this.marked].some((x) => ITEMS[x].place === placeOfSpot(p));
       sides[i < 2 ? 0 : 1].append(but(`bk-card lv2 k-spot${this.put === p ? ' bk-landed' : ''}`, `<span class="k-what">${SPOT_NAMES[p]}</span>${pic(id)}<b>${k ? k.name : 'Empty'}</b>${k ? off ? '<small class="bk-bad">Broken</small>' : `<small>${this.kind(k)} ${k.gives}</small>` : '<small>Room for one more</small>'}${fresh ? stud : ''}`, () => this.into(p, 'dive')));
     });
-    b.append(m); if (s.level >= JOBS_LEVEL) { const eat = s.suppers ?? []; const e = make(`<section class="bk-card k-supper"><span>${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><span><b>${eat.map((x) => SUPPERS[x.id].name).join(' and ') || 'No supper'}</b><small>${eat.length ? `${lasting(eat.map((x) => x.bosses))}. ${eat.map((x) => SUPPERS[x.id].text).join(' ')}` : 'A supper helps until he next beats a boss.'}</small></span></section>`); e.append(act('plain', 'Cook', () => this.h.cook())); b.append(e); }
+    b.append(front('Sack', 'Mine. Mine. Found it. Mine.', 'sack'), m); if (s.level >= JOBS_LEVEL) { const eat = s.suppers ?? []; const e = make(`<section class="bk-card k-supper"><span>${eat.length ? find(SUPPERS[eat[0].id].needs[0]) : thing('cook')}</span><span><b>${eat.map((x) => SUPPERS[x.id].name).join(' and ') || 'No supper'}</b><small>${eat.length ? `${lasting(eat.map((x) => x.bosses))}. ${eat.map((x) => SUPPERS[x.id].text).join(' ')}` : 'A supper helps until he next beats a boss.'}</small></span></section>`); e.append(act('plain', 'Cook', () => this.h.cook())); b.append(e); }
     const l = SPOTS4.flatMap((p) => kit[p] ?? []);
     b.append(head('What that gives him'), make(`<ul class="k-gives">${l.map((id) => `<li class="bk-card"><b>${ITEMS[id].gives}</b> ${this.kind(ITEMS[id])}<p${s.broken?.includes(id) ? ' class="bk-bad"' : ''}>${s.broken?.includes(id) ? 'Nothing until it’s mended.' : ITEMS[id].says}</p></li>`).join('')}</ul>`));
   }
@@ -101,7 +104,7 @@ export class Sack {
   /** Everything that fits one place, on one page. */
   private fits(b: HTMLElement, s: State, spot: Spot) {
     const kit = s.kit!, place = placeOfSpot(spot), all = s.things!.filter((id) => ITEMS[id].place === place), names: Record<string, string> = place === 'hand' ? GRIP_NAMES : USES, key = (id: ItemId) => (place === 'hand' ? ITEMS[id].grip! : ITEMS[id].use);
-b.append(folders('His four places', SPOTS4.map((p) => ({ name: SPOT_NAMES[p], note: kit[p] ? ITEMS[kit[p]!].name : 'Empty', on: p === spot, go: () => { if (p !== spot) this.into(p, 'swap'); } })), b.clientWidth && this.root.clientWidth < 330 ? 2 : 4), note(ABOUT[place]));
+    b.append(front(SPOT_NAMES[spot], ABOUT[place], place === 'hand' ? ITEMS[kit.hand].shape ?? ICO.hand : ICO[place]), folders('His four places', SPOTS4.map((p) => ({ name: SPOT_NAMES[p], note: kit[p] ? ITEMS[kit[p]!].name : 'Empty', on: p === spot, go: () => { if (p !== spot) this.into(p, 'swap'); } })), b.clientWidth && this.root.clientWidth < 330 ? 2 : 4));
     if (kit[spot]) { b.append(head(place === 'sack' ? 'Packed here now' : 'On him now')); this.cards(b, s, [kit[spot]!], spot); }
     const rest = all.filter((id) => id !== kit[spot]); if (!rest.length) { b.append(note('Nothing else yet. See Still out there for where to look.')); return; }
     const have = Object.keys(names).filter((k) => rest.some((id) => key(id) === k)); if (rest.length > 1) b.append(this.sorter());
@@ -137,12 +140,12 @@ b.append(folders('His four places', SPOTS4.map((p) => ({ name: SPOT_NAMES[p], no
   private finder(b: HTMLElement, s: State) {
     const i = make<HTMLInputElement>('<input type="search" placeholder="A name, or a word like gold" autocomplete="off" aria-label="Find a thing">'), out = make('<div></div>'), KIND: Record<string, [string, (k: Item) => boolean]> = { hand: ['Weapons', (k) => k.place === 'hand'], wear: ['Clothing', (k) => k.place === 'wear'], sack: ['Oddities', (k) => k.place === 'sack'], skill: ['Skills', (k) => !!k.rest], effect: ['Effects', (k) => !k.rest], ...Object.fromEntries(Object.entries(USES).map(([u, n]) => [u, [n, (k: Item) => k.use === u]])) };
     const show = () => { const w = this.words.trim().toLowerCase(), l = [...s.things!].reverse().filter((id) => { const k = ITEMS[id]; return (!w || `${k.name} ${k.gives} ${k.says}`.toLowerCase().includes(w)) && (!this.only || KIND[this.only][1](k)); }); out.replaceChildren(head(w || this.only ? `${l.length} found` : `All ${l.length}, newest first`)); if (l.length) this.cards(out, s, l); };
-    i.value = this.words; i.oninput = () => { this.words = i.value; show(); }; const c = ways('Only', Object.keys(KIND).map((k): Choice => ({ name: KIND[k][0], on: this.only === k, go: () => { this.only = this.only === k ? null : k; this.draw(); } })), true); b.append(i, c, out); show();
+    i.value = this.words; i.oninput = () => { this.words = i.value; show(); }; const c = ways('Only', Object.keys(KIND).map((k): Choice => ({ name: KIND[k][0], on: this.only === k, go: () => { this.only = this.only === k ? null : k; this.draw(); } })), true); b.append(front('Sack', 'It is in here somewhere.', 'sack'), i, c, out); show();
   }
 
   /** Where the rest of it is. Each thing comes from one place only. */
   private left(b: HTMLElement, s: State) {
-    b.append(note('Everything comes from one place only: a shop, a foe, a boss or a job.')); const been = [...new Set([...clearedOf(s), regionAt(s.mile)])];
+    b.append(front('Sack', 'Not mine yet. Each thing comes from one place only: a shop, a foe, a boss or a job.', 'sack')); const been = [...new Set([...clearedOf(s), regionAt(s.mile)])];
     for (const r of REGIONS.filter((x) => been.includes(x))) {
       const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && (r.boss === ITEMS[id].foe || r.foes.includes(ITEMS[id].foe!)))), has = all.filter((id) => s.things!.includes(id)), e = make(`<section class="k-land">${bar(has.length / all.length)}</section>`); e.prepend(head(r.name, `${has.length} of ${all.length}`));
       const g = make('<ul class="k-stamps"></ul>'); for (const id of [...has, ...all.filter((x) => !has.includes(x))]) { const k = ITEMS[id], own = has.includes(id); g.append(make(`<li class="bk-tile${own ? ' has' : ''}">${pic(own ? id : null)}<span>${own ? k.name : k.foe ? `Beat ${k.wins ? `${k.wins} of ` : ''}${FOES[k.foe].name.replace('The ', 'the ')}` : 'Not yet'}</span></li>`)); }

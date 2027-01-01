@@ -20,7 +20,8 @@ A page brings words and says which piece each goes on. How a piece looks and mov
 
 | Piece | How to ask for it | Use it for |
 | --- | --- | --- |
-| Strip | `strip` | The top of every page inside a menu. Back is always its left corner and says where it goes. Then the page's name or its parts, then what there is to spend. |
+| Strip | `strip` | The top of every page inside a menu. Back is always its left corner and says where it goes. Then the page's parts, or its name once the picture has gone up, then what there is to spend. |
+| Picture | `front` | The head of every page, straight under the strip: the storybook's scenery in the level's colours, the page's name on a ribbon, one line in his voice. Him on the first page of a tab, the medal that was pressed anywhere else. It goes up with the page, and then the strip says the name. |
 | Parts | `parts` | The parts of a page that already has a name in its strip. |
 | Folders | `folders` | What is filed on this page: two to four side by side, more in two rows. |
 | Ways | `ways` | Other ways to see the same things (strongest, newest, A to Z), or a setting. |
@@ -50,10 +51,30 @@ A new piece goes into `src/ui/book/` and into this table. Do not write it inside
 
 ### A new page, step by step
 
-1. Say what level it is on and what leads to it.
-2. `strip`, then `folders` or `ways` if there is more than one screen of things, then cards.
+1. Say what level it is on, what leads to it, and which row of the table below it is filed under.
+2. `strip`, then `front`, then `folders` or `ways` if there is more than one screen of things, then cards.
 3. Its own style sheet says only where things go, and everything in it starts with the page's own name, such as `#cab`.
 4. Run `npx vitest run test/standard.test.ts`, then look at it at all the sizes below.
+
+### Where things are filed
+
+Everything has one place, and only one. If a second page needs it, that page has a button that goes there.
+
+| Tab | Question it answers | What is filed there |
+| --- | --- | --- |
+| Goblin | What can he do? | Skills in their drawers, his slots, his form, what he is working towards. Beside them, loadouts and what each boss does. |
+| Sack | What does he have? | What he wears and holds, and everything else he has found. Beside it, finding a thing, and what is still out there. |
+| Jobs | What work is there? | One row to a job. Inside each: where, collection, tricks, always in that order. |
+| Places | Where can he go, and who is there? | Gloomreach and every road he can fight on. Beside them, every foe he has met, by region. |
+
+1. **Every page has the same top, at the same height:** strip, picture, then what is on it. Nothing stands above the strip.
+2. **Back is the top left corner, always,** and goes up one level, never to somewhere else. On a first page it goes to the fight.
+3. **Two presses** from the fight to any thing, and a third to use it. A third level is only for a small helper page.
+4. **What was pressed is what opens.** The same name and the same medal, so he can see he is in the right place.
+5. **The same order every time.** What he has, then what he could have next, then what is still shut. Regions run in the order he meets them.
+6. **Gold diamonds lead all the way.** If a tab wears one, so does what to press on its page, down to the thing itself.
+7. **A button that says go, goes.** No button only closes the page it is on, except the way back.
+8. **Something new to file** goes under the question it answers. If it answers none of the four, say so to George before adding a tab.
 
 ## Places
 

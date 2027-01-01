@@ -21,7 +21,7 @@ const ROLES: Record<string, Role> = { 'var(--green)': 'hot', 'var(--bone)': 'car
 export function cut(e: HTMLElement) {
   const D = look.dot, bleed = look.bleed, w = Math.round(e.offsetWidth / D), h = Math.round(e.offsetHeight / D), d = e.dataset; if (!w || d.fill === 'transparent') { if (w) e.querySelector(':scope > canvas.cut')?.remove(); return; }
   const tag = look.snug && d.wedge ? e.querySelector<HTMLElement>(':scope > .price') : null;
-  const s = new Sheet(w + bleed * 2 + Math.round(+(d.point ?? 0) * 1.2 / D), h + bleed * 2), what: Board['what'] = e.classList.contains('title') ? 'title' : d.tab ? 'tab' : e.classList.contains('row') ? 'row' : e.classList.contains('item') || e.classList.contains('twist') ? 'card' : 'button';
+  const s = new Sheet(w + bleed * 2 + Math.round(+(d.point ?? 0) * 1.2 / D), h + bleed * 2), what: Board['what'] = e.classList.contains('title') || e.classList.contains('bk-ribbon') ? 'title' : d.tab ? 'tab' : e.classList.contains('row') ? 'row' : e.classList.contains('item') || e.classList.contains('twist') ? 'card' : 'button';
   if (d.frac) look.health(s, w, h, +d.frac);
   else look.board(s, { w, h, what, loud: !!d.key, role: ROLES[d.fill ?? 'var(--bone)'] ?? 'card', point: +(d.point ?? 0) / D, side: Math.round((tag ? tag.offsetWidth + 12 : +(d.wedge ?? 0)) / D), sideRole: d.alt === 'var(--green)' ? 'hot' : d.x === '#6d6350' ? 'dim' : 'coin', seed: seedOf((d.tab ?? '') + (e.querySelector('b, h2')?.textContent ?? '') + what), n: +(e.style.getPropertyValue('--n') || { rotation: 0, gear: 1, jobs: 2 }[d.tab ?? ''] || 0) });
   place(under(e), s);
@@ -121,7 +121,6 @@ export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" ari
 export const burst = () => '<span class="burst"></span>';
 export const edge = () => '';
 /** What the Merchant stands against. */
-export const shard = () => '<canvas class="shard" aria-hidden="true"></canvas>';
 /** A title, its letters climbing in whole dots, never turned: a turned dot is not a dot. */
 export const sign = (t: string) => `<h2 aria-label="${t}">${[...t].map((c, i) => (c === ' ' ? '<i></i>' : `<span aria-hidden="true"${!i || (t[i - 1] === ' ' && c < 'a') ? ' class="cap"' : ''} data-t="${c}" style="--i:${i}">${c}</span>`)).join('')}</h2>`;
 /** A name set like a playbill: a great first letter on each word, and the little words small. Only some looks make use of it. */
