@@ -1,3 +1,4 @@
+import { best } from './sim/depth';
 import type { State } from './sim/engine';
 
 export interface Saved { state: State; at: number }
@@ -18,6 +19,8 @@ export function unpack(hash: string): Saved | null {
   } catch { return null; }
 }
 
+/** The deepest a save has been. Before the places had depths of their own, its room said so. */
+const deepest = (s: State) => (s.dives ? best(s) : s.mile);
 /** Which of two saves has come further. The one already here wins a tie. */
 export const further = (here: Saved | null, sent: Saved | null) =>
-  !here || (sent && (sent.state.mile - here.state.mile || sent.state.level - here.state.level || sent.state.xp - here.state.xp) > 0) ? sent ?? here : here;
+  !here || (sent && (deepest(sent.state) - deepest(here.state) || sent.state.level - here.state.level || sent.state.xp - here.state.xp) > 0) ? sent ?? here : here;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, growth, TOUGHER, RANK, SKILLS, SKILL_IDS, regionAt } from '../src/sim/data';
-import { type Event, type State, blowIn, catchUp, challenge, clearedOf, placeOf, setPlace, equip, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, REGIONS, growth, RANK, SKILLS, SKILL_IDS } from '../src/sim/data';
+import { type Event, type State, blowIn, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { BOSSES } from '../src/sim/depth';
 import { layoutFor } from '../src/ui/layout';
 import { duel, sample, slots } from './duel';
 
@@ -57,7 +58,7 @@ describe('commands', () => {
 describe('the rotation decides boss fights', () => {
   /** A Merchant who has prepared about as much as players have when they first win here. */
   const ready = (mile: number, level: number, learnt: State['learnt']) => { const s = newGame(); Object.assign(s, { mile, level, learnt, cards: ['pocket-sand'] }); s.party[0].hp = maxHp(s); return s; };
-  const at5 = ready(5, 6, ['coals']), at10 = ready(10, 10, ['coals', 'sharpen']);
+  const at5 = ready(5, 6, ['coals']), at10 = Object.assign(ready(10, 10, ['coals', 'sharpen']), { place: 'undercroft' as const });
   it('stops a rotation with no counter at the Watchman, and lets one with Pot lid through', () => {
     expect(duel(at5, slots('kindle', 'bonk', 'gale', 'snack'))).toBeLessThan(0);
     expect(duel(at5, slots('guard', 'kindle', 'gale', 'bonk'))).toBeGreaterThan(0);
@@ -91,46 +92,10 @@ describe('layout', () => {
   ])('%s', (_, w, h, side, want) => { expect(layoutFor(w, h, side)).toBe(want); });
 });
 
-describe('where he fights', () => {
-  const deep = (o: Partial<State> = {}) => { const s = newGame(); Object.assign(s, { mile: 12, level: 14, ...o }); s.party[0].hp = maxHp(s); return s; };
-  it('can be any region he has cleared, and none he has not', () => {
-    const s = deep(); expect(clearedOf(s).map((r) => r.id)).toEqual(['chapel', 'undercroft']);
-    expect(setPlace(s, 'pit')).toBe(false); expect(setPlace(s, 'rootvault')).toBe(false); expect(setPlace(s, null)).toBe(false);
-    expect(setPlace(s, 'undercroft')).toBe(true); expect(placeOf(s).id).toBe('undercroft'); expect(setPlace(newGame(), 'chapel')).toBe(false);
-  });
-  it('meets that region\u2019s foes at the strength of his deepest room, and clears no rooms there', () => {
-    const s = deep({ kills: 3 }); setPlace(s, 'chapel'); const ev = run(s, 6000), met = new Set(ev.flatMap((e) => (e.t === 'spawn' ? [e.id] : [])));
-    expect([...met].sort()).toEqual([...REGIONS[0].foes].sort()); expect([s.mile, s.kills]).toEqual([12, 3]);
-    while (!s.enemy) step(s); expect(s.enemy.maxHp).toBe(makeEnemy(s.enemy.id, 12).maxHp);
-    expect(setPlace(s, null)).toBe(true); run(s, 6000); expect(s.kills !== 3 || s.mile > 12).toBe(true);
-  });
-  it('teaches what he has not learnt yet', () => {
-    const s = deep({ learnt: [], beaten: { leechling: SKILLS.bite.wins! - 1 } }); setPlace(s, 'undercroft');
-    expect(run(s, 6000).some((e) => e.t === 'learn' && e.id === 'bite')).toBe(true);
-  });
-  it('takes him off a job, and a boss brings him back', () => {
-    const s = deep({ mile: 15, bossReady: true }); setJob(s, 'dig'); expect(setPlace(s, 'chapel')).toBe(true); expect(s.job).toBe('fight');
-    expect(challenge(s)).toBe(true); expect(s.place).toBeUndefined(); run(s, 40); expect(s.enemy!.id).toBe('toad');
-  });
-  it('gives each place something it is good for', () => {
-    const got = (place: State['place']) => { const s = deep({ mile: 22, level: 34, place }); const ev = run(s, 20000), k = ev.filter((e) => e.t === 'kill'); return { s, each: (w: 'gold' | 'xp') => k.reduce((a, e) => a + (e.t === 'kill' ? e[w] / FOES[e.id].reward : 0), 0) / k.length }; };
-    const u = got('undercroft'), p = got('pit'), r = got('rootvault');
-    expect(p.each('gold') / u.each('gold')).toBeGreaterThan(1.2); expect(u.each('xp') / p.each('xp')).toBeGreaterThan(1.2);
-    expect(r.s.grub).toBeGreaterThan(20); expect(p.s.grub ?? 0).toBe(0);
-  });
-});
-
 describe('the long climb', () => {
   it('never becomes a wall: past the bends, the levels a room asks for stay few', () => {
-    const ranks = Math.log(Math.sqrt((growth(61, ...TOUGHER.hp) * growth(61, ...TOUGHER.dmg)) / (growth(60, ...TOUGHER.hp) * growth(60, ...TOUGHER.dmg)))) / Math.log(RANK), s = newGame();
+    const ranks = Math.log(Math.sqrt((growth(61, ...BOSSES.hp) * growth(61, ...BOSSES.dmg)) / (growth(60, ...BOSSES.hp) * growth(60, ...BOSSES.dmg)))) / Math.log(RANK), s = newGame();
     s.level = 60; const now = grown(s); s.level = 61; expect(ranks / (grown(s) - now)).toBeLessThan(3);
-  });
-});
-
-describe('regions', () => {
-  it('gives each region five miles, then starts again', () => {
-    expect([1, 5, 6, 10, 11, 16, 20].map((m) => regionAt(m).id)).toEqual(['chapel', 'chapel', 'undercroft', 'undercroft', 'pit', 'rootvault', 'rootvault']);
-    expect(regionAt(REGIONS.length * 5 + 1).id).toBe(REGIONS[0].id);
   });
 });
 
@@ -177,7 +142,7 @@ describe('skills learnt from foes', () => {
     expect(s.learnt).toEqual(['coals', 'sharpen']); expect(s.enemy).toBeNull();
     expect(s.party[0].slots).toEqual([{ skill: 'sharpen', rule: 'ready' }, { skill: 'bonk', rule: 'stagger' }, { skill: 'coals', rule: 'ready' }, null]);
     expect(() => run(s, 500)).not.toThrow();
-    const older = newGame(); older.mile = 8; settle(older);
+    const older = newGame(); Object.assign(older, { mile: 8, dives: undefined, place: undefined }); settle(older);
     expect([...older.learnt!].sort()).toEqual(['bite', 'coals', 'sharpen', 'skulls']);
   });
 });
@@ -241,10 +206,10 @@ describe('bosses with a trick', () => {
     expect(grown(0)).toBeGreaterThan(3); expect(grown(20)).toBe(0);
   });
   it('ask for something the first two do not', () => {
-    const need = (mile: number, ...rot: Parameters<typeof slots>) => { for (let g = 5; g < 90; g++) { const s = newGame(); Object.assign(s, { mile, level: g, learnt: SKILL_IDS.filter((k) => SKILLS[k].from) }); s.party[0].hp = maxHp(s); if (duel(s, slots(...rot)) > 0) return g; } return 90; };
+    const need = (place: State['place'], ...rot: Parameters<typeof slots>) => { for (let g = 5; g < 90; g++) { const s = newGame(); Object.assign(s, { mile: 35, place, level: g, learnt: SKILL_IDS.filter((k) => SKILLS[k].from) }); s.party[0].hp = maxHp(s); if (duel(s, slots(...rot)) > 0) return g; } return 90; };
     // without fire, The Old Growth takes far more; The Undertow does not care
-    expect(need(40, 'bonk', 'snack', 'sand', 'bite') - need(40, 'kindle', 'snack', 'sand', 'bite')).toBeGreaterThan(4);
-    expect(Math.abs(need(30, 'bonk', 'snack', 'sand', 'bite') - need(30, 'kindle', 'snack', 'sand', 'bite'))).toBeLessThan(4);
+    expect(need('rootvault', 'bonk', 'snack', 'sand', 'bite') - need('rootvault', 'kindle', 'snack', 'sand', 'bite')).toBeGreaterThan(4);
+    expect(Math.abs(need('undercroft', 'bonk', 'snack', 'sand', 'bite') - need('undercroft', 'kindle', 'snack', 'sand', 'bite'))).toBeLessThan(4);
   });
 });
 

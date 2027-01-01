@@ -1,6 +1,7 @@
 import './sack.css';
-import { FOES, JOBS, JOBS_LEVEL, REGIONS, WEAPONS, type WeaponId, regionAt } from '../sim/data';
-import { type State, clearedOf, keepFor, wear } from '../sim/engine';
+import { FOES, JOBS, JOBS_LEVEL, REGIONS, WEAPONS, type WeaponId } from '../sim/data';
+import { type State, keepFor, wear } from '../sim/engine';
+import { foesAt, openTo } from '../sim/depth';
 import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4, type Spot, USES, placeOfSpot, putOn } from '../sim/hoard';
 import { type Fought, against, fought } from '../sim/worth';
 import { SUPPERS } from '../sim/work';
@@ -143,9 +144,9 @@ export class Sack {
 
   /** Where the rest of it is. Each thing comes from one place only. */
   private left(b: HTMLElement, s: State) {
-    b.append(front('Sack', 'Not mine yet. Each thing comes from one place only: a shop, a foe, a boss or a job.', 'sack')); const been = [...new Set([...clearedOf(s), regionAt(s.mile)])];
-    for (const r of REGIONS.filter((x) => been.includes(x))) {
-      const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && (r.boss === ITEMS[id].foe || r.foes.includes(ITEMS[id].foe!)))), has = all.filter((id) => s.things!.includes(id)), e = make(`<section class="k-land">${bar(has.length / all.length)}</section>`); e.prepend(head(r.name, `${has.length} of ${all.length}`));
+    b.append(front('Sack', 'Not mine yet. Each thing comes from one place only: a shop, a foe, a boss or a job.', 'sack')); 
+    for (const r of openTo(s)) {
+      const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && (r.boss === ITEMS[id].foe || foesAt(r).includes(ITEMS[id].foe!)))), has = all.filter((id) => s.things!.includes(id)), e = make(`<section class="k-land">${bar(has.length / all.length)}</section>`); e.prepend(head(r.name, `${has.length} of ${all.length}`));
       const g = make('<ul class="k-stamps"></ul>'); for (const id of [...has, ...all.filter((x) => !has.includes(x))]) { const k = ITEMS[id], own = has.includes(id); g.append(make(`<li class="bk-tile${own ? ' has' : ''}">${pic(own ? id : null)}<span>${own ? k.name : k.foe ? `Beat ${k.wins ? `${k.wins} of ` : ''}${FOES[k.foe].name.replace('The ', 'the ')}` : 'Not yet'}</span></li>`)); }
       e.append(g); b.append(e);
     }

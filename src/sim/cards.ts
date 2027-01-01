@@ -13,8 +13,8 @@ export const BREAK_AT = { ready: 2, quick: 3 };
 
 /** The two things he can turn into. While he is one of them he has only its own moves. */
 export type FormId = 'hob' | 'fomor';
-/** The boss room each is won in. Neither can be bought. */
-export const FORM_AT: Record<FormId, number> = { hob: 20, fomor: 60 };
+/** The landing whose boss he has to have beaten in all four places. At 0, each boss once at any depth will do. Neither can be bought. */
+export const FORM_AT: Record<FormId, number> = { hob: 0, fomor: 30 };
 export type MoveId = 'wait' | 'belly' | 'stamp' | 'sit' | 'slam' | 'lift' | 'beat';
 /** In seconds: rest, cast until the first blow of it lands, and end until he can do anything else, as long as it takes to watch in render/form-acts.ts. hits: each blow as a multiple of a plain swing. */
 export const MOVES: Record<MoveId, { name: string; text: string; rest: number; cast: number; end: number; hits: number[] }> = {

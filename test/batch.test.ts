@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SKILLS, type SkillId } from '../src/sim/data';
+import { REGIONS, SKILLS, type SkillId } from '../src/sim/data';
 import { type Event, type State, catchUp, challenge, makeEnemy, maxHp, missing, newGame, nextUp, settle, step, unlocked } from '../src/sim/engine';
 import type { ItemId } from '../src/sim/hoard';
 import { settle as buy, want } from '../src/sim/library';
@@ -42,7 +42,7 @@ describe('the first batch of skills', () => {
 
 describe('what has to be won', () => {
   it('a form comes from a boss, the first goes on at once, and no point buys one', () => {
-    const s = newGame(3); Object.assign(s, { level: 40, mile: 20, bossReady: true }); expect(s.forms).toEqual([]); challenge(s);
+    const s = newGame(3); Object.assign(s, { level: 40, mile: 20, bossReady: true, place: 'rootvault', dives: Object.fromEntries(REGIONS.map((r) => [r.id, { deep: 20, land: 10 }])), beaten: { watchman: 1, ferryman: 1, toad: 1 } }); expect(s.forms).toEqual([]); challenge(s);
     let ev: Event[] = []; for (let i = 0; i < 9000 && s.mile === 20; i++) { s.party[0].hp = 1e9; if (s.enemy) s.enemy.hp = Math.min(s.enemy.hp, 5); ev = ev.concat(step(s)); }
     expect(s.mile).toBe(21); expect(s.forms).toEqual(['hob']); expect(s.form).toBe('hob'); expect(ev.filter((e) => e.t === 'form')).toEqual([{ t: 'form', id: 'hob' }]);
   });
@@ -50,7 +50,7 @@ describe('what has to be won', () => {
   it('an older save keeps what its slots and its forms were worth', () => {
     const s = newGame(3) as ReturnType<typeof newGame> & { places?: number[]; rares?: string[] }; delete s.steps; delete s.forms; Object.assign(s, { level: 9, mile: 12, notes: 5, places: [1, 3, 5, 11], rares: ['x'], cards: ['hobgoblin', 'slow-to-cool'], form: 'hob' });
     settle(s); expect(s.steps).toEqual([1, 1, 2, 3]); expect(s.notes!).toBeGreaterThan(5 + 20 + 12); expect('places' in s).toBe(false); expect(s.forms).toEqual(['hob']); expect(s.form).toBe('hob'); expect(s.cards).toEqual(['slow-to-cool']);
-    const t = newGame(3); Object.assign(t, { level: 30, mile: 61 }); settle(t); expect(t.forms).toEqual(['hob', 'fomor']);
+    const t = newGame(3); Object.assign(t, { level: 30, mile: 61, dives: undefined, place: undefined }); settle(t); expect(t.forms).toEqual(['hob', 'fomor']);
   });
 });
 
