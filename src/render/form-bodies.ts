@@ -98,9 +98,15 @@ export function formBody(big: boolean) {
     { const f = man.arms[0].end.position, c = L.fore.joint([f.x * 0.9 + 0.36, f.y * 0.9, 0.1]); c.name = 'chain'; for (let i = 0; i < 4; i++) hoop(c.joint([0.02 * i, -0.06 - i * 0.21, 0], [i % 2 ? 1.571 : 0, 0, 1.45]), [0, 0, 0], 0.13, 0.085, 0.04, mat('8c98a4', 4), 0, 8); }
   } else {
     // breeches from a bigger thief, a red sash doing its best, and boots
-    const breech = stuff('34303c', 'hide', { amp: 0.3, under: '242028' }), leather = stuff('5a3a28', 'hide', { amp: 0.4 });
+    const breech = stuff('34303c', 'hide', { amp: 0.3, under: '242028' }), leather = stuff('5a3a28', 'hide', { amp: 0.2 }), cuff = mat('6e4a30', 3), sole = mat('241812', 2);
     wear.body(hips, breech, [[0, -0.32, 0.01, 0.56, 0.42], [0, -0.1, 0.02, 0.71, 0.52], [0, 0.06, 0.03, 0.75, 0.55]], { k: 0.1 });
-    for (const a of sides) { const t = a.shin.position, c = a.foot.position, p = (v: THREE.Vector3, k: number, r: number): [number, number, number, number] => [v.x * k, v.y * k, v.z * k, r]; wear.run(a.thigh, breech, [p(t, 0, 0.37), p(t, 0.45, 0.39), p(t, 1, 0.31)], { k: 0.09 }).run(a.shin, breech, [p(c, 0, 0.3), p(c, 0.3, 0.33), p(c, 0.5, 0.27)], { k: 0.05 }); wear.run(a.shin, leather, [p(c, 0.44, 0.3), p(c, 0.58, 0.29), p(c, 1, 0.2)], { k: 0.02 }).run(a.foot, leather, [[0, 0.01, -0.13, 0.16], [0.01 * a.s, -0.02, 0.12, 0.185], [0.03 * a.s, -0.05, 0.38, 0.17], [0.03 * a.s, -0.05, 0.5, 0.12]], { k: 0.06, flat: [[1, 0, 0], 1.3] }); }
+    for (const a of sides) {
+      const t = a.shin.position, c = a.foot.position, p = (v: THREE.Vector3, k: number, r: number): [number, number, number, number] => [v.x * k, v.y * k, v.z * k, r]; wear.run(a.thigh, breech, [p(t, 0, 0.37), p(t, 0.45, 0.38), p(t, 1, 0.29)], { k: 0.09 }).run(a.shin, breech, [p(c, 0, 0.28), p(c, 0.24, 0.235)], { k: 0.06 });
+      // a boot is a straight leg, a narrow ankle, one wedge down to the toe and a hard flat sole. Any more than that and it is a potato
+      wear.run(a.shin, leather, [p(c, 0.42, 0.24), p(c, 0.75, 0.19), p(c, 1, 0.16)], { k: 0.03 }).run(a.foot, leather, [[0, -0.01, -0.09, 0.14], [0, -0.03, 0.1, 0.145], [0.01 * a.s, -0.065, 0.32, 0.115], [0.015 * a.s, -0.075, 0.44, 0.095]], { k: 0.05, flat: [[1, 0, 0], 1.25] });
+      a.shin.bar([c.x * 0.3, c.y * 0.3, c.z * 0.3], [c.x * 0.54, c.y * 0.54, c.z * 0.54], 0.3, 0.27, cuff, 1, 12);
+      a.foot.plate([[-0.13, -0.25], [0.13, -0.25], [0.17, -0.12], [0.16, 0.08], [0.2, 0.3], [0.15, 0.48], [0.03, 0.57], [-0.1, 0.53], [-0.18, 0.34], [-0.15, 0.08], [-0.16, -0.12]].map(([x, z]): [number, number] => [x * 1.08 * a.s, z * 1.04]), 0.085, sole, [0, -0.145, 0], [1.571, 0, 0]);
+    }
     // a sash, wound twice and flat, that goes under the belly and not round it
     wear.body(hips, wool, [[0, -0.22, 0.02, 0.74, 0.55], [0, -0.14, 0.02, 0.79, 0.59], [0, -0.06, 0.02, 0.77, 0.57]], { k: 0.03 }).body(hips, wool, [[0, -0.07, 0.0, 0.79, 0.58], [0, 0.0, 0.0, 0.81, 0.59], [0, 0.07, 0.0, 0.77, 0.56]], { k: 0.03 });
     // what is left of the coat is tied round his middle
