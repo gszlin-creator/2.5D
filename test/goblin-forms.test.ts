@@ -27,3 +27,13 @@ test('every skill of a form lands before it ends, and the chop can be held only 
   }
   expect(feat('wait', 99).end - FEATS.wait.end).toBeCloseTo(HOLD.most);
 });
+
+for (const id of Object.keys(FORMS) as FormId[]) test(`${id}: walks on planted feet, one and then the other`, () => {
+  const m = form(id), size = FORMS[id].size, v = 2.5, foot = m.bones.man.feet.all, up = [0, 0]; let slid = 0, both = 0, was = foot.map((f) => ({ k: 1, z: f.at.z }));
+  for (let i = 0; i < 300; i++) {
+    const t = i / 60; m.pose({ t, anim: 'walk', k: 0, walk: (v * t * 9.7) / size, windup: 0, stun: 0, attack: 0 });
+    if (i > 120) { foot.forEach((f, n) => { if (f.k >= 1 && was[n].k >= 1) slid = Math.max(slid, Math.abs(f.at.z - was[n].z)); if (f.k < 1 && was[n].k >= 1) up[n]++; }); if (foot.every((f) => f.k < 1)) both++; }
+    was = foot.map((f) => ({ k: f.k, z: f.at.z }));
+  }
+  expect(slid).toBeLessThan(1e-6); expect(both).toBe(0); expect(up[0]).toBeGreaterThan(1); expect(Math.abs(up[0] - up[1])).toBeLessThan(2);
+});

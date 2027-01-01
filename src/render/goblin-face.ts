@@ -13,7 +13,7 @@ const GREEN: Paint = ['528a3c', '6aa84c', '6aa850'];
 /** The height of the smile in the middle, how far it reaches to each side and how much higher its corners are; and which brow is the raised one, his right, which a fight shows. */
 const LINE = -0.004, HALF = 0.112, CURVE = 0.05, UP = -1;
 
-export function face(b: Bones, [SKIN, LIT, NOSE] = GREEN) {
+export function face(b: Pick<Bones, 'head' | 'jaw' | 'plain' | 'eyes' | 'mouth' | 'grin'>, [SKIN, LIT, NOSE] = GREEN) {
   const { head, jaw, plain, eyes } = b, solid: THREE.Mesh[] = [], both = (ps: V[]): V[] => ps.flatMap(([x, y, z]): V[] => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
   /** A block with flat sides round these points, given in the head's own space whatever joint it moves with. */
   const cut = (j: Joint, ps: V[], hex: string, kind = 18, off = new THREE.Vector3()) => {
