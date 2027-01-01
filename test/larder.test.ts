@@ -4,7 +4,6 @@ import { BEASTS } from '../src/render/beasts';
 import { GIANTS } from '../src/render/giants';
 import { KEPT } from '../src/render/clay';
 import { form, type FormId, SKINS } from '../src/render/goblin-forms';
-import { hob } from '../src/render/goblin-hob';
 import { finished } from '../src/render/larder';
 import { heavy, prop, PROPS, STOCK } from '../src/render/props';
 import type { Model } from '../src/render/rig';
@@ -29,6 +28,6 @@ describe('skins worked out beforehand', () => {
   }, 30000);
 
   it('has what he turns into under the names it is fetched by, and only his own things besides', () => {
-    for (const [id, make] of [['hobgoblin', hob], ['fomorelin', () => form('fomorelin')]] as [FormId, () => unknown][]) { const had = new Set(KEPT.keys()); make(); expect([...KEPT.keys()].filter((n) => !had.has(n) && !/^(arm |sack|bottle|trap|jar|skull|stone|lamp|lid|pick|hammer|ladle|scrap|nozzle|puff|board)/.test(n)).sort()).toEqual([...SKINS[id]].sort()); }
+    for (const id of Object.keys(SKINS) as FormId[]) { const had = new Set(KEPT.keys()); form(id); expect([...KEPT.keys()].filter((n) => !had.has(n) && !/^(arm |sack|bottle|trap|jar|skull|stone|lamp|lid|pick|hammer|ladle|scrap|nozzle|puff|board)/.test(n)).sort()).toEqual([...SKINS[id]].sort()); }
   }, 30000);
 });
