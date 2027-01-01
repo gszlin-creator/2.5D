@@ -34,6 +34,7 @@ A page brings words and says which piece each goes on. How a piece looks and mov
 | Heading, note | `head`, `note` | Between groups; a line in the page's own voice. |
 | Bar | `bar` | How far along something is. |
 | Said | `tell` | What has just been done, with Undo if it can be undone. |
+| Loading page | `turnIn`, `told`, `turnAway` in `loading.ts` | Any wait longer than a second. He walks past a storybook street while seven lamps are lit one by one, and the page turns when it is ready. Green for the road, night for the city. |
 | Slip | class `bk-slip` | A small paper laid over the picture: talk, a shop, the volume. |
 
 A new piece goes into `src/ui/book/` and into this table. Do not write it inside a page.
@@ -114,14 +115,14 @@ Everything has one place, and only one. If a second page needs it, that page has
 
 Measured with `npm run build`, then `node tools/speed.mjs` (add `fight menu` for only those). It runs the built game on a processor slowed four times, about a phone a few years old, and prints a row for each scene. The milliseconds wander by a third from run to run, so compare with live in the same minute (`--dir`) before blaming a change.
 
-| What | Column | Allowed | 0.17 measured |
+| What | Column | Allowed | 0.20 measured |
 | --- | --- | --- | --- |
 | Longest it stands still, on the road, at a boss or opening a menu | `freeze` | 700 ms | 170 to 640 ms |
 | An ordinary frame | `ms` | 33 | 14 to 31 |
 | Things drawn in a frame on the road | `draws` | 260 | 118 to 246 |
 | Triangles in a frame on the road, in thousands | `thousand triangles` | 650 | 282 to 639 |
-| The page itself, sent | first line | 1.7 MB | 1.57 MB |
-| Into Gloomreach | last line | 15 s | 11 to 14 s |
+| The page itself, sent | first line | 1.7 MB | 1.65 MB |
+| Into Gloomreach | last line | 10 s | about 7.5 s |
 
 Gloomreach draws more than the road does (411 things, 1.5 million triangles at the gate), because the water shows it all again. It may not grow.
 

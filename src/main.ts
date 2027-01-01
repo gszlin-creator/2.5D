@@ -19,6 +19,7 @@ import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
 import { sound } from './sound';
 import { ears } from './ui/ears';
+import { lifted, told, turnAway, turnIn } from './ui/book/loading';
 
 // The game's first working title. Kept, so that saves made before the rename still load.
 // The trial copy keeps its own, and never touches the real one.
@@ -36,7 +37,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ state, at: inTown || Date.now() })); } catch { /* private mode: play on without saving */ }
 }
 
-await ready;
+await told(0.3); await ready;
 const saved = further(load(), unpack(location.hash));
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 if (saved) settle(saved.state);
@@ -64,7 +65,7 @@ const frameFight = () => {
   const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
-stage.wear(looksOf(state));
+await told(0.5); stage.wear(looksOf(state));
 const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
@@ -79,9 +80,9 @@ function resume(at: number) {
   if (gone < 5 || state.bossRun) return;
   const a = catchUp(state, gone);
   stage.restore(state);
-  if (gone > 60) panel.away(a);
+  if (gone > 60) lifted(() => panel.away(a));
 }
-await here(first);
+await told(0.75); await here(first);
 if (saved) resume(saved.at); else if (trial) panel.hint(trial.opening, 14); else panel.hint('The Merchant walks and fights alone. You decide how: open Goblin.', 9);
 stage.restore(state);
 
@@ -99,14 +100,14 @@ trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.re
 panel.pay();
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 panel.onPlaces = async () => {
-  if (inTown) return; inTown = Date.now(); save(); const game = document.getElementById('game')!, job = jobOf(state); game.inert = true; stage.rest();
+  if (inTown) return; inTown = Date.now(); save(); const game = document.getElementById('game')!, job = jobOf(state); game.inert = true; await turnIn(); stage.rest();
   const home = () => { const at = inTown; inTown = 0; game.inert = false; hiddenAt = 0; stage.wake(); resume(at); save(); last = performance.now(); debt = 0; requestAnimationFrame(frame); };
   try {
     const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]), told: Event[] = [];
     await visit({ looks: looksOf(state), shop: shopFor(state, save), errands: errandsFor(state, (ev) => { told.push(...ev); save(); }), back: { text: job === 'fight' ? 'To the road' : 'To work', go: () => { home(); panel.events(told); } } });
-  } catch (e) { console.error(e); document.getElementById('town')?.remove(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
+  } catch (e) { console.error(e); document.getElementById('town')?.remove(); turnAway(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
 };
-let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0;
+let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0, drawn = 0;
 document.addEventListener('visibilitychange', () => {
   if (inTown) return save();
   if (document.hidden) { hiddenAt = Date.now(); save(); }
@@ -130,6 +131,7 @@ function frame(now: number) {
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
+  if (drawn < 3 && ++drawn === 3) turnAway();
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
   sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
