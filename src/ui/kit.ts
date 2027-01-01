@@ -114,7 +114,7 @@ export const shot = (id: SpotId) => `<img class="shot" alt="" src="${PLACES[id]}
 /** Ten strokes on a board, crossed off in fives. The tenth is gold. */
 export const tally = (n: number) => `<svg class="marks" viewBox="0 0 150 34" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => {
   const five = i > 4 ? 78 : 0, k = i % 5, d = k === 4 ? `M${five + 1} 24L${five + 60} 7l2 5L${five + 3} 29z` : `M${five + 7 + k * 13} ${3 + (k % 2) * 2}l6-1 ${k % 2 ? 1 : -1} 28-5 1z`;
-  return `<path d="${d}" fill="${i >= n ? '#4a4436' : i === 9 ? '#eab042' : '#b4cc3c'}"/>`;
+  return `<path${i >= n ? ' class="off"' : ''} d="${d}" fill="${i >= n ? '#4a4436' : i === 9 ? '#eab042' : '#b4cc3c'}"/>`;
 }).join('')}</svg>`;
 
 /** The answer to a cast bursts out of the row. */

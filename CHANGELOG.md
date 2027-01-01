@@ -8,7 +8,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 - Every menu is now built from one set of pieces: Goblin, Sack, Jobs, Places, every page inside them, the shops and talk in Gloomreach, and the volume.
 - Menus unroll when they open. Going into something zooms in, and going back zooms out, the same way everywhere.
-- On phones, Goblin, Sack and every page inside a menu have more room.
+- On phones, every job's page starts higher and shows more.
 - He and his foes stand out from what is behind them in every place, most of all in the job rooms and boss fights.
 - The version number is at the foot of the volume slip.
 

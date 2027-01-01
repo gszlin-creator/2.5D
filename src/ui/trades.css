@@ -34,4 +34,4 @@
 #game.open:not([data-layout=book]) #trial { display: none; } [data-layout=strip] #trial { top: calc(84px + var(--sat)); left: 8px; } #game[data-layout=stack] #trial { top: calc(84px + var(--sat)); }
 @media (max-height: 640px) { #game[data-layout=tall] #next { height: 46px; } #game[data-layout=tall] #next img { width: 38px; height: 38px; margin-left: 4px; } #game[data-layout=tall].next { --lift: 50px !important; } #game[data-layout=tall].next.ready { --lift: 112px !important; } }
 /* earned marks are gold on the dark rows */
-[data-tone=fable] .job .marks path:not([fill='var(--print)']) { fill: var(--gold); }
+[data-tone=fable] .job .marks path:not(.off) { fill: var(--gold); }

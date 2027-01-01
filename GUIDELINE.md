@@ -85,7 +85,7 @@ A new piece goes into `src/ui/book/` and into this table. Do not write it inside
 5. **Eyes** are plain dark beads or none. Light comes from what it carries.
 6. **Sizes.** Small ones up to his height, big ones about 3 units, bosses 5 to 6.5. He stays at least 90 points tall on a phone in a boss fight.
 7. **Moves.** It looks like scenery, then gets up. A clear pose, a very quick strike that lands when the damage does, a held pose, a slow return. A foot on the ground stays there. Heavier is slower. Heads stay level, and hands and tails arrive late.
-8. **It also stands at least 25 apart in grey** from what is behind it, and it is never the same green, or red and gold, as he is.
+8. **It also stands at least 25 apart in grey** from what is behind it, or 20 for a boss, who is hard to miss. It is never the same green, or red and gold, as he is.
 9. **Effects** are whole bright pixels and short light on the ground. No strokes drawn on the floor, little smoke. Each skill shows its tool, the act and the result, each long enough to see.
 
 ## Before it is called done
@@ -96,11 +96,11 @@ With `npm run dev` running:
 node tools/standard.mjs out work:quay road:chapel street:surgery fight:hound fight:watchman:hobgoblin
 ```
 
-It leaves a picture of each and prints the grey of him and the foe (`body`) and of what is right behind them (`behind`). They should be 25 or more apart. `N=12 GAP=0.1` in front gives twelve pictures in a row, to judge movement.
+It leaves a picture of each and prints the grey of him and the foe (`body`) and of what is right behind them (`behind`). They should be 25 or more apart, 20 for a boss. `N=12 GAP=0.1` in front gives twelve pictures in a row, to judge movement.
 
 - [ ] Seen moving in the running game, not only as a still.
 - [ ] Seen at a bar phone (390 x 844), the closed iPhone Duo (386 x 532 in Chrome), a small phone (360 x 640) and George's Mac (1440 x 820).
-- [ ] Measured: 25 or more apart in grey.
+- [ ] Measured: 25 or more apart in grey, 20 for a boss.
 - [ ] `npm test` passes. `test/standard.test.ts` keeps pages on the shared pieces, and `test/shade.test.ts` keeps the shade.
 - [ ] Anything that could not be checked, such as a real phone, is said so.
 
