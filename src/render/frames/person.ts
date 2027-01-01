@@ -10,6 +10,8 @@ export interface PersonPlan {
   hips: V; waist: V; chest: V; neck: V; head: V; jaw?: V;
   /** The left ones. */ arm: Limb; leg: Limb;
   ways: PersonWays;
+  /** For a body that works a tool with both hands. The tool goes where it goes, and each hand, left before right, is told where its tip is and how it is turned from the way it was sculpted. */
+  holds?: (c: Cue, i: number) => { to: THREE.Vector3; turn: THREE.Quaternion; elbow?: THREE.Vector3 };
 }
 export interface PersonWays {
   /** 1 is a man. */ heft: number;
@@ -66,6 +68,7 @@ export function person(root: Joint, plan: PersonPlan) {
     legs.forEach((_, i) => { const f = feet.all[i]; if (!act) { f.held = null; return; } const to = foot[i].set(...act.feet[i]), far = acting && c.dt ? Math.hypot(to.x - was[i].x, to.z - was[i].z) / c.dt : 0; was[i].copy(to); to.y += clamp(far * 0.045, 0, L * 0.14); f.held = to; f.high = act.heels[i]; }); acting = !!act;
     feet.step(c); feet.plant(c);
     arms.forEach((l, i) => {
+      const held = plan.holds?.(c, i); if (held) { l.solve(held.to, c.dt, 0, 0, held.turn, held.elbow); return; }
       const lead = l.s === main || both, q = lead ? 1 : 0, o = motor.late(0.02 + (l.s === main ? 0 : 0.05)), kk = Math.max(0, -o), hh = Math.max(0, o), rest = l.s === main ? restMain : restOff;
       // the arm that does not strike goes out in front, and is pulled back as the other comes through
       const back = q ? BACK[kind] : ([0.35, -0.35, 0.72] as V), down = q ? DOWN[kind] : ([0.55, -0.55, -0.42] as V), idle = new THREE.Vector3(...rest); idle.z += (swung * l.s * run * 0.5 - quiet * l.s * stand * 0.05) + wander(t * 0.5 * slow + i * 7, 71) * 0.045; idle.x += breath * 0.012 + stun * 0.2; idle.y += low * 0.1 + hurt * 0.12;

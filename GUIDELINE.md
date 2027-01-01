@@ -107,7 +107,7 @@ Everything has one place, and only one. If a second page needs it, that page has
 4. **Nothing mirrored.** Something is broken, missing or grown over, and it comes from the place it lives in.
 5. **Eyes** are plain dark beads or none. Light comes from what it carries.
 6. **Sizes.** Small ones up to his height, big ones about 3 units, bosses 5 to 6.5. He stays at least 90 points tall on a phone in a boss fight.
-7. **Moves.** It looks like scenery, then gets up. A clear pose, a very quick strike that lands when the damage does, a held pose, a slow return. A foot on the ground stays there. Heavier is slower. Heads stay level, and hands and tails arrive late.
+7. **Moves.** It looks like scenery, then gets up. A clear pose, a very quick strike that lands when the damage does, a held pose, a slow return. A foot on the ground stays there. Heavier is slower. Heads stay level, and hands and tails arrive late. A tool worked with both hands is moved itself, and the hands are put on it (`holds` in `person.ts`, as `shovel.ts` does), so they cannot slip off or go through it.
 8. **It also stands at least 25 apart in grey** from what is behind it, or 20 for a boss, who is hard to miss. It is never the same green, or red and gold, as he is.
 9. **Effects** are whole bright pixels and short light on the ground. No strokes drawn on the floor, little smoke. Each skill shows its tool, the act and the result, each long enough to see.
 

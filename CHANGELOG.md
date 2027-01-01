@@ -4,11 +4,20 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.22.1 · Eggs in the nest · 1 Jan 2027
+## 0.22.2 · Eggs in the nest · 1 Jan 2027
 
 - In the Loft the canary's eggs sit inside the nest, where they used to poke out through the front of it. The egg he digs for comes up through a hollow in the straw, and no longer shows through the beam first.
 
 To try: Jobs, Gather, The Loft, and look at the three eggs under the canary, then at the one he digs out.
+
+## 0.22.1 · The Sexton's shovel · 1 Jan 2027
+
+- The Sexton holds his shovel in both hands, and they stay closed round the handle through the whole swing. Before, the handle went through his palm and his other hand did nothing.
+- He swings it properly: up over his head, then down hard. His big "Dig" blow now bites into the ground. Between blows he leans on it with both hands.
+- His sleeves hang down when he lifts his arms, his leg no longer shows through the robe, and he picks the shovel up with him when he rises.
+- How hard and how often he hits has not changed.
+
+To try: challenge the Sexton and watch his hands on an ordinary blow, then wait for the ring on the ground and the big one.
 
 ## 0.22 · A new Hobgoblin · 1 Jan 2027
 
