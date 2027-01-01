@@ -1,0 +1,8 @@
+// With `npm run dev` running: node tools/standard.mjs out-folder road:chapel work:quay street:square fight:hound fight:hound:hobgoblin ... Leaves pictures, and prints how far the fighters stand apart in grey. Needs Playwright.
+import { createRequire } from 'module'; import { mkdirSync, writeFileSync } from 'fs';
+const { chromium } = createRequire('/')('playwright'), [out, ...jobs] = process.argv.slice(2), N = +(process.env.N || 1), GAP = +(process.env.GAP || 0.25), [W, H] = (process.env.SIZE || '390x560').split('x'); mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), todo = [...jobs];
+await Promise.all([0, 1, 2].map(async () => { for (let j; (j = todo.shift()); ) { const [kind, a, c] = j.split(':'), p = await b.newPage({ viewport: { width: +W, height: +H } }); p.on('pageerror', (e) => console.log(j, 'ERROR', e.message));
+  try { await p.goto(`http://localhost:5173/tools/standard.html?w=${W}&h=${H}&air=${encodeURIComponent(process.env.AIR || '{}')}`); await p.waitForFunction(() => window.ready, null, { timeout: 60000 }); await p.evaluate(([k, x, y]) => window[k](x, y), [kind, a, c]);
+    console.log(j, JSON.stringify(await p.evaluate(() => window.apart())));
+    for (let i = 0; i < N; i++) writeFileSync(`${out}/${j.replaceAll(':', '-')}${N > 1 ? '-' + String(i).padStart(3, '0') : ''}.png`, Buffer.from((await p.evaluate((g) => window.frame(g), GAP)).split(',')[1], 'base64')); } catch (e) { console.log(j, 'FAILED', e.message.split('\n')[0]); } await p.close(); } })); await b.close();

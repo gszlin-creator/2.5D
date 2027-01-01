@@ -80,6 +80,9 @@ function drape(x: number, y: number, h: number, edge: number, side: number) {
   const f = Math.sin((x + Math.sin(y / h * 3 + x / 60) * 7) / 7.2) + Math.sin(x / 17) * 0.3; return f > 0.72 ? SAGE : f > -0.1 ? BOTTLE : hatch(x, y, clamp(-f), 4) ? INK : DEEP;
 }
 
+/** The sun he stole, for him to stand in front of. */
+export const halo = (n: number) => { const s = new Sheet(n, n), c = n / 2, r = n * 0.33; sun(s, c, c, r, c - 2, 32, 0.1, GOLD, BRASS); disc(s, c, c, r + 3, (a, b, q) => (q > r + 1 ? INK : q > r - 1 ? GOLD : hatch(a, b, ((b - c) / r) * 0.7 + 0.3) ? BOTTLE : SAGE)); return s.edge(INK, 2); };
+
 export const fable: Look = {
   dot: 1, bleed: B, snug: true, board,
   measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : text === SENDOFF ? { w: Math.min(room, poster(FLOURISH, false).w + 84), h: 96 } : mono.measure(text, grand, room); },

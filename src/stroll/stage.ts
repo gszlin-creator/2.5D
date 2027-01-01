@@ -37,7 +37,7 @@ export class Stroll {
   private pool: { l: THREE.PointLight; on: Glow | null; k: number }[] = []; private key = new THREE.SpotLight('#ffc890', 90, 26, 0.5, 0.8, 1.6);
   private t = 0; private turn = Math.PI / 2; private look = new THREE.Vector3(); private yaw = NaN; private pitch = 0; private dist = 11; private stepped = -1; private drawn = -1;
   private size = { w: 0, h: 0, one: 1, W: 1, H: 1 }; private ms = 16; private slow = 0; private talk: There | null = null; private lean = 0;
-  private air: Air = { lamps: [], focus: 11, near: 0.1, far: 0.24, blur: 0.5, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.62, 0.2], steps: [26, 0.7] };
+  private air: Air = { lamps: [], focus: 11, near: 0.1, far: 0.24, blur: 0.5, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.62, 0.2], steps: [26, 0.7], lift: 1, front: 0.4, behind: 0.3 };
   constructor(private canvas: HTMLCanvasElement, looks?: Looks) {
     if (looks) this.hero.wear(looks); this.lent = borrow();
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl);
@@ -111,7 +111,7 @@ export class Stroll {
     // it steps by whole pixels, and the finished picture slides by what is left over
     const m = cam.matrixWorld.elements, q = cam.position, slide: [number, number] = [0, 0]; [0, 4].forEach((i, n) => { const a = (q.x * m[i] + q.y * m[i + 1] + q.z * m[i + 2]) * one, left = a - Math.round(a); slide[n] = -Math.round(left * this.lens.px); q.x -= (m[i] * left) / one; q.y -= (m[i + 1] * left) / one; q.z -= (m[i + 2] * left) / one; }); cam.updateMatrixWorld();
     this.near.set(at.x, at.y + 2, at.z); this.light(dt); const back = new THREE.Vector3(Math.sin(this.yaw + 0.6), 0, Math.cos(this.yaw + 0.6)); this.key.target.position.set(at.x, at.y + 0.6, at.z); this.key.position.set(at.x + back.x * 6, at.y + 9.5, at.z + back.z * 6);
-    this.city.water.mesh.visible = at.y < 3 || Math.abs(this.yaw) > 1; this.city.update(t); this.air.focus = D; this.gl.info.reset(); feet(this.standing(), ground); this.lens.render(this.scene, cam, this.air, undefined, slide);
+    this.city.water.mesh.visible = at.y < 3 || Math.abs(this.yaw) > 1; this.city.update(t); this.air.focus = D; this.air.foot = at.y; this.gl.info.reset(); feet(this.standing(), ground); this.lens.render(this.scene, cam, this.air, undefined, slide);
     if (raw < 0.2) this.ms += (raw * 1000 - this.ms) * 0.04; if (t > 4 && this.ms > 23 && ++this.slow > 90) { this.slow = -1e9; this.lens.thrift(); }
   }
   /** Him, and whoever is nearest: what stands on the ground shades it. */

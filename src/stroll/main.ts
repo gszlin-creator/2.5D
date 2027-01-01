@@ -1,6 +1,7 @@
 import '../ui/style.css';
 import '../ui/look/look.css';
 import '../ui/look/fable.css';
+import '../ui/book/book.css';
 import * as THREE from 'three';
 import { sound } from '../sound';
 import { ready } from '../ui/kit';
