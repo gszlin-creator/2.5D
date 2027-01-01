@@ -19,6 +19,9 @@ export const FORMS: Record<FormId, { name: string; tall: number; size: number; /
   fomorelin: { name: 'Fomorelin', tall: 5.2, size: 3.75, blow: 1.15 },
 };
 
+/** What their skins are called, to fetch them by (`laid` in larder.ts). */
+export const SKINS: Record<FormId, readonly string[]> = { hobgoblin: ['hobgoblin', 'hob-breeches'], fomorelin: ['fomorelin', 'breeches'] };
+
 /* How they carry it. The goblin darts; these two have to start early and cannot stop. Every blow is a long lift, a drop that
    gathers speed, and a wait while the floor settles. They land at the same moment his do: LANDS in goblin-moves.ts. */
 const HOB: Stance = { ...REST, hip: [0, 0.555, 0], lean: 0.06, turn: -0.32, footL: [0.25, 0, 0.09], footR: [-0.24, 0, -0.07], splay: 0.55, handL: [0.6, 0.6, 0.12], gripL: 1.1, handR: [-0.6, 0.58, 0.14], aim: [0.02, 0.1, 1], face: [-0.02, 0.2, 0], sack: [-0.05, 0, 0] };
