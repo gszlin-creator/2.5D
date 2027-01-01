@@ -339,7 +339,7 @@ export class World {
   private arena() {
     const top = new THREE.CircleGeometry(4.4, 48).rotateX(-Math.PI / 2), uv = top.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * TILE, uv.getY(i) * TILE);
     const rim = new THREE.LatheGeometry([[4.38, 0.0], [4.42, 0.045], [4.6, 0.045], [4.66, 0.0], [4.7, -0.4]].map(([x, y]) => new THREE.Vector2(x, y)), 56), ru = rim.attributes.uv; for (let i = 0; i < ru.count; i++) ru.setXY(i, ru.getX(i) * 28, ru.getY(i) * 0.75);
-    const paint = (g: THREE.BufferGeometry, l: number) => { const n = g.attributes.position.count, s = new Uint8Array(n * 4), t = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { s[i * 4] = l; t.set([80, 78, 83, 255], i * 4); } g.setAttribute('skin', new THREE.BufferAttribute(s, 4)); g.setAttribute('tint', new THREE.BufferAttribute(t, 4, true)); return g; };
+    const paint = (g: THREE.BufferGeometry, l: number) => { const n = g.attributes.position.count, s = new Uint8Array(n * 4), t = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { s[i * 4] = l; t.set([54, 53, 57, 255], i * 4); } g.setAttribute('skin', new THREE.BufferAttribute(s, 4)); g.setAttribute('tint', new THREE.BufferAttribute(t, 4, true)); return g; };
     const m = new THREE.Mesh(mergeGeometries([paint(top, layer('ring')), paint(rim, layer('ashlar'))]), scenery); m.receiveShadow = true; return m;
   }
 

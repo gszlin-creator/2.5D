@@ -191,7 +191,7 @@ export function* den(): Building {
   const group = new THREE.Group(); group.position.set(5, 0, 0); const at = group.position, r = rng(83), rr = (a: number, b: number) => a + r() * (b - a), s = new Still(), eye = V(0.2, 2.9, 17), END = 23;
   const view: View = {
     eye: eye.clone().add(at), aim: V(0.9, 2.5, 0).add(at), fov: 34, at: [0.42, 0.85], room: [5, 6.6], back: new THREE.Color('#2c6c74'), fog: fogged('#123a40', 0.026), lamps: [],
-    focus: 17, near: 0.09, far: 0.24, blur: 0.24, air: 0.018, mist: new THREE.Color('#2a8088'), mistK: 0.42, exposure: 1.2, ...CLEAR,
+    focus: 17, near: 0.09, far: 0.24, blur: 0.24, air: 0.018, mist: new THREE.Color('#2a8088'), mistK: 0.42, exposure: 1.2, behind: 0.8, ...CLEAR,
   };
   group.add(new THREE.HemisphereLight('#4c8c94', '#120c0a', 0.75)); const cold = new THREE.DirectionalLight('#6fd0dc', 0.7); cold.position.set(5, 9, -14); group.add(cold, cold.target);
 

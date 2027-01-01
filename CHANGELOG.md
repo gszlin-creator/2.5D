@@ -4,6 +4,16 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.15 · One storybook · 1 Jan 2027
+
+- Every menu is now built from one set of pieces: Goblin, Sack, Jobs, Places, every page inside them, the shops and talk in Gloomreach, and the volume.
+- Menus unroll when they open. Going into something zooms in, and going back zooms out, the same way everywhere.
+- On phones, every job's page starts higher and shows more.
+- He and his foes stand out from what is behind them in every place, most of all in the job rooms and boss fights.
+- The version number is at the foot of the volume slip.
+
+To try: open Goblin, Sack, Jobs and Places one after another and go a page deeper in each, then watch him fish, mend something at the bench and fight a boss.
+
 ## 0.14 · One source for everything · 1 Jan 2027
 
 - Every item comes from one place only: a shop, a region's foes, a boss or a job.
