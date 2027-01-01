@@ -5,7 +5,6 @@ import { KEPT } from './clay';
 import { GIANTS } from './giants';
 import { goblin } from './goblin';
 import { form } from './goblin-forms';
-import { hob } from './goblin-hob';
 import { finished } from './larder';
 import { heavy, prop, PROPS, STOCK } from './props';
 import { gloomreach } from '../stroll/gloomreach';
@@ -22,5 +21,5 @@ export function* larder(): Generator<[string, Uint8Array]> {
   // the shade of the city, in a few steps fewer, which halves it
   const city = gloomreach(); for (;;) { const q = city.next(); if (q.done) { yield ['shade-gloomreach', (q.value.town.nook!.map.image.data as Uint8Array).map((v) => Math.min(255, Math.round(v / 4) * 4))]; break; } }
   // what he turns into is made in one go, out of more than one skin
-  const had = new Set(KEPT.keys()); hob(); form('fomorelin'); for (const [n, g] of KEPT) if (!had.has(n)) yield [n, lay(g)];
+  const had = new Set(KEPT.keys()); form('hobgoblin'); form('fomorelin'); for (const [n, g] of KEPT) if (!had.has(n)) yield [n, lay(g)];
 }

@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.22 · Old places stay beaten · 1 Jan 2027
+## 0.23 · Old places stay beaten · 1 Jan 2027
 
 - A place he has cleared stays as weak as he left it. Go back to the Tithe Chapel and he goes through it like a door. It pays about three fifths of what his deepest room does for each foe, but they fall much faster.
 - A new place starts hard and ends easy. The first room hits hardest, and by the fifth he is on top of it. Only the very first place opens gently.
@@ -16,6 +16,13 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - The line about his new looks no longer sounds as if he had put on his oddities, and an empty oddity place no longer shows a boot.
 
 To try: Places, go back to the Tithe Chapel and watch him fight for a minute. Then push on into the next new place and see if its first room feels hard and its last one easy.
+## 0.22 · A new Hobgoblin · 1 Jan 2027
+
+- The Hobgoblin has a new body: narrow bare shoulders, strong arms, a belly in rolls, huge thighs and broad bare feet with claws. He gets wider all the way down.
+- He stands with his weight over his feet, and brings the cleaver straight up before a heavy chop.
+- His four skills and how hard he hits have not changed.
+
+To try: open Goblin, choose the Hobgoblin under His form, and tap the medal when it is full. Watch the chop, the belly, the stamp and the sit.
 
 ## 0.21 · Three ways to gather · 1 Jan 2027
 
