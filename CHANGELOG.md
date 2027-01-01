@@ -1,0 +1,101 @@
+# Versions of Underdeep
+
+What each version put in the game, newest first. The number at the top is the one the game shows, and a merge to live is published only when that number is new. How it works is in `CLAUDE.md`.
+
+Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
+
+## 0.14 · One source for everything · 1 Jan 2027
+
+- Every item comes from one place only: a shop, a region's foes, a boss or a job.
+- Eight new skills, for two-handed weapons and fists.
+- The Hobgoblin and the Fomorelin are won from the bosses of rooms 20 and 60.
+- Skill slots improve in three steps, paid in study notes.
+- After a lost boss fight, the ribbon offers what was missing.
+- Doctor Marrow in Gloomreach has the first errand.
+
+Merged as `fd8350d` (pull request 52).
+
+## 0.13 · Soft shade · 1 Jan 2027
+
+- Painted shade where things meet the ground, the walls and each other, in every place.
+
+Merged as `20b6edc` (51).
+
+## 0.12 · One game again · 31 Dec 2026
+
+- The filing cabinet, the gear row, deeper jobs, both forms and the walk through Gloomreach, joined into one version.
+
+Merged as `224b46d` (41, 45, 49, 50).
+
+## 0.11 · Paid in Full · 31 Dec 2026
+
+- Every won fight ends with something out of the sack: No Refunds for a creep, Paid in Full for a boss.
+
+Merged as `005d38b` (48).
+
+## 0.10 · Music, and a choice of where to fight · 31 Dec 2026
+
+- An orchestral score and sound effects.
+- He can go back to fight in any place whose boss has fallen, and progress is paced so that it never stops.
+- Roofed roads, a red coat, blows that land, seven better creeps, and gear upgrades that show on him.
+- The Takings and The Old Growth have tricks of their own.
+
+Merged between `fe8d0db` and `38d2666` (37 to 40, 42, 46).
+
+## 0.9 · The storybook look · 31 Dec 2026
+
+- The storybook interface, after a few hours of a one-colour one.
+- Clear distance instead of fog, and a messy road that holds still.
+- His even, toothy smile.
+
+Merged between `4ceb750` and `46f8b6b` (31, 33 to 36).
+
+## 0.8 · Clearer fights · 30 Dec 2026
+
+- A colour for each effect, fighters that stand out from the ground, clearer backgrounds.
+- His new face.
+
+Merged between `a15be73` and `9b1aa67` (21 to 30, 32).
+
+## 0.7 · After the first two playtests · 30 Dec 2026
+
+- Haze back, a new tinkering room, gothic pixel numbers.
+- Creeps that no longer stutter, bigger flat panels on the goblin, a prettier cleaver.
+
+Merged between `7d56c08` and `3f6bc31` (13 to 20).
+
+## 0.6 · The finished prototype · 30 Dec 2026
+
+- The new goblin, fifteen creeps on shared skeletons, the whole game through the pixel lens, combat numbers and the Sack.
+
+Merged between `ec4a023` and `0b01f96` (4, 7, 9 to 12).
+
+## 0.5 · Skills you can read · 30 Dec 2026
+
+- Slower, clearer skills, six reworked foes, and pixel sparks and paint.
+
+Merged between `80811c1` and `1c16e68` (3, 5, 6, 8).
+
+## 0.4 · The new underground · 30 Dec 2026
+
+- Rebuilt scenery, new foes and effects, a looser Merchant, a boss button with a place of its own, and layouts for the Duo.
+
+Merged between `7cd8bfa` and `7a9d522` (1, 2).
+
+## 0.3 · Four jobs · 30 Dec 2026
+
+- Fight, forage, dig and tinker. Skills improve with use and earn a twist. One list of skills, no relics.
+
+Made between `5791084` and `4459bd1`.
+
+## 0.2 · Underdeep · 30 Dec 2026
+
+- The name, the Merchant, and a road that goes underground region by region.
+
+Made between `c15f614` and `d3bbdd2`.
+
+## 0.1 · Lantern Road · 30 Dec 2026
+
+- The first playable slice.
+
+Made as `0f76727`.

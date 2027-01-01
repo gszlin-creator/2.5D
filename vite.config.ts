@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin, runnerImport } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { current } from './tools/release.mjs';
 
 const HERE = decodeURI(new URL('.', import.meta.url).pathname), NAME = 'virtual:skins', ID = '\0' + NAME;
 /** Hands the game its slowest skins ready made. Only a real build does the work; anything else gets none and models them live. */
@@ -20,6 +21,7 @@ export function skins(live = true): Plugin {
 // One self-contained index.html: the same file can be hosted, or wrapped in an iOS web view.
 export default defineConfig({
   base: './',
+  define: { __VERSION__: JSON.stringify(current().number) },
   plugins: [skins(), viteSingleFile()],
   build: { target: 'es2022', assetsInlineLimit: 1e8 },
 });
