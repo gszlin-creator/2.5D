@@ -10,6 +10,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - Blocked Drain has one skin colour that darkens underneath, in place of spots all over.
 - The Sexton's robe hangs in a few heavy folds instead of even stripes.
 - The Old Growth has lighter bark, and every boss has a quieter room behind it, so they all stand out.
+- The Hobgoblin and the Fomorelin get a quieter room behind them too. The Fomorelin was hard to pick out in Penny Pit.
 - The pink glow far off in Penny Pit is gone. What is left is small and amber.
 
 To try: start a boss fight in Penny Pit, then walk the road there and look past him.
