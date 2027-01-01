@@ -14,6 +14,12 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 To try: Jobs, Gather, Top Shelf, and watch one whole haul. Then The Loft, then cook a supper and wait for him to taste it.
 
+## 0.20.3 · Bosses step in without a hitch · 1 Jan 2027
+
+- The game no longer stops for the best part of a second on an older phone as a boss arrives. His body is put together bit by bit while he is still a few rooms off.
+
+To try: fight any boss, and watch the moment he steps in.
+
 ## 0.20.2 · A quicker start · 1 Jan 2027
 
 - The game opens about half a second sooner on an older phone. His portraits are painted while the page is turning, instead of before it.

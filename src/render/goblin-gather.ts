@@ -40,7 +40,7 @@ const PACES = 4;
 /** How far the ground has to go by, in units of the world, for his feet to stay on it. A place he hunts in moves itself by this. */
 export const stalked = (k: number) => trail(k) * PACES * 0.787;
 const LURK = F({ lean: 0.98, hip: [0, 0.33, -0.1], heelR: 0, handL: [0.4, 0.4, 0.34], gripL: 1.5, handR: [-0.3, 0.3, 0.42], gripR: 0.5, face: [0.12, 0, 0], ears: -0.02, jaw: 0.02, sack: [-0.55, 0, 0] });
-const READ = F({ ...LURK, lean: 1.0, hip: [0, 0.26, -0.16], footL: [0.19, 0, 0.14], footR: [-0.19, 0, -0.06], heelR: 0.6, handR: [-0.1, 0.14, 0.52], gripR: 0.1, face: [0.42, 0, 0.1] });
+const READ = F({ ...LURK, lean: 0.95, hip: [0, 0.28, -0.16], footL: [0.19, 0, 0.14], footR: [-0.19, 0, -0.06], heelR: 0.6, handR: [-0.1, 0.14, 0.52], gripR: 0.1, face: [0.42, 0, 0.1] });
 const SEEN = F({ ...LURK, lean: 0.84, hip: [0, 0.28, -0.12], footL: [0.19, 0, 0.16], footR: [-0.19, 0, -0.14], heelR: 0.6, face: [-0.2, 0, 0], ears: 0.16, jaw: 0.14 });
 const ARCHER: Partial<Stance> = { hip: [0, 0.4, -0.06], lean: 0.2, turn: -0.75, footL: [0.17, 0, 0.26], footR: [-0.2, 0, -0.2], heelL: 0, heelR: 0.3, handL: [0.15, 0.83, 0.6], gripL: 1.5, gripR: 1.5, poise: 1, face: [0.06, 0.4, -0.08], ears: -0.06, sack: [-0.24, 0, 0.05] };
 const NOCK = F({ ...ARCHER, handR: [0.02, 0.8, 0.42], draw: 0.02 }), DRAWN = F({ ...ARCHER, lean: 0.1, hip: [0, 0.39, -0.1], handR: [-0.24, 0.86, 0.13], draw: 1, jaw: 0.1 });
