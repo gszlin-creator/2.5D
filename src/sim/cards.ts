@@ -8,7 +8,7 @@ export function has(s: State, card: string): boolean {
   let k = sets.get(all); if (!k || k.n !== all.length) sets.set(all, k = { n: all.length, of: new Set(all) }); return k.of.has(card);
 }
 
-/** What the three steps of a slot bring: open, then whatever is in it is ready when a fight starts, then it rests a fifth less as well. */
+/** What the three steps of a slot bring: open, then whatever is in it is ready when a fight starts and rests half as long after its first use, then it rests a fifth less as well. */
 export const BREAK_AT = { ready: 2, quick: 3 };
 
 /** The two things he can turn into. While he is one of them he has only its own moves. */

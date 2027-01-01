@@ -98,10 +98,10 @@ describe('where he fights', () => {
     expect(setPlace(s, 'pit')).toBe(false); expect(setPlace(s, 'rootvault')).toBe(false); expect(setPlace(s, null)).toBe(false);
     expect(setPlace(s, 'undercroft')).toBe(true); expect(placeOf(s).id).toBe('undercroft'); expect(setPlace(newGame(), 'chapel')).toBe(false);
   });
-  it('meets that region\u2019s foes at the strength of his deepest room, and clears no rooms there', () => {
+  it('meets that region\u2019s foes as strong as he left them, and clears no rooms there', () => {
     const s = deep({ kills: 3 }); setPlace(s, 'chapel'); const ev = run(s, 6000), met = new Set(ev.flatMap((e) => (e.t === 'spawn' ? [e.id] : [])));
     expect([...met].sort()).toEqual([...REGIONS[0].foes].sort()); expect([s.mile, s.kills]).toEqual([12, 3]);
-    while (!s.enemy) step(s); expect(s.enemy.maxHp).toBe(makeEnemy(s.enemy.id, 12).maxHp);
+    while (!s.enemy) step(s); expect(s.enemy.maxHp).toBe(makeEnemy(s.enemy.id, 5).maxHp);
     expect(setPlace(s, null)).toBe(true); run(s, 6000); expect(s.kills !== 3 || s.mile > 12).toBe(true);
   });
   it('teaches what he has not learnt yet', () => {

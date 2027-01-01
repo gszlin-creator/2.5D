@@ -76,7 +76,7 @@ export class Trades {
   /** Everywhere he can fight, for the Places page. */
   roads(body: HTMLElement, s: State) {
     const fighting = jobOf(s) === 'fight';
-    body.append(note('Foes are as tough everywhere as in his deepest room, and pay as well. Only pushing on clears rooms.'));
+    body.append(note('A place he has cleared stays beaten: the foes are weaker there and pay less. Only pushing on clears rooms.'));
     [regionAt(s.mile), ...clearedOf(s)].forEach((r, i) => {
       const id = i ? r.id : null, on = fighting && (s.place ?? null) === id, lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && r.foes.includes(f) && !FROM_SACK.some((x) => x === k) && !unlocked(s, k); });
       const e = make(`<section class="bk-card card road${on ? ' on' : ''}" data-for="${id ?? 'on'}"><div><b>${id ? r.name : 'Push on'}</b><i>${id ? 'Cleared' : placeName(s.mile)}</i><span>${PERKS[r.perk].text}</span>${lesson.map((k) => `<span>Still to learn: ${SKILLS[k].name}, from ${low(FOES[SKILLS[k].from!].name)}</span>`).join('')}</div></section>`);

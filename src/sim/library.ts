@@ -247,7 +247,7 @@ export function standing(s: Shelf, id: string, i: number): 'his' | 'next' | { af
 /** Unlocks the next card in a folder for a point, and says which it was. */
 export function unlock(s: Shelf, id: string): Entry | null {
   const n = upNext(s, id), e = LINE[id][n]; if (!e || !open(s, treeOf(id)) || standing(s, id, n) !== 'next' || spare(s) < 1) return null; s.unlocked.push(cardId(id, e));
-  if ('skill' in e) learn(s, e.skill); return e;
+  if ('skill' in e) { learn(s, e.skill); tuck(s, e.skill); } return e;
 }
 /** Whether he has learnt a form. */
 export const canTurn = (s: Shelf, id: TemperId) => FORM_IDS.includes(id) && s.forms.includes(id);
@@ -263,6 +263,8 @@ export function giveBack(s: Shelf, id: string) { if (stuck(s, id)) return false;
 /** The four as they would be with a skill in a slot. One already in another slot trades places. */
 export function withIn(slots: (string | null)[], id: string, slot: number) { const n = [...slots], was = n.indexOf(id); if (was >= 0) n[was] = n[slot]; n[slot] = id; return n; }
 export function use(s: Shelf, id: string, slot: number) { if (!s.known.includes(id) || !(slot in s.slots)) return false; s.slots = withIn(s.slots, id, slot); return true; }
+/** A new skill goes into an empty slot by itself, if he is holding what it needs. Nothing he has chosen is ever moved. */
+export function tuck(s: Shelf, id: string) { const at = s.slots.indexOf(null); return at >= 0 && !s.slots.includes(id) && works(id, s.kit.hand) && use(s, id, at); }
 /** How many of his four a skill goes with. */
 export const fits = (s: Shelf, p: Page) => s.slots.filter((k) => k && k !== p.id && goes(PAGE[k], p)).length;
 
@@ -299,7 +301,7 @@ export const PLACE_TOP = 3;
 /** Every card there is, by the name it has in a save. */
 export const CARDS = new Set(Object.entries(LINE).flatMap(([limb, l]) => l.map((e) => cardId(limb, e))));
 /** What the second and third steps do. The first is only that it is open. */
-export const BREAKS: Record<number, { name: string; does: string }> = { 2: { name: 'Ready', does: 'Whatever is in it is ready when a fight starts.' }, 3: { name: 'Quick', does: 'Whatever is in it rests a fifth less.' } };
+export const BREAKS: Record<number, { name: string; does: string }> = { 2: { name: 'Ready', does: 'Whatever is in it is ready when a fight starts, and its first rest in that fight is half as long.' }, 3: { name: 'Quick', does: 'Whatever is in it rests a fifth less.' } };
 /** Notes come from bosses and from people, so a slot is worth a few bosses. */
 export const placeCost = (step: number) => (step === 1 ? 20 : 60);
 export function raise(s: Shelf, slot: number) { const n = s.places[slot]; if (n >= PLACE_TOP || s.notes < placeCost(n)) return false; s.notes -= placeCost(n); s.places[slot]++; return true; }

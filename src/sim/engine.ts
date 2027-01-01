@@ -1,13 +1,14 @@
 import {
   type Cast, type FoeId, type GearId, type JobId, type Rule, type SkillId, type WorkId,
   type Grip, type WeaponId, WEAPONS, WEAPON_IDS,
-  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, TOUGHER, type RegionId, growth, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
+  FIRST, FOES, GRUB, JOBS, JOBS_LEVEL, JOB_PACE, PERKS, RANK, REGIONS, type RegionId, killsFor, OFFLINE_CAP_S, MARKS, MARK_REST, RAGE_AFTER, SKILLS, SKILL_IDS, SLOT_LEVELS, STOPS_A, TICK, TWIST_AT, markOf,
   BOSS_EVERY, WORK_IDS, bossFor, lookOf, regionAt, roomOf, isBossMile, xpFor,
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
-import { CARDS, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, works as suits } from './library';
+import { CARDS, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
+import { OLD_PAY, leftAt, toughness } from './footing';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
@@ -28,6 +29,8 @@ export interface Fighter {
   belly?: number; louder?: number; twofold?: boolean;
   /** For his passives: seconds behind the lid, seconds until the second stitch, spare health, blows remembered, whether the next swing follows a skill, what he threw last. */
   cover?: number; stitch?: number; crust?: number; grudge?: number; follow?: boolean; last?: string;
+  /** What he has already used in this fight. */
+  begun?: SkillId[];
   /** A skill the player tapped; it goes next, ahead of the others. */
   queued: SkillId | null;
   guard: number;
@@ -181,10 +184,10 @@ export type Event =
   | { t: 'foeDrain'; amount: number } | { t: 'regrow'; amount: number }
   | { t: 'spike'; amount: number } | { t: 'wrench'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
-  | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number } | { t: 'form'; id: FormId } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
+  | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number } | { t: 'form'; id: FormId } | { t: 'learn'; id: SkillId; /** It went into an empty slot. */ put?: boolean } | { t: 'mark'; id: SkillId; mark: number }
   | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number; helped?: boolean } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; make: Make } | { t: 'rare'; id: FindId } | { t: 'kept'; id: KeepId; from: SpotId; last: boolean } | { t: 'helped'; job: WorkId } | { t: 'roof' } | { t: 'eat'; amount: number }
   | { t: 'full' } | { t: 'turn'; id: FormId } | { t: 'shrink'; id: FormId }
-  | { t: 'level'; level: number; unlocked: string[] }
+  | { t: 'level'; level: number; unlocked: string[]; /** Which of those went into an empty slot. */ put: string[] }
   | { t: 'mile'; mile: number } | { t: 'bossReady' } | { t: 'down'; boss: boolean };
 
 export function newGame(seed = 7): State {
@@ -241,26 +244,26 @@ function rand(s: State): number {
 const ate = (s: State, id: SupperId) => !!s.suppers?.some((m) => m.id === id);
 /** What supper does as a fight begins. */
 function opening(s: State, e: Enemy) {
-  { const f = s.party[0]; Object.assign(f, { nth: 0, grudge: 0, cover: 0, belly: 0, follow: false }); f.slots.forEach((x, i) => { if (x && (s.steps?.[i] ?? 1) >= BREAK_AT.ready) f.cds[x.skill] = 0; }); } if (ate(s, 'omelette')) s.party[0].cds = {};
+  { const f = s.party[0]; Object.assign(f, { nth: 0, grudge: 0, cover: 0, belly: 0, follow: false, begun: [] }); f.slots.forEach((x, i) => { if (x && (s.steps?.[i] ?? 1) >= BREAK_AT.ready) f.cds[x.skill] = 0; }); } if (ate(s, 'omelette')) s.party[0].cds = {};
   for (const m of s.suppers ?? []) if (m.id === 'cap') { e.burn = 8; e.burnPower = might(s) * 0.55; }
 }
 
 export function makeEnemy(id: FoeId, mile: number): Enemy {
-  const f = FOES[id], hp = Math.round(62 * growth(mile, ...TOUGHER.hp) * f.hp);
-  return { id, hp, maxHp: hp, dmg: 7 * growth(mile, ...TOUGHER.dmg) * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+  const f = FOES[id], by = toughness(id, mile), hp = Math.round(62 * by.hp * f.hp);
+  return { id, hp, maxHp: hp, dmg: 7 * by.dmg * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
 }
 
 function spawn(s: State, ev: Event[]) {
   let id: FoeId;
   if (s.bossRun) id = bossFor(s.mile);
-  // the neighbours have heard about him: a place he goes back to fights as hard as the deepest room, and pays as well
+  // a place he goes back to is as he left it
   else if (s.place) { const { foes } = placeOf(s); id = foes[Math.floor(rand(s) * foes.length)]; }
   else {
     // each room opens with a new face, then mixes in the ones already met
     const { foes } = regionAt(s.mile), room = roomOf(s.mile);
     id = !s.kills && room <= foes.length ? foes[room - 1] : foes[Math.floor(rand(s) * Math.min(room, foes.length))];
   }
-  s.enemy = makeEnemy(id, s.mile);
+  s.enemy = makeEnemy(id, s.place && !s.bossRun ? leftAt(s.mile, s.place) : s.mile);
   s.mode = 'fight';
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
@@ -379,7 +382,7 @@ function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) 
   const e = s.enemy!, time = SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers') ? 0
     // standing still cannot be hurried, and a foe that cannot move does not need waiting for
     : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast / haste(f, s);
-  f.cds[id] = restOf(s, id);
+  f.cds[id] = restOf(s, id) * (f.begun?.includes(id) ? 1 : ate(s, 'omelette') ? 0 : placeLevel(s, id) >= BREAK_AT.ready ? 0.5 : 1); f.begun = [...(f.begun ?? []), id];
   f.casting = { id, left: time, total: time, manual }; f.wound = true;
   ev.push({ t: 'cast', id, time });
 }
@@ -488,7 +491,7 @@ function lands(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev:
 }
 /** Something he has done, rather than beaten or paid for, has taught him this. */
 export function deed(s: State, id: SkillId, ev: Event[]) {
-  if (s.learnt?.includes(id)) return; s.learnt = [...(s.learnt ?? []), id]; s.freshSkills = [pageOf(id)!.id, ...(s.freshSkills ?? [])]; ev.push({ t: 'learn', id });
+  if (s.learnt?.includes(id)) return; s.learnt = [...(s.learnt ?? []), id]; s.freshSkills = [pageOf(id)!.id, ...(s.freshSkills ?? [])]; ev.push({ t: 'learn', id, put: tuck(shelfOf(s), pageOf(id)!.id) });
 }
 
 /** What his passives add to a learnt skill. */
@@ -738,7 +741,7 @@ const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 
 function win(s: State, e: Enemy, ev: Event[]) {
   pockets(s, ev);
-  const r = FOES[e.id].reward;
+  const r = FOES[e.id].reward * (s.place ? OLD_PAY : 1);
   const gold = Math.round(paid(s.mile) * r * (works(s, 'merchant') ? 1.15 : 1) * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold') * (ate(s, 'chowder') ? 1.25 : 1));
   // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
   const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));
@@ -751,7 +754,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   if (FOES[e.id].mend) s.party[0].hp = Math.min(maxHp(s), s.party[0].hp + Math.round(maxHp(s) * FOES[e.id].mend!));
   if (placeOf(s).perk === 'grub' && !s.bossRun && rand(s) < PERKS.grub.by) s.grub = (s.grub ?? 0) + 1;
   const lesson = SKILL_IDS.find((k) => SKILLS[k].from === e.id && !FROM_SACK.some((x) => x === k));
-  if (lesson && !unlocked(s, lesson) && s.beaten[e.id]! >= (SKILLS[lesson].wins ?? 1)) { s.learnt = [...(s.learnt ?? []), lesson]; s.freshSkills = [pageOf(lesson)!.id, ...(s.freshSkills ?? [])]; ev.push({ t: 'learn', id: lesson }); }
+  if (lesson && !unlocked(s, lesson) && s.beaten[e.id]! >= (SKILLS[lesson].wins ?? 1)) { s.learnt = [...(s.learnt ?? []), lesson]; s.freshSkills = [pageOf(lesson)!.id, ...(s.freshSkills ?? [])]; ev.push({ t: 'learn', id: lesson, put: tuck(shelfOf(s), pageOf(lesson)!.id) }); }
   if (works(s, 'cook')) mend(s, s.party[0], maxHp(s) * 0.15, ev);
   if (works(s, 'ladle') && rand(s) < 0.25) s.scrap = (s.scrap ?? 0) + 1;
   for (const k of ITEM_IDS) if (ITEMS[k].wins && ITEMS[k].foe === e.id && s.beaten[e.id]! >= ITEMS[k].wins!) bring(s, k, ev);
@@ -759,11 +762,9 @@ function win(s: State, e: Enemy, ev: Event[]) {
   finds(s, ev);
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
-    s.level++; s.freshSkills = [...SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level && !SKILLS[k].card).map((k) => pageOf(k)!.id), ...(s.freshSkills ?? [])];
+    s.level++; const fresh = SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level && !SKILLS[k].card); s.freshSkills = [...fresh.map((k) => pageOf(k)!.id), ...(s.freshSkills ?? [])];
     for (const f of s.party) f.hp = maxHp(s);
-    ev.push({ t: 'level', level: s.level, unlocked: [
-      ...SKILL_IDS.filter((k) => SKILLS[k].unlock === s.level && !SKILLS[k].card).map((k) => SKILLS[k].name),
-    ] });
+    ev.push({ t: 'level', level: s.level, unlocked: fresh.map((k) => SKILLS[k].name), put: fresh.filter((k) => tuck(shelfOf(s), pageOf(k)!.id)).map((k) => SKILLS[k].name) });
   }
   follow(s, ev);
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
@@ -782,7 +783,7 @@ function grow(s: State, ev: Event[]) {
   for (const id of Object.keys(FORM_AT) as FormId[]) if (s.mile > FORM_AT[id] && !s.forms?.includes(id)) { s.forms = [...(s.forms ?? []), id]; s.form ??= id; ev.push({ t: 'form', id }); }
 }
 /** Whatever his points bring on the way to what he wants. */
-function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id }); }
+function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id, put: s.party[0].slots.some((x) => x?.skill === id) }); }
 /** Every region's foes carry something of their own, and give it up after so many of them. */
 function hunt(s: State, ev: Event[]) {
   const land = placeOf(s).id, [id] = leftIn(land, s.things); if (!id) return;
@@ -1163,7 +1164,7 @@ export function challenge(s: State): boolean {
   return true;
 }
 
-export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number; grub: number; scrap: number; /** Suppers cooked and alterations made. */ made: number; found: ItemId[]; notes: number; rare: FindId[]; kept: KeepId[] }
+export interface Away { seconds: number; gold: number; xp: number; kills: number; levels: number; miles: number; grub: number; scrap: number; /** Suppers cooked and alterations made. */ made: number; found: ItemId[]; /** Skills he picked up. */ learnt: string[]; notes: number; rare: FindId[]; kept: KeepId[] }
 
 /** What the relic skills became, for saves made while there were relics. */
 const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 'sharpen', idol: 'bite', soul: 'rummage' };
@@ -1231,8 +1232,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
 /** Play out time away with the real rules, capped, and without starting boss fights. */
 export function catchUp(s: State, seconds: number): Away {
   const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, mile: s.mile, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
-  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0, grub: 0, scrap: 0, made: 0, notes: 0, found: [], rare: [], kept: [] };
-  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.made++; else if (e.t === 'rare') away.rare.push(e.id); else if (e.t === 'kept') away.kept.push(e.id); else if (e.t === 'thing') away.found.push(e.id); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
+  const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, miles: 0, grub: 0, scrap: 0, made: 0, notes: 0, found: [], learnt: [], rare: [], kept: [] };
+  for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.made++; else if (e.t === 'rare') away.rare.push(e.id); else if (e.t === 'kept') away.kept.push(e.id); else if (e.t === 'thing') away.found.push(e.id); else if (e.t === 'learn') away.learnt.push(SKILLS[e.id].name); else if (e.t === 'level') away.learnt.push(...e.unlocked); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
   away.levels = s.level - from.level; away.miles = s.mile - from.mile; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap; away.notes = (s.notes ?? 0) - from.notes;
   return away;
 }

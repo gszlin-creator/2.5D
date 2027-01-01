@@ -33,7 +33,7 @@ describe('the first batch of skills', () => {
   it('trips whatever starts a big move, with any weapon', () => { for (const hand of ['cleaver', 'spade', 'wraps'] as ItemId[]) { const ev = run(bout(hand, 'wire'), 8); expect(ev.some((e) => e.t === 'stagger'), hand).toBe(true); expect(ev.some((e) => e.t === 'foeHeavy'), hand).toBe(false); } });
   it('teaches what he has done, once', () => {
     const s = newGame(); Object.assign(s, { level: 9, mile: 8 }); s.mode = 'fight'; s.enemy = makeEnemy('crab', 8); s.enemy.hp = s.enemy.maxHp = 1e6; const f = s.party[0]; f.slots = [null, null, null, null]; f.hp = 1e5;
-    const ev = run(s, 20).filter((e) => e.t === 'learn'); expect(ev).toEqual([{ t: 'learn', id: 'stuck' }]); expect(unlocked(s, 'stuck')).toBe(true);
+    const ev = run(s, 20).filter((e) => e.t === 'learn'); expect(ev).toEqual([{ t: 'learn', id: 'stuck', put: false }]); expect(unlocked(s, 'stuck')).toBe(true);
     const q = newGame(); q.mode = 'fight'; q.enemy = makeEnemy('cutpurse', 1); q.enemy.hp = 1; q.party[0].hp = 5; expect(run(q, 2).some((e) => e.t === 'learn' && e.id === 'drink')).toBe(true);
   });
   it('has an answer for every weapon to everything the first two bosses do', () => { expect(SKILLS.lean.rules[0]).toBe('counter'); const s = bout('pick', 'wire'); s.enemy = makeEnemy('ferryman', 10); expect(run(s, 9).some((e) => e.t === 'foeDrain')).toBe(false); });

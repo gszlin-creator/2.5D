@@ -213,7 +213,7 @@ export class Panel {
     for (const e of ev) switch (e.t) {
       case 'level':
         if (e.unlocked.length) {
-          this.hint(`Level ${e.level}. New: ${e.unlocked.join(' and ')}.`, 6);
+          this.hint(`Level ${e.level}. New: ${e.unlocked.join(' and ')}.${e.put.length ? ` He had an empty slot, so ${e.put.length < e.unlocked.length ? `${e.put.join(' and ')} went` : e.put.length > 1 ? 'they went' : 'it went'} in.` : ''}`, 6);
           this.seen.add('goblin');
         }
         if (e.level === JOBS_LEVEL) { this.queue('There is other work going. See Jobs.', 7); this.seen.add('jobs'); }
@@ -231,7 +231,7 @@ export class Panel {
       case 'thing': { const k = ITEMS[e.id]; this.queue(`Found: ${k.name}. ${s.broken?.includes(k.id) ? 'It is broken. Mend it under Jobs, at the bench.' : `${k.gives}: ${k.says}`}`, 7); this.draw(); break; }
       case 'notes': this.queue(`${e.amount} study notes. They improve his skill slots, under Goblin.`, 5); break;
       case 'form': this.queue(`He can turn into ${FORMS[e.id].name === 'Hobgoblin' ? 'a hobgoblin' : 'a Fomorelin'} now. ${FORMS[e.id].fills} See His form, under Goblin.`, 7); this.draw(); break;
-      case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('goblin'); this.draw(); break; }
+      case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”${e.put ? ' It went into his empty slot.' : ''}`, 7); this.seen.add('goblin'); this.draw(); break; }
     }
   }
 
@@ -264,7 +264,7 @@ export class Panel {
     const now = looksOf(this.get()), won = (Object.keys(GEAR) as GearId[]).filter((id) => now[id] > this.had[id]); this.had = now;
     $('face').querySelector('canvas')?.replaceWith(face); this.cuts.clear(); this.walls.clear(); this.paid = false;
     document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); if (this.tab) this.arrange(); else this.pay();
-    if (won.length) this.queue(won.length > 1 ? 'New things to wear. He has put them all on.' : LOOK_NOTES[won[0]][now[won[0]] - 1], 5);
+    if (won.length) this.queue(won.length > 1 ? 'He has smartened himself up. It is only for show.' : LOOK_NOTES[won[0]][now[won[0]] - 1], 5);
   }
   private cuts = new Map<string, HTMLCanvasElement>();
   /** Him as he stands now, with whatever he is holding. Each picture is drawn the first time it is wanted. */
@@ -279,7 +279,7 @@ export class Panel {
     const time = [h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minute${m > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
     const all = ([['Foes beaten', a.kills], ['Rooms cleared', a.miles], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Suppers and upgrades', a.made], ['Study notes', a.notes]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]), found = [...a.found.map((k) => [ITEMS[k].name, '1']), ...[...new Set(a.rare)].map((k) => [FINDS[k].name, `${a.rare.filter((x) => x === k).length}`]), ...a.kept.map((k) => [KEEPS[k].name, '1'])];
     const list = (l: string[][]) => make(`<ul class="tally">${l.map(([k, v]) => `<li class="bk-card"><b>${k}</b><span>${v}</span></li>`).join('')}</ul>`), body = make('<div class="body bk lv1"></div>');
-    body.append(front('Still alive', 'You were gone. I kept a tab.', this.him('lamp')), make(`<p class="sum">${a.gold ? `<b>+${short(a.gold)}</b> gold in` : `<b>${was}</b> for`} ${time || 'no time at all'}</p>`)); if (all.length) body.append(list(all)); if (found.length) body.append(group('What he found'), list(found));
+    body.append(front('Still alive', 'You were gone. I kept a tab.', this.him('lamp')), make(`<p class="sum">${a.gold ? `<b>+${short(a.gold)}</b> gold in` : `<b>${was}</b> for`} ${time || 'no time at all'}</p>`)); if (all.length) body.append(list(all)); if (found.length) body.append(group('What he found'), list(found)); if (a.learnt.length) body.append(group('What he learnt'), list(a.learnt.map((k) => [k, 'New'])));
     const end = make('<div class="bk-acts end"></div>'); end.append(act('gold', 'Back to business', () => slam(d.querySelector('[data-boards]')!, () => d.close()))); body.append(end);
     d.className = 'panel'; d.replaceChildren(body, make('<div data-boards aria-hidden="true"></div>'));
     d.setAttribute('aria-label', 'While you were away'); d.dataset.layout = this.layout;

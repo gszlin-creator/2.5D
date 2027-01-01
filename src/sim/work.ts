@@ -53,7 +53,7 @@ export const SUPPERS: Record<SupperId, Supper> = {
   eel: { id: 'eel', needs: ['eel'], name: 'Eel by Lamplight', text: 'His gear skills are ready half as fast again.', quip: 'Turn the lamp down and it gets shy.', suits: ['grave', 'change', 'reel'] },
   egg: { id: 'egg', needs: ['egg'], name: 'Egg on Everything', text: 'Tantrum, Sharpen and Rummage need only half their rest.', quip: 'Mostly on me.', suits: ['frenzy', 'sharpen', 'rummage'] },
   cap: { id: 'cap', needs: ['cap'], name: 'Hot Cap Broth', text: 'Every foe starts the fight alight, and whatever he sets alight burns 4 seconds longer.', quip: 'Serves one. Burns several.', suits: ['gale', 'coals', 'bite'] },
-  omelette: { id: 'omelette', needs: ['eel', 'egg'], name: 'Eel Omelette', text: 'He starts every fight with all his skills rested.', quip: 'It folds itself.', suits: [] },
+  omelette: { id: 'omelette', needs: ['eel', 'egg'], name: 'Eel Omelette', text: 'In every fight, each skill is ready again at once after its first use.', quip: 'It folds itself.', suits: [] },
   devilled: { id: 'devilled', needs: ['egg', 'cap'], name: 'Devilled Egg', text: 'Red and violet moves hurt him a quarter less.', quip: 'Name on the shell and everything.', suits: [] },
   chowder: { id: 'chowder', needs: ['cap', 'eel'], name: 'Goldtooth Chowder', text: 'Foes carry a quarter more gold.', quip: 'Chew carefully. That is the gold part.', suits: [] },
 };
