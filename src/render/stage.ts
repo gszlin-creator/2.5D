@@ -21,6 +21,7 @@ import type { Clay } from './clay';
 import { type Model, type Pose, still } from './rig';
 import { Loose } from './loose';
 import type { Building } from './painted';
+import { type Nook, feet, useNook } from './shade';
 import { type Site, SITES } from './sites';
 import { FINDS, KEEPS, type SpotId } from '../sim/work';
 import { ITEMS } from '../sim/hoard';
@@ -125,6 +126,9 @@ const EMBER = new THREE.Color(1, 0.42, 0.1), GOLD = new THREE.Color(1, 0.78, 0.3
 
 const LAMPLIGHT = new THREE.Color(0xff9c48), C2 = new THREE.Vector3();
 type Say = (what: string | number, kind: Kind, x: number, y: number, o?: Told) => void;
+
+/** A room works its shade out in a space of its own, and brings it along when it is put up. */
+const shadeOf = (site: Site) => { const q = site.group.children.find((c) => c.userData.nook)?.userData.nook as Nook | undefined; return q && { ...q, at: q.at.clone().add(site.group.position) }; };
 
 export class Stage {
   private gl: THREE.WebGLRenderer;
@@ -293,7 +297,7 @@ export class Stage {
     this.loose.clear(); this.job = job; this.site = null; this.toil = 0; this.world.group.visible = true; this.world.host(null);
     if (!job) return this.dress(undefined);
     const site = this.place(spot!)!;
-    this.site = site; this.dress(site.view); site.group.visible = true; this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
+    this.site = site; this.dress(site.view); site.group.visible = true; useNook(shadeOf(site)); this.x = site.spot.x; this.turn = site.turn; this.dir.set(Math.sin(site.turn), Math.cos(site.turn));
     this.world.host(site.plot); this.world.group.visible = !!site.region; this.world.enter(site.region ?? 'pit', this.x, true); this.world.showRing(null, site.clear ? { x: site.spot.x, z: site.spot.z, r: site.clear } : undefined);
     this.anim.until = 0; this.look.x = 0; this.drawn = -1;
   }
@@ -1027,6 +1031,8 @@ export class Stage {
       if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.22 : 0.5; }
       this.art.low = this.stand; (this.motes.geometry as THREE.BufferGeometry).setDrawRange(0, this.stand && foe ? mp.count >> 1 : mp.count); this.world.hush(this.stand && !!foe);
       if (!view) { const s = this.stood2, p1 = this.foeAt; if (this.stand) { s.a.set(at.x, at.z, 2.6); s.b.set(p1.x, p1.z, foe ? 1.8 + (foe.giant ? foe.tall * 0.55 : 1.2) : 0.01); } v.stand = this.stand ? s : undefined; env.uClear.value = this.layered ? 1 : 0; env.uStandA.value.copy(s.a); env.uStandB.value.copy(s.b); if (!this.stand) env.uStandA.value.z = 0; }
+      // what stands on the ground shades it
+      { const Y = at.y + (site ? 0 : 0.02), flat = (x: number, z: number) => (site ? Y : height(x, z) + (this.ringX !== null && Math.hypot(x - this.ringX, z - roadZ(this.ringX)) < 4.4 ? 0.12 : 0.02)); feet([{ mesh: hero.mesh, wide: this.high ** 0.7, reach: this.shape ? this.high : 0.5 }, ...(foe && foe.u.gone.value < 0.4 ? [{ mesh: foe.mesh, wide: Math.min(2.6, Math.max(1, foe.tall * 0.6)) }] : [])], flat); }
       this.lens.render(this.scene, this.cam, v, b, view ? [0, 0] : this.slide);
     }
 

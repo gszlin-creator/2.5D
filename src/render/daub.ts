@@ -5,6 +5,7 @@ import type { Looks } from './goblin-gear';
 import type { Ink } from './ink';
 import { bake, FOOT, type Model as Creature, type Pose } from './rig';
 import { Kit, type Model, Pour } from './scenery';
+import { Cells } from './shade';
 import { env, sceneryMaterial } from './surface';
 
 /* What a scene seen through the Lens is made of: calm rock in big broken slabs, leaves that take light one by one, water
@@ -52,7 +53,10 @@ export class Still {
   }
   /** eye: the camera in the scene's own space. mirror: height of the water, if there is any. */
   *done(eye: THREE.Vector3, mirror?: number): Generator<void, THREE.Group> {
-    const out = new THREE.Group(), eyes = mirror === undefined ? [eye] : [eye, new THREE.Vector3(eye.x, 2 * mirror - eye.y, eye.z)], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    const out = new THREE.Group();
+    // the soft shade where things meet comes with every room, without being asked for: `nook` is for whoever shows it
+    const cells = new Cells(new THREE.Vector3(-9, -3, -9), new THREE.Vector3(11, 7, 4)); for (const { g } of this.all) yield* cells.stand(g); out.userData.nook = yield* cells.done();
+    const eyes = mirror === undefined ? [eye] : [eye, new THREE.Vector3(eye.x, 2 * mirror - eye.y, eye.z)], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     for (const shadow of [true, false]) {
       const some = this.all.filter((x) => x.shadow === shadow); if (!some.length) continue;
       const total = some.reduce((q, { g }) => q + g.attributes.position.count, 0), geo = new THREE.BufferGeometry(), idx: number[] = []; let at = 0;

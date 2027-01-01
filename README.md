@@ -86,8 +86,20 @@ Every new place is held to this before it goes live.
 2. The fight, the middle and the far distance differ in brightness, not only in softness. The middle is sharp but plainer, darker and cooler; the far is pale and simple. They still come apart with the colour taken out.
 3. Every stone, crate and pillar reads as one shape, and nothing slides over the ground as he walks. Mess is welcome: paint wear, dirt and broken joints onto the ground so they hold still, and never let light cut the pattern. A road is always clearly a road.
 4. Judge every place moving, not only as a still.
+5. Every place has the soft painted shade where things meet the ground, walls and each other. It holds still as he walks.
 
 In code: `layered` in `stage.ts` (off only to compare), `Air.layers` in `lens.ts` for where the middle and far begin, measured from the focal plane, and `uClear` in `world.ts`, which takes light and tone once for each paving stone, at its centre. Ground marks alpha 0.9 so the lens does not cut its light into steps a second time. The three job rooms bring their own view and are not touched by it.
+
+### The soft shade
+
+`src/render/shade.ts` darkens the places light hardly gets to: under a table, along the foot of a wall, behind a crate. It is worked out once from the shapes themselves, into a block of cells (six to the unit) that stands still in the world, and is shown in three flat cool steps. Open ground is never darkened.
+
+- A new place gets it without asking. A room built with `Still`, a town built with `Town` and any stretch of road work theirs out as they are put up. `test/shade.test.ts` fails for a place in `SITES`, or a town, that has none; a place built some other way has to fill `Cells` itself and hand the result to `useNook`.
+- `Town.done` is told which part of the town he walks through. Its `ease` softens a place by hand: a staircase is all corners and goes dull without it.
+- The road is shaded a few thousandths of a second at a time, two stretches or more ahead of him.
+- Feet are round marks, set every picture by `feet`, which finds whatever touches the ground on any body. Nobody needs to list them.
+- What swings, burns or is moved about on its own throws none. A boss ring clears the shade of whatever it hides.
+- `tools/shade.html` draws any place with the shade off and on, from the same instant.
 
 ### Everything is seen through the Lens
 
