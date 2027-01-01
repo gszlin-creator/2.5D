@@ -106,20 +106,20 @@ export class Reach {
     const w = new THREE.Vector3().crossVectors(n, this.pole).normalize(), d1 = K.clone().sub(H).normalize(), d2 = A.clone().sub(K).normalize(), w1 = w.clone().addScaledVector(d1, -w.dot(d1)).normalize(), w2 = w.clone().addScaledVector(d2, -w.dot(d2)).normalize();
     const own = (j: Joint) => { root.getWorldQuaternion(q0).invert(); return j.getWorldQuaternion(new THREE.Quaternion()).premultiply(q0); }; this.rp = own(from).invert(); this.b1 = basis(d1, w1).invert(); this.b2 = basis(d2, w2).invert(); this.r1 = own(this.up); this.r2 = own(this.mid); this.r3 = own(this.end);
   }
-  /** Puts the tip at `to` in the root's space. heel: how far the wrist or hock is tipped up over it. Returns how stretched it is. */
-  solve(to: THREE.Vector3, dt: number, heel = 0, yaw = 0, turn?: THREE.Quaternion) {
+  /** Puts the tip at `to` in the root's space. heel: how far the wrist or hock is tipped up over it. bend: which way the elbow points, if not as it was made. Returns how stretched it is. */
+  solve(to: THREE.Vector3, dt: number, heel = 0, yaw = 0, turn?: THREE.Quaternion, bend?: THREE.Vector3) {
     const { root, from } = this; from.updateWorldMatrix(true, false); inv.copy(root.matrixWorld).invert(); m0.copy(from.matrixWorld).premultiply(inv); const H = this.up.position.clone().applyMatrix4(m0); root.getWorldQuaternion(q0).invert(); const Q = from.getWorldQuaternion(new THREE.Quaternion()).premultiply(q0), delta = Q.clone().multiply(this.rp);
     const max = this.len * 0.995, F = new THREE.Quaternion(); let A = new THREE.Vector3(), d = 0;
     for (let i = 0; i < 2; i++) { F.setFromEuler(new THREE.Euler(heel, yaw, 0, 'YXZ')); if (turn) F.copy(turn); A = to.clone().sub(v0.copy(this.foot).applyQuaternion(F)); d = A.distanceTo(H); if (turn || d < max * 0.965 || this.foot.lengthSq() < 1e-5) break; heel += Math.min(0.9, (d / max - 0.965) * 5); }
     const over = d / max, n = A.sub(H).divideScalar(Math.max(d, 1e-5)); d = clamp(d, Math.abs(this.l1 - this.l2) * 1.02 + 0.01, max);
-    const p = this.pole.clone().applyQuaternion(delta); p.addScaledVector(n, -p.dot(n));
+    const p = bend ? bend.clone() : this.pole.clone().applyQuaternion(delta); p.addScaledVector(n, -p.dot(n));
     // which way it bends is remembered, and carried along as the limb swings, so that one that passes across its own elbow rolls over instead of snapping
     const was = this.bent; if (dt > 0) { was.applyQuaternion(q1.setFromUnitVectors(this.aim, n)).addScaledVector(n, -was.dot(n)); if (was.lengthSq() < 1e-4) was.copy(p); was.normalize(); const sure = p.length(); if (sure > 1e-3) { p.divideScalar(sure); const a = Math.atan2(X.crossVectors(was, p).dot(n), was.dot(p)), most = dt * 9 * clamp(sure * 2.5); was.applyAxisAngle(n, clamp(a * Math.min(1, dt * 40), -most, most)); } p.copy(was); } else { if (p.lengthSq() < 1e-4) p.set(0, 0, 1).addScaledVector(n, -n.z); was.copy(p.normalize()); }
     this.aim.copy(n);
     const c = clamp((this.l1 * this.l1 + d * d - this.l2 * this.l2) / (2 * this.l1 * d), -1, 1), s = Math.sqrt(1 - c * c); U.copy(n).multiplyScalar(c).addScaledVector(p, s); W.crossVectors(n, p).normalize();
     const K = H.clone().addScaledVector(U, this.l1), a = basis(U, W).multiply(this.b1).multiply(this.r1); v1.copy(H).addScaledVector(n, d).sub(K).normalize(); const b = basis(v1, W).multiply(this.b2).multiply(this.r2), e = F.multiply(this.r3);
-    // and nothing with muscles on it turns faster than this, however late it is
-    const most = dt > 0 ? dt * 32 : 9, go = (j: Joint, to: THREE.Quaternion) => { j.quaternion.rotateTowards(to, most); };
+    // and nothing with muscles on it turns faster than this, however late it is, except to keep hold of a tool
+    const most = dt > 0 ? dt * (bend ? 40 : 32) : 9, go = (j: Joint, to: THREE.Quaternion) => { j.quaternion.rotateTowards(to, most); };
     go(this.up, Q.invert().multiply(a)); go(this.mid, q1.copy(a).invert().multiply(b)); go(this.end, q1.copy(b).invert().multiply(e));
     return over;
   }
