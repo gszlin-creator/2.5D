@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { daub, poured, type Place } from '../render/daub';
 import { Kit, type Model, box, lathe, beam } from '../render/scenery';
+import { Cells, type Nook } from '../render/shade';
 import { rng } from '../render/textures';
 
 /* Things to build a town out of when the camera walks about in it. Unlike a room, which is only ever seen from one side,
@@ -27,7 +28,10 @@ export class Town {
   post(x: number, y: number, z: number, side = 1, tall = 2.7) {
     this.put(new Kit(0, 0).add('iron', [lathe([[0.02, 0], [0.2, 0.02], [0.18, 0.14], [0.07, 0.22], [0.05, tall], [0.09, tall + 0.05], [0.01, tall + 0.22]], 8), beam([0, tall - 0.12, 0], [side * 0.5, tall + 0.05, 0], 0.045)], { c: '3c4244' }).lantern(side * 0.5, tall, 0, 0.75), { x, y, z }); return this.lamp([x + side * 0.5, y + tall - 0.35, z + 0.1]);
   }
-  *done(): Generator<void> {
+  /** The soft shade where things meet. It is part of every town: all it has to be told is which part he walks through. ease: see Cells. */
+  nook: Nook | null = null;
+  *done(lo: THREE.Vector3, hi: THREE.Vector3, ease?: (x: number, y: number, z: number, v: number) => number): Generator<void> {
+    { const cells = new Cells(lo, hi); for (const [key, list] of this.blocks) if (!key.startsWith('far') && key.endsWith('1')) for (const g of list) yield* cells.stand(g); this.nook = yield* cells.done(ease); }
     for (const [key, list] of this.blocks) { const m = new THREE.Mesh(mergeGeometries(list), daub); list.forEach((g) => g.dispose()); m.geometry.computeBoundingSphere(); m.castShadow = !key.startsWith('far') && key.endsWith('1'); m.receiveShadow = true; this.group.add(m); if (!key.startsWith('far')) this.solid.push(m); yield; }
     this.blocks.clear();
   }

@@ -5,7 +5,7 @@ import { type Item, model } from './models';
 import { LOOKS, type Look } from './regions';
 import { Pour } from './scenery';
 import { CALM, type Glim, HEAD, LIGHT, MIST, STRIP, type Shade, TAIL, TILE, env, layer, lightMap, scenery } from './surface';
-import { SHADE } from './shade';
+import { RoadShade, SHADE, useNook } from './shade';
 import { leafCard, plantAtlas, rng, softGlow } from './textures';
 
 /* The underworld is one endless road along +x, built from recycled chunks. The same height and road
@@ -115,7 +115,7 @@ function plantMaterial() {
         transformed.x+=sway*position.y*2.;
         transformed*=step(uRing.z,distance(wp,uRing.xy));
         vec4 lm=lightAt(wp);vGlow=burn(lm.rgb)*(.35+position.y*1.2);vW=(modelMatrix*vec4(ip+transformed,1.)).xyz;`)
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(.62,1.04,clamp(position.y*2.1,0.,1.))*mix(shaded((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz+vec3(0.,.12,0.),vec3(0.,1.,0.)),vec3(1.),clamp(position.y,0.,1.)*.6);');
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(.62,1.04,clamp(position.y*2.1,0.,1.))*mix(dusk(hemmed((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz+vec3(0.,.12,0.),vec3(0.,1.,0.))),vec3(1.),clamp(position.y,0.,1.)*.6);');
     leafy(s);
   };
   return m;
@@ -224,6 +224,8 @@ export class World {
   lampsLit = 1;
   readonly group = new THREE.Group();
   readonly lamps: THREE.Vector3[] = [];
+  /** The soft shade where things meet, laid with every stretch. */
+  readonly shade = new RoadShade(STRIP.len, CHUNK);
   private chunks: Chunk[] = [];
   private plot: Plot | null = null;
   private ringMesh: THREE.Mesh;
@@ -254,7 +256,7 @@ export class World {
         fill(i) { for (const _ of this.build(i)); },
         // in three parts, so that laying a new stretch never takes long enough to be felt
         *build(i) {
-          this.i = i; this.region = world.region; group.visible = false;
+          world.shade.drop(this.i); world.unshaded.delete(this.i); this.i = i; this.region = world.region; group.visible = false;
           const look: Look = LOOKS[this.region], x0 = i * CHUNK, r = rng(i * 7919 + 17), p = land.attributes.position, plot = world.plot;
           tone.uDirt.value.copy(rgb(look.dirt)); tone.uMoss.value.copy(rgb(look.moss)); tone.uRock.value.copy(rgb(look.rock)); tone.uPaving.value.copy(rgb(look.paving)); tone.uPave.value = look.pave; tone.uWide.value = look.wide;
           group.position.x = x0;
@@ -293,6 +295,7 @@ export class World {
           for (let k = 0; k < look.teeth; k++) set(k % 2 ? 'teeth0' : 'teeth1', r() * CHUNK, -6.5 - r() * 8, { y: 0.4 + r() * 2, turn: r() * 6.28, s: 0.9 + r() * 0.4 });
           // the enormous things come last, so that the shadow lamp, which cannot reach them, can stop short
           pour.near(); for (const f of later) f();
+          yield; yield* world.shade.lay(i, pour.geometry, height);
           pour.pour(); if (world.ringMesh.visible) pour.part(ring.value.x, ring.value.y, ring.value.z - 0.1);
 
           yield;
@@ -323,7 +326,7 @@ export class World {
             bushes.setColorAt(bushes.count, C.setRGB(c[0] * v, c[1] * v, c[2] * v)); put(bushes, x, height(x + x0, z), z, 0.7 + r() * 0.6, r() * 6.28);
           }
           for (const m of [plants, bushes]) { m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; }
-          world.shine(i); group.visible = true;
+          world.shine(i); world.unshaded.add(i); group.visible = true;
         },
       });
     }
@@ -465,11 +468,12 @@ export class World {
       for (let i = first; i < first + COUNT; i++) {
         if (this.chunks.some((c) => c.i === i)) continue;
         const c = this.chunks.find((c) => !(c.i >= first && c.i < first + COUNT))!;
-        if (cold) { c.fill(i); continue; }
+        if (cold) { c.fill(i); this.sudden = true; continue; }
         if (!this.laying) { this.laying = c.build(i); this.laying.next(); }
         break;
       }
     }
+    if (!this.plot?.alone) { useNook(this.shade.nook); if (this.group.visible) this.darken(x, this.sudden); this.sudden = false; }
     if (this.glowing) this.relight();
     const here = this.regionAt(x), look = LOOKS[here], air = AIRS[here], ease = (u: { value: number }, to: number) => { u.value += (to - u.value) * 0.02; };
     ease(this.flood, look.flood); ease(this.melt, look.melt); ease(env.uHaze, this.plot?.alone ? 0.05 : look.haze); ease(env.uWet, look.wet);
@@ -482,7 +486,17 @@ export class World {
     env.uMist.value.copy(mist).multiplyScalar(1.5);
     this.drift.uAt.value.set(x, -0.1, 0); this.drift.uKind.value.lerp(new THREE.Vector3(air.up, air.down, air.drift), 0.03); this.drift.uDust.value.copy(sun).multiplyScalar(0.32);
   }
+  /** Stretches whose shade is still to be worked out. It is done a few thousandths of a second at a time, the nearest first. */
+  private unshaded = new Set<number>(); private shading: Generator<void> | null = null;
+  private darken(x: number, all: boolean) {
+    const mid = x / CHUNK - 0.5, off = (i: number) => Math.abs(i - mid), end = performance.now() + 3;
+    while (this.unshaded.size || this.shading) {
+      if (!this.shading) { const i = [...this.unshaded].sort((a, b) => off(a) - off(b))[0]; if (all && off(i) > 1.2) return; this.unshaded.delete(i); this.shading = this.shade.shade(i); }
+      if (this.shading.next().done) this.shading = null; if (!all && performance.now() > end) return;
+    }
+  }
   private laying: Generator<void> | null = null;
+  /** Everything in sight is new, so its shade cannot wait. */ private sudden = false;
   private lonely = false; private cleared: [number, number] | null = null;
 }
 const WHITE = new THREE.Color(1, 1, 1), STRAW = rgb('8a7a4a');

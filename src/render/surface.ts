@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { SHADE, shadeEnv } from './shade';
+import { SHADE, SHADE_FEET, shadeEnv } from './shade';
 import { rng } from './textures';
 
 /* What the underworld is made of. Every surface is painted once, on the graphics chip, into one stack of tiles: colour and
@@ -249,7 +249,7 @@ export { LIGHT, MIST };
 
 const HEAD = /* glsl */ `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray uSkin,uSlope;uniform float uWet;varying vec3 vW;${LIGHT}${MIST}${SHADE}
+uniform sampler2DArray uSkin,uSlope;uniform float uWet;varying vec3 vW;${LIGHT}${MIST}${SHADE}${SHADE_FEET}
 `;
 /** After three's own lights: the small ones, the wet, the mist. Needs alb, wn (world normal), slope and shine. */
 const TAIL = /* glsl */ `

@@ -5,6 +5,7 @@ import { SIZE } from '../render/goblin-bones';
 import { Lens, type Air } from '../render/lens';
 import { Solid } from '../render/solid';
 import type { Looks } from '../render/goblin-gear';
+import { feet, type Stander, keepShade, useNook } from '../render/shade';
 import { env, paintSurfaces } from '../render/surface';
 import type { Model, Pose } from '../render/rig';
 import { type Scene, STOPS, type StopId, gloomreach, gloomWay, ground } from './gloomreach';
@@ -26,7 +27,7 @@ const DARK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); DARK.n
 function borrow() {
   const { uLight, uFlame, uLamp, uSpore, uMist, uHaze, uWet, uRing, uClear, uStandA, uStandB, uT } = env, vecs = [uFlame, uLamp, uSpore, uMist, uRing, uStandA, uStandB].map((u) => { const v = u.value, was = v.clone(); return () => (v as THREE.Vector3).copy(was as THREE.Vector3); }), nums = [uHaze, uWet, uClear, uT].map((u) => { const was = u.value; return () => { u.value = was; }; }), light = uLight.value;
   uLight.value = DARK; uHaze.value = 0.5; uWet.value = 0; uClear.value = 0; uMist.value.set(0); for (const u of [uRing, uStandA, uStandB]) u.value.set(0, 0, 0);
-  return () => { uLight.value = light; for (const f of [...vecs, ...nums]) f(); };
+  const shade = keepShade(); return () => { shade(); uLight.value = light; for (const f of [...vecs, ...nums]) f(); };
 }
 
 export class Stroll {
@@ -53,7 +54,7 @@ export class Stroll {
   async raise(extras: Extra[], told: (k: number) => void) {
     const breathe = () => new Promise((f) => setTimeout(f)); let n = 0, since = performance.now(); const building = gloomreach();
     for (;;) { const q = building.next(); if (q.done) { this.city = q.value; break; } if (performance.now() - since > 40) { told(Math.min(0.7, ++n / 90)); await breathe(); since = performance.now(); } }
-    this.scene.add(this.city.group); let i = 0;
+    this.scene.add(this.city.group); useNook(this.city.town.nook); let i = 0;
     for (const e of extras) { const a = new Solid(e.make(), 1, true), size = e.size ?? 1; a.mesh.position.set(e.x, ground(e.x, e.z), e.z); a.mesh.scale.setScalar(size); a.show(e.turn, this.idle(i)); if (e.z < -3) a.mesh.traverse((m) => m.layers.set(1)); this.scene.add(a.mesh); this.folk.push({ ...e, a, tall: a.model.h * 0.8 * size, now: e.turn }); told(0.7 + (0.3 * ++i) / extras.length); await breathe(); }
     this.cam.layers.enable(1); this.resize();
   }
@@ -110,9 +111,11 @@ export class Stroll {
     // it steps by whole pixels, and the finished picture slides by what is left over
     const m = cam.matrixWorld.elements, q = cam.position, slide: [number, number] = [0, 0]; [0, 4].forEach((i, n) => { const a = (q.x * m[i] + q.y * m[i + 1] + q.z * m[i + 2]) * one, left = a - Math.round(a); slide[n] = -Math.round(left * this.lens.px); q.x -= (m[i] * left) / one; q.y -= (m[i + 1] * left) / one; q.z -= (m[i + 2] * left) / one; }); cam.updateMatrixWorld();
     this.near.set(at.x, at.y + 2, at.z); this.light(dt); const back = new THREE.Vector3(Math.sin(this.yaw + 0.6), 0, Math.cos(this.yaw + 0.6)); this.key.target.position.set(at.x, at.y + 0.6, at.z); this.key.position.set(at.x + back.x * 6, at.y + 9.5, at.z + back.z * 6);
-    this.city.water.mesh.visible = at.y < 3 || Math.abs(this.yaw) > 1; this.city.update(t); this.air.focus = D; this.gl.info.reset(); this.lens.render(this.scene, cam, this.air, undefined, slide);
+    this.city.water.mesh.visible = at.y < 3 || Math.abs(this.yaw) > 1; this.city.update(t); this.air.focus = D; this.gl.info.reset(); feet(this.standing(), ground); this.lens.render(this.scene, cam, this.air, undefined, slide);
     if (raw < 0.2) this.ms += (raw * 1000 - this.ms) * 0.04; if (t > 4 && this.ms > 23 && ++this.slow > 90) { this.slow = -1e9; this.lens.thrift(); }
   }
+  /** Him, and whoever is nearest: what stands on the ground shades it. */
+  private standing(): Stander[] { const him = this.hero.mesh, far = (f: There) => f.a.mesh.position.distanceToSquared(him.position); return [{ mesh: him, wide: 1, reach: 0.5 }, ...this.folk.filter((f) => f.a.mesh.visible && far(f) < 110).sort((a, b) => far(a) - far(b)).slice(0, 4).map((f) => ({ mesh: f.a.mesh, wide: 1.3 * (f.size ?? 1) }))]; }
   /** Where people are on the screen, for their names: feet, head, and how far they are from him. */
   names() {
     const q = new THREE.Vector3(), { w, h } = this.size, put = (p: THREE.Vector3, up: number) => { q.copy(p); q.y += up; q.project(this.cam); return [(q.x * 0.5 + 0.5) * w, (0.5 - q.y * 0.5) * h] as const; }, him = this.hero.mesh.position;
