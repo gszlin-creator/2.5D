@@ -9,17 +9,17 @@ import { ears, fill, fits, mono, mug, poster, spring, tone } from './mono';
    The grandeur is all stolen, so the ears stay on whatever is chosen, and the moon has a pair too. */
 const [INK, DEEP, BOTTLE, SAGE, VERDI, CREAM] = ramp('060d0c 0b1f1b 14382f 2c6a56 79b896 f8e8c0'), [BRASS, GOLD, BRIGHT] = ramp('7a4e1a d6a038 ffdf8a'), RED = ramp('4c0a10 a81c24 ff7a5c'), VIOLET = ramp('2a1450 6a38b4 c09aff');
 const B = 24, TAU = 6.28318;
-const hatch = (x: number, y: number, v: number, n = 5) => (((x + y * 2) % n) + n) % n < clamp(v) * n;
-const star = (s: Sheet, x: number, y: number, r: number, c: number) => s.fill((a, b) => (Math.sqrt(Math.abs(a - x)) + Math.sqrt(Math.abs(b - y)) <= Math.sqrt(r) ? c : 0), x - r, y - r, x + r + 1, y + r + 1);
-const disc = (s: Sheet, x: number, y: number, r: number, c: number | ((a: number, b: number, q: number) => number)) => s.fill((a, b) => { const q = Math.hypot(a + 0.5 - x, b + 0.5 - y); return q > r ? 0 : typeof c === 'number' ? c : c(a, b, q); }, x - r - 1, y - r - 1, x + r + 2, y + r + 2);
+export const hatch = (x: number, y: number, v: number, n = 5) => (((x + y * 2) % n) + n) % n < clamp(v) * n;
+export const star = (s: Sheet, x: number, y: number, r: number, c: number) => s.fill((a, b) => (Math.sqrt(Math.abs(a - x)) + Math.sqrt(Math.abs(b - y)) <= Math.sqrt(r) ? c : 0), x - r, y - r, x + r + 1, y + r + 1);
+export const disc = (s: Sheet, x: number, y: number, r: number, c: number | ((a: number, b: number, q: number) => number)) => s.fill((a, b) => { const q = Math.hypot(a + 0.5 - x, b + 0.5 - y); return q > r ? 0 : typeof c === 'number' ? c : c(a, b, q); }, x - r - 1, y - r - 1, x + r + 2, y + r + 2);
 /** A baroque sun: straight rays and wavy ones by turns. */
-const sun = (s: Sheet, x: number, y: number, r0: number, r1: number, n: number, turn: number, c: number, c2 = c) => s.fill((a, b) => {
+export const sun = (s: Sheet, x: number, y: number, r0: number, r1: number, n: number, turn: number, c: number, c2 = c) => s.fill((a, b) => {
   const dx = a + 0.5 - x, dy = b + 0.5 - y, r = Math.hypot(dx, dy); if (r < r0 || r > r1) return 0;
   const k = (r - r0) / (r1 - r0), q = ((Math.atan2(dy, dx) + turn) / TAU + 1) * n, i = Math.floor(q), odd = i % 2, long = odd ? 0.74 : 1; if (k > long) return 0;
   return Math.abs(q - i - 0.5 + (odd ? Math.sin(k * 9) * 0.1 : 0)) < 0.4 * (1 - k / long) ? (odd ? c2 : c) : 0;
 }, x - r1, y - r1, x + r1 + 1, y + r1 + 1);
 /** A stem that curls as it goes, with a tendril or a leaf at every turn. grow: how much of it is there. */
-function vine(s: Sheet, x: number, y: number, a: number, len: number, grow: number, c: number, side = 1, fat = 2) {
+export function vine(s: Sheet, x: number, y: number, a: number, len: number, grow: number, c: number, side = 1, fat = 2) {
   const put = (X: number, Y: number, f: number) => { for (let i = 0; i < f; i++) for (let j = 0; j < f; j++) s.set(X + i, Y + j, c); };
   const curl = (X: number, Y: number, A: number, d: number, k: number) => { for (let i = 0; i < 46 * k; i++) { A += d * (0.05 + i * 0.0068); X += Math.cos(A); Y += Math.sin(A); put(X, Y, i < 26 ? fat : 1); } if (k >= 1) disc(s, X, Y, 1.6 + fat * 0.3, c); };
   const leaf = (X: number, Y: number, A: number, k: number) => { for (let i = 0; i < 13 * k; i++) { const r = Math.sin((i / 13) * Math.PI) * 3.4; for (let j = -r; j <= r; j += 0.6) if (Math.abs(j) > 0.5 || i < 3) s.set(X + Math.cos(A) * i - Math.sin(A) * j, Y + Math.sin(A) * i + Math.cos(A) * j, c); } };
@@ -45,8 +45,6 @@ function pennant(s: Sheet, x: number, y: number, w: number, h: number, face: num
   const foot = (X: number) => y + h - 9 + Math.abs(X - x - w / 2) / (w / 2) * 11;
   s.fill((X, Y) => { const f = foot(X), e = Math.min(X - x, x + w - 1 - X, f - Y); return Y < y || e < 0 ? 0 : Math.floor(e) === 3 ? rule : face; }, x, y, x + w, y + h + 4); s.fill(() => GOLD, x - 3, y - 3, x + w + 3, y + 1);
 }
-
-const seat = (w: number, h: number) => [w * 0.62, h * 0.47, h * 0.41];
 
 function board(s: Sheet, b: Board) {
   const { w, h, role, what } = b;
@@ -80,6 +78,9 @@ function drape(x: number, y: number, h: number, edge: number, side: number) {
   const f = Math.sin((x + Math.sin(y / h * 3 + x / 60) * 7) / 7.2) + Math.sin(x / 17) * 0.3; return f > 0.72 ? SAGE : f > -0.1 ? BOTTLE : hatch(x, y, clamp(-f), 4) ? INK : DEEP;
 }
 
+/** The sun he stole, for him to stand in front of. */
+export const halo = (n: number) => { const s = new Sheet(n, n), c = n / 2, r = n * 0.33; sun(s, c, c, r, c - 2, 32, 0.1, GOLD, BRASS); disc(s, c, c, r + 3, (a, b, q) => (q > r + 1 ? INK : q > r - 1 ? GOLD : hatch(a, b, ((b - c) / r) * 0.7 + 0.3) ? BOTTLE : SAGE)); return s.edge(INK, 2); };
+
 export const fable: Look = {
   dot: 1, bleed: B, snug: true, board,
   measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : text === SENDOFF ? { w: Math.min(room, poster(FLOURISH, false).w + 84), h: 96 } : mono.measure(text, grand, room); },
@@ -95,9 +96,6 @@ export const fable: Look = {
     if (him) { const k = Math.round(h * 0.6 / him.h), x0 = Math.round(w - him.w * k * 0.72), y0 = Math.round(h - him.h * k * 0.62); s.fill((x, y) => (y > h * 0.4 && him.get(Math.floor((x - x0) / k), Math.floor((y - y0) / k)) ? INK : 0)); }
     vine(s, 5, h, -Math.PI / 2, h * 0.5, 1, SAGE, 1); vine(s, w - 7, h, -Math.PI / 2, h * 0.36, 1, SAGE, -1); return s;
   },
-  // he has helped himself to the moon, and sits in it
-  shard(w, h) { const s = new Sheet(w, h), [x, y, r] = seat(w, h); sun(s, x, y, r, r * 1.75, 36, 0.1, GOLD, BRASS); disc(s, x, y, r + 4, (a, b, q) => (q > r + 1 ? INK : q > r - 2 ? GOLD : hatch(a, b, (b - y) / r * 0.7 + 0.3) ? BOTTLE : SAGE)); s.edge(INK, 2); return s; },
-  rim(w, h) { const s = new Sheet(w, h), [x, y, r] = seat(w, h), in0 = r * 0.95, up = h * 0.6 - in0; disc(s, x, y, r + 1, (a, b, q) => (Math.hypot(a - x, b - up) < in0 ? 0 : q > r - 2 ? BRASS : hatch(a, b, (b - y) / r * 1.5 - 0.85, 4) ? GOLD : CREAM)); for (const [dx, dy, k] of [[-0.3, 0.72, 4], [0.24, 0.8, 5], [0.02, 0.68, 3]]) disc(s, x + dx * r, y + dy * r + 5, k, (_a, _b, q) => (q > k - 1.4 ? BRASS : GOLD)); s.edge(INK, 2); return s; },
   disc(s, id, state) {
     const n = s.w, c = n / 2, on = state === 'on' || state === 'answer', off = state === 'cool' || state === 'empty', r = n * 0.39;
     if (on) sun(s, c, c, r - 2, n * 0.5, 24, 0, BRIGHT, GOLD); const o = new Sheet(n, n);

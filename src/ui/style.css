@@ -110,15 +110,7 @@ dialog:focus { outline: none !important; }
 
 /* Panels: he leans over the top edge, the title is nailed on, and the rest is a list */
 .panel { position: absolute; left: 0; right: 0; bottom: 0; top: var(--top); background: var(--soot); color: var(--bone); z-index: 6; --top: clamp(196px, 34dvh, 300px); display: grid; grid-template-rows: 94px minmax(0, 1fr); padding: 0 var(--sar) 0 var(--sal); }
-.head { position: relative; } .head > * { position: absolute; }
-.edge { left: calc(0px - var(--sal)); right: 0; top: -52px; width: calc(100% + var(--sal) + var(--sar)); height: 54px; z-index: 1; }
-.shard { right: 0; top: -186px; width: 236px; height: 188px; }
-.pose { right: 10px; bottom: 82px; height: calc(236px * var(--taller, 1)); clip-path: inset(-9px -9px 46px -9px); filter: drop-shadow(3px 0 0 #16130f) drop-shadow(-3px 0 0 #16130f) drop-shadow(0 3px 0 #16130f) drop-shadow(0 -3px 0 #16130f); }
-.title { left: 12px; top: -46px; rotate: -5deg; padding: 0 50px 8px 16px; color: var(--soot); z-index: 2; }
-.title h2 { font-size: 62px; line-height: 1.1; white-space: nowrap; } .title.long h2 { font-size: 54px; } .title h2 span { display: inline-block; } .title h2 i { display: inline-block; width: .24em; }
-.say { left: 22px; right: 12px; top: 58px; font: italic 500 19px/1.1 'Alegreya Sans', sans-serif; color: var(--bone2); z-index: 2; }
 .body { overflow: hidden auto; overscroll-behavior: contain; padding: 8px 16px calc(100px + var(--sab)); scrollbar-width: none; }
-.body h3 { font-size: 24px; margin: 14px 0 8px; }
 
 .row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 66px; padding: 0 12px 0 calc(16px + var(--n) * 7px); cursor: pointer; }
 .row .disc { width: 50px; height: 50px; } .row b { font-size: 27px; line-height: 1; display: block; } .row small { font-size: 17px; display: block; color: var(--bone2); }
@@ -148,18 +140,13 @@ dialog:focus { outline: none !important; }
 .price.word { font-size: 29px; } .price.on { color: var(--soot); } .price.no { color: var(--faint); } .price.no.word { font-size: 24px; } .price.no .coin { filter: grayscale(1) brightness(.7); }
 .fresh .patch { animation: stamp .24s cubic-bezier(.3, 0, .3, 1); } @keyframes stamp { from { scale: 3.2; opacity: 0; } }
 
-dialog.panel { position: fixed; margin: 0; border: 0; width: auto; height: auto; max-width: none; max-height: none; overflow: visible; } dialog:not([open]) { display: none; } dialog::backdrop { background: #16130f90; }
-.tally .big { font-size: 96px; line-height: 1; color: var(--green); display: block; margin: 0 0 -6px; rotate: -3deg; transform-origin: 0 50%; letter-spacing: -.02em; } .tally > span { font-size: 20px; font-weight: 700; }
-.tally ul { list-style: none; margin: 10px 0 18px; padding: 0; } .tally li { display: flex; justify-content: space-between; align-items: baseline; font-size: 21px; font-weight: 700; } .tally li b { font-size: 40px; line-height: 1.1; }
-.main { width: calc(100% - 24px); height: 64px; font: 400 33px var(--goth); color: var(--soot); rotate: -2deg; margin-left: 4px; }
+dialog.panel { position: fixed; border: 0; overflow: visible; } dialog:not([open]) { display: none; } dialog::backdrop { background: #16130f90; }
 
 [data-boards] { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; display: none; } [data-boards]:is(.slam, .drop) { display: block; }
 dialog [data-boards] { position: fixed; }
 [data-boards] > div { position: absolute; inset: -22%; rotate: -14deg; } [data-boards] svg { position: absolute; left: 0; width: 100%; height: 15.6%; top: calc(var(--i) * 14.2%); }
 .slam svg { animation: slamin .19s calc(var(--i) * 26ms) cubic-bezier(.4, 0, .4, 1) both; } .drop svg { animation: shut .22s calc((6 - var(--i)) * 22ms) cubic-bezier(.6, 0, .8, .4) both; }
 @keyframes slamin { from { translate: calc(var(--d) * 112%) 0; } } @keyframes shut { to { translate: calc(var(--d) * -112%) 0; } }
-.enter :is(.row, .item, .tally li) { animation: shoot .2s calc(60ms + var(--n, 4) * 45ms) cubic-bezier(.1, .7, .2, 1) both; } .enter .title { animation: titlein .2s cubic-bezier(.1, .7, .2, 1) both; } .enter .pose { animation: shoot .24s 40ms cubic-bezier(.1, .7, .2, 1) both; }
-@keyframes shoot { from { translate: 110% 0; } } @keyframes titlein { from { translate: -120% 0; } }
 
 /* Layouts, chosen in layout.ts from the space there is, never from the device.
    tall: a bar phone. rail: iPhone Duo closed, or any short screen, with controls down the right side.
@@ -167,18 +154,18 @@ dialog [data-boards] { position: fixed; }
    book: iPhone Duo open, or desktop. stack: iPhone Duo open and turned upright. */
 [data-layout=tall].open #view { bottom: auto; height: calc(clamp(196px, 34dvh, 300px) + 4px); }
 :is([data-layout=tall], [data-layout=rail]).open :is(#foe, #castbar, #foot) { display: none; }
-[data-layout=tall].open :is(#mile, #pips, #stock) { visibility: hidden; } /* his ears stop short of the gold */ [data-layout=tall] .pose { height: calc(194px * var(--taller, 1)); bottom: 90px; clip-path: inset(-9px -9px 38px -9px); }
+[data-layout=tall].open :is(#mile, #pips, #stock) { visibility: hidden; }
 [data-layout=tall].open #skills { display: none; }
 @media (max-width: 400px) { [data-layout=tall] #mile { font-size: 15px; } }
 @media (max-width: 379px), (max-height: 700px) {
-  [data-layout=tall] .title h2 { font-size: 50px; } [data-layout=tall] .title.long h2 { font-size: 46px; } [data-layout=tall] .pose { height: calc(164px * var(--taller, 1)); } [data-layout=tall] .shard { height: 160px; top: -158px; width: 200px; }
+
   [data-layout=tall] #foe b { font-size: 36px; } [data-layout=tall] .row.sel b { font-size: 27px; } [data-layout=tall] .row { gap: 8px; } #skills { gap: 8px; } [data-layout=tall] .uses { display: none; }
 }
 
 /* No height to spare, as with the Duo closed in a browser: a panel starts right under his health, without him leaning on it. */
 @media (max-height: 640px) {
-  #game[data-layout=tall] .panel { --top: 134px; grid-template-rows: 74px minmax(0, 1fr); } #game[data-layout=tall] :is(.shard, .pose) { display: none; } #game[data-layout=tall].open #view { bottom: 0; height: auto; }
-  [data-layout=tall] .title { top: -32px; } #game[data-layout=tall] .title h2 { font-size: 44px; } [data-layout=tall] .say { top: 49px; font-size: 18px; } [data-layout=tall] .body { padding-bottom: calc(78px + var(--sab)); }
+  #game[data-layout=tall] .panel { --top: 134px; grid-template-rows: 74px minmax(0, 1fr); } #game[data-layout=tall].open #view { bottom: 0; height: auto; }
+  [data-layout=tall] .body { padding-bottom: calc(78px + var(--sab)); }
   [data-layout=tall] #tabs { bottom: calc(10px + var(--sab)); } [data-layout=tall] #tabs button { height: 44px; font-size: 24px; } [data-layout=tall] #tabs button[aria-expanded=true] { height: 50px; font-size: 26px; }
   [data-layout=tall] #skills { bottom: calc(70px + var(--sab) + var(--lift, 0px)); } [data-layout=tall] .skill .disc { width: 52px; height: 52px; } [data-layout=tall] #castbar { bottom: calc(146px + var(--sab) + var(--lift, 0px)); height: 74px; } [data-layout=tall] #castName { font-size: 31px; } [data-layout=tall] #foot { bottom: calc(134px + var(--sab) + var(--lift, 0px)); }
   #game[data-layout=tall].ready { --lift: 68px; } [data-layout=tall] #view #boss { height: 56px; bottom: calc(68px + var(--sab)); gap: 9px; } [data-layout=tall] #boss b { font-size: 27px; }
@@ -200,8 +187,8 @@ dialog [data-boards] { position: fixed; }
 [data-layout=strip] #castbar { right: calc(22px + var(--sar)); bottom: calc(24px + var(--sab) + var(--lift, 0px)); height: 62px; rotate: -3deg; padding: 5px 20px 0 28px; } [data-layout=strip] #castName { font-size: 27px; } [data-layout=strip] #castTip { font-size: 15px; } [data-layout=strip] #castbar .t { left: 28px; right: 44px; bottom: 5px; height: 5px; }
 [data-layout=strip] #foot { left: 10px; right: calc(10px + var(--sar)); bottom: calc(16px + var(--sab) + var(--lift, 0px)); } [data-layout=strip] #hint { font-size: 16px; } .working[data-layout=strip] #foot { bottom: calc(100px + var(--sab)); }
 #game[data-layout=strip].ready { --lift: 66px; } [data-layout=strip] #view #boss { left: 12px; right: calc(26px + var(--sar)); bottom: calc(8px + var(--sab)); height: 54px; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; padding: 0 8px 2px 10px; } [data-layout=strip] #boss svg:not(.cut) { width: 36px; height: 36px; } [data-layout=strip] #boss b { font-size: 26px; } [data-layout=strip] #boss small { font-size: 14px; }
-#game[data-layout=strip] .panel { --top: 112px; right: var(--sar); padding-right: 0; grid-template-rows: 68px minmax(0, 1fr); } #game[data-layout=strip] .edge { width: calc(100% + var(--sal)); } #game[data-layout=strip] :is(.shard, .pose) { display: none; }
-[data-layout=strip].open :is(#foe, #castbar, #foot) { display: none; } [data-layout=strip] .title { top: -30px; } [data-layout=strip] .title h2 { font-size: 40px; } [data-layout=strip] .say { top: 42px; left: 16px; font-size: 16px; } [data-layout=strip] .body { padding: 4px 10px calc(16px + var(--sab)) 12px; }
+#game[data-layout=strip] .panel { --top: 112px; right: var(--sar); padding-right: 0; grid-template-rows: 68px minmax(0, 1fr); }
+[data-layout=strip].open :is(#foe, #castbar, #foot) { display: none; } [data-layout=strip] .body { padding: 4px 10px calc(16px + var(--sab)) 12px; }
 #game[data-layout=strip]:not([data-layout=rail]) #sheet::after { height: calc(40px + var(--sab)); }
 [data-layout=strip] .row { min-height: 56px; gap: 8px; grid-template-columns: 44px minmax(0, 1fr); padding-left: calc(10px + var(--n) * 4px); } [data-layout=strip] .row .disc { width: 42px; height: 42px; } [data-layout=strip] .row b { font-size: 23px; } [data-layout=strip] .row.sel { min-height: 70px; margin: 6px 14px 8px -2px; } [data-layout=strip] .row.sel b { font-size: 25px; }
 [data-layout=strip] .item { grid-template-columns: 38px minmax(0, 1fr); gap: 9px; padding: 8px 100px 8px 12px; min-height: 86px; margin-bottom: 10px; } [data-layout=strip] .ico { width: 38px; height: 38px; } [data-layout=strip] .item b { font-size: 21px; } [data-layout=strip] .price { width: 94px; font-size: 26px; } [data-layout=strip] .uses { display: none; } [data-layout=strip] .item.job b { flex-wrap: wrap; gap: 2px 8px; } [data-layout=strip] .job .marks { width: 66px; height: 15px; }
@@ -216,8 +203,6 @@ dialog [data-boards] { position: fixed; }
 [data-layout=rail] #tabs { left: auto; right: calc(9px + var(--sar)); bottom: calc(14px + var(--sab)); width: 98px; grid-template-columns: 1fr; gap: 6px; }
 [data-layout=rail] #tabs button { height: 46px; font-size: 21px; margin: 0; } [data-layout=rail] #tabs button[aria-expanded=true] { height: 52px; font-size: 22px; }
 #game[data-layout=rail] .panel { --top: 166px; right: var(--rail); padding-right: 0; grid-template-rows: 76px minmax(0, 1fr); } [data-layout=rail] .body { padding: 6px 12px 16px; }
-#game[data-layout=rail] :is(.shard, .pose) { display: none; }
-[data-layout=rail] .title { top: -40px; } [data-layout=rail] .title h2 { font-size: 48px; } [data-layout=rail] .say { top: 46px; font-size: 17px; left: 16px; }
 [data-layout=rail] .row { min-height: 56px; gap: 8px; grid-template-columns: 44px minmax(0, 1fr); padding-left: calc(10px + var(--n) * 4px); } [data-layout=rail] .row .disc { width: 42px; height: 42px; } [data-layout=rail] .row b { font-size: 23px; }
 [data-layout=rail] .row.sel { min-height: 70px; margin: 7px 14px 8px -2px; } [data-layout=rail] .row.sel b { font-size: 25px; }
 [data-layout=rail] .item { grid-template-columns: 38px minmax(0, 1fr); gap: 9px; padding: 8px 100px 8px 12px; } [data-layout=rail] .ico { width: 38px; height: 38px; } [data-layout=rail] .item b { font-size: 22px; } [data-layout=rail] .item q { font-size: 16px; } [data-layout=rail] .price { width: 96px; font-size: 27px; }
@@ -226,9 +211,8 @@ dialog [data-boards] { position: fixed; }
 #game[data-layout=rail] #view #boss { left: calc(16px + var(--sal)); right: calc(var(--rail) + 24px); bottom: calc(18px + var(--sab)); }
 /* A panel with a page to itself: Duo open, desktop, and a phone on its side. Up to 1100 px the seam sits on the fold. */
 [data-layout=book] { --page: 50%; } @media (min-width: 1100px) { [data-layout=book] { --page: 470px; } }
-[data-layout=book] #view { right: var(--page); } #game[data-layout=book] .panel, dialog[data-layout=book] { --top: 0px; left: calc(100% - var(--page)); grid-template-rows: 170px minmax(0, 1fr); overflow: hidden; }
-[data-layout=book] .edge { top: 94px; } [data-layout=book] .shard { top: -10px; height: 150px; width: 230px; } [data-layout=book] .title { top: 26px; left: 22px; } [data-layout=book] .say { top: 138px; left: 30px; } [data-layout=book] .pose { bottom: auto; top: calc(152px - 148px * var(--taller, 1)); height: calc(148px * var(--taller, 1)); right: 30px; clip-path: inset(-9px -9px 60px -9px); }
-[data-layout=book] .body { padding-inline: 26px; } [data-layout=book] .shard { clip-path: polygon(0 0, calc(100% - var(--sar) * .4) 0, 100% 100%, 0 100%); } [data-layout=book] #tabs { left: calc(100% - var(--page) + 24px); right: calc(22px + var(--sar)); }
+[data-layout=book] #view { right: var(--page); } #game[data-layout=book] .panel { --top: 0px; left: calc(100% - var(--page)); grid-template-rows: 170px minmax(0, 1fr); overflow: hidden; }
+[data-layout=book] .body { padding-inline: 26px; } [data-layout=book] #tabs { left: calc(100% - var(--page) + 24px); right: calc(22px + var(--sar)); }
 [data-layout=book] #skills { right: var(--page); bottom: calc(28px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #foot { bottom: calc(112px + var(--sab) + var(--lift, 0px)); } [data-layout=book] #castbar { bottom: calc(136px + var(--sab) + var(--lift, 0px)); }
 #game:not([data-layout=rail]) #sheet::after { content: ''; position: absolute; inset: auto 0 0; height: calc(104px + var(--sab)); background: linear-gradient(#16130f00, var(--soot) 30%); pointer-events: none; }
 [data-layout=book] #hud { padding-right: 18px; }
@@ -237,20 +221,20 @@ dialog [data-boards] { position: fixed; }
 [data-layout=book] #view #boss { bottom: calc(26px + var(--sab)); }
 #game[data-layout=stack].ready { --lift: 0px; } [data-layout=stack] #mile { font-size: 15px; } [data-layout=stack] #view #boss { left: calc(240px + var(--sal)); right: calc(182px + var(--sar)); top: calc(20px + var(--sat)); bottom: auto; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 0 12px 2px 10px; } [data-layout=stack] #boss b { font-size: 21px; } [data-layout=stack] #boss svg:not(.cut) { width: 38px; height: 38px; }
 
-[data-layout=stack] #view { bottom: auto; height: calc(50% + 4px); } #game[data-layout=stack] .panel, dialog[data-layout=stack] { --top: 50%; } [data-layout=stack] #view::after { height: 0; }
-[data-layout=stack] .panel > * { padding-inline: 40px; } [data-layout=stack] .title { left: 36px; } [data-layout=stack] .say { left: 46px; } [data-layout=stack] .pose { right: 40px; }
+[data-layout=stack] #view { bottom: auto; height: calc(50% + 4px); } #game[data-layout=stack] .panel { --top: 50%; } [data-layout=stack] #view::after { height: 0; }
+[data-layout=stack] .panel > * { padding-inline: 40px; }
 [data-layout=stack] #castbar { bottom: 70px; } [data-layout=stack] #foot { bottom: 60px; right: 40%; }
 [data-layout=stack] #skills { display: flex; left: calc(16px + var(--sal)); right: auto; bottom: auto; top: calc(116px + var(--sat)); gap: 8px; } [data-layout=stack] .skill { translate: 0 0; } [data-layout=stack] .skill .disc { width: 50px; height: 50px; }
 
 @media (max-height: 499px) {
   #game[data-layout=rail] { --rail: calc(136px + var(--sar)); } #game[data-layout=rail] .panel { --top: 0px; left: auto; width: min(400px, 52vw); grid-template-rows: 112px minmax(0, 1fr); }
-  [data-layout=rail] .edge { top: 26px; } [data-layout=rail] .title { top: 12px; } [data-layout=rail] .say { top: 92px; }
+
   #game[data-layout=rail].open :is(#castbar, #foot) { display: block; } [data-layout=rail].open #castbar { right: auto; width: 330px; } #game[data-layout=rail].open #hint { display: none; }
-  #game[data-layout=rail] .panel { padding: 0; } #game[data-layout=rail] .edge { left: 0; width: 100%; } [data-layout=rail] .uses { display: none; }
+  #game[data-layout=rail] .panel { padding: 0; } [data-layout=rail] .uses { display: none; }
   [data-layout=rail] #skills { display: grid; grid-template-columns: 50px 50px; right: calc(16px + var(--sar)); } [data-layout=rail] .skill:first-child { grid-column: 1 / 3; justify-self: center; } [data-layout=rail] #tabs { width: 118px; }
   [data-layout=rail] #castbar { bottom: calc(56px + var(--lift, 0px)); } [data-layout=rail] #foe { top: calc(100px + var(--sat)); right: calc(var(--rail) + 2px); } #stock { display: none; } [data-layout=rail].open #hud .purse { display: none; }
 }
-dialog[data-layout=strip] { padding-right: var(--sar); } dialog[data-layout=rail] { --top: 176px; } dialog[data-layout=rail] .pose { height: calc(176px * var(--taller, 1)); } @media (max-height: 499px) { dialog[data-layout=rail] { --top: 110px; } dialog[data-layout=rail] .pose { height: calc(160px * var(--taller, 1)); } dialog .shard { height: 110px; top: -108px; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* four words where there were three */
 @media (max-height: 430px) { [data-layout=rail] #tabs { gap: 3px; bottom: calc(10px + var(--sab)); } #game[data-layout=rail] #tabs button, #game[data-layout=rail] #tabs button[aria-expanded=true] { height: 41px; } }

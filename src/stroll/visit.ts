@@ -1,8 +1,9 @@
 import './walk.css';
 import { cue, sound } from '../sound';
 import type { Looks } from '../render/goblin-gear';
+import '../ui/book/book';
+import { quavers } from '../ui/ears';
 import { cutAll, lockup } from '../ui/kit';
-import { Sheet } from '../ui/look/dots';
 import { STOPS, type StopId } from './gloomreach';
 import { type Ask, CROWD, WHO, type WhoId } from './people';
 import { Stroll } from './stage';
@@ -20,9 +21,8 @@ export interface Trip {
 const PAGE = `<canvas id="city" role="img" aria-label="The Merchant, a small goblin with a large sack, walking through a crooked, lamplit city underground"></canvas>
   <div id="names"></div><div id="arrive" aria-live="polite"></div><button id="quiet" type="button"></button>
   <div id="bar"><button id="where" class="slab" type="button" aria-expanded="false" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="18"><b></b><small></small></button><button id="leave" class="slab" type="button" data-cut="b" data-fill="var(--bone)" hidden><b></b><small></small></button></div>
-  <section id="map" class="paper" aria-label="Where to?" hidden></section><section id="talk" class="paper" aria-live="polite" hidden></section>
+  <section id="map" class="bk bk-slip paper lv1" aria-label="Where to?" hidden></section><section id="talk" class="bk bk-slip paper lv1" aria-live="polite" hidden></section>
   <div id="wait"><p>Lighting the lamps</p><i><b></b></i></div>`;
-const NOTE = ['.....#######', '...#########', '...#########', '...##.....##', '...##.....##', '...##.....##', '...##.....##', '...##.....##', '.####...####', '#####..#####', '#####..#####', '.###....###.'];
 
 /** Opens the city and lets him walk about in it until he leaves. */
 export async function visit(trip: Trip = {}) {
@@ -58,7 +58,7 @@ const button = (data: string, text: string, cls = '') => `<button type="button" 
 function draw() {
   const id = talk.dataset.who as WhoId, w = WHO[id], more = lines.length > 1, wares = shop?.wares(id) ?? [], it = wares.find((x) => x.id === held);
   const rows = leaving ? '' : more ? button('data-next', 'Go on')
-    : it ? `<div class="ware"><b>${it.gives}</b>${it.says}<small>${it.goes}</small></div>${it.his ? '<p class="his">He has this already.</p>' : button('data-buy', `Buy the ${it.name}${coins(it.cost)}`, it.can ? '' : ' poor')}${button('data-stall', 'Something else', ' bye')}`
+    : it ? `<div class="bk-card his ware"><b>${it.gives}</b>${it.says}<small>${it.goes}</small></div>${it.his ? '<p class="his">He has this already.</p>' : `<button type="button" class="bk-do ${it.can ? 'gold' : 'plain poor'}" data-buy><span>Buy the ${it.name}</span>${coins(it.cost)}</button>`}${button('data-stall', 'Something else', ' bye')}`
     : stall ? wares.map((x) => button(`data-ware="${x.id}"`, `<b>${x.name}</b>${x.his ? '<span class="cost">His</span>' : coins(x.cost)}<small>${x.gives}</small>`, x.his ? ' done' : x.can ? '' : ' poor')).join('') + button('data-chat', 'Never mind', ' bye')
     : (wares.length ? button('data-stall', TILL[id].ask, ' sells') : '') + (errands?.topic(id) ? button('data-errand', errands.topic(id)!, ' sells') : '') + w.asks.map((a, i) => button(`data-ask="${i}"`, a.ask, asked.has(a) ? ' done' : '')).join('') + button('data-bye', 'Good evening.', ' bye');
   talk.innerHTML = `<h2>${lockup(it ? it.name : w.name)}<small>${it ? w.name : w.trade}</small></h2>${stall && shop ? `<span class="purse" aria-label="His gold">${coins(shop.gold())}</span>` : ''}<p>${lines[0]}</p>${rows}`;
@@ -85,7 +85,7 @@ function names() {
 }
 
 /* Sound, and a way to have none. */
-function note() { const on = sound.levels.on, s = new Sheet(18, 18), c = quiet.querySelector('canvas') ?? quiet.appendChild(document.createElement('canvas')), ink = 0xff0c0d06; NOTE.forEach((r, y) => [...r].forEach((d, x) => { if (d === '#') s.set(x + 3, y + 3, on ? 0xff38a0d6 : 0xff98ae8c); })); if (!on) s.line(2, 15, 14, 3, ink, 3).line(2, 14, 15, 2, 0xffc0e8f8, 1); s.edge(ink); s.to(c); quiet.setAttribute('aria-label', on ? 'Turn the sound off' : 'Turn the sound on'); }
+function note() { const on = sound.levels.on; quavers(quiet.querySelector('canvas') ?? quiet.appendChild(document.createElement('canvas')), on); quiet.setAttribute('aria-label', on ? 'Turn the sound off' : 'Turn the sound on'); }
 quiet.onclick = () => { sound.set({ on: !sound.levels.on }); note(); };
 
 if (back) { leave.hidden = false; leave.querySelector('b')!.innerHTML = lockup('Leave'); leave.querySelector('small')!.textContent = back.text; }

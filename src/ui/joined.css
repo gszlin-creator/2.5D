@@ -1,19 +1,17 @@
 /* What came in when the game was joined into one: his second row, his form, and the cabinet in the game's own sheet. */
-#sheet > #cab { position: absolute; inset: 0; z-index: 3; padding: 0; } [data-layout=book] #cab .goback.out, [data-layout=stack] #cab .goback.out { display: none; }
-#cab .when { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; margin: 10px 0 8px; font-weight: 700; } #cab .when select { min-height: 44px; padding: 0 10px; border: 0; border-radius: 0; background: var(--cream); color: var(--ink); font: 700 17px 'Alegreya Sans', sans-serif; }
-#cab .practice { display: flex; gap: 12px; align-items: center; margin: 0 2px 8px; } #cab .practice .marks { width: 128px; flex: none; } #cab .practice b { font: 800 16px/1.2 'Alegreya Sans', sans-serif; } #cab .twin { grid-template-columns: 1fr 1fr; margin-bottom: 10px; } #cab .twin .card { grid-template-columns: minmax(0, 1fr); align-content: start; } #cab .twin .card > span { display: block; } #cab .twin .card :is(b, small) { display: block; color: var(--ink); opacity: 1; float: none; }
+[data-layout=book] #cab .bk-back.out, [data-layout=stack] #cab .bk-back.out { display: none; }
 
 /* the second row: his gear, small and without names */
 #skills { flex-wrap: wrap; row-gap: 7px; } #gifts { flex-basis: 100%; display: flex; justify-content: center; gap: 8px; order: 9; } #gifts.away { visibility: hidden; }
 .gift { position: relative; width: 46px; height: 44px; pointer-events: auto; display: grid; place-items: center; } .gift .chip { --chip: 44px; transition: opacity .2s; } .gift.none { opacity: .35; } .gift.still .chip { opacity: .75; } .gift.cool .chip { opacity: .35; } .gift.off .chip { opacity: .25; filter: grayscale(1); }
-.gift em { position: relative; font: 400 25px/1 var(--goth); color: #fff; text-shadow: 2px 0 #0a0d0c, -2px 0 #0a0d0c, 0 2px #0a0d0c, 0 -2px #0a0d0c; } .gift.off em { color: #ff8a6a; } .gift.asked { animation: hop .36s steps(4) infinite alternate; } .gift.set::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: #d6a038; }
+.gift em { position: relative; font: 400 25px/1 var(--goth); color: #fff; text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink); } .gift.off em { color: var(--sore); } .gift.asked { animation: hop .36s steps(4) infinite alternate; } .gift.set::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--gold); }
 .skill[hidden], .gift[hidden] { display: none; }
 
 .skill.idle .disc { opacity: .45; }
-#cab .pts, #cab .pts b { color: var(--ink); }
-/* a phone held upright gives the cabinet more of the screen, and it stops above the bar */
-#game.goblin[data-layout=tall] .panel { --top: 112px; } @media (max-height: 640px) { #game#game.goblin[data-layout=tall] .panel { --top: 84px; } } #game.goblin #sheet::after { display: none; } #game.goblin:is([data-layout=tall], [data-layout=book], [data-layout=stack]) #cab { bottom: calc(82px + var(--sab)); } @media (max-height: 640px) { #game.goblin[data-layout=tall] #cab { bottom: calc(66px + var(--sab)); } }
-#game.goblin[data-layout=tall].open :is(#face, #hud) { z-index: 2; }
+#sheet#sheet { padding: 0; grid-template-rows: auto minmax(0, 1fr); } #sheet:has(> .bk-parts) { grid-template-rows: auto auto minmax(0, 1fr) !important; } #sheet > :is(#cab, .sack) { overflow: hidden; } #sheet:has(> :is(#cab, .sack)) { overflow: hidden; }
+/* a phone held upright: every page starts at the same height, and it stops above the bar */
+#game[data-layout=tall] .panel { --top: 112px; } @media (max-height: 640px) { #game#game[data-layout=tall] .panel { --top: 84px; } } #game.goblin #sheet::after { display: none; } #game.goblin:is([data-layout=tall], [data-layout=book], [data-layout=stack]) #cab { bottom: calc(82px + var(--sab)); } @media (max-height: 640px) { #game.goblin[data-layout=tall] #cab { bottom: calc(66px + var(--sab)); } }
+#game[data-layout=tall].open :is(#face, #hud) { z-index: 2; }
 
 /* room for the second row: whatever stands over the skills goes up by its height */
 :is([data-layout=tall], [data-layout=book]):not(.working) :is(#castbar, #foot) { margin-bottom: 52px; }
@@ -21,8 +19,13 @@
 :is([data-layout=strip], [data-layout=rail]) #skills { flex-wrap: nowrap; } :is([data-layout=strip], [data-layout=rail]) #gifts { flex: none; display: grid; grid-template-columns: auto auto; gap: 2px; justify-content: center; }
 /* the Duo's own strip is full, so there the second row lies along the bottom of the fight */
 [data-layout=strip] #gifts { position: fixed; right: calc(var(--sar) + 14px); bottom: calc(10px + var(--sab) + var(--lift, 0px)); grid-template-columns: repeat(4, auto); gap: 6px; } [data-layout=strip].open #gifts, .working #gifts { display: none; } [data-layout=strip]:not(.working) :is(#castbar, #foot) { margin-bottom: 44px; }
-[data-layout=strip] #cab .trail > div button { font-size: 17px; padding: 0 5px; } [data-layout=strip] #cab .trail .goback { min-width: 0; padding: 0 9px 0 8px; gap: 7px; } [data-layout=strip] #cab .pts { font-size: 0; padding: 0 8px; } [data-layout=strip] #cab .chest { grid-template-columns: 1fr; gap: 4px; } [data-layout=strip] #cab .broad { grid-column: auto; }
+[data-layout=strip] #cab .chest { grid-template-columns: 1fr; gap: 4px; }
 [data-layout=rail] #gifts .gift { width: 38px; height: 38px; } [data-layout=rail] .gift .chip { --chip: 38px; }
 
 /* the Sack */
-.spot { display: block; font-size: 14px; opacity: .8; } .hoard { display: flex; flex-wrap: wrap; gap: 6px; } .hoard span { width: 46px; height: 46px; display: grid; place-items: center; background: #14382f; } .hoard .new { box-shadow: inset 0 0 0 2px #d6a038; } .hoard .thing { max-width: 40px; max-height: 40px; }
+.spot { display: block; font-size: 14px; opacity: .8; } .hoard { display: flex; flex-wrap: wrap; gap: 6px; } .hoard span { width: 46px; height: 46px; display: grid; place-items: center; background: var(--bottle); } .hoard .new { box-shadow: inset 0 0 0 2px var(--gold); } .hoard .thing { max-width: 40px; max-height: 40px; }
+
+/* what came in while he was away, which opens over everything */
+#away[open] { inset: 0; margin: auto; padding: 0; width: min(460px, 100vw - 24px - var(--sar)); height: fit-content; max-height: none; display: grid; grid-template-rows: minmax(0, 1fr); }
+#away .body { --pt: 18px; --px: 13px; padding: var(--pt) var(--px) 18px; background: var(--deep) var(--stuff) 0 0 / var(--tile); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold), 0 0 0 6px var(--ink); max-height: calc(100dvh - 52px); }
+#away .sum { font-size: 17px; margin: 0 4px 12px; } #away .sum b { font: 400 60px/50px var(--post); color: var(--bright); margin-right: 6px; } #away .tally { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #away .tally li { position: relative; display: grid; gap: 2px; padding: 9px 14px 12px; } #away .tally span { font: 400 25px/1 var(--goth); color: var(--bright); } #away .end { margin-top: 14px; } #away .end button { flex: 1; min-height: 54px; }

@@ -1054,6 +1054,8 @@ export class Stage {
 {
       const v = view ?? this.open, b = this.beat, p = C2.set(at.x + (foe ? this.dir.x * this.gap * 0.8 : 0), at.y + 1, at.z + (foe ? this.dir.y * this.gap * 0.8 : 0)).project(this.cam);
       b.rush = calm ? 0 : this.art.zoom; b.dim = this.art.dim; b.hurt = this.hurtFx; b.ink = this.ink; b.eye.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); if (b.ink) { p.copy(this.inkAt).project(this.cam); b.spot.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); }
+      // a place without a fight: he still comes forward, and what is right behind him steps back
+      if (view) { v.lift ??= 1; v.behind ??= 0.35; v.foot = at.y; }
       if (!view) { v.clear = site ? 0 : 0.3; v.focus = dist; v.exposure = (site ? 1.2 : 1.45) + this.night * 0.3; v.mist.copy(this.air.amb).multiplyScalar(0.55).lerp(FAR_MIST, 0.5); v.lamps = this.lampsAir(near); }
       if (!view) { const on = this.layered; v.layers = on ? [3.5, 6] : undefined; v.far = on ? 0.45 : 0.14; v.keep = on ? [0.95, 0.35] : [0.62, 0.35]; v.mistK = on ? 0.22 : 0.5; }
       this.art.low = this.stand; (this.motes.geometry as THREE.BufferGeometry).setDrawRange(0, this.stand && foe ? mp.count >> 1 : mp.count); this.world.hush(this.stand && !!foe);

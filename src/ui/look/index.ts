@@ -15,9 +15,6 @@ export interface Look {
   measure(text: string, grand: boolean, room: number, tall?: number): { w: number; h: number };
   board(s: Sheet, b: Board): void;
   ground(w: number, h: number, top: number, him?: Sheet): Sheet;
-  shard(w: number, h: number): Sheet;
-  /** What stands in front of his foot, where the picture of him is cut off. */
-  rim?(w: number, h: number): Sheet;
   disc(s: Sheet, id: string | null, state: DiscState): void;
   health(s: Sheet, w: number, h: number, k: number): void;
   /** u runs 0 to 1: over the screen, then with `out` off it again. */

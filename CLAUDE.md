@@ -1,11 +1,12 @@
 # Working on Underdeep
 
-George directs, writes and playtests. Claude leads the project and does the work. `README.md` says how the game is built; read the part you are about to change. `GUIDELINE.md` is the standard for how the interface, places, characters and creeps should look (being written on 1 January 2027).
+George directs, writes and playtests. Claude leads the project and does the work. `README.md` says how the game is built; read the part you are about to change. `GUIDELINE.md` is the standard for how the interface, places, characters and creeps should look.
 
 ## Checks
 
 - `npm test` runs the rules, balance and replay tests (about 45 seconds). While working, run one file: `npx vitest run test/work.test.ts`.
 - `npm run build` checks the types and makes the page.
+- A new page is built from the pieces in `src/ui/book/`, and a new place, character or creep is measured with `tools/standard.mjs`. Both are in `GUIDELINE.md`.
 - Anything that can be seen has to be looked at in the running game, moving, before it is called done.
 
 ## Staying in step

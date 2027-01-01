@@ -1,6 +1,7 @@
 import './ui/style.css';
 import './ui/look/look.css';
 import './ui/look/fable.css';
+import './ui/book/book.css';
 import './ui/trades.css';
 import './ui/cabinet/cabinet.css';
 import './ui/joined.css';

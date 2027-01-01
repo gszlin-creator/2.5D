@@ -35,7 +35,7 @@ const gaff = () => new Kit(0, 0).add('iron', [new THREE.TorusGeometry(0.1, 0.022
 
 /** A canary the size of a cottage, asleep on what he came for. */
 export function* loft(): Building {
-  const { group, at, r, rr, s, eye, view, light, set } = room(211, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#143038', haze: 0.03, mist: '#3a8088', mistK: 0.5, focus: 17, near: 0.09, far: 0.24, blur: 0.36, air: 0.017, exposure: 1.18, ...CLEAR });
+  const { group, at, r, rr, s, eye, view, light, set } = room(211, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#143038', haze: 0.03, mist: '#3a8088', mistK: 0.5, focus: 17, near: 0.09, far: 0.24, blur: 0.36, air: 0.017, exposure: 1.18, behind: 0.5, ...CLEAR });
   light('#5a98a0', '#0c0a0c', 0.85, '#8fd8dc', 2.6, [-10, 18, -8]);
   const WOOD = ['6a4a34', '7e5a3e', '58402e'];
   // the beam he sits on, as wide as a road, and the posts that hold it
@@ -90,7 +90,7 @@ export function* loft(): Building {
 
 /** The highest mushroom there is, and it has a view. */
 export function* shelf(): Building {
-  const { group, at, r, rr, s, eye, view, light, set } = room(307, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#12363c', haze: 0.028, mist: '#38a098', mistK: 0.55, focus: 17, near: 0.09, far: 0.26, blur: 0.36, air: 0.018, exposure: 1.18, ...CLEAR });
+  const { group, at, r, rr, s, eye, view, light, set } = room(307, 5.75, [1.7, 2.9, 17], { aim: [0.3, 2.35, 0], fov: 34, at: [0.36, 0.83], room: [5, 6.6], back: '#12363c', haze: 0.028, mist: '#38a098', mistK: 0.55, focus: 17, near: 0.09, far: 0.26, blur: 0.36, air: 0.018, exposure: 1.18, behind: 0.75, ...CLEAR });
   light('#5cb0a8', '#0a0c10', 0.9, '#90e8d8', 2.8, [12, 18, -10]);
   // a bracket: a half moon of fungus, banded, pale underneath
   const bracket = (x: number, y: number, z: number, q: number, cs: [string, string, string], tilt = 0, shadow = true, turn = 0) => { const k = new Kit(0, 0);
@@ -123,7 +123,7 @@ export function* shelf(): Building {
 
 /** A street of coffins with the lamps lit. Some of them are let. */
 export function* row(): Building {
-  const { group, at, r, rr, s, eye, view, light, rock, set } = room(419, 5, [-1.4, 2.1, 18], { aim: [0.5, 4.4, 0], fov: 40, at: [0.42, 0.9], room: [5, 6.6], back: '#142c34', haze: 0.026, mist: '#4a8488', mistK: 0.6, focus: 18, near: 0.09, far: 0.28, blur: 0.14, air: 0.019, exposure: 1.2, ...CLEAR }), HIM = V(0.1, 0, 0);
+  const { group, at, r, rr, s, eye, view, light, rock, set } = room(419, 5, [-1.4, 2.1, 18], { aim: [0.5, 4.4, 0], fov: 40, at: [0.42, 0.9], room: [5, 6.6], back: '#142c34', haze: 0.026, mist: '#4a8488', mistK: 0.6, focus: 18, near: 0.09, far: 0.28, blur: 0.14, air: 0.019, exposure: 1.2, behind: 0.5, ...CLEAR }), HIM = V(0.1, 0, 0);
   light('#5a90a0', '#0c0a0c', 0.9, '#a8d0e0', 2.4, [-10, 18, 14]);
   // a coffin stood on its foot is a house: door, window, chimney, number
   const lid = (w: number, h: number, d: number) => { const q = new THREE.Shape(); q.moveTo(-w * 0.3, 0); q.lineTo(-w * 0.5, h * 0.72); q.lineTo(-w * 0.27, h); q.lineTo(w * 0.27, h); q.lineTo(w * 0.5, h * 0.72); q.lineTo(w * 0.3, 0); q.closePath(); return new THREE.ExtrudeGeometry(q, { depth: d, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }).translate(0, 0, -d); };
@@ -160,7 +160,7 @@ export function* row(): Building {
 
 /** A ship that got nearly all the way. She is still looking where she was going. */
 export function* wreck(): Building {
-  const POOL = -0.3, { group, at, r, rr, s, eye, view, light, rock, set } = room(523, 5, [-1.4, 2.1, 18], { aim: [0.5, 4.4, 0], fov: 40, at: [0.42, 0.88], room: [5, 6.6], back: '#0f3a44', haze: 0.027, mist: '#3090a0', mistK: 0.55, focus: 18, near: 0.09, far: 0.28, blur: 0.2, air: 0.018, exposure: 1.2, ...CLEAR }), HIM = V(0.1, 0, 0);
+  const POOL = -0.3, { group, at, r, rr, s, eye, view, light, rock, set } = room(523, 5, [-1.4, 2.1, 18], { aim: [0.5, 4.4, 0], fov: 40, at: [0.42, 0.88], room: [5, 6.6], back: '#0f3a44', haze: 0.027, mist: '#3090a0', mistK: 0.55, focus: 18, near: 0.09, far: 0.28, blur: 0.2, air: 0.018, exposure: 1.2, behind: 0.5, ...CLEAR }), HIM = V(0.1, 0, 0);
   light('#4c98a8', '#080b0e', 0.9, '#7fd4e4', 3.0, [14, 16, -8]);
   // the bow, from the keel up, plank by plank: it comes at us out of the right
   const PL = ['5c4636', '6a503c', '4e3c30', '745842'], rib = (u: number, v: number, side: number): P3 => { const w = (0.12 + 2.5 * Math.sin(Math.min(1, u) * 1.45)) * (0.22 + 0.78 * Math.sin(Math.min(1, v * 1.15) * 1.5)); return [2.4 - (1 - u) * (1.5 * v ** 1.6) + u * 6.4 - v * 0.5, 0.3 + v * 6.2 + (1 - u) ** 2 * 0.7 * v, -2.7 + side * w - 0.4 * u]; };
@@ -201,7 +201,7 @@ export function* wreck(): Building {
 const STEP = 0.86;
 /** A church bell the right way up for soup. */
 export function* bell(): Building {
-  const { group, at, r, rr, s, eye, view, light, set } = room(631, 5, [0.2, 3.1, 17], { aim: [0.9, 2.6, 0], fov: 34, at: [0.42, 0.82], room: [5, 6.6], back: '#1c4048', haze: 0.027, mist: '#3a8088', mistK: 0.45, focus: 17, near: 0.09, far: 0.24, blur: 0.24, air: 0.018, exposure: 1.18, ...CLEAR }), BX = 1.42, BZ = 0.35;
+  const { group, at, r, rr, s, eye, view, light, set } = room(631, 5, [0.2, 3.1, 17], { aim: [0.9, 2.6, 0], fov: 34, at: [0.42, 0.82], room: [5, 6.6], back: '#1c4048', haze: 0.027, mist: '#3a8088', mistK: 0.45, focus: 17, near: 0.09, far: 0.24, blur: 0.24, air: 0.018, exposure: 1.18, behind: 0.5, ...CLEAR }), BX = 1.42, BZ = 0.35;
   light('#5a98a0', '#120c0a', 0.8, '#80d0dc', 1.6, [-8, 14, -10]);
   // the bell on its crown over the fire: one lip, one waist, three bands
   { const k = new Kit(0, 0), GOLD = 'c88c3c', prof: [number, number][] = [[0.14, 0.36], [0.42, 0.4], [0.56, 0.56], [0.62, 0.86], [0.7, 1.14], [0.86, 1.36], [1.06, 1.48], [1.1, 1.56]];

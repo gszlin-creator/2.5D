@@ -71,7 +71,7 @@ Somebody in Gloomreach can ask things of him (`src/sim/errands.ts`): a few steps
 
 He does one thing at a time (`JOBS` in `src/sim/data.ts`, `workTurn` in `engine.ts`): fight for gold, levels and skills; gather for grub; dig for scrap; cook suppers; repair weapons. The rule that keeps it one game: **fighting makes him stronger, jobs change how the skills go together.** `src/sim/work.ts` has everything below and `test/work.test.ts` holds it to it.
 
-**Go** on any job opens its page, and every page has the same parts, always in sight: where, collection and, from his third mark at that job, tricks. Fight's page is only the foes he has met. There are two levels, made of different things (`src/ui/levels.ts`): the list is green, a job's page oak and gold. Whatever leads down wears the colour of where it goes, and the way back is always top left and says where it goes.
+**Go** on any job opens its page, and every page has the same parts, always in sight: where, collection and, from his third mark at that job, tricks. Fight has no page: what he has met is under Places, beside where he fights. There are two levels, made of different things (`GUIDELINE.md`, Interface): the list is green, a job's page oak and gold. Whatever leads down wears the colour of where it goes, and the way back is always top left and says where it goes.
 
 - **Places** (`SPOTS`). The activity belongs to the place: fishing at Tallow Quay, egg fishing in the Loft, foraging on the Top Shelf; digging in Penny Pit and Paupers' Row, salvage at Low Tide. All pay the same grub or scrap. What differs is what turns up.
 - **Collections** (`SETS`, `KEEPS`). A rare thing every twelfth haul, which feeds the pot or the bench, and three to keep, at 10, 50 and 150 hauls. No luck in any of it. A finished place gives 1 more a haul. A new place needs its three before it ships.
@@ -86,13 +86,15 @@ The pages are in `src/ui/trades.ts`, the places in `src/render/places.ts` and `s
 
 ### The clarity rule
 
-Every new place is held to this before it goes live.
+Every new place is held to this before it goes live. `GUIDELINE.md` has the whole standard for places, characters and creeps, and `tools/standard.mjs` measures it.
 
 1. No haze in front of the fight or level with it. Haze belongs to the far distance and close round a lamp.
 2. The fight, the middle and the far distance differ in brightness, not only in softness. The middle is sharp but plainer, darker and cooler; the far is pale and simple. They still come apart with the colour taken out.
 3. Every stone, crate and pillar reads as one shape, and nothing slides over the ground as he walks. Mess is welcome: paint wear, dirt and broken joints onto the ground so they hold still, and never let light cut the pattern. A road is always clearly a road.
 4. Judge every place moving, not only as a still.
 5. Every place has the soft painted shade where things meet the ground, walls and each other. It holds still as he walks.
+
+`Air.lift`, `front`, `behind` and `foot` in `lens.ts` make him stand out: they lift him, quieten what is in front of him and sink what is right behind him, at his own height only. A place that measures less than 25 apart gets a higher `behind`.
 
 In code: `layered` in `stage.ts` (off only to compare), `Air.layers` in `lens.ts` for where the middle and far begin, measured from the focal plane, and `uClear` in `world.ts`, which takes light and tone once for each paving stone, at its centre. Ground marks alpha 0.9 so the lens does not cut its light into steps a second time. The three job rooms bring their own view and are not touched by it.
 
@@ -119,15 +121,17 @@ Two ways in. A room (fishing, digging, tinkering; all in `painted.ts`) has a `Vi
 
 ## Interface
 
-Underneath is the one-colour look: black, one green and a near white, with hard cuts and no texture. Near white marks only what matters now: the current choice, a ready skill, the way on. Green is what can be done, red and violet belong to foes' casts, and only the world, the Merchant, items and coins are in full colour. The goblin is in the shapes: ears on whatever is chosen, four claws through everything else and across the screen when a menu changes.
+How it has to look, and which piece to use when, is in `GUIDELINE.md`. This is where it lives.
 
-It lives in `src/ui/look/`. `mono.ts` draws every piece on a sheet of square dots (`dots.ts`); `Look` in `index.ts` is all that `kit.ts`, `panel.ts` and `numbers.ts` know of it. `look.css` holds sizes, colours and entry timings, laid over `style.css`, which holds the layouts. `icons.ts` cuts the skill drawings in `kit.ts` into dots, and `pictures.json` holds the item pictures. `tools/looks.html` lays out the transition and the call-outs frame by frame.
+- **The pieces** (`src/ui/book/`). Every page is built from them: `book.ts` is how to ask for one, `book.css` its sizes, colours and movement, `art.ts` its drawing, `scene.ts` the painted picture at the head of a page and the scenery behind the deeper ones. Each is a small plaque drawn once in square dots, whose corners stay as they are while the middle stretches (`border-image`), so one drawing does for a button and a whole page. The four levels are four sets of the same names in `book.css` (`.lv1` to `.lv4`), and a page that sits in one takes its colours from there. `plunge` moves between levels, `unroll` opens a page.
+- **The pages.** `cabinet/`, `sack.ts` and `trades.ts` say what is on them, and their style sheets only where it goes. The talk and shops in Gloomreach (`src/stroll/visit.ts`) use the same pieces. `test/standard.test.ts` fails when a page draws its own.
+- **The frame round them** (`src/ui/look/`): the storybook itself, its curtains, moon, ribbons, tabs and call-outs (`fable.ts`, `fable.css`), over the plainer look it grew from (`mono.ts`, `look.css`), whose layouts, lettering and helpers it keeps. `dots.ts` is the sheet of dots everything is drawn on, `icons.ts` cuts the skill drawings in `kit.ts` into dots, and `pictures.json` holds the item pictures. Title cards for bosses and new places are `src/ui/card.ts`.
 
 Three kinds of lettering: Underdeep Poster for names, titles, buttons and call-outs, with a great first letter and small little words (`lockup` in `kit.ts`); Underdeep Gothic Pixel for numbers; Alegreya Sans for sentences. The pixel faces are set only at sizes that make a dot a whole or half CSS pixel. The controls lie over the view, so `Stage.inset` is told what they cover and frames the fight in the rest.
 
 Every won fight ends with a flourish, for show only (`src/render/payoff.ts`, played by `pay` in `stage.ts`): one enormous thing out of the sack and a torn paper ticket, No Refunds, for a creep; everything he owns, a rubber stamp and a small theatre, Paid in Full, for a boss. The rules are done with the foe before it starts, so it changes no damage or reward; a creep's goes quicker when the picture is running behind, and a boss win holds the road for 9.4 seconds so that the receipt and the next place's title card each get their turn. `VITE_COMPARE=paid npx vite build` makes a copy with two buttons, Creep and Boss, for watching it.
 
-The look in the game is the storybook, chosen by George on 31 December (`src/ui/look/fable.ts`, `fable.css`, laid over the one-colour look described above, whose layouts, lettering and helpers it keeps): bottle green, cream and old gold, ribbons, curtains and a moon with ears, with title cards for bosses and new places (`src/ui/card.ts`). `VITE_COMPARE=1 npx vite build` makes a copy with buttons to switch between the two and to call up the big moments. The live build has no such buttons. `tools/looks.html` lays out every animation frame by frame.
+`VITE_COMPARE=1 npx vite build` makes a copy with buttons to call up the big moments and to switch back to the plainer look; the live build has none. `tools/looks.html` lays out every animation frame by frame.
 
 ## Layout
 
