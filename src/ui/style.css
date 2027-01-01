@@ -31,7 +31,7 @@ dialog:focus { outline: none !important; }
 #level { position: absolute; background: var(--green); color: var(--soot); font: 400 20px/1 var(--goth); padding: 3px 9px 4px 7px; rotate: -7deg; clip-path: polygon(0 8%, 96% 0, 100% 90%, 7% 100%); z-index: 1; }
 
 #safe { position: fixed; top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); visibility: hidden; pointer-events: none; }
-#game { height: 100dvh; position: relative; overflow: hidden; }
+#game { height: 100dvh; position: relative; overflow: hidden; overflow: clip; }
 #view { position: absolute; inset: 0; overflow: hidden; background: var(--soot); }
 #stage { width: 100%; height: 100%; display: block; }
 /* the controls sit on dark, so they never fight the scenery */

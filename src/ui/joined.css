@@ -19,7 +19,7 @@
 :is([data-layout=strip], [data-layout=rail]) #skills { flex-wrap: nowrap; } :is([data-layout=strip], [data-layout=rail]) #gifts { flex: none; display: grid; grid-template-columns: auto auto; gap: 2px; justify-content: center; }
 /* the Duo's own strip is full, so there the second row lies along the bottom of the fight */
 [data-layout=strip] #gifts { position: fixed; right: calc(var(--sar) + 14px); bottom: calc(10px + var(--sab) + var(--lift, 0px)); grid-template-columns: repeat(4, auto); gap: 6px; } [data-layout=strip].open #gifts, .working #gifts { display: none; } [data-layout=strip]:not(.working) :is(#castbar, #foot) { margin-bottom: 44px; }
-[data-layout=strip] #cab .chest { grid-template-columns: 1fr; gap: 4px; }
+[data-layout=strip] #cab .chest { gap: 4px; }
 [data-layout=rail] #gifts .gift { width: 38px; height: 38px; } [data-layout=rail] .gift .chip { --chip: 38px; }
 
 /* the Sack */

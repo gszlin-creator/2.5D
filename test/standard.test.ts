@@ -4,7 +4,7 @@ import { read, sheets } from '../tools/sheets.mjs';
 /* Keeps every page on the shared pieces. The reasons are in GUIDELINE.md, under Interface. */
 const book = read('src/ui/book/book.css'), guide = read('GUIDELINE.md');
 const pages = Object.fromEntries(sheets().filter((f) => !/ui\/(book\/|look\/|style\.css)/.test(f)).map((f) => [f, read(f)]));
-const code = Object.fromEntries(['src/ui/cabinet/cabinet.ts', 'src/ui/sack.ts', 'src/ui/trades.ts'].map((f) => [f, read(f)]));
+const code = Object.fromEntries(['src/ui/cabinet/cabinet.ts', 'src/ui/sack.ts', 'src/ui/trades.ts', 'src/ui/seek.ts'].map((f) => [f, read(f)]));
 const plain = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 const each = Object.entries(pages).map(([f, s]) => [f.replace('src/', ''), plain(s)] as const);
 
