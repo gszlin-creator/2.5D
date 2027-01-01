@@ -4,6 +4,12 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.20.2 · A quicker start · 1 Jan 2027
+
+- The game opens about half a second sooner on an older phone. His portraits are painted while the page is turning, instead of before it.
+
+To try: close the game and open it again, and check his portrait is there, top left, once the page has turned.
+
 ## 0.20.1 · What the critiques left alone · 1 Jan 2027
 
 - The Takings is covered in coins again. They had turned into a tangle of rings.

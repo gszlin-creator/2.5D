@@ -66,7 +66,7 @@ const frameFight = () => {
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
 await told(0.5); stage.wear(looksOf(state));
-const panel = new Panel(stage.face(), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+const panel = new Panel(Object.assign(document.createElement('canvas'), { width: 68, height: 68 }), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, (moved) => { if (stage.working || moved) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
@@ -97,7 +97,6 @@ if (moved) {
 
 trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.restore(state); save(); } });
 
-panel.pay();
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 panel.onPlaces = async () => {
   if (inTown) return; inTown = Date.now(); save(); const game = document.getElementById('game')!, job = jobOf(state); game.inert = true; await turnIn(); stage.rest();
@@ -131,7 +130,7 @@ function frame(now: number) {
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
-  if (drawn < 3 && ++drawn === 3) turnAway();
+  if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => { panel.dressed(stage.face()); panel.pay(); }); } // his pictures take a moment, so they are taken while the page turns
   numbers.resize(...stage.grid); numbers.frame(dt);
   panel.frame(stage.owed);
   sound.play(state.bossRun ? 'boss' : jobOf(state) === 'fight' ? 'road' : 'job', state.bossReady ? 'boss' : undefined);
