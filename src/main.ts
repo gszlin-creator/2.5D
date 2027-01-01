@@ -55,7 +55,7 @@ const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidde
   const view = document.getElementById('view')!.getBoundingClientRect(), tops = ['castbar', 'boss', 'skills', ...(view.height < 500 ? [] : ['hint'])].map((id) => document.getElementById(id)!.getBoundingClientRect()).filter((r) => r.height && r.top > view.top + view.height * 0.45 && r.left < view.left + view.width * 0.6).map((r) => r.top);
   return Math.min(view.bottom, ...tops) - view.top;
 });
-const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o));
+const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o)); if (jobOf(state) === 'fight') stage.early();
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
   const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();
