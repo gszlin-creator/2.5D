@@ -1,37 +1,65 @@
-name: Put the game on GitHub Pages
+name: Check the game, and put new versions live
 
 on:
   push:
     branches: [claude/project-thread-rsskya]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('check-{0}', github.event.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.number }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
+      - name: Is this a new version?
+        id: version
+        env:
+          ASKED: ${{ github.event_name == 'workflow_dispatch' }}
+          PULL: ${{ github.event_name == 'pull_request' }}
+        run: |
+          number=$(node tools/release.mjs)
+          publish=false
+          if [ "$PULL" != true ]; then
+            tag=$(git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/v$number")
+            if [ "$ASKED" = true ] || [ -z "$tag" ]; then publish=true; fi
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Version $number. Goes live: $publish" >> "$GITHUB_STEP_SUMMARY"
+      # a pull request is checked as it would be once merged, so the commit before it is live
+      - name: A change to the game has a new version
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+        run: node tools/release.mjs check HEAD^1
+      - run: node tools/systems.mjs --all
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+      - if: steps.version.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -42,3 +70,21 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  release:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Keep this version on the releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release view "v$VERSION" > /dev/null 2>&1 && exit 0
+          node tools/release.mjs notes > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$(node tools/release.mjs name)" --notes-file "$RUNNER_TEMP/notes.md"
