@@ -24,7 +24,7 @@ export const SKINS: Record<FormId, readonly string[]> = { hobgoblin: ['hobgoblin
 
 /* How they carry it. The goblin darts; these two have to start early and cannot stop. Every blow is a long lift, a drop that
    gathers speed, and a wait while the floor settles. They land at the same moment his do: LANDS in goblin-moves.ts. */
-const HOB: Stance = { ...REST, hip: [0, 0.555, 0], lean: 0.06, turn: -0.32, footL: [0.25, 0, 0.09], footR: [-0.24, 0, -0.07], splay: 0.55, handL: [0.6, 0.6, 0.12], gripL: 1.1, handR: [-0.6, 0.58, 0.14], aim: [0.02, 0.1, 1], face: [-0.02, 0.2, 0], sack: [-0.05, 0, 0] };
+const HOB: Stance = { ...REST, hip: [0, 0.555, 0], lean: 0.14, turn: -0.32, footL: [0.25, 0, 0.09], footR: [-0.24, 0, -0.07], splay: 0.55, handL: [0.6, 0.6, 0.12], gripL: 1.1, handR: [-0.6, 0.58, 0.14], aim: [0.02, 0.1, 1], face: [-0.02, 0.2, 0], sack: [-0.05, 0, 0] };
 const FOM: Stance = { ...REST, hip: [0, 0.55, -0.03], lean: 0.12, turn: -0.5, footL: [0.27, 0, 0.12], footR: [-0.27, 0, -0.1], splay: 0.5, handL: [0.6, 0.6, 0.5], gripL: 2.1, handR: [-0.78, 0.66, -0.2], face: [0, 0.3, 0], sack: [-0.2, 0, 0] };
 const H = (o: Partial<Stance>): Stance => ({ ...HOB, ...o }), M = (o: Partial<Stance>): Stance => ({ ...FOM, ...o });
 /** via: a place his fists go through on the way, so that they come round in front of his face and not through it. */
@@ -36,9 +36,9 @@ const ROUND = M({ lean: 0.1, turn: 0, hip: [0, 0.53, 0], handL: [0.2, 1.24, 0.8]
 const stomp = (of: (o: Partial<Stance>) => Stance): Beat[] => blow(of({}), of({ lean: -0.06, roll: 0.16, hip: [0.09, 0.56, -0.05], footR: [-0.24, 0.3, 0.22], heelR: -0.3, handL: [0.72, 0.95, 0.1], handR: [-0.7, 0.85, 0], jaw: 0.3 }), of({ lean: 0.42, roll: -0.08, hip: [-0.05, 0.42, 0.1], footR: [-0.22, 0, 0.36], handL: [0.7, 0.5, 0.05], handR: [-0.66, 0.5, 0.2], jaw: 0.5, face: [0.1, 0, 0] }));
 const BLOWS: Record<FormId, Record<string, Beat[]>> = {
   hobgoblin: {
-    ready: [[0, HOB], [0.4, H({ lean: -0.14, turn: -0.5, hip: [-0.04, 0.55, -0.08], handR: [-0.5, 1.36, -0.3], aim: [-0.2, 0.8, -0.5], handL: [0.6, 0.86, 0.36], face: [0, 0.3, 0], jaw: 0.25 })]],
+    ready: [[0, HOB], [0.4, H({ lean: 0.02, turn: -0.5, hip: [-0.04, 0.555, 0.02], handR: [-0.5, 1.36, -0.3], aim: [-0.2, 0.8, -0.5], handL: [0.6, 0.86, 0.36], face: [0, 0.3, 0], jaw: 0.25 })]],
     // the whole weight of him goes up with the cleaver and comes down on top of it
-    cut: blow(HOB, H({ lean: -0.18, turn: -0.55, hip: [-0.05, 0.56, -0.1], heelR: 0.1, handR: [-0.46, 1.42, -0.36], aim: [-0.2, 0.75, -0.6], handL: [0.62, 0.88, 0.34], face: [0.04, 0.35, 0], jaw: 0.25 }), H({ lean: 0.72, turn: 0.06, hip: [0, 0.41, 0.12], footL: [0.26, 0, 0.36], heelR: 0.5, handR: [-0.3, 0.44, 0.84], aim: [0.02, -0.35, 1], handL: [0.68, 0.72, -0.1], face: [0, 0.05, 0], jaw: 0.55, ears: -0.1, sack: [0.12, 0, 0] })),
+    cut: blow(HOB, H({ lean: 0.02, turn: -0.55, hip: [-0.05, 0.565, 0.03], heelR: 0.1, handR: [-0.46, 1.42, -0.36], aim: [-0.2, 0.75, -0.6], handL: [0.62, 0.88, 0.34], face: [0.04, 0.35, 0], jaw: 0.25 }), H({ lean: 0.72, turn: 0.06, hip: [0, 0.41, 0.12], footL: [0.26, 0, 0.36], heelR: 0.5, handR: [-0.3, 0.44, 0.84], aim: [0.02, -0.35, 1], handL: [0.68, 0.72, -0.1], face: [0, 0.05, 0], jaw: 0.55, ears: -0.1, sack: [0.12, 0, 0] })),
     // round the side, belly and all
     cutUp: blow(HOB, H({ lean: 0.1, turn: -0.95, hip: [-0.06, 0.53, -0.06], handR: [-0.7, 0.66, -0.2], aim: [-0.6, 0.1, -0.8], handL: [0.5, 0.72, 0.46], face: [0, 0.7, 0], jaw: 0.2 }), H({ lean: 0.26, turn: 0.75, hip: [0.06, 0.5, 0.08], footR: [-0.24, 0, 0.12], heelR: 0.4, handR: [-0.06, 0.8, 0.8], aim: [0.75, 0.05, 0.65], handL: [0.68, 0.66, -0.24], face: [0, -0.5, 0], jaw: 0.5, sack: [-0.05, 0, 0.25] })),
     // he simply arrives
@@ -66,7 +66,7 @@ const FEAT: Record<FormId, Record<string, Beat[]>> = {
     const sat = H({ lean: -0.06, turn: 0, hip: [0, 0.2, 0], footL: [0.3, 0, 0.46], footR: [-0.3, 0, 0.44], heelL: -0.3, heelR: -0.3, splay: 0.6, handL: [0.52, 0.46, 0.36], gripL: 1.0, handR: [-0.66, 0.5, 0.16], aim: [-0.3, 0.3, 0.9], face: [-0.05, 0, 0], jaw: 0.4 });
     const ready = H({ lean: -0.3, turn: 0, hip: [0, 0.545, 0.14], footL: [0.28, 0, 0.16], footR: [-0.27, 0, -0.14], handL: [0.76, 0.86, -0.16], handR: [-0.76, 0.84, -0.16], aim: [-0.6, 0.5, -0.3], face: [0.12, 0, 0], jaw: 0.1 });
     return {
-      raise: [[0, HOB], [0.12, high], [1, { ...high, lean: high.lean - 0.12, hip: [-0.05, 0.57, -0.14], handR: [-0.45, 1.46, -0.42], jaw: 0.45 }]], fell: [[0, { ...high, lean: high.lean - 0.12 }], [0.17, down, 2.4], [0.62, down], [1, HOB]],
+      raise: [[0, HOB], [0.12, high], [1, { ...high, lean: high.lean - 0.06, hip: [-0.05, 0.575, 0.04], handR: [-0.45, 1.46, -0.42], jaw: 0.45 }]], fell: [[0, { ...high, lean: high.lean - 0.06 }], [0.17, down, 2.4], [0.62, down], [1, HOB]],
       // in it goes, and out it comes again
       belly: [[0, HOB], [0.16, ready], [0.24, ready], [0.32, { ...ready, lean: 0.14, hip: [0, 0.5, -0.12], jaw: 0.3 }], [0.42, { ...ready, lean: -0.42, hip: [0, 0.56, 0.3], heelR: 0.6, jaw: 0.6, sack: [0.2, 0, 0] }, 1.4], [0.66, { ...ready, hip: [0, 0.555, 0.22], jaw: 0.5 }], [1, HOB]],
       stamp: stomp(H), sit: [[0, HOB], [0.08, low], [0.14, air], [0.2, sat, 1.6], [0.82, sat], [0.86, low], [0.91, air], [0.95, low], [1, HOB]],
@@ -117,7 +117,7 @@ export function form(id: FormId): Model & { bones: ReturnType<typeof formBody>; 
   const marks = [[0, 0], [at.hip[1], plan.hips[1]], [0.94, plan.arm.top[1]], [1.34, FORMS[id].tall]], tall = (y: number) => { let i = 1; while (i < 3 && y > marks[i][0]) i++; const [a, x] = marks[i - 1], [c, z] = marks[i]; return x + ((y - a) / (c - a)) * (z - x); };
   const long = new THREE.Vector3(...plan.arm.tip).distanceTo(new THREE.Vector3(...plan.arm.end)), act: Act = { hips: [0, 0, 0], lean: 0, turn: 0, roll: 0, hands: [[0, 0, 0], [0, 0, 0]], feet: [[0, 0, 0], [0, 0, 0]], heels: [0, 0], face: [0, 0, 0], gape: 0 };
   // where a wrist was, the fist now hangs below it, unless it is over his head, where it is above
-  const hand = ([x, y, z]: V): V => [x * size, Math.max(long * 0.3, tall(y) + long * mix(-0.75, 0.5, ease(0.5, 1.2, y))), z * size], foot = (f: V, home: V): V => [f[0] * size * (big ? 1.1 : 1.45), f[1] * size, home[2] + f[2] * size - 0.02];
+  const hand = ([x, y, z]: V): V => [x * size, Math.max(long * 0.3, tall(y) + long * mix(-0.75, 0.5, ease(0.5, 1.2, y))), z * size], foot = (f: V, home: V): V => [f[0] * size * (big ? 1.1 : 1.15), f[1] * size, home[2] + f[2] * size - 0.02];
   const drawn = (o: Stance): Act => { act.hips = [o.hip[0] * size, tall(o.hip[1]) - plan.hips[1], (o.hip[2] - at.hip[2]) * size]; act.lean = o.lean; act.turn = o.turn; act.roll = o.roll; act.hands = [hand(o.handL), hand(o.handR)]; act.feet = [foot(o.footL, plan.leg.tip), foot(o.footR, plan.leg.tip)]; act.heels = [Math.max(-0.5, o.heelL), Math.max(-0.5, o.heelR)]; act.face = o.face; act.gape = 0; return act; };
 
   const ears = dodger([b.earL, b.earR], man.arms.flatMap((l) => [[l.up, [0, 0, 0], l.mid.position.toArray() as V, big ? 0.4 : 0.22], [l.mid, [0, 0, 0], l.end.position.toArray() as V, big ? 0.38 : 0.18], [l.end, [0, 0, 0], [0, -long, 0], big ? 0.4 : 0.2]] as [Joint, V, V, number][]));
