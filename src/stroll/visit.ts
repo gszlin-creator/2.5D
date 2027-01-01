@@ -2,6 +2,7 @@ import './walk.css';
 import { cue, sound } from '../sound';
 import type { Looks } from '../render/goblin-gear';
 import '../ui/book/book';
+import { told, turnAway } from '../ui/book/loading';
 import { quavers } from '../ui/ears';
 import { cutAll, lockup } from '../ui/kit';
 import { STOPS, type StopId } from './gloomreach';
@@ -21,8 +22,7 @@ export interface Trip {
 const PAGE = `<canvas id="city" role="img" aria-label="The Merchant, a small goblin with a large sack, walking through a crooked, lamplit city underground"></canvas>
   <div id="names"></div><div id="arrive" aria-live="polite"></div><button id="quiet" type="button"></button>
   <div id="bar"><button id="where" class="slab" type="button" aria-expanded="false" data-cut="b" data-fill="var(--green)" data-key="var(--bone)" data-point="18"><b></b><small></small></button><button id="leave" class="slab" type="button" data-cut="b" data-fill="var(--bone)" hidden><b></b><small></small></button></div>
-  <section id="map" class="bk bk-slip paper lv1" aria-label="Where to?" hidden></section><section id="talk" class="bk bk-slip paper lv1" aria-live="polite" hidden></section>
-  <div id="wait"><p>Lighting the lamps</p><i><b></b></i></div>`;
+  <section id="map" class="bk bk-slip paper lv1" aria-label="Where to?" hidden></section><section id="talk" class="bk bk-slip paper lv1" aria-live="polite" hidden></section>`;
 
 /** Opens the city and lets him walk about in it until he leaves. */
 export async function visit(trip: Trip = {}) {
@@ -97,10 +97,10 @@ function end() {
 leave.onclick = () => { cue('curtain'); end(); };
 
 note(); cutAll(town); const eye = new ResizeObserver(() => { walk.resize(); cover(); });
-await walk.raise(CROWD, (k) => { ($('wait').querySelector('i > b') as HTMLElement).style.width = `${k * 100}%`; }); eye.observe($('city'));
+await walk.raise(CROWD, (k) => void told(k)); eye.observe($('city'));
 let last = performance.now(), was = false; function frame(now: number) {
   if (gone) return; walk.frame((now - last) / 1000); last = now; if (was && !walk.walker.going) { walk.walker.hurry = false; const at = walk.here; if (at) { cue('page'); if (meet) say(meet); else title(at); } } was = walk.walker.going; label(); names(); sound.play('job'); requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame); $('wait').classList.add('off'); go('water');
+requestAnimationFrame(frame); turnAway(); go('water');
 return { walk, say, end };
 }

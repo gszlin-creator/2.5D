@@ -3,7 +3,7 @@ import { read, sheets } from '../tools/sheets.mjs';
 
 /* What nobody uses gets in the way of whoever comes next, so it goes as soon as it is out of work. */
 const code = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const others = Object.values({ ...import.meta.glob(['./*.ts', '../tools/*.{html,mjs,ts}', '../*.{html,ts}'], { query: '?raw', import: 'default', eager: true }) as Record<string, string> }).join('\n');
+const others = Object.values({ ...import.meta.glob(['./*.ts', '../tools/*.{html,mjs,ts}', '../*.{html,ts}', '../src/**/*.html'], { query: '?raw', import: 'default', eager: true }) as Record<string, string> }).join('\n');
 
 it('has no function, value or type that nobody uses', () => {
   const idle: string[] = [], all = Object.entries(code).map(([f, s]) => [f, s.replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '')] as const);

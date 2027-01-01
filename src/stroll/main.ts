@@ -10,5 +10,5 @@ import { visit } from './visit';
 
 /* The city on a page of its own, with no game under it: for trying it out, and for pictures. */
 
-await ready; sound.open(); const { walk, say } = await visit();
+document.getElementById('loading')!.className = 'city'; await ready; sound.open(); const { walk, say } = await visit();
 if (import.meta.env.DEV) { Object.assign(walk, { ground }); Object.assign(window, { walk, THREE3: THREE, talkTo: say }); }

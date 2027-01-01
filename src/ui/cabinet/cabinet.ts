@@ -1,6 +1,6 @@
 import { chips } from '../kit';
 import { act, but, folders, front, head as group, hushed, level as deep, make, note, plunge, still, strip, stud, tell, ways } from '../book/book';
-import { BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, type Shelf, type Step, type TemperId, TIES, TIE_IDS, WISHES, answers, canTurn, entryName, find, fits, folderName, folderOf, foldersOf, giveBack, goes, gripHeld, gripOf, handFor, hisForm, inFile, learn, needs, open, pathTo, placeCost, playedBy, raise, shown, spare, standing, stepsLeft, stuck, takenIn, treeOf, unlock, upNext, want, withIn, working, works } from '../../sim/library';
+import { BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, type Shelf, type Step, type TemperId, WISHES, answers, canTurn, entryName, fits, folderName, folderOf, foldersOf, giveBack, goes, gripHeld, gripOf, handFor, hisForm, inFile, learn, needs, open, pathTo, placeCost, playedBy, raise, shown, spare, standing, stepsLeft, stuck, takenIn, treeOf, unlock, upNext, want, withIn, working, works } from '../../sim/library';
 import { type Item, type ItemId, type Kit, ITEMS, SPOTS4, placeOfSpot, putOn } from '../../sim/hoard';
 import { type Against, BOSS_IDS, type Worth, measure } from '../../sim/measure';
 import { markOf } from '../../sim/data';
@@ -28,8 +28,8 @@ const itsIco = (x: Item) => x.like ?? x.shape ?? FOR[x.place];
 /** The four things he has on him: what each is called, its picture and what it brings. */
 const carried = (x: Set4) => SPOTS4.map((p) => { const id = x.kit[p], it = id ? ITEMS[id] : null; return { id, it, name: it?.name ?? 'Nothing', ico: it ? itsIco(it) : FOR[placeOfSpot(p)], skill: !!it?.rest }; });
 type Spot = { at: 'files' } | { at: 'file'; id: FileId } | { at: 'beside'; slot: number } | { at: 'with'; skill: string } | { at: 'places' } | { at: 'form' } | { at: 'wants' } | { at: 'sets' } | { at: 'brief'; id: BossId } | { at: 'compare' } | { at: 'choose'; side: 0 | 1; /** Below nothing for what he carries: -1 the weapon, then the coat and the sack, and -5 what he turns into. */ slot: number };
-type View = 'files' | 'best' | 'new' | 'find';
-const VIEWS: Record<View, string> = { files: 'Drawers', best: 'Best fit', new: 'Newest', find: 'Find' };
+type View = 'files' | 'best' | 'new';
+const VIEWS: Record<View, string> = { files: 'Drawers', best: 'Best fit', new: 'Newest' };
 const ROOT: Record<Tab, Spot> = { use: { at: 'files' }, sets: { at: 'sets' } };
 const TABS: Record<Tab, string> = { use: 'Skills', sets: 'Loadouts' };
 /** What the way back to a page says. */
@@ -42,12 +42,12 @@ const num = (k: keyof Worth, v: number) => (k === 'sustain' && v < 100 && v >= 0
 /** Two fights are never quite alike, so anything under two parts in a hundred is no difference. */
 const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(a, b) * 0.02;
 export interface Loadout { name: string; four: Four | null; kit: Kit; form: TemperId | null; boss?: BossId }
-export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Loadout[]; /** He shuts it. */ out(): void; /** When he uses a skill, and its twists. */ more(skill: string): HTMLElement[]; /** A picture of him. */ him(): HTMLElement; /** Whether this boss is waiting for him now, and off to meet it. */ waiting(id: BossId): boolean; meet(): void }
+export interface Hands { get(): Shelf; /** Him, as strong as he is now. */ body(): State; keep(): void; sets: Loadout[]; /** He shuts it. */ out(): void; /** When he uses a skill, and its twists. */ more(skill: string): HTMLElement[]; /** A picture of him. */ him(): HTMLElement; /** Whether this boss is waiting for him now, and off to meet it. */ waiting(id: BossId): boolean; meet(): void; /** The one search, for anything. */ seek(): void }
 
 export class Cabinet {
   open = false; tab: Tab = 'use'; private stacks: Record<Tab, Spot[]> = { use: [ROOT.use], sets: [ROOT.sets] }; /** The folder each drawer was left at. */ private left = new Map<FileId, string>(); private wish = 'mates'; private just: string | null = null; /** The skill he has only just been given. */ private won: string | null = null;
   private mock: [Set4, Set4] | null = null; private against: Against = 'all'; private cache = new Map<string, Worth>(); private run = 0;
-  private view: View = 'files'; private picked: string | null = null; private words = ''; private tie: string | null = null; private scrolls = new Map<Spot, number>(); private hinted = -1;
+  private view: View = 'files'; private picked: string | null = null; private scrolls = new Map<Spot, number>(); private hinted = -1;
   /** How many presses since it was opened, for measuring. */ taps = 0;
   private press = { x: innerWidth / 2, y: innerHeight / 2 }; private doors = new Map<Spot, { x: number; y: number }>(); private eye = this.press;
   constructor(private root: HTMLElement, private h: Hands) {
@@ -69,7 +69,7 @@ export class Cabinet {
     if (spot.at === 'file') this.tab = 'use'; const was = this.stack; if (spot.at === ROOT[this.tab].at) was.length = 1; else if (spot.at === 'file') this.stacks.use = [was[0], was.find((y) => JSON.stringify(y) === JSON.stringify(spot)) ?? spot]; else was.push(spot);
   }
   /** Opens a drawer at one folder. */
-  private folder(limb: string) { const id = treeOf(limb); this.left.set(id, limb); this.stacks.use.forEach((x) => { if (x.at === 'file' && x.id === id) this.scrolls.delete(x); }); this.go({ at: 'file', id }, 'use'); }
+  folder(limb: string) { const id = treeOf(limb); this.left.set(id, limb); this.stacks.use.forEach((x) => { if (x.at === 'file' && x.id === id) this.scrolls.delete(x); }); this.go({ at: 'file', id }, 'use'); }
   /** Opens on one skill, held up and ready to be learnt or swapped in, whatever was open before. */
   lead(id: string) { this.stacks.use.length = 1; this.folder(folderOf(id)); this.hinted = -1; this.picked = id; this.draw(); }
   /** Opens on the sets he has kept. */
@@ -116,7 +116,7 @@ export class Cabinet {
   /** The top of a page: the way back in the corner, and what he has to spend. On a first page the way back is to the fight, and the cabinet and the loadouts sit beside it. */
   private trail(s: Shelf, spot: Spot) {
     const at = this.stack.indexOf(spot), n = spare(s);
-    return strip({ level: at + 1, title: at < 1 ? undefined : called(spot), back: at < 1 ? { to: 'Fight', level: 0, go: () => this.home() } : { to: called(this.stack[at - 1]), level: at, go: () => this.back() }, parts: at < 1 ? { label: 'Goblin', list: (Object.keys(TABS) as Tab[]).map((k) => ({ name: TABS[k], on: this.tab === k, go: () => this.turn(k) })) } : undefined, count: this.tab === 'use' ? [{ n, word: n === 1 ? 'point' : 'points' }] : undefined });
+    return strip({ level: at + 1, title: at < 1 ? undefined : called(spot), back: at < 1 ? { to: 'Fight', level: 0, go: () => this.home() } : { to: called(this.stack[at - 1]), level: at, go: () => this.back() }, parts: at < 1 ? { label: 'Goblin', list: (Object.keys(TABS) as Tab[]).map((k) => ({ name: TABS[k], on: this.tab === k, go: () => this.turn(k) })) } : undefined, count: this.tab === 'use' ? [{ n, word: n === 1 ? 'point' : 'points' }] : undefined, seek: at < 1 ? () => this.h.seek() : undefined });
   }
   /** His four. With a skill held up, each place says what putting it there would do to his power. */
   private rack(s: Shelf) {
@@ -165,11 +165,10 @@ export class Cabinet {
     return p;
   }
   private files(b: HTMLElement, s: Shelf) {
-    b.append(front('Goblin', s.fresh.length ? 'He has learnt something. I was there.' : 'All I know, and where I put it.', this.h.him()), make(this.meters(this.worth(this.now)))); const w = s.wanted ? PAGE[s.wanted] : null, aim = () => but('bk-card cross lv2', w ? `${medal(w.ico, 'on')}<span><small>Working towards</small><b>${w.name}</b><small>${many(stepsLeft(s, w.id), 'point')} to go</small></span>` : `${medal('goblin')}<span><b>Pick one to work towards</b><small>His points then go there by themselves</small></span>`, () => this.go({ at: 'wants' })); if (w) b.append(aim());
-    b.append(ways('How to look through it', (Object.keys(VIEWS) as View[]).map((k) => ({ name: VIEWS[k], on: this.view === k, go: () => { this.view = k; this.scrolls.delete(this.here); this.draw(); if (k === 'find') this.root.querySelector<HTMLInputElement>('input')?.focus(); } }))));
+    b.append(front('Goblin', s.fresh.length ? 'He has learnt something. I was there.' : 'All I know, and where I put it.', this.h.him()), make(this.meters(this.worth(this.now)))); const top = make('<div class="cab-top"></div>'), w = s.wanted ? PAGE[s.wanted] : null, aim = () => but('bk-card cross lv2', w ? `${medal(w.ico, 'on')}<span><small>Working towards</small><b>${w.name}</b><small>${many(stepsLeft(s, w.id), 'point')} to go</small></span>` : `${medal('goblin')}<span><b>Pick one to work towards</b><small>His points then go there by themselves</small></span>`, () => this.go({ at: 'wants' }));
+    top.append(b.querySelector('.worth')!); if (w) top.append(aim()); b.append(top); top.append(ways('How to look through it', (Object.keys(VIEWS) as View[]).map((k) => ({ name: VIEWS[k], on: this.view === k, go: () => { this.view = k; this.scrolls.delete(this.here); this.draw(); } }))));
     if (this.view === 'best') this.cards(b, s, s.known.filter((k) => !s.slots.includes(k)).map((k) => PAGE[k]).filter((p) => fits(s, p)).sort((x, y) => fits(s, y) - fits(s, x)).slice(0, 16));
     else if (this.view === 'new') this.cards(b, s, [...s.fresh, ...[...s.known].reverse().filter((k) => !s.fresh.includes(k))].slice(0, 16).map((k) => PAGE[k]));
-    else if (this.view === 'find') this.finder(b, s);
     else {
       const g = make('<div class="chest"></div>');
       for (const f of FILE_IDS.filter((k) => open(s, k))) { const own = inFile(f).filter((p) => s.known.includes(p.id)), fresh = own.filter((p) => s.fresh.includes(p.id)).length, here = this.wide && this.here.at === 'file' && this.here.id === f; g.append(but(`bk-card drawer lv2${own.length ? '' : ' no'}${here ? ' next' : ''}`, `${medal(FILES[f].ico, here ? 'on' : own.length ? 'ready' : 'cool')}<span><b>${FILES[f].name}</b><small>${own.length ? many(own.length, 'skill') : f === 'hob' ? 'For when he turns' : 'None yet'}</small></span>${fresh ? `<em>${fresh} new</em>` : ''}${foldersOf(f).some((l) => this.can(s, l.id)) ? stud : ''}`, () => this.go({ at: 'file', id: f }))); }
@@ -329,18 +328,5 @@ export class Cabinet {
   private wants(b: HTMLElement, s: Shelf) {
     b.append(front('Work towards', 'Pick one skill, and his points go there by themselves. What is he after?', 'goblin')); b.append(ways('What he is after', WISHES.filter((w) => answers(s, w.id).length).map((w) => ({ name: w.say, on: this.wish === w.id, go: () => { this.wish = w.id; this.draw(); } })), true));
     const l = answers(s, this.wish); this.cards(b, s, l.map((x) => x.p)); if (!l.length) b.append(note('He has all of them.'));
-  }
-
-  // ---- finding
-  private finder(b: HTMLElement, s: Shelf) {
-    const box = make<HTMLInputElement>(`<input type="search" placeholder="A name, a person, a foe, a word" aria-label="Find a skill" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">`), ties = make('<div></div>'), out = make('<div></div>'); box.value = this.words;
-    const fill = () => {
-      ties.hidden = !!this.words.trim() && !this.tie; ties.replaceChildren(ways('A word', TIE_IDS.map((t) => ({ name: TIES[t].name, on: this.tie === t, go: () => { this.tie = this.tie === t ? null : t; fill(); } })), true)); out.replaceChildren();
-      const seen = PAGES.filter((p) => shown(s, p)); let l = this.words.trim() ? find(this.words, seen) : this.tie ? seen : []; if (this.tie) l = l.filter((p) => ([...p.gives, ...p.takes] as string[]).includes(this.tie!));
-      if (!this.words.trim() && !this.tie) out.append(note('Type a few letters, or press a word above. ')); else if (!l.length) out.append(note('Nothing by that name.'));
-      const mine = l.filter((p) => s.known.includes(p.id)), rest = l.filter((p) => !s.known.includes(p.id)).sort((x, y) => stepsLeft(s, x.id) - stepsLeft(s, y.id)); if (this.words.trim()) { const order = new Map(l.map((p, i) => [p, i])); rest.sort((x, y) => order.get(x)! - order.get(y)!); }
-      for (const [t, q] of [['He has', mine], ['Not his yet', rest]] as const) if (q.length) { out.append(group(t)); this.cards(out, s, q.slice(0, 24)); } chips(out);
-    };
-    box.oninput = () => { this.words = box.value; fill(); }; b.append(box, ties, out); fill();
   }
 }

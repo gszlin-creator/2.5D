@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.18.1 · What the critiques left alone · 1 Jan 2027
+## 0.20.1 · What the critiques left alone · 1 Jan 2027
 
 - The Takings is covered in coins again. They had turned into a tangle of rings.
 - Blocked Drain has one skin colour that darkens underneath, in place of spots all over.
@@ -14,6 +14,22 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - The pink glow far off in Penny Pit is gone. What is left is small and amber.
 
 To try: start a boss fight in Penny Pit, then walk the road there and look past him.
+
+## 0.20 · Once upon a time · 1 Jan 2027
+
+- The game opens on a storybook page instead of a blank one: he walks past crooked houses with his sack while seven lamps are lit, one by one, and then the page turns to the road.
+- Going into Gloomreach has its own page, by night, which turns in and turns away again.
+- The wait for Gloomreach is shorter by a third again.
+
+To try: close the game and open it again, then go to Places and into Gloomreach.
+
+## 0.19 · One search · 1 Jan 2027
+
+- There is one search. The glass in the top right corner of all four menus finds skills, things, foes and places together, and pressing one takes you to it. The two old Finds, under Goblin and Sack, are gone.
+- Repair has a collection of its own. Every weapon that comes home broken has something inside it that its last owner left there, and mending it gets it out. There are six so far. The weapons themselves are only in the Sack.
+- On the closed Duo the Goblin page shows two rows of drawers at once, not one. Opened from the home screen, the pages inside Jobs now use the whole width.
+
+To try: press the glass and type "hook" or "burn", then open Jobs, Repair, Collection. Mend something if there is anything broken.
 
 ## 0.18 · A bigger Fomorelin · 1 Jan 2027
 
