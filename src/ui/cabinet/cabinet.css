@@ -8,7 +8,7 @@
 
 /* the chest of drawers */
 #cab .chest { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #cab .broad { grid-column: 1 / -1; }
-#cab .drawer { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 68px; padding: 7px 10px 11px 9px; } #cab .drawer::after { content: ''; position: absolute; left: calc(50% - 17px); bottom: 1px; width: 34px; height: 6px; background: linear-gradient(var(--bright) 2px, var(--gold) 2px); box-shadow: 0 0 0 2px var(--ink); } #cab .drawer .bk-stud { right: 11px; top: 11px; } #cab .drawer em { position: absolute; right: 8px; bottom: 11px; }
+#cab .drawer { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 68px; padding: 7px 10px 11px 9px; } #cab .drawer::after { content: ''; position: absolute; left: calc(50% - 17px); bottom: 1px; width: 34px; height: 6px; background: linear-gradient(var(--bright) 2px, var(--gold) 2px); box-shadow: 0 0 0 2px var(--ink); } #cab .drawer .bk-stud { right: 4px; top: 4px; } #cab .drawer em { position: absolute; right: 8px; bottom: 11px; }
 
 /* cards: a medal, words, and one button */
 #cab :is(.line-up, .cards) { display: grid; gap: 7px; margin-bottom: 12px; } #cab .mc { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding-right: 11px; min-height: 70px; } #cab .mc .face { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 11px; align-items: center; text-align: left; padding: 9px 0 11px 11px; min-height: 70px; width: 100%; } #cab .mc em { float: right; }

@@ -188,7 +188,7 @@ export class Cabinet {
   private can(s: Shelf, limb: string) { const n = upNext(s, limb); return spare(s) > 0 && n < LINE[limb].length && standing(s, limb, n) === 'next'; }
   /** Tabs along the top of a drawer, one to a folder. */
   private dividers(b: HTMLElement, list: { name: string; small?: string; open?: boolean; on: boolean; go: () => void }[]) {
-    const n = list.length, per = this.wide ? n : this.root.clientWidth < 330 ? (n === 4 ? 2 : Math.min(n, 3)) : n > 4 ? 3 : n; b.append(folders('Folders', list.map((x) => ({ name: x.name, note: x.small, ready: x.open, on: x.on, go: x.go })), per));
+    const n = list.length, per = this.wide ? n : this.root.clientWidth < 330 ? (n === 4 ? 2 : Math.min(n, 3)) : n > 4 ? 3 : Math.max(2, n); b.append(folders('Folders', list.map((x) => ({ name: x.name, note: x.small, ready: x.open, on: x.on, go: x.go })), per));
   }
   /** One drawer: its folders side by side, and the open one's cards from top to bottom. */
   private drawer(p: HTMLElement, b: HTMLElement, s: Shelf, id: FileId) {
