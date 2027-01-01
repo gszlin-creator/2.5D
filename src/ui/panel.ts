@@ -299,7 +299,7 @@ export class Panel {
   /** Everything again, after a change of look. */
   repaint() { this.walls.clear(); cutAll($('game')); $('game').querySelectorAll<HTMLElement>('.slab').forEach(cut); chips($('game')); this.arrange(); }
   /** His face for the finisher's call, ready before it is wanted. */
-  pay() { const src = this.cut(this.get().kit.hand, 'swing'), c = document.createElement('canvas'); if (this.paid) return; this.paid = true; c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); const m = new Sheet(c.width, c.height); m.d.set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)); setMug(m); }
+  pay() { if (this.paid) return; this.paid = true; const src = this.cut(this.get().kit.hand, 'swing'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d')!.drawImage(src, 0, 0); const m = new Sheet(c.width, c.height); m.d.set(new Uint32Array(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.buffer)); setMug(m); }
   private paid = false;
   private walls = new Map<string, Sheet>();
   private act(ok: boolean) { if (ok) this.save(); this.draw(); }
