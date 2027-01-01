@@ -17,6 +17,15 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 To try: Places, go back to the Tithe Chapel and watch him fight for a minute. Then push on into the next new place and see if its first room feels hard and its last one easy.
 
+## 0.22.1 · The Sexton's shovel · 1 Jan 2027
+
+- The Sexton holds his shovel in both hands, and they stay closed round the handle through the whole swing. Before, the handle went through his palm and his other hand did nothing.
+- He swings it properly: up over his head, then down hard. His big "Dig" blow now bites into the ground. Between blows he leans on it with both hands.
+- His sleeves hang down when he lifts his arms, his leg no longer shows through the robe, and he picks the shovel up with him when he rises.
+- How hard and how often he hits has not changed.
+
+To try: challenge the Sexton and watch his hands on an ordinary blow, then wait for the ring on the ground and the big one.
+
 ## 0.22 · A new Hobgoblin · 1 Jan 2027
 
 - The Hobgoblin has a new body: narrow bare shoulders, strong arms, a belly in rolls, huge thighs and broad bare feet with claws. He gets wider all the way down.
