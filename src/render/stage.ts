@@ -9,7 +9,6 @@ import { charge } from './frames/motion';
 import { goblin } from './goblin';
 import { feat, type Feat, type FeatAct, type FeatMove, FEATS, lifted, seated } from './form-acts';
 import { form, type FormId, FORMS, SKINS } from './goblin-forms';
-import { hob } from './goblin-hob';
 import type { Looks } from './goblin-gear';
 import { LANDS, stepIn } from './goblin-moves';
 import { Figure } from './daub';
@@ -621,9 +620,9 @@ export class Stage {
     return true;
   }
   /** What he has turned into, if anything, when, and how tall he was before. */
-  shape: FormId | null = null; /** How long a plain blow takes him. */ private get stroke() { return this.shape ? FORMS[this.shape].blow : BLOW; } private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private models = new Map<FormId, ReturnType<typeof form | typeof hob>>(); private small = this.hero;
+  shape: FormId | null = null; /** How long a plain blow takes him. */ private get stroke() { return this.shape ? FORMS[this.shape].blow : BLOW; } private turned = -9; private was = 1; private bodies = new Map<FormId, Figure>(); private models = new Map<FormId, ReturnType<typeof form>>(); private small = this.hero;
   /** Make a form's body ahead of time, so that turning into it does not hold up the picture. */
-  fetch(id: FormId) { let f = this.bodies.get(id); if (!f) { laid(SKINS[id]); const m = id === 'hobgoblin' ? hob() : form(id); this.models.set(id, m); this.bodies.set(id, f = new Figure(m)); f.mesh.visible = false; this.scene.add(f.mesh); } return f; }
+  fetch(id: FormId) { let f = this.bodies.get(id); if (!f) { laid(SKINS[id]); const m = form(id); this.models.set(id, m); this.bodies.set(id, f = new Figure(m)); f.mesh.visible = false; this.scene.add(f.mesh); } return f; }
   /** Turn him into this, or back with null. Looks only: what it does for him is the rules' business. */
   become(id: FormId | null) {
     if (id === this.shape) return; const tall = (x: FormId | null) => (x ? FORMS[x].tall : 1.58), next = id ? this.fetch(id) : this.small, p = this.heroAt, big = tall(id) > 3;
