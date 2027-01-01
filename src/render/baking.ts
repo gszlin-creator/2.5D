@@ -4,6 +4,8 @@ import { BEASTS } from './beasts';
 import { KEPT } from './clay';
 import { GIANTS } from './giants';
 import { goblin } from './goblin';
+import { form } from './goblin-forms';
+import { hob } from './goblin-hob';
 import { finished } from './larder';
 import { heavy, prop, PROPS, STOCK } from './props';
 import { CROWD } from '../stroll/people';
@@ -16,4 +18,6 @@ export function bake(): Record<string, string> { goblin(); return Object.fromEnt
 export function* larder(): Generator<[string, Uint8Array]> {
   const all = [...Object.values(BEASTS), ...Object.values(GIANTS).map((g) => g.make), ...[...STOCK, 'stamp' as const].map((id) => () => heavy(id)), ...PROPS().map((id) => () => prop(id)), pit, ...CROWD.map((e) => e.make)];
   for (const make of all) { const f = finished(make()); if (f) yield [f.name, lay(f.skin, f.joints)]; }
+  // what he turns into is made in one go, out of more than one skin
+  const had = new Set(KEPT.keys()); hob(); form('fomorelin'); for (const [n, g] of KEPT) if (!had.has(n)) yield [n, lay(g)];
 }

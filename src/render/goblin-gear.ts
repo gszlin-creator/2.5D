@@ -10,9 +10,11 @@ import { Joint, mat } from './rig';
 
 const strap = mat('54402e', 1), wood = mat('4c3626', 3), iron = mat('5a5c5e', 4), rag = mat('847a60', 3), cloth = mat('4e3a34', 3);
 
+/** All that a bag needs of whoever carries it. */
+type Carrier = { swing: Joint; lamp: Joint; slots: { bag: Joint } };
 /** On his back. Each says how far his ears must keep off it. */
 export const BAGS = {
-  sack(b: Bones): Bar[] {
+  sack(b: Carrier): Bar[] {
     // the sack is a skin of its own, so another can be hung in its place
     const sack = new Joint(), clay = new Clay(sack, 0.034, 0.03), jute = stuff('5c4a36', 'jute', { under: '40301f', amp: 0.7 }), light = stuff('947a54', 'hide', { amp: 0.4 }), cord = rag;
     clay.lump(sack, jute, [0, -0.08, -0.33], [0.36, 0.36, 0.31], { k: 0.08 }).lump(sack, jute, [0.05, -0.24, -0.36], [0.37, 0.27, 0.31], { k: 0.1 });
@@ -37,11 +39,11 @@ export const BAGS = {
     return [[s, [-0.24, 0, -0.24], [0.24, 0, -0.24], 0.27], [b.lamp, [0, 0, 0], [0, -0.2, 0], 0.06]];
   },
 };
-function lantern(b: Bones) {
+function lantern(b: Carrier) {
   const glow = mat('ffb048', 5);
   b.lamp.bar([0, 0, 0], [0, -0.07, 0], 0.008, 0.008, iron).bar([0, -0.07, 0], [0, -0.1, 0], 0.03, 0.055, iron, 1, 6).bar([0, -0.1, 0], [0, -0.2, 0], 0.042, 0.042, glow, 1, 6).bar([0, -0.2, 0], [0, -0.225, 0], 0.056, 0.05, iron, 1, 6);
 }
-const straps = (b: Bones, x: number) => b.slots.bag.limb([[0.13 * x, 0.12, -0.05], [0.14 * x, 0.14, 0.09], [0.14 * x, 0.075, 0.26], [0.15 * x, -0.05, 0.3], [0.2 * x, -0.15, 0.19], [0.2 * x, -0.13, 0.03]], [0.026, 0.026, 0.026, 0.026, 0.024, 0.022], strap);
+const straps = (b: Carrier, x: number) => b.slots.bag.limb([[0.13 * x, 0.12, -0.05], [0.14 * x, 0.14, 0.09], [0.14 * x, 0.075, 0.26], [0.15 * x, -0.05, 0.3], [0.2 * x, -0.15, 0.19], [0.2 * x, -0.13, 0.03]], [0.026, 0.026, 0.026, 0.026, 0.024, 0.022], strap);
 /** On his body. */
 export const CLOTHES = {
   rag(b: Bones) {

@@ -126,27 +126,33 @@ export class Reach {
 }
 
 /** A foot, and where it was last put down. */
-interface Foot { leg: Reach; /** Those that must be down while this one is up. */ pals: number[]; at: THREE.Vector3; from: THREE.Vector3; k: number; time: number; /** 0..1 taken off the ground altogether, and where to. */ air: number; airAt: THREE.Vector3; /** Where it would rather stand than at rest. */ want: THREE.Vector3; seed: number; yaw: number; high: number; /** How far it is being asked to stretch: past 1 it is off the floor. */ pull: number; /** Where the tip really is. It never starts or stops at once. */ tip: THREE.Vector3; vel: THREE.Vector3; /** How long it has been down. */ down: number }
+interface Foot { leg: Reach; /** Those that must be down while this one is up. */ pals: number[]; at: THREE.Vector3; from: THREE.Vector3; k: number; time: number; /** 0..1 taken off the ground altogether, and where to. */ air: number; airAt: THREE.Vector3; /** Where it would rather stand than at rest. */ want: THREE.Vector3; seed: number; yaw: number; high: number; /** How far it is being asked to stretch: past 1 it is off the floor. */ pull: number; /** Where the tip really is. It never starts or stops at once. */ tip: THREE.Vector3; vel: THREE.Vector3; /** How long it has been down. */ down: number; /** Told exactly where to be, by a move that was drawn by hand. */ held: THREE.Vector3 | null }
 /** Feet that hold the floor. They are kept in the world, not on the body, so a lunge leaves them behind until they step. */
 export class Feet {
-  readonly all: Foot[]; /** How hard something has just come down. */ thud = 0; /** 0..1 clear of the ground altogether: too fast for legs this long to walk, so it is one bound instead of a dozen little steps. */ fly = 0; private go = 0;
-  constructor(legs: Reach[], private heft: number, pals: (i: number) => number[], private lift = 0.2) { this.all = legs.map((leg, i) => ({ leg, pals: pals(i), at: leg.home.clone(), from: leg.home.clone(), k: 1, time: 0.2, air: 0, airAt: leg.home.clone(), want: new THREE.Vector3(), seed: i * 7 + 1, yaw: 0, high: 0, pull: 0, tip: leg.home.clone(), vel: new THREE.Vector3(), down: 9 })); }
+  readonly all: Foot[]; /** How hard something has just come down. */ thud = 0; /** 0..1 clear of the ground altogether: too fast for legs this long to walk, so it is one bound instead of a dozen little steps. */ fly = 0; /** For a walker: which foot has the weight, 1 left to -1 right, and how far the right one is in front of the left. */ readonly gait = { weight: 0, ahead: 0 }; private go = 0;
+  constructor(legs: Reach[], private heft: number, pals: (i: number) => number[], private lift = 0.2, private plod = false) { this.all = legs.map((leg, i) => ({ leg, pals: pals(i), at: leg.home.clone(), from: leg.home.clone(), k: 1, time: 0.2, air: 0, airAt: leg.home.clone(), want: new THREE.Vector3(), seed: i * 7 + 1, yaw: 0, high: 0, pull: 0, tip: leg.home.clone(), vel: new THREE.Vector3(), down: 9, held: null })); }
   step(c: Cue, x = 0) {
     const { dt, go, v } = c; this.thud = 0; const quick = Math.sqrt(this.heft), mean = this.all.reduce((a, f) => a + f.leg.len, 0) / Math.max(1, this.all.length), moved = go - this.go; this.go = go;
-    if (c.fresh) this.fly = 0; else this.fly += (ease(1.8, 3.4, Math.abs(v) / mean) - this.fly) * (1 - Math.exp(-dt * 24));
+    if (c.fresh || this.plod) this.fly = 0; else this.fly += (ease(1.8, 3.4, Math.abs(v) / mean) - this.fly) * (1 - Math.exp(-dt * 24));
     for (const f of this.all) {
       const L = f.leg.len, fidget = L * 0.07 * (1 - clamp(Math.abs(v))), aim = f.leg.home.clone().add(f.want); aim.x += x + (hash(Math.floor(c.t / (11 * quick) + f.seed * 0.29), f.seed) - 0.5) * 2 * fidget; aim.z += go + (hash(Math.floor(c.t / (11 * quick) + f.seed * 0.29), f.seed + 3) - 0.5) * 2 * fidget;
-      const swing = clamp(0.24 * quick * Math.sqrt(L), 0.09, 0.6), fast = clamp(Math.abs(v) / (3 * L)); aim.z += clamp(v * swing * 0.62, -L * 0.6, L * 0.6);
+      // a walker's legs are nearly straight, so its step is no longer than they can reach, and it has to take it in the time the other foot gives it
+      const most = L * (this.plod ? 0.36 : 0.6), easy = clamp(0.24 * quick * Math.sqrt(L), 0.09, 0.6), swing = this.plod ? Math.min(easy, (1.7 * most) / Math.max(0.01, Math.abs(v))) : easy, fast = clamp(Math.abs(v) / (3 * L)), lead = clamp(Math.abs(v) * swing * 0.62, 0, most); aim.z += lead * Math.sign(v);
+      if (f.held) { f.at.copy(f.held); f.at.z += go; f.k = 1; continue; }
       if (c.fresh) { f.at.copy(aim); f.k = 1; continue; }
       if (f.air > 0.5) { f.k = 0; f.from.copy(f.airAt); f.from.z += go; f.time = 0.07 + 0.03 * this.heft; f.at.copy(f.from); continue; }
       if (this.fly > 0.45) { const to = f.leg.home.clone().add(f.want).lerp(f.leg.home, 0.5); to.z += go - Math.sign(v) * L * 0.3; to.y += L * 0.26; f.at.z += moved; f.at.lerp(to, 1 - Math.exp(-dt * 20)); f.k = 0; f.from.copy(f.at); f.time = 0.08 + 0.03 * this.heft; continue; }
       const off = Math.hypot(f.at.x - aim.x, f.at.z - aim.z);
-      if (f.k >= 1) { const busy = f.pals.some((i) => this.all[i].k < 0.75); if (f.pull > 1 || (off > L * (0.17 + fast * 0.1) && (!busy || off > L * 0.62))) { f.k = 0; f.from.copy(f.at); f.time = swing * mix(1 + 0.8 * (1 - clamp(Math.abs(v) / L)), 0.5, Math.max(fast, f.pull > 1 ? 1 : 0, clamp(off / L - 0.4))); } }
+      if (f.k >= 1 && this.plod && lead > L * 0.12 && f.pull <= 1.2) {
+        // a walker leaves each foot where it is until he has gone over it, and waits for the other to have taken his weight, so that the two fall evenly
+        const way = Math.sign(v), gone = (g: Foot) => (g.leg.home.z + g.want.z + go - g.at.z) * way; if (gone(f) > lead * 0.7 && f.pals.every((i) => this.all[i].k >= 1 && gone(this.all[i]) > -lead * 0.82)) { f.k = 0; f.from.copy(f.at); f.time = swing; }
+      } else if (f.k >= 1) { const busy = f.pals.some((i) => this.all[i].k < 0.75); if (f.pull > 1 || (off > L * (0.17 + fast * 0.1) && (!busy || off > L * 0.62))) { f.k = 0; f.from.copy(f.at); f.time = swing * mix(1 + 0.8 * (1 - clamp(Math.abs(v) / L)), 0.5, Math.max(fast, f.pull > 1 ? 1 : 0, clamp(off / L - 0.4))); } }
       if (f.k < 1) {
         f.k = Math.min(1, f.k + dt / f.time); const e = ease(0, 1, f.k); f.at.lerpVectors(f.from, aim, e); const far = Math.min(1, Math.hypot(aim.x - f.from.x, aim.z - f.from.z) / (L * 0.35)); f.at.y = mix(f.from.y, aim.y, e * e) + Math.sin(Math.min(1, f.k * 1.15) * Math.PI) * L * this.lift * (0.35 + 0.65 * far) * (f.k * 1.15 < 1 ? 1 : 0);
         if (f.k >= 1) { f.at.y = aim.y; this.thud = Math.max(this.thud, far); }
       }
     }
+    if (this.plod && this.all.length > 1) { const [l, r] = this.all, up = (f: Foot) => (f.k < 1 ? Math.sin(f.k * Math.PI) : 0); this.gait.weight = up(r) - up(l); this.gait.ahead = clamp((r.at.z - r.want.z - l.at.z + l.want.z) * Math.sign(v || 1) / (mean * 0.9), -1, 1); }
   }
   /** Bend every leg to its foot. */
   plant(c: Cue) {

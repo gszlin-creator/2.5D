@@ -152,7 +152,12 @@ export class Clay {
 
   private sheets: { j: Joint; m: Stuff; h: Hang }[] = [];
   /** A thin sheet that hangs, instead of a thickness laid on. Folds start one by one below where it is held, drift, and deepen on the way down. */
-  cloth(j: Joint, m: Stuff, h: Hang) { this.sheets.push({ j, m, h }); return this; }
+  cloth(j: Joint, m: Stuff, h: Hang) {
+    this.sheets.push({ j, m, h });
+    // its joints are put on the list now, always in the same order, so that a second body can wear a sheet already made for the first
+    for (let v = 0; v <= 6; v++) for (let u = 0; u <= 12; u++) for (const [b] of h.bones(u / 12, v / 6)) if (!this.joints.includes(b)) this.joints.push(b);
+    return this;
+  }
   private *hang({ j, m, h }: { j: Joint; m: Stuff; h: Hang }) {
     const M = this.place(j).clone(), { nu, nv } = h, S = (h.seed ?? 1) * 13.7, row = nu + 1, pos: number[] = [], col: number[] = [], kind: number[] = [], si: number[] = [], sw: number[] = [], tri: number[] = [], base: THREE.Vector3[] = [], hem: number[] = [];
     const round = (u: number, k: number) => { if (!h.closed) return noise(u * k, S, 0.5); const q = u * 6.28318, w = k / 6.28318; return noise(Math.cos(q) * w + 20, Math.sin(q) * w + 20, S); };
