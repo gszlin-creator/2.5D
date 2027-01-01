@@ -1,0 +1,4 @@
+/* The one search: where things go on its page. What they are made of is ui/book/book.css. */
+#sheet .seek .hit { position: relative; width: 100%; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 11px; align-items: center; min-height: 70px; margin-bottom: 7px; padding: 9px 14px 12px 11px; }
+#sheet .seek .hit b { display: block; } #sheet .seek .hit small { margin-top: 2px; } #sheet .seek .hit .pic { min-height: 0; } #sheet .seek .hit .pic img { width: 50px; height: 50px; } #sheet .seek .hit .disc { width: 46px; height: 46px; --chip: 52px; }
+#sheet .seek .found > .bk-do { margin: 1px 0 6px; }

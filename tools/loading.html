@@ -1,0 +1,12 @@
+<body><script type="module">
+// Paints what is on the loading page. tools/loading.mjs opens this and keeps what it makes.
+import * as THREE from 'three';import {paint} from './loading-art.ts';import {goblin} from '/src/render/goblin.ts';import {Puppet,snap} from '/src/render/rig.ts';
+const gl=new THREE.WebGLRenderer(),m=goblin(),u=Puppet.forMenus(m),N=12,all=[],url=(s)=>{const c=document.createElement('canvas');s.to(c);return c.toDataURL()};
+for(let r=0;r<2;r++)for(let i=0;i<N;i++){const c=snap(gl,u,0.95,{t:10+(r*N+i)/N,anim:'walk',walk:(i/N)*Math.PI*2+r*Math.PI*2,look:0});if(r)all.push(c)}
+// one box for all of them, so that he keeps his place
+let l=1e3,t=1e3,R=0,B=0;for(const c of all){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]){const x=(i>>2)%c.width,y=(i>>2)/c.width|0;l=Math.min(l,x);R=Math.max(R,x);t=Math.min(t,y);B=Math.max(B,y)}}
+const w=R-l+1,h=B-t+1,strip=Object.assign(document.createElement('canvas'),{width:w*N,height:h}),g=strip.getContext('2d');all.forEach((c,i)=>g.drawImage(c,-l+i*w,-t,c.width,c.height));{const q=document.createElement('canvas');q.width=w*N;q.height=h;const k=q.getContext('2d');all.forEach((c,i)=>k.drawImage(c,l,t,w,h,i*w,0,w,h));
+// few colours, so that the page stays small
+const d=k.getImageData(0,0,q.width,q.height);for(let i=0;i<d.data.length;i+=4)for(let j=0;j<3;j++)d.data[i+j]=Math.min(255,Math.round(d.data[i+j]/20)*20);k.putImageData(d,0,0);const s=paint();window.made={both:{...Object.fromEntries(Object.entries(s.both).map(([n,x])=>[n,url(x)])),him:q.toDataURL()},road:Object.fromEntries(Object.entries(s.road).map(([n,x])=>[n,url(x)])),city:Object.fromEntries(Object.entries(s.city).map(([n,x])=>[n,url(x)])),size:[w,h]};for(const [n,p] of Object.entries({...window.made.both,...window.made.road,...window.made.city})){const i=new Image;i.src=p;i.title=n;i.style.cssText='image-rendering:pixelated;zoom:2;background:#345';document.body.append(i)}}
+document.title='done';
+</script></body>

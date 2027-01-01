@@ -27,6 +27,9 @@ export function want(names: string[]) {
 /** Once these are here, or will not be coming. */
 export const here = (names: string[]) => { want(names); return Promise.race([Promise.all(names.map((n) => shelf.get(n)?.done)), new Promise((f) => setTimeout(f, PATIENCE))]); };
 
+/** What is in one of these files, if it has come, for things that are not models. It is not kept: the next time it is fetched again. */
+export const bytes = (name: string) => { const b = shelf.get(name)?.got; if (b) shelf.delete(name); return b; };
+
 /** For a body made all at once out of skins that have names (`Clay.build`): fetches them and puts them where it will look. False while there is something to wait for. */
 export function laid(names: readonly string[]) {
   want([...names]);
