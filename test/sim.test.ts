@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, growth, RANK, SKILLS, SKILL_IDS } from '../src/sim/data';
-import { type Event, type State, blowIn, catchUp, challenge, equip, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap } from '../src/sim/engine';
+import { FOES, MARKS, REGIONS, growth, RANK, SKILLS, SKILL_IDS } from '../src/sim/data';
+import { KNACK_AT, has } from '../src/sim/cards';
+import { type Event, type State, blowIn, catchUp, challenge, equip, found, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap, unlocked } from '../src/sim/engine';
 import { BOSSES } from '../src/sim/depth';
 import { layoutFor } from '../src/ui/layout';
 import { duel, sample, slots } from './duel';
@@ -234,5 +235,13 @@ describe('what a foe is about to do', () => {
       }
       expect(blows).toBeGreaterThan(10);
     }
+  });
+});
+describe('skills that grow and skills that are found', () => {
+  it('teach a skill its own habit at the fifth mark, not before', () => { const s = newGame(); expect(has(s, 'not-fair')).toBe(false); s.used = { bonk: MARKS[KNACK_AT - 2] }; expect(has(s, 'not-fair')).toBe(false); s.used = { bonk: MARKS[KNACK_AT - 1] }; expect(has(s, 'not-fair')).toBe(true); });
+  it('put a habit to sleep when its drawer is shut', () => { const s = newGame(); s.cards = ['kick-them-down']; expect(has(s, 'kick-them-down')).toBe(true); s.kept = ['armed', 'alchemy']; expect(has(s, 'kick-them-down')).toBe(false); });
+  it('find the four that levels used to teach at a depth, and give them to a save that had them by level', () => {
+    const s = newGame(); Object.assign(s, { level: 20 }); expect(unlocked(s, 'gale')).toBe(false); s.dives.chapel = { ...s.dives.chapel!, deep: 3 }; const ev: Event[] = []; found(s, ev); expect(unlocked(s, 'gale')).toBe(true); expect(ev.some((e) => e.t === 'learn' && e.id === 'gale')).toBe(true); expect(unlocked(s, 'frenzy')).toBe(false);
+    const old = newGame(); Object.assign(old, { level: 16, ladders: undefined }); settle(old); for (const k of ['gale', 'snack', 'frost', 'frenzy'] as const) expect(unlocked(old, k), k).toBe(true); expect(old.kept).toEqual(['unarmed', 'armed']);
   });
 });

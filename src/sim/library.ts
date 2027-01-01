@@ -93,7 +93,7 @@ export const leaves = (p: Page): Seal[] => seals(p.gives), wants = (p: Page): Se
 /** The cast it stops, by the colour the foe shows. */
 export const stops = (p: Page): 'red' | 'violet' | null => (/violet cast/.test(p.text) ? 'violet' : /red cast|big move, it stops/.test(p.text) ? 'red' : null);
 /** Where the rule of thumb below is wrong. */
-const KIND: Record<string, Kind> = { bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep' };
+const KIND: Record<string, Kind> = { bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
 export const kindOf = (p: Page): Kind => KIND[p.id] ?? (SKILLS[p.skill].rules.includes('counter') ? 'answer' : wants(p).length ? 'payoff' : leaves(p).length ? 'setup' : SKILLS[p.skill].power === 'none' ? 'keep' : 'payoff');
 /** Who among a set of skills meets a seal on this one: those that want what it leaves, or leave what it wants. */
 export const meets = (p: Page, t: Seal, way: 'leaves' | 'wants', among: (string | null)[]) => among.filter((k): k is string => !!k && k !== p.id && !!PAGE[k]).map((k) => PAGE[k]).filter((q) => (way === 'leaves' ? wants(q) : leaves(q)).includes(t));

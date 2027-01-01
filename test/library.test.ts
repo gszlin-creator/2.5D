@@ -63,3 +63,14 @@ describe('measuring four skills', () => {
   it('counts what he has on him, unless it is broken', () => { const club: Kit = { ...firstKit(), hand: 'jotunn' }, orb: Kit = { ...firstKit(), sack1: 'orb' }, plain = m(some, 0, firstKit()); expect(m(some, 0, club).damage).toBeGreaterThan(plain.damage); expect(m(some, 0, orb).defence).toBeGreaterThan(plain.defence); const s = at(); s.broken = ['jotunn']; expect(measure(s, playedBy(some).map((k) => k && { skill: k }), 'all', club).damage).toBeLessThan(plain.damage * 1.02); });
   it('goes up with practice', () => { expect(restOf(at(), 'bonk')).toBeGreaterThan(0); expect(m(some, 23000).power).toBeGreaterThan(m(some).power); });
 });
+describe('the skill economy', () => {
+  it('gives every skill one of four kinds, and a seal only from the four a player can see', () => { for (const p of PAGES) { expect(Object.keys(LIB.KINDS), p.name).toContain(LIB.kindOf(p)); for (const t of [...LIB.leaves(p), ...LIB.wants(p)]) expect(LIB.SEALS).toContain(t); } expect(LIB.kindOf(PAGE['lit-bottle'])).toBe('setup'); expect(LIB.kindOf(PAGE['patched-bellows'])).toBe('payoff'); expect(LIB.kindOf(PAGE['pot-lid'])).toBe('answer'); expect(LIB.stops(PAGE['pot-lid'])).toBe('red'); expect(LIB.stops(PAGE['pocket-sand'])).toBe('violet'); expect(LIB.meets(PAGE['lit-bottle'], 'burn', 'leaves', ['patched-bellows', 'headbutt', null]).map((q) => q.id)).toEqual(['patched-bellows']); });
+  it('keeps two drawers open and no more, and only open drawers have habits at work', () => {
+    const s = shelf(); expect(LIB.keep(s, 'alchemy')).toBe(false); expect(LIB.keep(s, 'armed')).toBe(true); expect(s.kept).toEqual(['unarmed']); expect(LIB.keep(s, 'alchemy')).toBe(true); expect(LIB.awake(s, 'alchemy')).toBe(true); expect(LIB.awake(s, 'armed')).toBe(false);
+    expect(LIB.firstKept([])).toEqual(['unarmed', 'armed']); expect(LIB.firstKept(['topped-up', 'kick-them-down']).sort()).toEqual(['alchemy', 'unarmed']); for (const k of Object.keys(LIB.FILE_OF)) expect(FILE_IDS).toContain(LIB.FILE_OF[k]);
+  });
+  it('shows what is to be found as a rumour: only the nearest in each place, and never what he has', () => {
+    expect(LIB.rumoursFor([], ['chapel'])).toEqual(['hot-coals']); expect(LIB.rumoursFor(['hot-coals'], ['chapel'])).toEqual(['patched-bellows']); expect(LIB.rumoursFor(['hot-coals', 'patched-bellows', 'sharpen'], ['chapel'])).toEqual([]); expect(LIB.siteOf(PAGE['patched-bellows'])).toEqual({ place: 'chapel', depth: 3 }); expect(LIB.siteOf(PAGE.headbutt)).toBeNull();
+    const s = { ...shelf(), rumours: ['jaw-trap'] }; expect(LIB.sealedIn(s, folderOf('jaw-trap')).map((p) => p.id)).toEqual(['jaw-trap']); for (const p of PAGES.filter((q) => LIB.siteOf(q))) expect(SKILLS[p.skill].rumour, p.name).toBeTruthy();
+  });
+});

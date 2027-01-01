@@ -36,6 +36,9 @@ A page brings words and says which piece each goes on. How a piece looks and mov
 | Bar | `bar` | How far along something is. |
 | Said | `tell` | What has just been done, with Undo if it can be undone. |
 | Loading page | `turnIn`, `told`, `turnAway` in `loading.ts` | Any wait longer than a second. He walks past a storybook street while seven lamps are lit one by one, and the page turns when it is ready. Green for the road, night for the city. |
+| Plate | `plate` | Behind a skill's medal, everywhere a skill is shown: a square sets something up, a diamond cashes it in, a shield answers a big move, an octagon keeps him going. A gold frame once it has every mark. |
+| Seal | `seal` | A state a foe can be left in. Gold when something on his belt answers it. Pressing one gathers what shares it on the page he is on, and never opens a page. |
+| Ribbon | `here` on `strip` | Below the first page of a menu, the page's name hangs beside the way back, so the corner always reads as the way down to here. |
 | Slip | class `bk-slip` | A small paper laid over the picture: talk, a shop, the volume. |
 
 A new piece goes into `src/ui/book/` and into this table. Do not write it inside a page.

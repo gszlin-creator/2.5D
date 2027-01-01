@@ -4,6 +4,21 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.24 · A belt, two levels, and skills that grow · 1 Jan 2027
+
+- His four skills are now on a belt along the bottom of every Goblin page, with their names, his power and what he carries. Swap from either end: press a skill and then a slot, or a slot and then a skill. A changed slot says what it held when you came in, and one Undo puts everything back.
+- The cabinet is two levels deep and no more: the cabinet, then a drawer. The drawer's name hangs as a ribbon beside the way back. A skill opens where it lies and says everything about itself there.
+- "Goes with" pages are gone. Skills wear seals instead: leaves burning, wants staggered, stops red. A seal is gold when something on his belt answers it. Pressing one gathers everything that shares it on the page you are on, and Done puts the page back.
+- Every skill is one of four kinds, and the plate behind its medal shows which: a square sets something up, a diamond cashes it in, a shield answers a big move, an octagon keeps him going.
+- Each folder has a shelf of skills and a shelf of habits (what were called passives).
+- He keeps two drawers open. Habits only work in an open drawer. Skills work whatever drawer they came from. Old saves start with the two drawers he put the most points in.
+- A skill grows on its own card. Mark 3 is its twist, mark 5 teaches it a habit of its own, mark 10 gilds its medal. The nine habits that only bettered one skill (Not Fair, Bad Mood and the rest) are now that skill's fifth mark, so the point spent on each comes back.
+- Patched Bellows, Quick Stitches, Jaw Trap and Tantrum are no longer taught by levels. They are found at a depth: Chapel 3, Undercroft 3, Penny Pit 3 and Rootvault 10. Anyone who had them by level keeps them.
+- What is still to be found shows as a sealed card in its folder: only where it is, and a rumour. Pin one and it sits on the first page of the cabinet. The rumours are drafts for George to rewrite.
+- Not in yet: new skills for depths 20 and 30 (to be written with George), and the gold frame in the fight itself.
+
+To try: open Goblin and press one of his four on the belt, then put something else there and look for "was" and Undo. Open a drawer, press a skill, press one of its seals. Shut a drawer and watch its habits go to sleep. On the closed Duo, check the belt still shows names and a row of drawers is in sight.
+
 ## 0.23 · Depth in every place · 1 Jan 2027
 
 - The Tithe Chapel, Drowned Undercroft, Penny Pit and Rootvault are now four equal places, each with a depth of its own that never ends. Winning fights takes him deeper. Every depth is tougher and pays better.
