@@ -169,8 +169,24 @@ export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
+/** Turns a right hand so that what it holds points along `aim`. Pointing behind him, he holds it the other way round. back_: which way, in the forearm's own space, leads back to the elbow. */
+export function aimHand(root: Joint, fore: Joint, hand: Joint, grip: Joint, aim: V, cock = 0, hit = 0, back_: V = [0, 1, 0]) {
+  const back = !cock && aim[2] < -0.55 && aim[1] < 0.6; root.updateWorldMatrix(true, false); fore.updateWorldMatrix(true, false);
+  root.getWorldQuaternion(q2); fore.getWorldQuaternion(q3); v0.set(...aim).normalize().applyQuaternion(q2); v1.set(...back_).applyQuaternion(q3); // v1: back up the forearm
+  if (cock) { // swung: the shaft stands off the forearm by that much, on the side away from the floor, so the arm carries it round
+    const f = v1.clone().negate(), over = new THREE.Vector3(-1, 0, 0).applyQuaternion(q2).cross(f).normalize(); f.multiplyScalar(Math.cos(cock)).addScaledVector(over, Math.sin(cock)); v0.lerp(f, Math.min(1, cock / 0.3) * (1 - hit)).normalize();
+  }
+  const D = v2.copy(v0); if (back) D.negate();
+  // the wrist gives this much towards or away from square; the grip slides for the rest
+  const off = Math.asin(THREE.MathUtils.clamp(D.dot(v1), -1, 1)), side = D.clone().addScaledVector(v1, -D.dot(v1)); if (side.lengthSq() < 1e-4) side.set(0, 0, 1).applyQuaternion(q3); side.normalize();
+  const w = THREE.MathUtils.clamp(off, -0.6, 0.6), z = side.clone().multiplyScalar(Math.cos(w)).addScaledVector(v1, Math.sin(w)), y = v1.clone().multiplyScalar(Math.cos(w)).addScaledVector(side, -Math.sin(w)), x = y.clone().cross(z);
+  // the hand's thumb side runs along z: hand = slot frame with a quarter turn taken off
+  hand.quaternion.copy(q3.invert()).multiply(q2.setFromRotationMatrix(m1.makeBasis(x, y, z))).multiply(BACK);
+  grip.rotation.set(-(off - w), -Math.PI / 2, 0, 'YXZ'); if (back) grip.rotateY(Math.PI);
+}
+
 /** own: how another body carries itself: moves of its own first, and its own way of standing for all the rest. */
-export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance; /** Fights with his fists, so there is nothing to sharpen. */ bare?: boolean }
+export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance }
 export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   const { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots } = b;
   const settle = limber([[b.swing, 17, 0.75], [b.lamp, 11, 0.9], [jaw, 34, 0.5]]);
@@ -186,21 +202,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     reach(root, a.up, a.fore, b.arm[0], b.arm[1], to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
     a.hand.rotation.set(0.1, -1.1 * a.s, 0); a.fingers.rotation.set(-grip * 0.75, 0, 0); a.tips.rotation.set(-grip * 1.25, 0, 0); a.thumb.rotation.set(-grip * 0.5, 0, -grip * 0.5 * a.s);
   };
-  /** Turns the right hand so that what it holds points along `aim`. Pointing behind him, he holds it the other way round. */
-  const point = (aim: V, cock = 0, hit = 0) => {
-    const back = !cock && aim[2] < -0.55 && aim[1] < 0.6; root.updateWorldMatrix(true, false); R.fore.updateWorldMatrix(true, false);
-    root.getWorldQuaternion(q2); R.fore.getWorldQuaternion(q3); v0.set(...aim).normalize().applyQuaternion(q2); v1.set(0, 1, 0).applyQuaternion(q3); // v1: back up the forearm
-    if (cock) { // swung: the shaft stands off the forearm by that much, on the side away from the floor, so the arm carries it round
-      const f = v1.clone().negate(), over = new THREE.Vector3(-1, 0, 0).applyQuaternion(q2).cross(f).normalize(); f.multiplyScalar(Math.cos(cock)).addScaledVector(over, Math.sin(cock)); v0.lerp(f, Math.min(1, cock / 0.3) * (1 - hit)).normalize();
-    }
-    const D = v2.copy(v0); if (back) D.negate();
-    // the wrist gives this much towards or away from square; the grip slides for the rest
-    const off = Math.asin(THREE.MathUtils.clamp(D.dot(v1), -1, 1)), side = D.clone().addScaledVector(v1, -D.dot(v1)); if (side.lengthSq() < 1e-4) side.set(0, 0, 1).applyQuaternion(q3); side.normalize();
-    const w = THREE.MathUtils.clamp(off, -0.6, 0.6), z = side.clone().multiplyScalar(Math.cos(w)).addScaledVector(v1, Math.sin(w)), y = v1.clone().multiplyScalar(Math.cos(w)).addScaledVector(side, -Math.sin(w)), x = y.clone().cross(z);
-    // the hand's thumb side runs along z: hand = slot frame with a quarter turn taken off
-    R.hand.quaternion.copy(q3.invert()).multiply(q2.setFromRotationMatrix(m1.makeBasis(x, y, z))).multiply(BACK);
-    slots.gripR.rotation.set(-(off - w), -Math.PI / 2, 0, 'YXZ'); if (back) slots.gripR.rotateY(Math.PI);
-  };
+  const point = (aim: V, cock = 0, hit = 0) => aimHand(root, R.fore, R.hand, slots.gripR, aim, cock, hit);
 
   /** Where he should be, before anything is smoothed. */
   function stance({ t, anim, k, walk }: Pose): Stance {
@@ -308,7 +310,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   /** Each tool is out of the sack only while it is wanted. */
   function show(g: Kit, anim: string, k: number) {
     g.lid.visible = anim === 'guard'; g.flask.visible = (anim === 'lob' && k < 0.42) || (anim === 'swig' && k < 0.8); g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
-    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone' && !own?.bare; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
+    g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
     g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || anim === 'haul' || anim === 'dust' || anim === 'bow');
   }
   /** Held level in front of him and worked with both hands, so that it points at what it is blowing on. */

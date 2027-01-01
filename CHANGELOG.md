@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.17.1 · What the critiques left alone · 1 Jan 2027
+## 0.18.1 · What the critiques left alone · 1 Jan 2027
 
 - The Takings is covered in coins again. They had turned into a tangle of rings.
 - Blocked Drain has one skin colour that darkens underneath, in place of spots all over.
@@ -13,6 +13,15 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - The pink glow far off in Penny Pit is gone. What is left is small and amber.
 
 To try: start a boss fight in Penny Pit, then walk the road there and look past him.
+
+## 0.18 · A bigger Fomorelin · 1 Jan 2027
+
+- The Fomorelin has a new body, built on the same skeletons as the creeps. He is broader and heavier, and he walks with his feet planted, one and then the other.
+- A foe he lifts stays in his hands all the way down.
+- Both of his shapes, the Hobgoblin and the Fomorelin, are made before you need them, so turning into one no longer stops the game on a phone.
+- The Hobgoblin looks as he did. His new body is still being worked on.
+
+To try: choose the Fomorelin under His form, start a fight, tap the medal when it is full, and watch him walk, punch, and lift a foe over his head.
 
 ## 0.17 · No more freezing · 1 Jan 2027
 
