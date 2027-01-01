@@ -8,7 +8,7 @@ export type FileId = 'unarmed' | 'armed' | 'alchemy' | 'tinker' | 'mend' | 'hob'
 export const FILES: Record<FileId, { name: string; ico: string; about: string; /** On no page until he has opened it. */ hidden?: string }> = {
   unarmed: { name: 'Bare-knuckle', ico: 'fight', about: 'Fists, forehead, and falling on people.' }, armed: { name: 'Armed', ico: 'cleaver', about: 'Anything with a handle, and plenty without.' },
   alchemy: { name: 'Alchemy', ico: 'kindle', about: 'Bottles, and what is in them.' }, tinker: { name: 'Tinkering', ico: 'tinker', about: 'Traps, bellows and other engineering.' },
-  mend: { name: 'Bonesetter', ico: 'snack', about: 'Keeping most of him on the inside.' }, hob: { name: 'Hobgoblin', ico: 'hob', about: 'What he does when he is no longer small.' },
+  mend: { name: 'Bonesetter', ico: 'snack', about: 'Keeping most of him on the inside.' }, hob: { name: 'Hobgoblin', ico: 'hob', about: 'What he does when he is no longer small.', hidden: 'something to turn into' },
   arson: { name: 'Arsonist', ico: 'coals', about: 'Fire doesn’t take sides.', hidden: 'a fire bottle and the bellows' },
   gem: { name: 'Gem Wizard', ico: 'pick', about: 'He licked fifty kinds of rock, and one licked back.', hidden: 'fifty kinds of rock' },
 };
@@ -92,7 +92,7 @@ export function goes(a: Page, b: Page): { tie: Tie; first: Page; then: Page } | 
 // ---- folders: a drawer has one called Basics and a few more, side by side. Each opens after a passive in another.
 /** A form he can turn into. */
 export type TemperId = 'hob' | 'fomor';
-export interface Rung { name: string; text: string; /** What it costs him. */ price?: string; /** His line about it. */ line?: string; /** What he can turn into once this is his. */ form?: TemperId }
+export interface Rung { name: string; text: string; /** What it costs him. */ price?: string; /** His line about it. */ line?: string }
 /** A skill in a folder. It comes after the passive `after`. */
 export interface Fruit { skill: string; after: number }
 /** How a weapon is held. Some folders, and everything in them, only work with one of these. */
@@ -111,7 +111,7 @@ export const LIMBS: Record<string, Limb> = {};
 /** What the folders are about. */
 const THEME: Record<string, string> = { Scrapping: 'Best when it breaks. He was born with a pot lid.', 'Throwing It': 'Out of the bottle and onto somebody.', 'Drinking It': 'The same bottles, the other way in.', 'Two-handed': 'The weapon swings the goblin.', Barfighting: 'Better the worse it goes.', 'Martial Artist': 'Patience, from a manual with pages missing.', 'Battering Ram': 'All in the run-up.', Traps: 'Something for them to stand on.', 'Odds and Ends': 'Files, spares, and the bottom of the sack.', 'Second Helpings': 'Whatever keeps him going, twice.', 'Mother’s Side': 'The big, slow half of the family.', 'Father’s Side': 'The very big half. Allegedly.' };
 /* The passives. Every name, rule and line is a draft until George has said yes, but he has agreed to have them here.
-   In order: name | what it does | its price | his line | the form it teaches. One with a price comes last in its folder, so that it can always be given back. */
+   In order: name | what it does | its price | his line. One with a price comes last in its folder, so that it can always be given back. */
 const WRITTEN: Record<string, string> = {
   'unarmed': `
 Not Fair|Headbutt counts a trapped foe as a staggered one.||It was not a duel. It was a foot in a trap.
@@ -157,7 +157,6 @@ Double Stitch|Quick Stitches heals again, half as much, 4 seconds later.||The fi
 Crust|Healing he does not need is kept, up to 15% extra health.||I am saving it.
 Walking Wounded|He heals from all the damage he does.|He has half as much health.|You should see the other half.`,
   'hob': `
-Hobgoblin|||Mother’s side.|hob
 Slow to Cool|He stays turned for 3 seconds longer.||Let me finish.
 Deep Breath|Turning heals a fifth of his health.||In through the nose. Out through the wall.
 Fresh Start|Turning takes 5 seconds off the rest of every learnt skill.||New arms. New ideas.`,
@@ -165,8 +164,7 @@ Fresh Start|Turning takes 5 seconds off the rest of every learnt skill.||New arm
 Big Shadow|Foes swing a quarter slower while he is turned.||They needed a moment.
 Stuck Like This|He starts every fight already turned.|The medal fills half as fast.|The wind changed.`,
   'hob/father-s-side': `
-Family Pride|Every block and every broken cast fills a quarter of his medal.||She would have been proud. Loudly.
-Fomorelin|||Father’s side. Allegedly.|fomor`,
+Family Pride|Every block and every broken cast fills a quarter of his medal.||She would have been proud. Loudly.`,
   'arson': `
 Long Fuse|Any fire he starts burns for 4 seconds longer.||Patience. I have heard of it.
 Stand Well Back|Burns hurt twice as much.|Swings do half as much.|I prefer to stand back and enjoy it.`,
@@ -174,13 +172,13 @@ Stand Well Back|Burns hurt twice as much.|Swings do half as much.|I prefer to st
 /** Passives with nothing to do until one of these skills is in the game. */
 const WAITS: Record<string, string[]> = { 'Warm Arm': ['glue-pot', 'bad-eggs', 'wrong-bottle'] };
 /** What he can turn into. One is worn at a time, as a medal that fills in a fight. */
-export interface Form { id: TemperId; name: string; ico: string; fills: string; does: string; price?: string; /** The only skills he has while it lasts. His four and his gear are put away. Agreed with George on 31 December, but the names are drafts. */ skills?: [string, string][]; /** Where it is learnt. */ limb: string; step: number }
+export interface Form { id: TemperId; name: string; ico: string; fills: string; does: string; price?: string; /** The only skills he has while it lasts. His four and his gear are put away. Agreed with George on 31 December, but the names are drafts. */ skills?: [string, string][]; /** Who has it. */ where: string }
 export const FORMS = {
-  hob: { id: 'hob', name: 'Hobgoblin', ico: 'hob', fills: 'Fills from his own swings.', does: 'For 12 seconds he is a hobgoblin, with four skills of his own.', price: 'His other skills and his gear are put away until he changes back.', skills: [['Wait For It', 'A chop that hits harder the longer he winds up.'], ['Belly First', 'Takes a big move on the belly for half damage, and bounces the foe back.'], ['Mind Your Feet', 'A stamp. The next chop lands twice.'], ['Sit Down', 'Sits on the foe, which is trapped and hurt more every second.']], limb: 'hob', step: 1 },
-  fomor: { id: 'fomor', name: 'Fomorelin', ico: 'fomor', fills: 'Fills from being hit.', does: 'For 10 seconds he is a Fomorelin, with three skills of his own.', price: 'His other skills and his gear are put away until he changes back.', skills: [['Both Fists', 'Heavy, and it staggers.'], ['Pick It Up', 'Lifts the foe and hits the floor with it, bosses included. It stops a big move.'], ['Louder', 'Beats his chest. Every hit after it is stronger until he changes back.']], limb: 'hob/father-s-side', step: 2 },
+  hob: { id: 'hob', name: 'Hobgoblin', ico: 'hob', fills: 'Fills from his own swings.', does: 'For 12 seconds he is a hobgoblin, with four skills of his own.', price: 'His other skills and his gear are put away until he changes back.', skills: [['Wait For It', 'A chop that hits harder the longer he winds up.'], ['Belly First', 'Takes a big move on the belly for half damage, and bounces the foe back.'], ['Mind Your Feet', 'A stamp. The next chop lands twice.'], ['Sit Down', 'Sits on the foe, which is trapped and hurt more every second.']], where: 'The Old Growth has it, at the bottom of Rootvault.' },
+  fomor: { id: 'fomor', name: 'Fomorelin', ico: 'fomor', fills: 'Fills from being hit.', does: 'For 10 seconds he is a Fomorelin, with three skills of his own.', price: 'His other skills and his gear are put away until he changes back.', skills: [['Both Fists', 'Heavy, and it staggers.'], ['Pick It Up', 'Lifts the foe and hits the floor with it, bosses included. It stops a big move.'], ['Louder', 'Beats his chest. Every hit after it is stronger until he changes back.']], where: 'Not on this floor, nor the next. The Old Growth will know.' },
 } satisfies Record<TemperId, Form> as Record<TemperId, Form>;
 export const FORM_IDS = Object.keys(FORMS) as TemperId[];
-const rungs = (id: string): Rung[] => (WRITTEN[id]?.trim().split('\n') ?? []).map((l) => l.split('|')).filter(([name]) => !WAITS[name] || WAITS[name].some((k) => PAGE[k])).map(([name, text, price, line, form]) => { const F = form ? FORMS[form as TemperId] : null; return { name, text: F ? `${F.fills} ${F.does}` : text, price: F ? F.price : price || undefined, line, form: F?.id }; });
+const rungs = (id: string): Rung[] => (WRITTEN[id]?.trim().split('\n') ?? []).map((l) => l.split('|')).filter(([name]) => !WAITS[name] || WAITS[name].some((k) => PAGE[k])).map(([name, text, price, line]) => ({ name, text, price: price || undefined, line }));
 const limb = (id: string, name: string, after: number): Limb => (LIMBS[id] = { id, name, about: THEME[name] ?? '', rungs: rungs(id), after, limbs: [], fruit: [] });
 export const TREES = Object.fromEntries((Object.keys(FILES) as FileId[]).map((id) => {
   const tree = limb(id, FILES[id].name, 0);
@@ -229,7 +227,7 @@ export const inFile = (f: FileId) => PAGES.filter((p) => p.file === f);
 // ---- what he has, and what may be done with it
 export interface Shelf {
   known: string[]; fresh: string[]; slots: (string | null)[]; uses: Record<string, number>; /** Cards unlocked with points, by cardId. */ unlocked: string[]; /** Points he has ever had: one a level, and a few for quests. */ points: number; /** Hidden drawers that something he did has opened. */ met: FileId[];
-  /** The one skill he is after. */ wanted: string | null; /** The level of each of his four places. */ places: number[]; /** What studying gives. */ notes: number; /** Rare things kept for a breakpoint. */ rare: string[]; /** What he has on him, everything he has found, and which weapons are still broken. The same three as in the game's own save. */ kit: Kit; things: ItemId[]; broken: ItemId[]; /** What he turns into, if anything. */ form: TemperId | null; /** Who sets it off once it is full: the player, or the goblin by himself. */ auto: 'tap' | 'every' | 'boss';
+  /** The one skill he is after. */ wanted: string | null; /** How many of its three steps each of his four slots has taken. */ places: number[]; /** What bosses and people teach him. */ notes: number; /** What he has learnt to turn into. */ forms: TemperId[]; /** What he has on him, everything he has found, and which weapons are still broken. The same three as in the game's own save. */ kit: Kit; things: ItemId[]; broken: ItemId[]; /** What he turns into, if anything. */ form: TemperId | null; /** Who sets it off once it is full: the player, or the goblin by himself. */ auto: 'tap' | 'every' | 'boss';
 }
 export const total = (l: Limb) => under(l).reduce((n, q) => n + LINE[q.id].length, 0);
 export const takenIn = (s: Shelf, l: Limb) => under(l).reduce((n, q) => n + LINE[q.id].filter((e) => s.unlocked.includes(cardId(q.id, e))).length, 0);
@@ -240,7 +238,7 @@ export const spare = (s: Shelf) => s.points - s.unlocked.length;
 /** What foes and finds teach stays off every page until it is his. Only what points or levels bring can be seen coming. */
 export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || ((p.from === 'tree' || !!p.level) && open(s, p.file));
 /** A hidden drawer is on no page at all until something he did has opened it, or he has a skill that belongs there. */
-export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || s.known.some((k) => PAGE[k]?.file === f);
+export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || (f === 'hob' && !!s.forms.length) || s.known.some((k) => PAGE[k]?.file === f);
 /** A folder is reached once the passive it comes after is his. */
 const blocks = (s: Shelf, id: string): string | null => { const up = upOf(id); return !up ? null : upNext(s, up) < upTo(up, LIMBS[id].after) ? id : blocks(s, up); };
 export const reached = (s: Shelf, id: string) => !blocks(s, id);
@@ -252,10 +250,10 @@ export function standing(s: Shelf, id: string, i: number): 'his' | 'next' | { af
 /** Unlocks the next card in a folder for a point, and says which it was. */
 export function unlock(s: Shelf, id: string): Entry | null {
   const n = upNext(s, id), e = LINE[id][n]; if (!e || !open(s, treeOf(id)) || standing(s, id, n) !== 'next' || spare(s) < 1) return null; s.unlocked.push(cardId(id, e));
-  if ('skill' in e) learn(s, e.skill); else s.form ??= LIMBS[id].rungs[e.rung].form ?? null; return e;
+  if ('skill' in e) learn(s, e.skill); return e;
 }
 /** Whether he has learnt a form. */
-export const canTurn = (s: Shelf, id: TemperId) => FORM_IDS.includes(id) && s.unlocked.includes(cardId(FORMS[id].limb, { rung: FORMS[id].step - 1 }));
+export const canTurn = (s: Shelf, id: TemperId) => FORM_IDS.includes(id) && s.forms.includes(id);
 /** The form if it is his, or else none. */
 export const hisForm = (s: Shelf, id: TemperId | null | undefined) => (id && canTurn(s, id) ? id : null);
 /** Why the last card of a folder can't be given back, or null if it can. */
@@ -264,7 +262,7 @@ export function stuck(s: Shelf, id: string): string | null {
   const q = LIMBS[id].limbs.find((x) => upTo(id, x.after) >= upNext(s, id) && takenIn(s, x) > 0); return q ? `${folderName(q.id)} hangs on it. Give that back first.` : null;
 }
 /** Gives the last card back, and the point with it. */
-export function giveBack(s: Shelf, id: string) { if (stuck(s, id)) return false; const e = LINE[id][upNext(s, id) - 1]; s.unlocked = s.unlocked.filter((k) => k !== cardId(id, e)); if ('skill' in e) { s.known = s.known.filter((k) => k !== e.skill); s.fresh = s.fresh.filter((k) => k !== e.skill); } s.form = hisForm(s, s.form); return true; }
+export function giveBack(s: Shelf, id: string) { if (stuck(s, id)) return false; const e = LINE[id][upNext(s, id) - 1]; s.unlocked = s.unlocked.filter((k) => k !== cardId(id, e)); if ('skill' in e) { s.known = s.known.filter((k) => k !== e.skill); s.fresh = s.fresh.filter((k) => k !== e.skill); } return true; }
 /** The four as they would be with a skill in a slot. One already in another slot trades places. */
 export function withIn(slots: (string | null)[], id: string, slot: number) { const n = [...slots], was = n.indexOf(id); if (was >= 0) n[was] = n[slot]; n[slot] = id; return n; }
 export function use(s: Shelf, id: string, slot: number) { if (!s.known.includes(id) || !(slot in s.slots)) return false; s.slots = withIn(s.slots, id, slot); return true; }
@@ -305,16 +303,15 @@ export const WISHES: { id: string; say: string; ico: string; fit(p: Page, s: She
 /** What he has not got that answers a wish and can be seen coming, nearest first. */
 export const answers = (s: Shelf, wish: string) => { const w = WISHES.find((x) => x.id === wish)!; return PAGES.filter((p) => p.from === 'tree' && shown(s, p) && !s.known.includes(p.id) && w.fit(p, s)).map((p) => ({ p, left: stepsLeft(s, p.id) })).sort((a, b) => a.left - b.left || fits(s, b.p) - fits(s, a.p)); };
 
-// ---- his four places grow too, whatever is in them
-export const PLACE_TOP = 14;
+// ---- his four slots take three steps each, whatever is in them
+export const PLACE_TOP = 3;
 /** Every card there is, by the name it has in a save. */
 export const CARDS = new Set(Object.entries(LINE).flatMap(([limb, l]) => l.map((e) => cardId(limb, e))));
-/** Every fifth level needs something rare, and changes what the place does. */
-export const BREAKS: Record<number, { thing: string; from: string; does: string }> = {
-  5: { thing: 'The Sexton’s Ledger', from: 'The Sexton has it', does: 'Whatever is in this place is ready when a fight starts.' }, 10: { thing: 'A Page the Undertow Swallowed', from: 'The Undertow has it', does: 'Whatever is in this place rests a fifth less.' },
-};
-export const placeCost = (level: number) => Math.round(12 * 1.32 ** (level - 1));
-export function raise(s: Shelf, slot: number) { const n = s.places[slot], b = BREAKS[n + 1]; if (n >= PLACE_TOP || s.notes < placeCost(n) || (b && !s.rare.includes(b.thing))) return false; s.notes -= placeCost(n); if (b) s.rare.splice(s.rare.indexOf(b.thing), 1); s.places[slot]++; return true; }
+/** What the second and third steps do. The first is only that it is open. */
+export const BREAKS: Record<number, { name: string; does: string }> = { 2: { name: 'Ready', does: 'Whatever is in it is ready when a fight starts.' }, 3: { name: 'Quick', does: 'Whatever is in it rests a fifth less.' } };
+/** Notes come from bosses and from people, so a slot is worth a few bosses. */
+export const placeCost = (step: number) => (step === 1 ? 20 : 60);
+export function raise(s: Shelf, slot: number) { const n = s.places[slot]; if (n >= PLACE_TOP || s.notes < placeCost(n)) return false; s.notes -= placeCost(n); s.places[slot]++; return true; }
 
 /** Which skill in data.ts each of his four is. */
 export const playedBy = (four: (string | null)[]): (SkillId | null)[] => four.map((k) => (k ? PAGE[k]?.skill ?? null : null));

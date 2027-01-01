@@ -73,7 +73,7 @@ const FIRE: readonly string[] = ['kindle', 'coals', 'gale'];
 /** Events that are the outcome of a skill. */
 const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'thing', 'mark', 'level', 'mile', 'bossReady', 'walk', 'spawn']);
 /** Things to be told that a win brings with it. */
-const NEWS = new Set<Event['t']>(['learn', 'thing', 'mark', 'level']);
+const NEWS = new Set<Event['t']>(['learn', 'thing', 'mark', 'level', 'form']);
 /** Square pixels with simple physics. */
 class Sparks {
   readonly points: THREE.Points;
@@ -480,6 +480,7 @@ export class Stage {
       case 'roof': this.later(0.5, () => { const p = this.heroAt, m = p.clone(); m.y += 3.4; m.x -= 0.5; this.loose.spill('rock', m, 26, 1.2, 0, 2.2); this.spray(40, p.x, p.y + 0.4, p.z, DUST, 0.35, 4, 0.13, 1.1, 4); this.shake = 0.45; this.play('startle', 0.7); this.number('Under it', 'word', p, 2.8); }); break;
       case 'kept': this.later(0.55, () => { const p = this.heroAt; this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(26, p.x, p.y + 1, p.z, GOLD, 2.2, 4, 0.08, 0.9, 5); this.pulse(p, 0xffc860, 12); this.number(KEEPS[e.id].name, 'word', p, 2.7, { over: 'For the collection' }); }); break;
       case 'learn': this.later(0.55, () => { const p = this.heroAt; this.art.seal('ward', p, 3.2, TEAL, 1.6, 1.6); this.art.coil(p, TEAL, 0.8, 2.6, 1); this.pulse(p, 0x80ffe0, 14); this.number(SKILLS[e.id].name, 'word', p, 2.7); }); break;
+      case 'form': this.later(1.6, () => { const p = this.heroAt; this.art.coil(p, EMBER, 0.9, 2.8, 1.2); this.pulse(p, 0xffb040, 16); this.number(FORMS[BODY[e.id]].name, 'word', p, 2.7, { over: 'He can be a' }); }); break;
       case 'level': this.worker ||= e.level >= 2; this.later(0.5, () => { const p = this.heroAt; this.art.seal('toll', p, 3, GOLD, 1.6); this.art.coil(p, GOLD, 0.8, 2.6, 1); this.spray(36, p.x, p.y + 0.6, p.z, GOLD, 2.4, 4, 0.08, 1.1, 4); this.number(`Level ${e.level}`, 'word', p, 2.6); }); break;
       case 'mile': this.world.enter(regionAt(e.mile).id, this.x); this.expect(e.mile); break;
       case 'down': this.drop && (this.drop.a.mesh.visible = false, this.drop = null); this.acts = []; this.play('down', 2.4, true); this.hurtFx = 1; if (this.foe) { this.corpses.push({ a: this.foe, t: 0 }); this.foe = null; } this.later(2, () => { this.ringX = null; this.world.showRing(null); }); break;

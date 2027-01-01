@@ -56,8 +56,8 @@ describe('commands', () => {
 
 describe('the rotation decides boss fights', () => {
   /** A Merchant who has prepared about as much as players have when they first win here. */
-  const ready = (mile: number, level: number, learnt: State['learnt'], places: number[]) => { const s = newGame(); Object.assign(s, { mile, level, learnt, places, cards: ['pocket-sand'] }); s.party[0].hp = maxHp(s); return s; };
-  const at5 = ready(5, 6, ['coals'], [1, 1, 1, 1]), at10 = ready(10, 10, ['coals', 'sharpen'], [3, 2, 2, 2]);
+  const ready = (mile: number, level: number, learnt: State['learnt']) => { const s = newGame(); Object.assign(s, { mile, level, learnt, cards: ['pocket-sand'] }); s.party[0].hp = maxHp(s); return s; };
+  const at5 = ready(5, 6, ['coals']), at10 = ready(10, 10, ['coals', 'sharpen']);
   it('stops a rotation with no counter at the Watchman, and lets one with Pot lid through', () => {
     expect(duel(at5, slots('kindle', 'bonk', 'gale', 'snack'))).toBeLessThan(0);
     expect(duel(at5, slots('guard', 'kindle', 'gale', 'bonk'))).toBeGreaterThan(0);
@@ -197,7 +197,7 @@ describe('practice', () => {
   it('every twist changes a fight', () => {
     const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'kindle'], rummage: ['rummage', 'bonk', 'gale', 'kindle'], snack: ['snack', 'bonk'] };
     for (const id of SKILL_IDS.filter((k) => !SKILLS[k].arm && k !== 'anchor' && k !== 'skulls')) for (const which of [0, 1] as const) {
-      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); const hand = (['lean', 'timber', 'spin', 'stuck'].includes(id) ? 'pick' : ['slaps', 'still'].includes(id) ? 'wraps' : 'sock') as 'sock'; s.things = [...s.things, hand]; s.kit.hand = hand; if (id === 'timber') s.enemy!.slow = 20; if (id === 'drink') { s.party[0].hp = 20; s.enemy!.dmg = 9; } if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
+      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); const hand = (['lean', 'timber', 'spin', 'stuck'].includes(id) ? 'pick' : ['slaps', 'still'].includes(id) ? 'wraps' : 'sock') as 'sock'; s.things = [...s.things, hand]; s.kit.hand = hand; if (id === 'timber') s.enemy!.slow = 20; if (id === 'drink') { s.party[0].hp = which ? 20 : 1e5; s.enemy!.dmg = 9; } if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
       expect(out({ [id]: which }), `${id} ${which}`).not.toBe(out({}));
     }
   });

@@ -14,7 +14,7 @@ const SECONDS = 50, LATER = [0, 1.7, 3.9];
 const BARE: Kit = { hand: 'cleaver', wear: null, sack1: null, sack2: null };
 
 function trial(from: State, four: (In | null)[], foe: FoeId, later: number, kit: Kit) {
-  const s = structuredClone(from), f = s.party[0]; delete s.job; delete s.grub; delete s.place; s.form = null; s.places = four.map((x) => x?.level ?? 1); Object.assign(s, { kit, things: [...from.things], freshThings: [], keeps: {} });
+  const s = structuredClone(from), f = s.party[0]; delete s.job; delete s.grub; delete s.place; s.form = null; s.steps = four.map((x) => x?.level ?? 1); Object.assign(s, { kit, things: [...from.things], freshThings: [], keeps: {} });
   f.slots = four.map((x) => x && { skill: x.skill, rule: SKILLS[x.skill].rules[0] }); s.used = {};
   for (const x of four) if (x) { const m = markOf(x.uses ?? 0); s.used[x.skill] = m ? MARKS[m - 1] : 0; }
   Object.assign(f, { hp: maxHp(s), cds: {}, casting: null, queued: null, swing: 0.5, guard: 0, frenzy: 0 }); f.rests = {}; Object.values(kit).forEach((k, i) => { if (k) f.rests![k as 'orb'] = (later * 9 + i * 11) % 40; }); s.seed = 7; s.mode = 'fight'; s.bossRun = true;

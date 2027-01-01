@@ -1,4 +1,3 @@
-import type { FoeId } from './data';
 import type { State } from './engine';
 
 /* What the filing cabinet means in a fight: whether a card is his, what a slot's level brings, and what each form may do. */
@@ -9,15 +8,13 @@ export function has(s: State, card: string): boolean {
   let k = sets.get(all); if (!k || k.n !== all.length) sets.set(all, k = { n: all.length, of: new Set(all) }); return k.of.has(card);
 }
 
-/** What each level of a slot adds to whatever is in it. */
-export const PLACE_GAIN = 0.06;
-/** Levels at which a slot also changes what it does: its skill is ready when a fight starts, and rests a fifth less. */
-export const BREAK_AT = { ready: 5, quick: 10 };
-/** The rare things those levels ask for, and who has them. */
-export const RARE_FROM: Partial<Record<FoeId, string>> = { watchman: 'The Sexton’s Ledger', ferryman: 'A Page the Undertow Swallowed' };
+/** What the three steps of a slot bring: open, then whatever is in it is ready when a fight starts, then it rests a fifth less as well. */
+export const BREAK_AT = { ready: 2, quick: 3 };
 
 /** The two things he can turn into. While he is one of them he has only its own moves. */
 export type FormId = 'hob' | 'fomor';
+/** The boss room each is won in. Neither can be bought. */
+export const FORM_AT: Record<FormId, number> = { hob: 20, fomor: 60 };
 export type MoveId = 'wait' | 'belly' | 'stamp' | 'sit' | 'slam' | 'lift' | 'beat';
 /** In seconds: rest, cast until the first blow of it lands, and end until he can do anything else, as long as it takes to watch in render/form-acts.ts. hits: each blow as a multiple of a plain swing. */
 export const MOVES: Record<MoveId, { name: string; text: string; rest: number; cast: number; end: number; hits: number[] }> = {

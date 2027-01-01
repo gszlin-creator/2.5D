@@ -5,9 +5,9 @@ import {
   BOSS_EVERY, WORK_IDS, bossFor, lookOf, regionAt, roomOf, isBossMile, xpFor,
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
-import { BREAK_AT, type FormId, FORM_RULES, type MoveId, MOVES, PLACE_GAIN, RARE_FROM, has } from './cards';
-import { CARDS, PLACE_TOP, canTurn, pageOf, works as suits } from './library';
-import { chase, heldFor, shelfOf } from './shelf';
+import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
+import { CARDS, PLACE_TOP, pageOf, works as suits } from './library';
+import { chase, heldFor } from './shelf';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
 
@@ -151,9 +151,10 @@ export interface State {
   /** Cards unlocked in the filing cabinet, by name, and the skill he is saving points for. One point a level, from the second on. */
   cards?: string[];
   wanted?: string | null;
-  /** The level of each of his four places, and the rare things kept for a breakpoint. */
-  places?: number[];
-  rares?: string[];
+  /** How many of its three steps each of his four slots has taken. */
+  steps?: number[];
+  /** What he has won the right to turn into. */
+  forms?: FormId[];
   /** Skills he has learnt and the cabinet has not shown yet. */
   freshSkills?: string[];
   /** What he turns into, and who sets it off once the medal is full. */
@@ -178,7 +179,7 @@ export type Event =
   | { t: 'foeDrain'; amount: number } | { t: 'regrow'; amount: number }
   | { t: 'spike'; amount: number } | { t: 'wrench'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
-  | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number } | { t: 'rareThing'; name: string } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
+  | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number } | { t: 'form'; id: FormId } | { t: 'learn'; id: SkillId } | { t: 'mark'; id: SkillId; mark: number }
   | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number; helped?: boolean } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; make: Make } | { t: 'rare'; id: FindId } | { t: 'kept'; id: KeepId; from: SpotId; last: boolean } | { t: 'helped'; job: WorkId } | { t: 'roof' } | { t: 'eat'; amount: number }
   | { t: 'full' } | { t: 'turn'; id: FormId } | { t: 'shrink'; id: FormId }
   | { t: 'level'; level: number; unlocked: string[] }
@@ -192,7 +193,7 @@ export function newGame(seed = 7): State {
   const s: State = {
     v: 2, seed, level: 1, xp: 0, gold: 0, party: [me],
     mile: 1, kills: 0, mode: 'walk', timer: 2.4, enemy: null, bossReady: false, bossRun: false, bossesBeaten: 0,
-    kit: firstKit(), things: [...FIRST_THINGS], cards: [], places: [1, 1, 1, 1], notes: 0,
+    kit: firstKit(), things: [...FIRST_THINGS], cards: [], steps: [1, 1, 1, 1], forms: [], notes: 0,
   };
   me.hp = maxHp(s);
   return s;
@@ -214,10 +215,8 @@ export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
 export const twist = (s: State, id: SkillId) => (marks(s, id) >= TWIST_AT ? s.twists?.[id] : undefined);
 const EGGED: SkillId[] = ['frenzy', 'sharpen', 'rummage'];
-/** The level of the place a skill sits in, which is how strong it is and what else it gets. */
-export const placeLevel = (s: State, id: SkillId) => { const i = s.party[0].slots.findIndex((x) => x?.skill === id); return i < 0 ? 1 : s.places?.[i] ?? 1; };
-/** What a learnt skill hits with. */
-export const skillPower = (s: State, id: SkillId) => might(s) * (1 + PLACE_GAIN * (placeLevel(s, id) - 1));
+/** How many steps the slot a skill sits in has taken. */
+export const placeLevel = (s: State, id: SkillId) => { const i = s.party[0].slots.findIndex((x) => x?.skill === id); return i < 0 ? 1 : s.steps?.[i] ?? 1; };
 export const restOf = (s: State, id: SkillId) => SKILLS[id].cd * (1 - MARK_REST * marks(s, id)) * (has(s, 'perpetual-motion') ? 2 / 3 : 1) * (has(s, 'shell') ? 1.2 : 1) * (placeLevel(s, id) >= BREAK_AT.quick ? 0.8 : 1) * (EGGED.includes(id) && ate(s, 'egg') ? 0.5 : 1) * (s.suppers?.length && rule(s, 'hot') ? 0.85 : 1);
 /** What he has turned into, for as long as it lasts. */
 export const formOf = (s: State): FormId | null => ((s.party[0].turned ?? 0) > 0 ? s.form ?? null : null);
@@ -240,7 +239,7 @@ function rand(s: State): number {
 const ate = (s: State, id: SupperId) => !!s.suppers?.some((m) => m.id === id);
 /** What supper does as a fight begins. */
 function opening(s: State, e: Enemy) {
-  { const f = s.party[0]; Object.assign(f, { nth: 0, grudge: 0, cover: 0, belly: 0, follow: false }); f.slots.forEach((x, i) => { if (x && (s.places?.[i] ?? 1) >= BREAK_AT.ready) f.cds[x.skill] = 0; }); } if (ate(s, 'omelette')) s.party[0].cds = {};
+  { const f = s.party[0]; Object.assign(f, { nth: 0, grudge: 0, cover: 0, belly: 0, follow: false }); f.slots.forEach((x, i) => { if (x && (s.steps?.[i] ?? 1) >= BREAK_AT.ready) f.cds[x.skill] = 0; }); } if (ate(s, 'omelette')) s.party[0].cds = {};
   for (const m of s.suppers ?? []) if (m.id === 'cap') { e.burn = 8; e.burnPower = might(s) * 0.55; }
 }
 
@@ -403,7 +402,7 @@ const PAYS: Partial<Record<string, Combo>> = { gale: 'lit', slaps: 'coins', skul
 
 function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: Event[]) {
   // an edge waits for something to use it on
-  const boost = f.sharp ? f.edge ?? 2 : 1, kind = SKILLS[id].kind, power = skillPower(s, id) * boost * lift(s, f, e, id), blade = power, lamp = power, fire = has(s, 'stand-well-back') ? 2 : 1, long = has(s, 'long-fuse') ? 4 : 0, tw = twist(s, id);
+  const boost = f.sharp ? f.edge ?? 2 : 1, kind = SKILLS[id].kind, power = might(s) * boost * lift(s, f, e, id), blade = power, lamp = power, fire = has(s, 'stand-well-back') ? 2 : 1, long = has(s, 'long-fuse') ? 4 : 0, tw = twist(s, id);
   const full = maxHp(s), dazed = e.stagger > 0 || (id === 'bonk' && e.slow > 0 && has(s, 'not-fair')), lit = e.burn > 0, held = e.slow > 0;
   const was = { burn: e.burn, power: e.burnPower, slow: e.slow, blind: e.blind ?? 0, next: e.next[0], sharp: f.sharp ?? 0, frenzy: f.frenzy };
   let amount = 0, flare = false;
@@ -754,7 +753,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
   if (works(s, 'cook')) mend(s, s.party[0], maxHp(s) * 0.15, ev);
   if (works(s, 'ladle') && rand(s) < 0.25) s.scrap = (s.scrap ?? 0) + 1;
   for (const k of ITEM_IDS) if (ITEMS[k].wins && ITEMS[k].foe === e.id && s.beaten[e.id]! >= ITEMS[k].wins!) bring(s, k, ev);
-  if (s.bossRun) study(s, ev, e.id); else hunt(s, ev);
+  if (s.bossRun) study(s, ev); else hunt(s, ev);
   finds(s, ev);
   while (s.xp >= xpFor(s.level)) {
     s.xp -= xpFor(s.level);
@@ -767,17 +766,18 @@ function win(s: State, e: Enemy, ev: Event[]) {
   follow(s, ev);
   s.enemy = null; s.mode = 'walk'; s.timer = 2.4;
   const on = () => { s.mile++; s.kills = 0; ev.push({ t: 'mile', mile: s.mile }); };
-  if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); s.timer = 9.4; /* long enough to see it fall, be paid, and be told where he is */ }
+  if (s.bossRun) { s.bossRun = s.bossReady = false; s.bossesBeaten++; on(); grow(s, ev); s.timer = 9.4; /* long enough to see it fall, be paid, and be told where he is */ }
   else if (!s.bossReady && !s.place && ++s.kills >= killsFor(s.mile)) {
     if (isBossMile(s.mile)) { s.bossReady = true; ev.push({ t: 'bossReady' }); } else on();
   }
   ev.push({ t: 'walk' });
 }
 
-/** Bosses are worth writing down: study notes, and now and then the thing a slot needs before it can go further. */
-function study(s: State, ev: Event[], boss: FoeId) {
-  const amount = 6 + 2 * Math.ceil(s.mile / BOSS_EVERY); s.notes = (s.notes ?? 0) + amount; ev.push({ t: 'notes', amount });
-  const name = RARE_FROM[boss]; if (name) { s.rares = [...(s.rares ?? []), name]; ev.push({ t: 'rareThing', name }); }
+/** Bosses are worth writing down. Nothing else he fights is. */
+function study(s: State, ev: Event[]) { const amount = 6 + 2 * Math.ceil(s.mile / BOSS_EVERY); s.notes = (s.notes ?? 0) + amount; ev.push({ t: 'notes', amount }); }
+/** What the bosses behind him have taught him to turn into. The first one goes on at once. */
+function grow(s: State, ev: Event[]) {
+  for (const id of Object.keys(FORM_AT) as FormId[]) if (s.mile > FORM_AT[id] && !s.forms?.includes(id)) { s.forms = [...(s.forms ?? []), id]; s.form ??= id; ev.push({ t: 'form', id }); }
 }
 /** Whatever his points bring on the way to what he wants. */
 function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id }); }
@@ -1138,6 +1138,15 @@ export interface Away { seconds: number; gold: number; xp: number; kills: number
 /** What the relic skills became, for saves made while there were relics. */
 const RENAMED: Record<string, SkillId> = { jar: 'coals', skull: 'skulls', bell: 'sharpen', idol: 'bite', soul: 'rummage' };
 
+/** From when a slot had fourteen levels, two of which mattered, and two rare things to get there. Notes spent between steps come back, and a rare thing is worth a few. */
+function takeSteps(s: State) {
+  const old = s as State & { places?: number[]; rares?: string[] }, cost = (n: number) => Math.round(12 * 1.32 ** (n - 1));
+  if (old.places) {
+    s.steps = old.places.map((n) => { const at = n >= 10 ? 10 : n >= 5 ? 5 : 1; for (let k = at; k < Math.min(14, n); k++) s.notes = (s.notes ?? 0) + cost(k); return at === 10 ? 3 : at === 5 ? 2 : 1; });
+    s.notes = (s.notes ?? 0) + 20 * (old.rares?.length ?? 0); delete old.places; delete old.rares;
+  }
+  s.steps = Array.from({ length: 4 }, (_, i) => Math.max(1, Math.min(PLACE_TOP, s.steps?.[i] ?? 1)));
+}
 /** Bring an older save up to date: nothing earned is lost, and nothing it names has to still exist. */
 export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: unknown }) {
   // tricks were always-on bonuses. Whoever had them starts with a twist to pick on each skill in use instead.
@@ -1159,10 +1168,12 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   const ok = (p: Spot) => { const k = s.kit[p]; return !!k && !!ITEMS[k] && ITEMS[k].place === placeOfSpot(p) && s.things.includes(k); };
   s.kit = { hand: ok('hand') ? s.kit.hand : 'cleaver', wear: ok('wear') ? s.kit.wear : null, sack1: ok('sack1') ? s.kit.sack1 : null, sack2: ok('sack2') && s.kit.sack2 !== s.kit.sack1 ? s.kit.sack2 : null };
   for (const f of s.party) if (f.casting && ((f.casting.gift && !ITEMS[f.casting.gift]) || (f.casting.move && !MOVES[f.casting.move]))) f.casting = null;
+  // a form used to be a card that cost a point. Whoever had one keeps it, and the point comes back
+  s.forms = [...new Set([...(s.forms ?? []), ...(s.cards?.includes('hobgoblin') ? ['hob' as const] : []), ...(s.cards?.includes('fomorelin') ? ['fomor' as const] : [])])].filter((k) => FORM_RULES[k]);
   // a card the cabinet no longer holds gives its point back
-  s.cards = [...new Set(s.cards ?? [])].filter((k) => CARDS.has(k)); s.places = Array.from({ length: 4 }, (_, i) => Math.max(1, Math.min(PLACE_TOP, s.places?.[i] ?? 1)));
+  s.cards = [...new Set(s.cards ?? [])].filter((k) => CARDS.has(k)); takeSteps(s);
   if (s.cards.length > s.level - 1) s.cards = [];
-  if (s.form && !canTurn(shelfOf(s), s.form)) s.form = null; if (!s.form) for (const f of s.party) { delete f.turned; delete f.fury; }
+  grow(s, []); if (s.form && !s.forms!.includes(s.form)) s.form = null; if (!s.form) for (const f of s.party) { delete f.turned; delete f.fury; }
   for (const f of s.party) { f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) ? x : null)); if (f.queued && !unlocked(s, f.queued)) f.queued = null; }
   if (s.job && !JOBS[s.job]) s.job = 'fight';
   // from when scrap bought gear ranks and was worth more the deeper he was: a fair heap of the new sort

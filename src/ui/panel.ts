@@ -199,7 +199,7 @@ export class Panel {
       case 'mark': if (e.mark === TWIST_AT) { this.queue(`${SKILLS[e.id].name} has had some practice. Pick a twist for it.`, 7); } if (this.tab === 'goblin') this.draw(); break;
       case 'thing': { const k = ITEMS[e.id]; this.queue(`Found: ${k.name}. ${s.broken?.includes(k.id) ? 'It is broken. Mend it under Jobs, at the bench.' : `${k.gives}: ${k.says}`}`, 7); this.draw(); break; }
       case 'notes': this.queue(`${e.amount} study notes. They improve his skill slots, under Goblin.`, 5); break;
-      case 'rareThing': this.queue(`${e.name}. A skill slot can go further with this.`, 6); break;
+      case 'form': this.queue(`He can turn into ${FORMS[e.id].name === 'Hobgoblin' ? 'a hobgoblin' : 'a Fomorelin'} now. ${FORMS[e.id].fills} See His form, under Goblin.`, 7); this.draw(); break;
       case 'learn': { const k = SKILLS[e.id]; this.queue(`New skill: ${k.name}. “${k.said}”`, 7); this.seen.add('goblin'); this.draw(); break; }
     }
   }

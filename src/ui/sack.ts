@@ -50,7 +50,7 @@ export class Sack {
 
   /** How he fights with this on him. Remembered until something about him changes. */
   private worth(s: State, kit = s.kit!): Fought | undefined {
-    const f = s.party[0], key = JSON.stringify([kit, s.level, s.mile, f.slots, s.twists, s.broken, s.racks, s.cards, s.places, s.form, s.suppers?.map((m) => m.id)]), w = this.cache.get(key);
+    const f = s.party[0], key = JSON.stringify([kit, s.level, s.mile, f.slots, s.twists, s.broken, s.racks, s.cards, s.steps, s.form, s.suppers?.map((m) => m.id)]), w = this.cache.get(key);
     if (!w && !this.queue.has(key)) { if (this.cache.size > 300) this.cache.clear(); const at = structuredClone(s); this.queue.set(key, () => this.cache.set(key, fought(at, kit))); if (this.queue.size === 1) setTimeout(() => this.work(), 30); } return w;
   }
   /** Fights still to be tried out. Each takes a moment, so they are done a few at a time and never while he waits for a page. */
