@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ACTS, STROKE } from './acts';
 import { dodger, type Bar } from './dodge';
-import { type Bones, FA, SH, type Side, SIZE, SOLE, TH, UA, type V } from './goblin-bones';
+import { type Bones, FA, SH, type Side, SOLE, TH, UA, type V } from './goblin-bones';
 import { limber } from './limber';
 import type { Joint, Pose } from './rig';
 
@@ -185,7 +185,9 @@ export function aimHand(root: Joint, fore: Joint, hand: Joint, grip: Joint, aim:
   grip.rotation.set(-(off - w), -Math.PI / 2, 0, 'YXZ'); if (back) grip.rotateY(Math.PI);
 }
 
-export function poser(b: Bones, kit?: Kit) {
+/** own: how another body carries itself: moves of its own first, and its own way of standing for all the rest. */
+export interface Bearing { moves(p: Pose): Stance | null; carry(o: Stance): Stance }
+export function poser(b: Bones, kit?: Kit, own?: Bearing) {
   const { root, hips, waist, chest, neck, head, jaw, L, R, earL, earR, eyes, slots } = b;
   const settle = limber([[b.swing, 17, 0.75], [b.lamp, 11, 0.9], [jaw, 34, 0.5]]);
   const arms = [L, R].flatMap((a): Bar[] => [[a.up, [0, -0.02, 0], [0, -UA, 0], 0.075], [a.fore, [0, 0, 0], [0, -FA, 0], 0.07], [a.hand, [0, 0, 0], [0, -0.16, 0.02], 0.085], [a.collar, [0.16 * a.s, 0, 0], [0.23 * a.s, 0, 0], 0.09]]);
@@ -197,7 +199,7 @@ export function poser(b: Bones, kit?: Kit) {
   const arm = (a: Side, to: V, grip: number, elbow?: V) => {
     // elbows out and down when the hand is low, out and forward when it is over his head
     const up = THREE.MathUtils.smoothstep(to[1], 0.75, 1.05);
-    reach(root, a.up, a.fore, UA, FA, to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
+    reach(root, a.up, a.fore, b.arm[0], b.arm[1], to, elbow ?? [a.s, -0.25 + 0.3 * up, -0.9 + 1.1 * up], -1);
     a.hand.rotation.set(0.1, -1.1 * a.s, 0); a.fingers.rotation.set(-grip * 0.75, 0, 0); a.tips.rotation.set(-grip * 1.25, 0, 0); a.thumb.rotation.set(-grip * 0.5, 0, -grip * 0.5 * a.s);
   };
   const point = (aim: V, cock = 0, hit = 0) => aimHand(root, R.fore, R.hand, slots.gripR, aim, cock, hit);
@@ -263,7 +265,7 @@ export function poser(b: Bones, kit?: Kit) {
 
   return (p: Pose) => {
     const { t, anim, k, walk } = p, dt = t - last, fresh = !(dt >= 0 && dt < 0.2); last = t;
-    doze = 0; let o = stance(p);
+    doze = 0; let o = own ? own.moves(p) ?? own.carry(stance(p)) : stance(p);
     // he plays to the gallery, less so while an arm is swinging past his ears
     if (p.look) o = { ...o, face: [o.face[0], THREE.MathUtils.clamp(o.face[1] * 0.5 + p.look * (ARMS_UP.has(anim) ? 0.4 : 1), -0.85, 0.85), o.face[2]] };
     if (fresh) off = null; else if ((anim !== was || (k < wasK - 0.3 && !['dig', 'hammer', 'fish', 'pump', 'mend', 'stir'].includes(anim))) && prev) { off = mix(prev, o, 0); for (const n of KEYS) { const x = prev[n], y = o[n]; (off as unknown as Record<string, unknown>)[n] = typeof x === 'number' ? x - (y as number) : x.map((v, i) => v - (y as V)[i]); } from = t; }
@@ -272,7 +274,7 @@ export function poser(b: Bones, kit?: Kit) {
     prev = o;
     if (p.ground) { const g = p.ground, on = (f: V): V => [f[0], f[1] + g(f[0], f[2]), f[2]]; o = { ...o, footL: on(o.footL), footR: on(o.footR) }; }
     const { lean, turn, roll } = o;
-    root.position.set(0, o.lift * SIZE, o.on * SIZE); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
+    root.position.set(0, o.lift * b.size, o.on * b.size); root.rotation.set(o.tip, 0, 0); hips.position.set(...o.hip);
     hips.rotation.set(lean * 0.4, turn * 0.25, roll * 0.3); waist.rotation.set(lean * 0.3, turn * 0.35, roll * 0.35); chest.rotation.set(lean * 0.3, turn * 0.4, roll * 0.35);
     // his face stays where it is put, however far the body has folded or turned under it
     const [fx, fy, fz] = o.face; neck.rotation.set(0.35 - lean * 0.25, fy * 0.35, 0); head.rotation.set(fx - lean * 0.75 - 0.35, fy * 0.65, fz, 'YXZ');
