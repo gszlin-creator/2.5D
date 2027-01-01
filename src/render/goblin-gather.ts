@@ -56,5 +56,4 @@ function hunt(t: number, k: number): Stance {
 /** His own moves, for whoever has no others. */
 export const GATHERS: Bearing = {
   moves: ({ t, anim, k }) => (anim === 'forage' ? forage(t, k) : anim === 'pluck' ? play(k, PLUCK) : anim === 'hunt' ? hunt(t, k) : anim === 'loose' ? play(k, LOOSED) : null),
-  carry: (o) => o,
 };

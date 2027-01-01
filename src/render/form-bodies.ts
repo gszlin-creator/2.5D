@@ -18,7 +18,7 @@ import { Joint, mat } from './rig';
 type Ring = [number, number, number, number, number];
 const T = Math.PI * 2, gold = mat('d8a040', 4), red = mat('6c2424', 3), dark = mat('3c1418', 3), kerchief = mat('c08a30', 3), steel = mat('4a5260', 4);
 
-const HOBGOBLIN = (() => { const p = sized(PERSON, { size: 1.06, heft: 2.4, ways: { gut: 0.55, waddle: 0.8, wide: 0.5, plod: true, calm: 0.8, hands: { main: [0.66, -0.62, 0.34], off: [0.7, -0.6, 0.26] }, blow: ['chop', 'both'] } }, 1); return { ...p, hips: [0, 1.24, 0] as V, waist: [0, 1.38, 0.01] as V, chest: [0, 1.74, 0] as V, neck: [0, 2.28, 0.05] as V, head: [0, 2.45, 0.13] as V, arm: { top: [0.48, 2.13, -0.04] as V, mid: [0.96, 1.86, -0.09] as V, end: [1.33, 1.6, 0.0] as V, tip: [1.33, 1.34, 0.03] as V }, leg: { top: [0.42, 1.2, 0] as V, mid: [0.61, 0.69, 0.08] as V, end: [0.67, 0.16, -0.05] as V, tip: [0.69, 0, 0.1] as V } }; })();
+const HOBGOBLIN = (() => { const p = sized(PERSON, { size: 1.06, heft: 2.4, ways: { gut: 0.55, waddle: 0.8, wide: 0.5, plod: true, calm: 0.8, hands: { main: [0.66, -0.62, 0.34], off: [0.7, -0.6, 0.26] }, blow: ['chop', 'both'] } }, 1); return { ...p, hips: [0, 1.24, -0.04] as V, waist: [0, 1.38, -0.01] as V, chest: [0, 1.73, 0.05] as V, neck: [0, 2.23, 0.2] as V, head: [0, 2.38, 0.34] as V, arm: { top: [0.49, 2.08, 0.08] as V, mid: [0.95, 1.8, 0.02] as V, end: [1.28, 1.5, 0.12] as V, tip: [1.28, 1.24, 0.15] as V }, leg: { top: [0.42, 1.2, -0.03] as V, mid: [0.67, 0.7, 0.1] as V, end: [0.79, 0.18, 0.09] as V, tip: [0.82, 0, 0.24] as V } }; })();
 const FOMORELIN = (() => { const p = sized(BIG, { size: 1.5, heft: 4, ways: { plod: true, calm: 0.8, wide: 0.7, hands: { main: [0.5, -0.66, 0.3], off: [0.42, -0.5, 0.56] }, blow: ['both', 'both'] } }, 4); return { ...p, neck: [0, 4.22, 0.36] as V, head: [0, 4.42, 0.6] as V, arm: { top: [1.28, 4.02, 0.02] as V, mid: [1.76, 2.98, -0.16] as V, end: [2.04, 1.94, 0.12] as V, tip: [2.04, 1.3, 0.16] as V } }; })();
 
 /** Clay measures how thick a thing is in the world's units, even on a joint that has been made bigger. */
@@ -27,7 +27,7 @@ const fat = <R extends number[]>(rows: R[], k: number) => rows.map((r) => r.map(
 /** Everything a form is made of that its moves have to get hold of. */
 export function formBody(big: boolean) {
   const root = new Joint(), man = person(root, big ? FOMORELIN : HOBGOBLIN), { hips, belly, chest, neck, gut } = man, skull = man.head.joint([0, 0, 0]), b = headOn(skull), K = big ? 2.25 : 1.46; skull.scale.setScalar(K);
-  const skin = stuff(big ? '263a20' : '34501f', 'skin', { under: big ? '334a2a' : '4c6a30', amp: 0.12 }), lit = stuff(big ? '3e5830' : '587236', 'skin', { amp: 0.12 }), paw = stuff(big ? '4e4a2c' : '5a5230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), brow = stuff(big ? '34522a' : '3c5a26', 'skin', { amp: 0.12 });
+  const skin = stuff(big ? '263a20' : '34501f', 'skin', { under: big ? '334a2a' : '4c6a30', amp: 0.12 }), lit = stuff(big ? '3e5830' : '587236', 'skin', { amp: 0.12 }), flab = stuff('3d5a24', 'skin', { under: '506c30', amp: 0.16 }), paw = stuff(big ? '4e4a2c' : '5a5230', 'skin', { amp: 0.5 }), nail = stuff('2c1c18', 'horn', { amp: 0.4 }), brow = stuff(big ? '34522a' : '3c5a26', 'skin', { amp: 0.12 });
   const clay = new Clay(root, big ? 0.075 : 0.046, 0.02), ring = (...r: Ring[]) => r;
 
   if (big) {
@@ -41,11 +41,11 @@ export function formBody(big: boolean) {
     }
     clay.run(neck, skin, [[0, -0.3, -0.2, 0.56], [0, 0, 0, 0.5], [0, 0.26, 0.2, 0.4]], { k: 0.2 });
   } else {
-    // a pear, not a ball: a long narrow barrel of ribs first, and all the weight slung underneath it
-    clay.body(hips, skin, ring([0, -0.2, 0, 0.58, 0.48], [0, 0.0, 0.04, 0.74, 0.61], [0, 0.16, 0.08, 0.78, 0.64]), { k: 0.13 }).body(belly, skin, ring([0, -0.1, 0.08, 0.77, 0.62], [0, 0.08, 0.07, 0.7, 0.57], [0, 0.26, 0.03, 0.55, 0.44]), { k: 0.13 }).body(chest, skin, ring([0, -0.06, 0.01, 0.52, 0.41], [0, 0.16, 0, 0.53, 0.41], [0, 0.35, -0.03, 0.45, 0.33], [0, 0.5, -0.03, 0.28, 0.23]), { k: 0.13 });
+    // a pear, not a ball: a long narrow barrel of ribs leaning into it, and all the weight slung underneath, in rolls that lie on one another
+    clay.body(hips, skin, ring([0, -0.24, 0.02, 0.56, 0.42], [0, 0, 0.03, 0.73, 0.53], [0, 0.16, 0.05, 0.72, 0.54]), { k: 0.13 }).body(belly, skin, ring([0, -0.08, 0.04, 0.72, 0.54], [0, 0.12, 0.04, 0.64, 0.49], [0, 0.28, 0.03, 0.55, 0.42]), { k: 0.13 }).body(chest, skin, ring([0, -0.06, 0.01, 0.53, 0.41], [0, 0.18, 0, 0.53, 0.4], [0, 0.37, 0.03, 0.45, 0.33], [0, 0.52, 0.08, 0.28, 0.23]), { k: 0.13 });
     // the belly goes in front and he comes along behind it. It is hung on a joint of its own, which is always late
-    clay.lump(gut, lit, [0, -0.12, 0.33], [0.75, 0.4, 0.6], { k: 0.05 }).lump(gut, skin, [0.015, -0.15, 0.93], [0.07, 0.045, 0.09], { cut: true, k: 0.04 });
-    for (const s of [1, -1]) clay.lump(chest, lit, [0.24 * s, 0.17, 0.27], [0.26, 0.19, 0.18], { k: 0.012, turn: [0.1, 0.3 * s, -0.22 * s] }).run(chest, skin, [[0.06 * s, 0.6, -0.02, 0.17], [0.26 * s, 0.48, -0.05, 0.17], [0.46 * s, 0.37, -0.04, 0.16]], { k: 0.12 });
+    clay.lump(gut, flab, [0, 0.16, 0.26], [0.57, 0.24, 0.36], { k: 0.03 }).lump(gut, flab, [0, -0.08, 0.37], [0.71, 0.31, 0.55], { k: 0.022 }).lump(gut, flab, [0, -0.3, 0.42], [0.69, 0.28, 0.54], { k: 0.05 }).lump(gut, lit, [0.02, -0.1, 0.84], [0.34, 0.15, 0.11], { k: 0.03 }).lump(gut, skin, [0.015, -0.27, 0.97], [0.08, 0.035, 0.08], { cut: true, k: 0.03 });
+    for (const s of [1, -1]) clay.lump(belly, skin, [0.57 * s, 0.0, 0.0], [0.24, 0.15, 0.42], { k: 0.03 }).lump(chest, lit, [0.24 * s, 0.17, 0.27], [0.26, 0.19, 0.18], { k: 0.012, turn: [0.1, 0.3 * s, -0.22 * s] }).run(chest, skin, [[0.06 * s, 0.62, 0.08, 0.17], [0.26 * s, 0.5, 0.03, 0.17], [0.47 * s, 0.37, 0.03, 0.16]], { k: 0.12 });
     clay.run(neck, skin, [[0, -0.14, -0.05, 0.27], [0, 0, 0, 0.25], [0, 0.18, 0.08, 0.23]], { k: 0.12 });
   }
 
@@ -61,7 +61,11 @@ export function formBody(big: boolean) {
     if (big) {
       clay.lump(up, lit, [0.06 * s, 0.02, 0], [0.52, 0.5, 0.52], { k: 0.04, turn: [0, 0, 0.4 * s] }).run(up, skin, [at(u, 0, 0.42), at(u, 0.45, 0.43), at(u, 1, 0.33)], { k: 0.12 }).lump(up, lit, [u.x * 0.55, u.y * 0.55, u.z * 0.5 + 0.24], [0.34, 0.42, 0.3], { k: 0.03 }).lump(up, skin, [u.x * 0.5, u.y * 0.5, -0.3], [0.34, 0.48, 0.28], { k: 0.05 });
       clay.run(fore, skin, [at(f, 0, 0.33), at(f, 0.28, 0.46, 0.04), at(f, 0.68, 0.37), at(f, 1, 0.27)], { k: 0.13 }).lump(fore, lit, [f.x * 0.28 + 0.16 * s, f.y * 0.28, 0.1], [0.36, 0.42, 0.34], { k: 0.03 });
-    } else clay.lump(up, skin, [0, -0.01, 0], [0.19, 0.18, 0.18], { k: 0.07 }).run(up, skin, [at(u, 0, 0.16), at(u, 0.45, 0.17, 0, -0.01), at(u, 1, 0.125)], { k: 0.05 }).run(fore, skin, [at(f, 0, 0.125), at(f, 0.3, 0.155), at(f, 0.72, 0.125), at(f, 1, 0.1)], { k: 0.07 });
+    } else {
+      // strong, but the strength starts below the shoulder and gets bigger all the way to the wrist, so he still goes outwards from the neck
+      clay.lump(up, skin, [0, -0.01, 0], [0.19, 0.18, 0.18], { k: 0.07 }).run(up, skin, [at(u, 0, 0.165), at(u, 0.5, 0.2, 0, -0.01), at(u, 1, 0.165)], { k: 0.05 }).lump(up, lit, [u.x * 0.56, u.y * 0.56 + 0.05, u.z * 0.5 + 0.09], [0.21, 0.15, 0.15], { k: 0.025, turn: [0, 0, -0.5 * s] });
+      clay.run(fore, skin, [at(f, 0, 0.165), at(f, 0.3, 0.215, 0.015), at(f, 0.7, 0.165), at(f, 1, 0.12)], { k: 0.07 }).lump(fore, lit, [f.x * 0.26 + 0.09 * s, f.y * 0.26 + 0.02, 0.06], [0.17, 0.2, 0.16], { k: 0.025 });
+    }
     // knuckles first and fingers second. The palm faces his thigh and the thumb goes in front
     const hand = wrist.joint([0, 0, 0], [0, -1.571 * s, 0]), fingers = hand.joint([0, -0.085, 0.01]), tips = fingers.joint([0, -0.065, 0.018]), thumb = hand.joint([0.045 * s, -0.03, 0.02]), grip = hand.joint([0, -0.1, 0.045], [0, 1.571 * s, 0]); hand.scale.setScalar(H);
     clay.body(hand, paw, fat([[0, 0.02, 0, 0.044, 0.04], [0, -0.04, 0.002, 0.066, 0.046], [0, -0.09, 0.006, 0.074, 0.044]], H * 0.84), { k: 0.07, bend: 0.06 });
@@ -72,7 +76,12 @@ export function formBody(big: boolean) {
     if (big) {
       clay.run(leg.up, skin, [at(t, -0.04, 0.46), at(t, 0.35, 0.5, 0.04, 0.06), at(t, 0.75, 0.4, 0, 0.06), at(t, 1, 0.31)], { k: 0.16 }).lump(leg.up, lit, [t.x * 0.6 + 0.06 * s, t.y * 0.66, 0.34], [0.32, 0.36, 0.2], { k: 0.04 }).run(leg.mid, skin, [at(c, 0, 0.3, 0, 0.04), at(c, 0.3, 0.37, 0.02, -0.1), at(c, 0.66, 0.25, 0, -0.04), at(c, 1, 0.21)], { k: 0.13 });
       clay.run(g, paw, [[0, 0.02, -0.16, 0.2], [0.01 * s, -0.04, 0.16, 0.23], [0.04 * s, -0.1, 0.44, 0.17]], { k: 0.1, flat: [[1, 0, 0], 1.3] }); for (const [n, x] of [-0.22, 0.01, 0.24].entries()) { const l = [0.95, 1, 0.84][s > 0 ? n : 2 - n]; clay.run(g, paw, [[x * 0.8 + 0.03 * s, -0.12, 0.42, 0.14], [x * 1.2 + 0.05 * s, -0.16, 0.72 * l, 0.13], [x * 1.35 + 0.06 * s, -0.2, 0.88 * l, 0.09]], { k: 0.05 }).run(g, nail, [[x * 1.35 + 0.06 * s, -0.19, 0.9 * l, 0.07], [x * 1.45 + 0.07 * s, -0.24, 1.04 * l, 0.025]], { k: 0.02 }); }
-    } else clay.run(leg.up, skin, [at(t, 0, 0.3), at(t, 1, 0.19)], { k: 0.1 }).run(leg.mid, skin, [at(c, 0, 0.17), at(c, 1, 0.12)], { k: 0.1 });
+    } else {
+      // as thick as what stands on them: a ham, a calf like a keg, hardly any ankle, and a broad bare foot with three toes
+      clay.run(leg.up, skin, [at(t, 0, 0.3), at(t, 1, 0.25)], { k: 0.1 }).run(leg.mid, skin, [at(c, 0, 0.27), at(c, 0.4, 0.29, 0.01, -0.04), at(c, 0.85, 0.2), at(c, 1, 0.18)], { k: 0.1 });
+      clay.run(g, skin, [[0, -0.03, -0.12, 0.135], [0, -0.02, 0.06, 0.165], [0.02 * s, -0.07, 0.25, 0.125]], { k: 0.07, flat: [[1, 0, 0], 1.4] });
+      for (const [n, x] of [-0.15, 0.01, 0.17].entries()) { const l = [0.96, 1, 0.9][s > 0 ? n : 2 - n]; clay.run(g, paw, [[x * 0.9 + 0.02 * s, -0.08, 0.24, 0.095], [x * 1.15 + 0.03 * s, -0.095, 0.44 * l, 0.085]], { k: 0.03 }).run(g, nail, [[x * 1.17 + 0.03 * s, -0.09, 0.49 * l, 0.05], [x * 1.25 + 0.03 * s, -0.15, 0.62 * l, 0.018]], { k: 0.015 }); }
+    }
     return { s, up, fore, hand, fingers, tips, thumb, grip, thigh: leg.up, shin: leg.mid, foot: leg.end };
   }), [L, R] = sides;
   clay.build(hide, big ? 'fomorelin' : 'hobgoblin'); root.userData.clay = undefined;
@@ -97,16 +106,24 @@ export function formBody(big: boolean) {
     for (const a of sides) { const f = man.arms[a.s > 0 ? 0 : 1].end.position, p = (k: number): V => [f.x * k, f.y * k, f.z * k]; a.fore.bar(p(0.62), p(0.92), 0.48, 0.4, steel, 1, 10).bar(p(0.57), p(0.66), 0.51, 0.5, gold, 1, 10).bar(p(0.87), p(0.96), 0.43, 0.41, gold, 1, 10); }
     { const f = man.arms[0].end.position, c = L.fore.joint([f.x * 0.9 + 0.36, f.y * 0.9, 0.1]); c.name = 'chain'; for (let i = 0; i < 4; i++) hoop(c.joint([0.02 * i, -0.06 - i * 0.21, 0], [i % 2 ? 1.571 : 0, 0, 1.45]), [0, 0, 0], 0.13, 0.085, 0.04, mat('8c98a4', 4), 0, 8); }
   } else {
-    // breeches from a bigger thief, a red sash doing its best, and boots
-    const breech = stuff('34303c', 'hide', { amp: 0.3, under: '242028' }), leather = stuff('5a3a28', 'hide', { amp: 0.4 });
-    wear.body(hips, breech, [[0, -0.28, 0, 0.6, 0.5], [0, -0.06, 0.04, 0.78, 0.65], [0, 0.06, 0.07, 0.81, 0.67]], { k: 0.1 });
-    for (const a of sides) { const t = a.shin.position, c = a.foot.position, p = (v: THREE.Vector3, k: number, r: number): [number, number, number, number] => [v.x * k, v.y * k, v.z * k, r]; wear.run(a.thigh, breech, [p(t, 0, 0.39), p(t, 0.4, 0.38), p(t, 1, 0.26)], { k: 0.09 }).run(a.shin, breech, [p(c, 0, 0.25), p(c, 0.36, 0.27), p(c, 0.55, 0.22)], { k: 0.05 }); wear.run(a.shin, leather, [p(c, 0.5, 0.245), p(c, 0.62, 0.235), p(c, 1, 0.17)], { k: 0.02 }).run(a.foot, leather, [[0, 0.01, -0.1, 0.13], [0.01 * a.s, -0.02, 0.12, 0.155], [0.03 * a.s, -0.04, 0.36, 0.15], [0.03 * a.s, -0.03, 0.48, 0.1]], { k: 0.06, flat: [[1, 0, 0], 1.3] }); }
+    // breeches from a bigger thief, cut off and tied under the knee, and a red sash doing its best
+    const breech = stuff('34303c', 'hide', { amp: 0.3, under: '242028' }), hem = mat('4c3626', 3);
+    wear.body(hips, breech, [[0, -0.36, 0.01, 0.6, 0.46], [0, -0.12, 0.02, 0.78, 0.57], [0, 0.06, 0.03, 0.78, 0.57]], { k: 0.12 });
+    for (const a of sides) {
+      const t = a.shin.position, c = a.foot.position, p = (v: THREE.Vector3, k: number, r: number): [number, number, number, number] => [v.x * k, v.y * k, v.z * k, r]; wear.run(a.thigh, breech, [p(t, 0, 0.42), p(t, 0.5, 0.48), p(t, 1, 0.38)], { k: 0.12 }).run(a.shin, breech, [p(c, 0, 0.38), p(c, 0.22, 0.34)], { k: 0.08 });
+      a.shin.bar([c.x * 0.3, c.y * 0.3, c.z * 0.3], [c.x * 0.46, c.y * 0.46, c.z * 0.46], 0.405, 0.375, hem, 1, 14);
+    }
+    // and the front of it, hanging down between his knees
+    wear.cloth(hips, wool, { nu: 30, nv: 20, folds: 4, deep: 0.07, seed: 5, torn: 0.3, at: (u, v) => [(u - 0.5) * (0.56 + v * 0.1), -0.26 - v * 0.62, 0.5 + v * 0.1], bones: (_u, v) => { const d = ease(0.05, 0.7, v); return [[hips, 1 - d], [apron, d]]; } });
+    // a sash, wound twice and flat, that goes under the belly and not round it
+    wear.body(hips, wool, [[0, -0.22, 0.02, 0.74, 0.55], [0, -0.14, 0.02, 0.79, 0.59], [0, -0.06, 0.02, 0.77, 0.57]], { k: 0.03 }).body(hips, wool, [[0, -0.07, 0.0, 0.79, 0.58], [0, 0.0, 0.0, 0.81, 0.59], [0, 0.07, 0.0, 0.77, 0.56]], { k: 0.03 });
     // what is left of the coat is tied round his middle
-    wear.cloth(hips, wool, { nu: 70, nv: 20, folds: 8, deep: 0.1, seed: 12, torn: 0.35, at: (u, v) => { const q = Math.PI + (u - 0.5) * 2.3; return [Math.sin(q) * (0.8 + v * 0.14) + 0.05 * v, 0.08 - v * (0.86 + 0.14 * Math.cos(u * 5)), Math.cos(q) * (0.66 + v * 0.2)]; }, bones: (_u, v) => { const d = ease(0.1, 0.8, v); return [[hips, 1 - d], [tail, d]]; } });
+    wear.cloth(hips, wool, { nu: 70, nv: 20, folds: 8, deep: 0.1, seed: 12, torn: 0.35, at: (u, v) => { const q = Math.PI + (u - 0.5) * 1.9; return [Math.sin(q) * (0.76 + v * 0.08) + 0.05 * v, -0.08 - v * (0.66 + 0.14 * Math.cos(u * 5)), Math.cos(q) * (0.56 + v * 0.08)]; }, bones: (_u, v) => { const d = ease(0.1, 0.8, v); return [[hips, 1 - d], [tail, d]]; } });
     wear.build(hide, 'hob-breeches'); root.userData.clay = undefined;
-    hoop(hips, [0, 0.08, 0.09], 0.83, 0.76, 0.12, red, 0.3, 26); hips.box([0.04, -0.4, 0.66], [0.34, 0.28, 0.1], gold, [0.3, 0, 0]).box([0.04, -0.405, 0.715], [0.16, 0.12, 0.05], dark, [0.3, 0, 0]); apron.plate([[-0.34, 0], [-0.16, 0.02], [-0.14, -0.3], [-0.2, -0.56], [-0.27, -0.42], [-0.36, -0.5]], 0.04, red, [0, 0, 0.36], [-0.05, 0, 0]);
-    hoop(chest, [0, 0.58, 0.04], 0.3, 0.31, 0.1, kerchief, 0.11); chest.ball([-0.13, 0.44, 0.37], [0.15, 0.13, 0.11], kerchief).plate([[-0.05, 0.02], [0.1, 0], [0.13, -0.26], [0.02, -0.33]], 0.035, kerchief, [-0.13, 0.41, 0.42], [-0.25, 0, -0.1]).plate([[-0.08, 0.02], [0.05, 0], [0, -0.24], [-0.14, -0.2]], 0.035, kerchief, [-0.17, 0.41, 0.41], [-0.25, 0, -0.35]);
-    { const f = man.arms[1].end.position, p = (k: number): V => [f.x * k, f.y * k, f.z * k]; R.fore.bar(p(0.5), p(0.94), 0.158, 0.125, mat('5a3a28', 1), 1, 10).bar(p(0.58), p(0.66), 0.167, 0.162, gold, 1, 10).bar(p(0.82), p(0.89), 0.147, 0.143, gold, 1, 10); } { const f = man.arms[0].end.position; L.fore.bar([f.x * 0.84, f.y * 0.84, f.z * 0.84], [f.x * 0.95, f.y * 0.95, f.z * 0.95], 0.13, 0.125, gold, 1, 10); }
+    // tied at the side, where he can reach it
+    hips.ball([-0.64, -0.1, 0.44], [0.17, 0.15, 0.14], red); apron.plate([[-0.1, 0.04], [0.1, 0.06], [0.13, -0.3], [0.05, -0.56], [-0.02, -0.42], [-0.12, -0.5]], 0.04, red, [-0.64, 0, 0.07], [-0.05, -0.7, 0.05]).plate([[-0.08, 0.04], [0.08, 0.04], [0.02, -0.36], [-0.12, -0.3]], 0.04, dark, [-0.7, 0, 0.01], [-0.05, -0.9, -0.15]);
+    hoop(chest, [0, 0.56, 0.16], 0.3, 0.31, 0.1, kerchief, 0.11); chest.ball([-0.13, 0.42, 0.47], [0.15, 0.13, 0.11], kerchief).plate([[-0.05, 0.02], [0.1, 0], [0.13, -0.26], [0.02, -0.33]], 0.035, kerchief, [-0.13, 0.39, 0.51], [-0.25, 0, -0.1]).plate([[-0.08, 0.02], [0.05, 0], [0, -0.24], [-0.14, -0.2]], 0.035, kerchief, [-0.17, 0.39, 0.5], [-0.25, 0, -0.35]);
+    { const f = man.arms[1].end.position, p = (k: number): V => [f.x * k, f.y * k, f.z * k]; R.fore.bar(p(0.56), p(0.94), 0.207, 0.153, mat('5a3a28', 1), 1, 10).bar(p(0.62), p(0.7), 0.212, 0.2, gold, 1, 10).bar(p(0.82), p(0.89), 0.183, 0.173, gold, 1, 10); } { const f = man.arms[0].end.position; L.fore.bar([f.x * 0.84, f.y * 0.84, f.z * 0.84], [f.x * 0.95, f.y * 0.95, f.z * 0.95], 0.162, 0.15, gold, 1, 10); }
   }
 
   // his sack has not grown, which is how you can tell how big he has got
