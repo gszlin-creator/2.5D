@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, MARKS, REGIONS, growth, RANK, SKILLS, SKILL_IDS } from '../src/sim/data';
+import { FOES, MARKS, REGIONS, growth, RANK, SKILLS, SKILL_IDS, TWISTS } from '../src/sim/data';
 import { KNACK_AT, has } from '../src/sim/cards';
 import { type Event, type State, blowIn, catchUp, challenge, equip, found, makeEnemy, maxHp, newGame, paceOf, restOf, grown, setJob, setRule, setTwist, settle, step, tap, unlocked } from '../src/sim/engine';
 import { BOSSES } from '../src/sim/depth';
@@ -71,7 +71,7 @@ describe('the rotation decides boss fights', () => {
   it('leaves room to choose, without letting anything win', () => {
     for (const s of [at5, at10]) {
       const { share } = sample(s, 300);
-      expect(share).toBeGreaterThan(0.03);
+      expect(share).toBeGreaterThan(0.02); // one hand of four in fifty: the more he knows, the fewer hands hold the one answer a boss asks for
       expect(share).toBeLessThan(0.6);
     }
   });
@@ -161,9 +161,9 @@ describe('practice', () => {
     expect(setTwist(s, 'bonk', 1)).toBe(true); expect(restOf(s, 'bonk')).toBeCloseTo(SKILLS.bonk.cd * 0.94);
   });
   it('every twist changes a fight', () => {
-    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'kindle'], rummage: ['rummage', 'bonk', 'gale', 'kindle'], snack: ['snack', 'bonk'] };
-    for (const id of SKILL_IDS.filter((k) => !SKILLS[k].arm && k !== 'anchor' && k !== 'skulls')) for (const which of [0, 1] as const) {
-      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); const hand = (['lean', 'timber', 'spin', 'stuck'].includes(id) ? 'pick' : ['slaps', 'still'].includes(id) ? 'wraps' : 'sock') as 'sock'; s.things = [...s.things, hand]; s.kit.hand = hand; if (id === 'timber') s.enemy!.slow = 20; if (id === 'drink') { s.party[0].hp = which ? 20 : 1e5; s.enemy!.dmg = 9; } if (id === 'sand') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
+    const with_: Record<string, Parameters<typeof slots>> = { kindle: ['frost', ['kindle', 'trapped' as never]], gale: ['kindle', 'gale'], coals: ['kindle', 'coals', 'gale'], bite: ['guard', 'bite'], bonk: ['guard', 'bonk'], guard: ['guard', 'bonk'], sharpen: ['sharpen', 'bonk', 'kindle'], rummage: ['rummage', 'bonk', 'gale', 'kindle'], snack: ['snack', 'bonk'], nail: ['nail', 'guard'], low: [['low', 'counter' as never], 'spin', 'bonk'], keep: ['guard', 'sand', 'keep'], rat: ['rat', 'frost', 'bonk', 'guard'] };
+    for (const id of SKILL_IDS.filter((k) => !SKILLS[k].arm && k !== 'anchor' && k !== 'skulls' && TWISTS[k])) for (const which of [0, 1] as const) {
+      const foe = 'watchman', out = (tw: State['twists']) => { const s = ready(with_[id] ?? [id, 'bonk'], tw, foe); const hand = (['lean', 'timber', 'spin', 'stuck'].includes(id) ? 'pick' : ['slaps', 'still'].includes(id) ? 'wraps' : 'sock') as 'sock'; s.things = [...s.things, hand]; s.kit.hand = hand; if (id === 'timber') s.enemy!.slow = 20; if (id === 'drink') { s.party[0].hp = which ? 20 : 1e5; s.enemy!.dmg = 9; } if (id === 'sand' || id === 'keep') { s.enemy = { ...makeEnemy('ferryman', 1), hp: 1e6, maxHp: 1e6 }; } if (id === 'snack') { s.party[0].hp = 80; s.enemy!.dmg = 5; } if (id === 'bite' && !which) { s.party[0].hp = 30; s.enemy!.stagger = 20; } if (id === 'kindle' || id === 'skulls') s.enemy!.slow = 20; run(s, 700); return JSON.stringify([s.enemy, s.party[0]]); };
       expect(out({ [id]: which }), `${id} ${which}`).not.toBe(out({}));
     }
   });
