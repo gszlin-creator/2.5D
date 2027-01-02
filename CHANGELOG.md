@@ -4,6 +4,21 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.37 · His oddities, on his sack and in his hand · 2 Jan 2027
+
+- The two oddities he has packed hang on the outside of his sack, in fights, at work, in Gloomreach and in the menus. All nine have a shape of their own.
+- Skills that come from his gear no longer borrow another skill's picture:
+  - Scrying Orb: he holds it up to his eye, then out at the foe.
+  - Chapel Candle: he lights the candle and throws that, not a bottle.
+  - Cracked Bell: he rings it over his head, where he used to pump the bellows.
+  - Jotunn Club: he swings the club itself, and the foe is struck with ice, where he used to drop an anchor.
+  - Penny Knuckles: six punches you can count, where he used to headbutt.
+  - Nearly a Knight: a run and a hug.
+  - Alchemist's Set: a long look through the goggles, where he used to sharpen his weapon.
+- Only looks and sounds change. What each skill does is the same.
+
+To try: in the Sack, pack the Cracked Bell and the Chapel Candle, then watch him from behind in a fight until each goes off. Say whether you can tell what is hanging on his sack at a glance.
+
 ## 0.36 · What the Penny Pit is owed · 2 Jan 2027
 
 - Three new creeps, which gives the Pit its six, and every Deep has six and a boss for its first 30 depths:

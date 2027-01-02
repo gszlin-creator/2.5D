@@ -72,7 +72,7 @@ const frameFight = () => {
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
 /** All there is to see of his gear. */
-const seen = () => ({ ...looksOf(state), set: state.kit.wear as SetId | null });
+const seen = () => ({ ...looksOf(state), set: state.kit.wear as SetId | null, packed: [state.kit.sack1, state.kit.sack2] });
 await told(0.5); await here(cloth(seen().set)); stage.wear(seen());
 const panel = new Panel(Object.assign(document.createElement('canvas'), { width: 68, height: 68 }), (hand, pose) => stage.cutout(hand as ArmId, pose), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
@@ -121,7 +121,7 @@ document.addEventListener('visibilitychange', () => {
   else { if (hiddenAt) resume(hiddenAt); last = performance.now(); debt = 0; }
 });
 addEventListener('pagehide', save);
-wantAll('heavy-'); want([...JUNK, 'bottle', 'jar', 'trap'].map((k) => 'prop-' + k)); setTimeout(() => wantAll('prop-'), 15000);
+wantAll('heavy-'); want([...JUNK, 'bottle', 'jar', 'trap', 'candle'].map((k) => 'prop-' + k)); setTimeout(() => wantAll('prop-'), 15000);
 
 function frame(now: number) {
   if (inTown) return;

@@ -1,3 +1,4 @@
+import type { ItemId } from '../sim/hoard';
 import type { GearId } from '../sim/data';
 import type { ArmId } from './arms';
 import { Clay, stuff } from './clay';
@@ -52,5 +53,5 @@ export function rags(b: Bones) {
   for (let i = 0; i < 11; i++) { const q = (i / 11) * 6.283, x = Math.sin(q), z = Math.cos(q), l = (z > 0.8 ? 0.3 : Math.abs(x) > 0.7 ? 0.1 : 0.17) + 0.03 * ((i * 7) % 3); const j = belt.joint([x * 0.14, 0, z * 0.108], [0, q, 0]); j.name = 'flap'; b.flaps.push(j); j.plate([[-0.052, 0.02], [0.052, 0.02], [0.06, -l * 0.75], [0.015, -l], [-0.03, -l * 0.86], [-0.06, -l * 0.8]], 0.014, i % 3 ? cloth : rag, [0, 0, 0.012], [-0.16, 0, 0]); }
 }
 export interface Outfit { weapon?: ArmId | 'fists'; bag?: keyof typeof BAGS; set?: SetId | null; looks?: Looks }
-/** How many looks each slot has earned, from none to three (goblin-trim.ts), and the set of clothes he has on: null for none, and the one he came in if it is not said. */
-export type Looks = Partial<Record<GearId, number>> & { set?: SetId | null };
+/** How many looks each slot has earned, from none to three (goblin-trim.ts), the set of clothes he has on: null for none, and the one he came in if it is not said, and the oddities tied to his sack (charms.ts). */
+export type Looks = Partial<Record<GearId, number>> & { set?: SetId | null; packed?: readonly (ItemId | null)[] };

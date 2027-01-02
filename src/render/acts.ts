@@ -6,7 +6,7 @@ import type { Combo, Status } from '../sim/engine';
    is a small act of its own: the tool comes out and is held up, it is used, and only then does the result land on the foe.
    Nothing here changes when a skill is ready or what it does. */
 
-export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp' | 'jab' | 'lean' | 'swig' | 'set' | 'stand';
+export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp' | 'jab' | 'lean' | 'swig' | 'set' | 'stand' | 'peer' | 'taper' | 'chime' | 'hug' | 'ogle';
 /** pose: what he does, from when to when. hit: when the result shows. end: when he is free for the next. All in seconds. */
 export interface Act { pose: readonly (readonly [Move, number, number])[]; hit: number; end: number }
 export const ACTS: Record<SkillId, Act> = {
