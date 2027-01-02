@@ -10,7 +10,6 @@ const real=stage.lens.render.bind(stage.lens),log=window.log=[],shots=window.sho
 while(now<+(q.get('sec')||12)){
   // a real screen is never quite even
   const dt=(1+(+(q.get('jitter')||0))*(Math.random()-.5))/fps;debt+=dt;now+=dt;
-  while(debt>=TICK){debt-=TICK;const ev=step(s);if(!q.get('kill')&&s.enemy){s.enemy.hp=s.enemy.maxHp;s.enemy.dmg=Math.min(s.enemy.dmg,maxHp(s)*.1);s.party[0].hp=maxHp(s)}if(ev.length)stage.events(ev)}
   while(debt>=TICK){debt-=TICK;const ev=step(s);if(q.get('reel')&&s.enemy&&now>=+q.get('reel')&&now<+q.get('reel')+.1){s.enemy.stagger=2;s.enemy.cast=null}if(!q.get('kill')&&s.enemy){s.enemy.hp=s.enemy.maxHp;s.enemy.dmg=Math.min(s.enemy.dmg,maxHp(s)*.1);s.party[0].hp=maxHp(s)}if(ev.length)stage.events(ev)}
   stage.setFight(s,debt);const keep=now>=from&&now<to;stage.lens.render=keep?real:()=>{};stage.frame(dt);
   if(stage.foe){if(seen!==stage.foe){seen=stage.foe;js=[];seen.mesh.traverse(j=>{if(j instanceof Joint)js.push(j)})}seen.mesh.updateMatrixWorld(true);log.push({t:now,due:stage.due,hurt:stage.shove,stun:+stage.stunned,wind:stage.windup,pose:stage.stood?.pose,p:js.map(j=>{v.setFromMatrixPosition(j.matrixWorld);return[v.x,v.y,v.z].map(x=>+x.toFixed(5))})})}

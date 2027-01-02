@@ -332,8 +332,6 @@ export const PERKS: Record<Perk, { text: string; by: number }> = {
 export interface Region { id: RegionId; name: string; quip: string; perk: Perk; foes: FoeId[]; later?: Partial<Record<FoeId, number>>; boss: FoeId }
 export const REGIONS: Region[] = [
   { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial'], later: { pew: 6, evensong: 12, grotesque: 20 }, boss: 'watchman' },
-  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], boss: 'ferryman' },
-  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial'], boss: 'watchman' },
   { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], later: { soak: 12, coffin: 20 }, boss: 'ferryman' },
   { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['crow', 'cap', 'cairn'], boss: 'toad' },
   { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['button', 'knucklebone', 'salad'], later: { strawman: 6, cheese: 12, dragonfruit: 20 }, boss: 'moth' },
