@@ -54,7 +54,7 @@ function pew(): Model {
 
 /** Evensong: one endless note, in a surplice made for somebody bigger. */
 function evensong(): Model {
-  const p = L.smallPerson(R(), { size: 1.3, heft: 0.5, ways: { gape: 0.9, rattle: 0.6, hands: { main: [0.5, -0.25, 0.75], off: [0.35, -0.2, 0.8] } } }), H = hand(p, 0.028), m = stuff('d8c48c', 'horn', { amp: 0.4 }), d = stuff('2c2028', 'hide'), white = stuff('9aa0b4', 'cloth', { under: '565a78' }), robe = stuff('5a3a5c', 'cloth', { under: '342038' }); bones(p, H, m, d, 1.75, 0.16);
+  const p = L.smallPerson(R(), { size: 1.3, heft: 0.5, ways: { gape: 0.9, rattle: 0.6, hands: { main: [0.5, -0.25, 0.75], off: [0.35, -0.2, 0.8] } } }), H = hand(p, 0.028), m = stuff('d8c48c', 'horn', { amp: 0.4 }), d = stuff('2c2028', 'hide'), white = stuff('9aa0b4', 'cloth', { under: '565a78' }), robe = stuff('5a3a5c', 'cloth', { under: '342038' }); bones(p, H, m, d, 1.75, 0.02);
   const jn = H.o(p.jaw); const mouth = H.peg(p.head, [jn[0], jn[1] - 0.02, jn[2] + 0.05]); mouth.ball([0, 0, 0], [0.13, 0.12, 0.1], black);
   H.skirt(p.hips, robe, [[1.05, 0.24, 0.18, 0], [0.6, 0.38, 0.32, 0], [0.2, 0.5, 0.44, 0], [0.01, 0.58, 0.52, -0.04]], { folds: 9, deep: 0.09, seed: 2, torn: 0.15 });
   H.skirt(p.chest, white, [[1.45, 0.14, 0.13, 0.1], [1.36, 0.33, 0.25, 0.06], [1.05, 0.38, 0.32, 0.04], [0.74, 0.47, 0.42, 0.02], [0.5, 0.56, 0.5, 0]], { folds: 11, deep: 0.1, seed: 7, torn: 0.3 });
@@ -63,10 +63,10 @@ function evensong(): Model {
   const t = (l: Reach) => l.end.joint(l.foot.toArray() as V); const a = t(p.arms[0]); candle(a, 0, -0.1, 0.05, 0.42, 0.06); const b = t(p.arms[1]).joint([0.1, 0.05, 0.08], [0.9, 0, 0]); for (const s of [1, -1]) b.box([0.15 * s, 0, 0], [0.3, 0.05, 0.4], paper, [0, 0, 0.35 * s]).box([0.15 * s, -0.035, 0], [0.33, 0.03, 0.43], mat('743048', 3), [0, 0, 0.35 * s]);
   // the parish haircut, done round a bowl
   const [hx, hy, hz] = H.o(p.head), k = 1.75 * (H.o(p.neck)[1] - H.o(p.hips)[1]) / 0.78, hair = stuff('5c2c14', 'hide', { amp: 0.6 }), at = (q: number, y: number, r: number): P4 => [hx + Math.sin(q) * 0.168 * k, hy + y * k, hz - 0.015 * k + Math.cos(q) * 0.195 * k, r * k];
-  H.lump(p.head, hair, [hx, hy + 0.25 * k, hz - 0.02 * k], [0.178 * k, 0.12 * k, 0.205 * k], 0.03); for (let i = 0; i < 18; i++) { const q = i * 0.349, front = Math.cos(q) > 0.45; H.run(p.head, hair, [at(q, 0.27, 0.04), at(q, front ? 0.19 : 0.1, 0.034), at(q, (front ? 0.165 : 0.03) + (i % 2) * 0.014, 0.022)], 0.02); }
+  H.lump(p.head, hair, [hx, hy + 0.25 * k, hz - 0.02 * k], [0.178 * k, 0.12 * k, 0.205 * k], 0.03); for (let i = 0; i < 18; i++) { const q = i * 0.349, front = Math.cos(q) > 0.45; H.run(p.head, hair, [at(q, 0.27, 0.04), at(q, front ? 0.22 : 0.1, 0.034), at(q, (front ? 0.2 : 0.03) + (i % 2) * 0.014, 0.022)], 0.02); }
   // he practises under his breath, and when he means it the jaw goes all the way down
   return p.model({ w: 2.6, h: 2.7 }, ({ t, coil, hit, chan, low, hurt }) => {
-    const hum = (1 - coil) * (1 - hit) * (1 - low) * (1 - chan), la = Math.max(0, Math.sin(t * 1.4)) * (0.5 + 0.5 * Math.sin(t * 5)), open = hum * la * 0.35 + chan * (0.85 + Math.sin(t * 13) * 0.15) + hurt * 0.4; p.jaw.rotation.x += open * 0.5; p.jaw.position.y = p.jaw.home.y - open * 0.24; mouth.scale.set(1, 1 + open * 1.7, 1); mouth.position.y = mouth.home.y - open * 0.05;
+    const hum = (1 - coil) * (1 - hit) * (1 - low) * (1 - chan), la = Math.max(0, Math.sin(t * 1.4)) * (0.5 + 0.5 * Math.sin(t * 5)), open = hum * la * 0.35 + chan * (0.85 + Math.sin(t * 13) * 0.15) + hurt * 0.4; p.jaw.rotation.x += open * 0.35; p.jaw.position.y = p.jaw.home.y - open * 0.15; mouth.scale.set(1, 1 + open * 1.7, 1); mouth.position.y = mouth.home.y - open * 0.05;
     p.head.rotation.y += 0.4; p.head.rotation.x += chan * 0.35; p.head.rotation.z += Math.sin(t * 2.2) * 0.07 * hum; p.chest.rotation.y += 0.15; b.bend(chan * Math.sin(t * 23) * 0.06, 0, 0);
   });
 }
