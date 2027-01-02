@@ -17,8 +17,21 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - The Jackpot's arm comes down to him, and he shakes it by the hand.
 - With Second Reading picked, Last Rites also goes off by itself on a burning foe.
 - The page for Wake the Neighbours carries the whole line.
+- If the Sexton's Sized You Up misses, it no longer buries him.
 
 To try: take a found skill to its third mark and open its page to pick a twist. Back Door against a boss with a red move, and Hold on the Jackpot, are the two that change how a fight is played.
+
+## 0.41 · What the bosses learn further down · 2 Jan 2027
+
+- Each boss learns a trick at depth 20, and swaps an older move for a nastier one at depth 30. No boss has more than three moves.
+  - The Sexton. Depth 20, Sized You Up: it buries him to the neck and he can't swing until he blocks or breaks its next big move. Depth 30, Ten Bells: ten candles stand between them, one goes out at every toll, and on the tenth he drops dead. A stagger relights three.
+  - The Undertow. Depth 20, High Tide: fires go out and traps hold twice as long, until it is staggered. Depth 30, Backwash: it throws every fire and trap on it back at him. Break it, or cash them in first.
+  - The Takings. Depth 20, Repossession: it takes one of his four skills and uses it on him until it is staggered. Depth 30, Compound Interest: every hit he lands adds to a debt, paid back in one red blow. Block it, or use few big hits.
+  - The Old Growth. Depth 20, Deep Roots: all his skills come back slower until it is alight. Depth 30, Thick Bark: it grows a plate each time its fire goes out, and small hits knock on the plates and bounce off. Keep it burning, or hit it heavily: a heavy hit breaks a plate away.
+- The boss ribbon names the newest trick before the first try where there is room, he is told the hint as the boss appears, the boss's page under Loadouts explains it, and a note over the boss's health says how it stands during the fight.
+- Nothing above depth 20 has changed, and every trick ends by itself in time, so a goblin left alone is never stuck.
+
+To try: take a fire set to the Old Growth at depth 20 and then a set with no fire, and see whether the difference feels fair. At depth 30, watch the Sexton's candles and see whether ten tolls is too long or too short.
 
 ## 0.40 · Props, coffins and something with teeth · 2 Jan 2027
 

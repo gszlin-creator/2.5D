@@ -4,6 +4,7 @@ import { reels } from '../sim/found';
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status } from '../sim/engine';
 import { foesAt, placeOf } from '../sim/depth';
+import { type TrickId, bossDepth, tricksAt } from '../sim/tricks';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
 import { FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, type WeaponId, type WorkId} from '../sim/data';
 import { still, trim } from './rig';
@@ -43,6 +44,7 @@ import { BRUSHES, env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
 import { Found, broughtBy } from './found';
+import { Tricks, bringing } from './tricks';
 import { WAYS_TO_GATHER } from './goblin-gather';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
@@ -199,17 +201,20 @@ export class Stage {
     const { shaders } = this, id = this.foe || this.job ? null : this.soon[0]; if (id) { const b = this.solids.get(id) ?? this.body(id); b.ahead(Infinity); shaders.ask(under([b.mesh]), this.cam, this.scene); } // the first foe is seconds away
     // and so may be whatever his four bring out
     await here(broughtBy(this.four)); for (let g = this.found.prepare(this.four, Infinity, 3); g !== false; g = this.found.prepare(this.four, Infinity, 3)) if (g) shaders.ask(under([g]), this.cam, this.scene);
+    if (this.foe?.boss) { await here(bringing(this.ahead)); while (this.tricks.prepare(this.ahead, Infinity) !== false); } // he may be back in the middle of it
     if (this.four.includes('shroom')) shaders.ask(under([this.second().mesh]), this.cam, this.scene);
     this.studio.ahead(shaders); shaders.ask(under([this.scene], this.away(this.site)), this.cam, this.scene); await shaders.done(); this.coat();
   }
   /** The surfaces of the world are painted once, as soon as there is something to paint them with. */
   private coated = false; private coat() { if (!this.coated) { paintSurfaces(this.gl); this.coated = true; } }
   /** The skills he has with him, which decides what has to be made ready. */
-  private four: SkillId[] = []; private bring(s: State) { const four = s.party[0].slots.flatMap((x) => (x?.skill ? [x.skill] : [])); if (four.join() !== this.four.join()) { this.four = four; want(broughtBy(four)); } }
+  private four: SkillId[] = []; private bring(s: State) { const four = s.party[0].slots.flatMap((x) => (x?.skill ? [x.skill] : [])); if (four.join() !== this.four.join()) { this.four = four; want(broughtBy(four)); } const ahead = tricksAt(placeOf(s).boss, bossDepth(s.mile)); if (ahead.join() !== this.ahead.join()) { this.ahead = ahead; want(bringing(ahead)); } }
+  /** What the boss ahead has learnt, for the same reason. */ private ahead: TrickId[] = [];
   private prepare() {
     if (!this.job || this.hurry) this.shaders.some();
     if (!this.foe && !this.ghost && this.four.includes('shroom')) { this.shaders.later(under([this.second().mesh]), this.cam, this.scene); return; }
     const brought = this.found.prepare(this.four, this.foe ? 2.5 : 4); if (brought) this.shaders.later(under([brought]), this.cam, this.scene); if (brought !== false) return;
+    const learnt = this.tricks.prepare(this.ahead, this.foe ? 2.5 : 4); if (learnt) this.shaders.later(under([learnt]), this.cam, this.scene); if (learnt !== false) return;
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
     if (this.t > 1 && !this.near.has(this.soon[0]) && this.payoff.prepare(this.foe ? 2.5 : 4)) return;
     const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
@@ -366,6 +371,9 @@ export class Stage {
   /** One beat in which only the blow matters: the rest of the picture sinks into shade. Never repeated quickly, and never shown to anyone who asked for less motion. */
   private press(c: number, hold: number, at: THREE.Vector3) { if (calm || this.ink > 0) return; this.dye.set(c); this.ink = 0.01; this.inkHold = hold; this.inkAt.copy(at); this.inkAt.y += 1; }
   private inkAt = new THREE.Vector3();
+  /** How a skill's medal looks on the counter: lent by whoever draws the counter. */
+  medal: (id: SkillId) => HTMLCanvasElement | null = () => null;
+  private tricks = new Tricks(this.scene, { art: this.art, hero: () => this.heroAt, foe: () => this.mark, back: () => { const b = this.foe?.mesh.getObjectByName('back'), q = this.mark; return b ? b.getWorldPosition(q) : q.setY(q.y + 1.5); }, tall: () => this.foe?.tall ?? 1.5, dir: () => this.dir, eye: () => this.cam.position.clone(), turn: () => this.cam.quaternion, medal: (id) => this.medal(id), cue: (name, vol = 1) => cue(name, { vol }), shake: (n) => { this.shake = Math.max(this.shake, n); }, say: (words, who, good) => this.number(words, good ? 'heal' : 'word', who === 'hero' ? this.heroAt : this.foeAt, who === 'hero' ? 2 : Math.min(2.8, this.foe?.tall ?? 2)) });
   private later(t: number, f: () => void) { this.timers.push({ t: this.t + t, f }); }
   /** hard: takes over even from a skill he is in the middle of. */
   private play(name: HeroAnim, t: number, hard = false) { this.anim = { name, from: this.t, until: this.t + t }; this.hard = hard; }
@@ -510,6 +518,7 @@ export class Stage {
       case 'foeSwing': if (e.missed) { this.number('Miss!', 'block', this.heroAt, 2); break; } this.struck(e.amount, false, e.blocked); break;
       case 'foeHeavy': if (e.missed) { this.number('Miss!', 'block', this.heroAt, 2); break; } this.struck(e.amount, true, e.blocked); break;
       case 'foeCast': { this.omen(e.kind); break; }
+      case 'trick': this.tricks.event(e); break;
       case 'regrow': if (this.foe) { const p = this.foeAt, up = Math.min(2.4, this.foe.tall * 0.7); this.number(e.amount, 'regrow', p, up); for (let i = 0; i < 14; i++) this.sparks.add(p.x + (Math.random() - 0.5) * 2.6, p.y + Math.random() * up, p.z + 0.4, 0, 0.8 + Math.random(), 0, MINT, 1.6, 0.08, 0.9, 0); } break;
       case 'foeDrain': { const h = this.heroAt, p = this.foeAt; for (let i = 0; i < 5; i++) { const a = h.clone(), b = p.clone(); a.y += 0.5 + Math.random() * 0.8; b.y += (this.foe?.tall ?? 1.5) * 0.6; const c = a.clone().lerp(b, 0.5); c.y += 0.5 + Math.random(); c.z += Math.random() * 2 - 1; this.art.trail(a, b, VIOLET, { c, time: 0.55, wait: i * 0.06, fat: true }); } this.hero.flash(0xc070ff, 0.45); this.number(e.amount, 'drain', h, 1.9); for (let i = 0; i < 12; i++) this.sparks.add(h.x + 0.2, h.y + 0.6 + Math.random(), h.z + 0.2, (p.x - h.x) * 2, 0.4 + Math.random(), (p.z - h.z) * 2, VIOLET, 3, 0.1, 0.5, 0); break; }
       case 'broken': { const p = this.foeAt; this.number('Broken!', 'broken', p, 2.2); { const m = p.clone(); m.y += 1; this.art.burst(m, VIOLET, 16, 2.6, 0.07); this.art.punch(0.5); } this.spray(26, p.x, p.y + 1.2, p.z + 0.4, VIOLET, 3, 5, 0.1, 0.6); break; }
@@ -548,6 +557,7 @@ export class Stage {
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 }; this.kept.nails = e?.nails ?? 0; this.kept.rat = (f?.rat ?? 0) > 0; const coming = (id: SkillId) => this.acts.some((a) => !a.shown && a.id === id); this.kept.glue = (e?.glue ?? 0) > 0 && !coming('glue'); this.kept.eggs = (e?.eggs ?? 0) > 0 && !coming('eggs');
     // the second of a Wrong Bottle is thrown as well, in time to land when the rules say it does
     const second = f?.second; if (!second || second.left > 0.4) this.lobbed = false; else if (!this.lobbed) { this.lobbed = true; this.toss('bottle', second.left, 0.9, 1); if (!this.busy()) this.play('fling', 0.45); }
+    this.tricks.state = { candles: e?.candles ?? -1, buried: f?.buried !== undefined, tide: !!e?.tide, rooted: !!f?.rooted, bark: e?.bark ?? 0, taken: f?.taken ? f.slots[f.taken.slot]?.skill : undefined, debt: e?.debt ?? -1, mired: !!f?.mired };
     this.kept.smoke = this.smoked && (e?.miss ?? 0) > 0; if (!this.kept.smoke) this.smoked = false; this.kept.alight = (f?.alight ?? 0) > 0 && !coming('alight'); if (s.handed) this.handing = true; this.found.state = { seed: e?.seed ? e.seed.size : -1, ringer: f?.ringer ?? 0, double: (f?.double ?? 0) > 0, plate: f?.plate ? f.plate.coins : -1, reels: e && f ? reels(f, e) : 0, roof: !!e?.roof, hands: e && e.slow > 0 ? e.hands ?? 0 : 0 };
     this.kept.boil = f?.slots.some((x) => x?.skill === 'kettle') ? Math.min(1, (f.kettle ?? 0) / KETTLE.full) : -1; this.drank = f?.bottle;
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
@@ -803,7 +813,7 @@ export class Stage {
     const k = Math.min(1, (f.t += dt) / 0.8), g = this.catchOf.mesh; if (k <= 0) { this.hero.palm(f.from); g.visible = true; g.position.copy(f.from); g.rotation.set(0, 0, 0); return; } g.visible = k < 1 && !!this.site?.view; g.position.lerpVectors(f.from, f.to, k); g.position.y += Math.sin(k * Math.PI) * 1.7; g.rotation.x = this.t * 9; if (k >= 1) this.landing = null;
   }
   private things(dt: number, draw: boolean) {
-    this.haulIn(dt);
+    this.haulIn(dt); this.tricks.frame(dt, this.t, !!this.foe, draw);
     const pose = { t: this.t, anim: 'fly', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
     for (const f of this.flights) {
       const k = Math.min(1, (f.t += dt) / f.time); f.a.mesh.position.lerpVectors(f.from, f.to, k); f.a.mesh.position.y += Math.sin(k * Math.PI) * f.arc;
@@ -1076,6 +1086,7 @@ export class Stage {
     }
     if (this.feat?.id === 'beat') { const k = (t - this.feat.from) / this.feat.act.end; bow = 0.8 * Math.min(1, Math.max(0, k / 0.18), Math.max(0, (1 - k) / 0.16)); }
     const facing = swing(this.turn, this.yaw - 0.35, bow);
+    hero.mesh.position.y -= this.tricks.sunk;
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings

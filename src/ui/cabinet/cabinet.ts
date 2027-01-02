@@ -1,4 +1,5 @@
 import { chips } from '../kit';
+import { doesNow } from '../../sim/advice';
 import { act, but, folders, front, head as group, hushed, level as deep, make, note, plate, plunge, seal, still, strip, stud, tell, ways } from '../book/book';
 import { ASKS, BREAKS, BRIEFS, type BossId, type Entry, FILES, FILE_IDS, type FileId, FORMS, FORM_IDS, FROMS, GRIPS, KEPT, KINDS, LIMBS, LINE, PAGE, PAGES, PLACE_TOP, type Page, SEALS, type Seal, type Shelf, TIES, type TemperId, awake, canTurn, entryName, folderName, folderOf, foldersOf, giveBack, gripHeld, gripOf, handFor, hisForm, inFile, keep, kindOf, learn, leaves, meets, needs, open, placeCost, playedBy, raise, sealedIn, shown, siteOf, spare, standing, stepsLeft, stops, stuck, takenIn, treeOf, unlock, upNext, want, wants, withIn, working, works } from '../../sim/library';
 import { type Item, type ItemId, type Kit, ITEMS, SPOTS4, placeOfSpot, putOn } from '../../sim/hoard';
@@ -335,7 +336,7 @@ export class Cabinet {
   private chosen(id: string) { const h = this.here; if (h.at !== 'choose' || !this.mock) return; const to = this.into(this.mock[h.side], id, h.slot); if (!to) { this.say(`${PAGE[id].name} needs ${GRIPS[needs(id)!].needs}, and he has none.`); return; } const said = this.wearing(this.mock[h.side], to); this.mock[h.side] = to; this.back(); if (said) this.say(said); }
   private brief(b: HTMLElement, s: Shelf, id: BossId) {
     const B = BRIEFS[id], i = this.h.sets.findIndex((k) => k.boss === id), kept = this.kept(this.h.sets[i]), on = !!kept && like(kept, this.now);
-    b.append(front(B.name, B.says, 'boss'), make(`<ul class="does">${B.does.map((d) => `<li>${d}</li>`).join('')}</ul>`), make(`<blockquote>${B.word}</blockquote>`), group(`His four, against ${B.name.replace('The ', 'the ')}`));
+    b.append(front(B.name, B.says, 'boss'), make(`<ul class="does">${doesNow(this.h.body(), id).map((d) => `<li>${d}</li>`).join('')}</ul>`), make(`<blockquote>${B.word}</blockquote>`), group(`His four, against ${B.name.replace('The ', 'the ')}`));
     b.append(make(`<article class="bk-card four now">${this.row(this.now, true)}${this.meters(this.worth(this.now, id))}</article>`)); b.append(group('Kept for this fight'), this.kit(s, i)); if (!this.h.waiting(id)) return; const a = make('<div class="bk-acts end"></div>'); a.append(act('gold', on || !kept ? 'Fight it now' : 'Fight it with the kept four', () => { if (kept && !on) this.wear(kept); this.h.meet(); })); b.append(a);
   }
 

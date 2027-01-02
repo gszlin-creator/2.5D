@@ -124,6 +124,8 @@ export const ready = Promise.all([learnIcons(G, 40), document.fonts.load('25px "
 /** A skill on its counter. Both its faces are drawn, at rest and ready, so that nothing is painted in a fight. */
 const DISC = 34;
 export const chips = (root: HTMLElement) => root.querySelectorAll<HTMLCanvasElement>('canvas.chip').forEach(chip);
+/** A skill's medal on a canvas of its own, for the fight to hold up. */
+export function medal(id: string) { const c = document.createElement('canvas'); c.dataset.id = id; c.dataset.state = 'ready'; chip(c); return c; }
 function chip(c: HTMLCanvasElement) {
   const id = c.dataset.id || null, was = `${id}|${c.dataset.state}`; const s = new Sheet(DISC * 2 / look.dot, DISC * 2 / look.dot);
   if (c.dataset.bare) { const m = Math.round((s.w - 40) / 2); const [a, b] = c.closest('#boss') ? [0xff050806, 0xffe0fbf4] : [0xffe0fbf4, 0xff050806]; bigIcon(s, id!, m, m, a, b); } else look.disc(s, id, c.dataset.state as DiscState); s.to(c); c.dataset.was = was;
