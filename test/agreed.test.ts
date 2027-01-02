@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type SkillId, SKILLS } from '../src/sim/data';
+import { FOES, type FoeId, type SkillId, SKILLS } from '../src/sim/data';
 import { type Event, type State, makeEnemy, newGame, step, unlocked } from '../src/sim/engine';
-import { BITS, NAILS } from '../src/sim/agreed';
+import { BITS, KINDS, NAILS, bitOf, SNAPPED, stiff } from '../src/sim/agreed';
 import { PAGE, kindOf, needs } from '../src/sim/library';
 
 /** A fight against something that will not die and hardly hits, with these four and whatever else is asked. */
@@ -37,16 +37,57 @@ describe('the skills agreed on 31 December', () => {
     const none = fight(['keep'], 'watchman'); expect(lands(run(none, 20), 'keep')).toHaveLength(0);
     const s = fight(['guard', 'keep'], 'watchman'), ev = run(s, 12); expect(lands(ev, 'keep')).toHaveLength(1); expect(ev.some((e) => e.t === 'land' && e.id === 'keep' && e.left?.includes('trapped'))).toBe(true);
     const m = fight(['guard', 'keep'], 'moth'); run(m, 30); expect(lands(run(m, 0), 'keep')).toHaveLength(0);
-    for (const [foe, b] of Object.entries(BITS)) { expect(b.name.length, foe).toBeGreaterThan(3); expect(b.text.length, foe).toBeGreaterThan(8); }
+    // every foe with a big move to block has a kind, and a foe nobody has written up still gives something
+    for (const foe of (Object.keys(FOES) as FoeId[]).filter((k) => FOES[k].casts.some((c) => c.kind === 'heavy'))) expect(BITS[foe], foe).toBeDefined(); expect(bitOf('cutpurse').name).toBe(KINDS.heavy.name);
+    const after = (foe: Parameters<typeof makeEnemy>[0], shelf = false) => { const q = fight(['guard', 'keep', 'spin'], foe); if (shelf) q.used = { keep: 500 }; q.party[0].slots[2] = null; let ev: Event[] = []; for (let i = 0; i < 400 && !lands(ev, 'keep').length; i++) { q.party[0].cds.spin = 30; q.enemy!.slow = 0; q.enemy!.burn = 0; ev = run(q, 0.1); } return { q, ev }; };
+    expect(after('spindle').ev.filter((e) => e.t === 'stagger')).toHaveLength(1); expect(after('watchman').q.enemy!.slow).toBeCloseTo(4, 0); expect(after('moth').q.enemy!.burn).toBeCloseTo(6, 0); expect(after('crow').q.party[0].cds.spin).toBeCloseTo(27, 0);
+    expect(after('watchman', true).q.enemy!.slow).toBeCloseTo(6, 0); expect(after('moth', true).q.enemy!.burn).toBeCloseTo(9, 0); expect(after('crow', true).q.party[0].cds.spin).toBeLessThan(26); expect(after('spindle', true).q.enemy!.stagger).toBeGreaterThan(after('spindle').q.enemy!.stagger * 1.4);
   });
   it('Last Straw sets off the weapon’s own skill, then his swings are feeble and Scrapping is quick', () => {
     const s = fight(['straw'], 'cutpurse', { things: ['cleaver', 'merchant', 'sock'] }); s.kit.hand = 'sock'; s.party[0].coins = 20; s.party[0].rests = { sock: 40 };
     const ev = run(s, 2); expect(lands(ev, 'straw')).toHaveLength(1); expect(ev.some((e) => e.t === 'land' && e.gift === 'sock')).toBe(true); expect(s.party[0].snapped).toBeGreaterThan(5);
+    const r = fight(['straw'], 'cutpurse', { things: ['cleaver', 'merchant', 'sock'] }); r.kit.hand = 'sock'; r.party[0].coins = 20; run(r, 2); expect(r.party[0].rests?.sock).toBeGreaterThan(1); // the weapon's skill rests from the start
     const feeble = run(s, 3).filter((e) => e.t === 'swing').map((e) => (e.t === 'swing' ? e.amount : 0)), plain = run(fight([]), 3).filter((e) => e.t === 'swing').map((e) => (e.t === 'swing' ? e.amount : 0));
     expect(Math.max(...feeble)).toBeLessThan(Math.min(...plain));
   });
   it('the Wind-Up Rat gnaws until it winds down, and other skills wind it up', () => {
     const alone = run(fight(['rat']), 15).filter((e) => e.t === 'spike').length, wound = run(fight(['rat', 'nail']), 15).filter((e) => e.t === 'spike').length;
     expect(alone).toBeGreaterThan(4); expect(alone).toBeLessThan(8); expect(wound).toBeGreaterThan(alone + 3);
+  });
+  /* A twist is his at the third mark, a habit at the fifth. */
+  const at = (s: State, id: SkillId, tw: 0 | 1 | null, habit = false) => { s.used = { ...s.used, [id]: habit ? 500 : 110 }; if (tw !== null) s.twists = { ...s.twists, [id]: tw }; return s; };
+  const spikes = (ev: Event[]) => ev.filter((e) => e.t === 'spike').length;
+  it('Rusty Nail: Bent Ones, Tetanus and Whole Box', () => {
+    const bent = at(fight(['nail', 'guard'], 'watchman'), 'nail', 0); let seen = false; for (let i = 0; i < 300 && !seen; i++) { const had = bent.enemy!.nails ?? 0, ev = run(bent, 0.1); if (ev.some((e) => e.t === 'foeHeavy' && e.blocked) && had) { seen = true; expect(spikes(ev)).toBeGreaterThan(0); expect(bent.enemy!.nails).toBe(0); } } expect(seen).toBe(true);
+    const plain = fight(['nail']), tet = at(fight(['nail']), 'nail', 1); run(plain, 20); run(tet, 20);
+    expect(stiff(tet, tet.enemy!)).toBeCloseTo(1.25); expect(stiff(plain, plain.enemy!)).toBe(1);
+    const box = at(fight(['nail']), 'nail', null, true); run(box, 40); expect(box.enemy!.nails).toBe(7);
+  });
+  it('Low Blow starts on the rule that waits, counts red and violet, and has Winded, While You’re Busy and Lower', () => {
+    expect(SKILLS.low.rules[0]).toBe('counter');
+    for (const foe of ['watchman', 'wisp'] as const) { const s = fight(['low'], foe); s.party[0].slots[0]!.rule = 'counter'; expect(lands(run(s, 14), 'low')[0].flare, foe).toBe(true); }
+    const w = at(fight(['low'], 'watchman'), 'low', 0); w.party[0].slots[0]!.rule = 'counter'; for (let i = 0; i < 200 && !lands(run(w, 0.1), 'low').length; i++); expect(w.enemy!.blind).toBe(1);
+    const b = at(fight(['low', 'spin'], 'watchman'), 'low', 1); b.party[0].slots[0]!.rule = 'counter'; b.party[0].slots[1] = null; b.party[0].cds.spin = 30; for (let i = 0; i < 200 && !lands(run(b, 0.1), 'low').length; i++); expect(b.party[0].cds.spin).toBeLessThan(30 - 3);
+    const l = at(fight(['low'], 'watchman'), 'low', null, true); l.party[0].slots[0]!.rule = 'counter'; l.enemy!.spent = 1; expect(lands(run(l, 0.8), 'low')[0].flare).toBe(true);
+    const n = fight(['low'], 'watchman'); n.party[0].slots[0]!.rule = 'counter'; n.enemy!.spent = 1; expect(lands(run(n, 0.8), 'low')).toHaveLength(0);
+  });
+  it('Souvenir: Matching Pair gives two, and Gift Shop one for a broken violet move', () => {
+    const two = at(fight(['guard', 'keep'], 'watchman'), 'keep', 0); let got = 0; for (let i = 0; i < 400 && got < 2; i++) { got += lands(run(two, 0.1), 'keep').length; if (got === 1) two.party[0].cds.guard = 99; } expect(got).toBe(2);
+    const shop = at(fight(['sand', 'keep'], 'wisp'), 'keep', 1); expect(lands(run(shop, 14), 'keep').length).toBeGreaterThan(0);
+    expect(lands(run(fight(['sand', 'keep'], 'wisp'), 14), 'keep')).toHaveLength(0);
+  });
+  it('Last Straw: The Good Half, Splinters Everywhere and Spare', () => {
+    const go = (tw: 0 | 1 | null, habit = false) => { const s = at(fight(['straw'], 'cutpurse', { things: ['cleaver', 'merchant', 'sock'] }), 'straw', tw, habit); s.kit.hand = 'sock'; s.party[0].coins = 20; return s; };
+    const sw = (ev: Event[]) => Math.max(...ev.map((e) => (e.t === 'swing' ? e.amount : 0)));
+    const good = go(0), plain = go(null); run(good, 2); run(plain, 2); expect(sw(run(good, 3))).toBeGreaterThan(sw(run(plain, 3)) * 2);
+    expect(run(go(1), 2).some((e) => e.t === 'stagger')).toBe(true); expect(run(go(null), 2).some((e) => e.t === 'stagger')).toBe(false);
+    const spare = go(null, true); run(spare, 2); expect(spare.party[0].rests?.sock).toBeGreaterThan(1); run(spare, SNAPPED); expect(spare.party[0].rests?.sock).toBe(0);
+  });
+  it('Wind-Up Rat: Sharp Little Teeth, Over-wound and Good Spring', () => {
+    const teeth = at(fight(['rat']), 'rat', 0); run(teeth, 1.5); teeth.enemy!.slow = 3; run(teeth, 3); expect(teeth.enemy!.slow).toBeGreaterThan(2);
+    const bites = (s: State, seconds: number) => run(s, seconds).filter((e) => e.t === 'spike').map((e) => (e.t === 'spike' ? e.amount : 0));
+    const over = at(fight(['nail']), 'rat', 1); over.party[0].rat = 8; const all = bites(over, 3); expect(over.party[0].rat).toBeLessThan(6.1); expect(Math.max(...all)).toBeGreaterThan(Math.min(...all) * 5);
+    const slow = at(fight(['rat']), 'rat', null, true), quick = fight(['rat']); quick.party[0].cds.rat = 99; slow.party[0].cds.rat = 99; quick.party[0].rat = 6; slow.party[0].rat = 6;
+    expect(bites(slow, 12).length).toBe(9); expect(bites(quick, 12).length).toBe(6);
   });
 });

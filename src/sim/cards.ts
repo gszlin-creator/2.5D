@@ -25,6 +25,11 @@ export const KNACKS: Record<string, { skill: SkillId; name: string; text: string
   'blow-harder': { skill: 'gale', name: 'Blow Harder', text: 'Ready 4 seconds sooner when it bursts a burn.', line: 'Patched the patch.' },
   'proper-edge': { skill: 'sharpen', name: 'Proper Edge', text: 'The sharpened skill hits half as hard again.', line: 'You could shave with it. I will not.' },
   'deeper-bag': { skill: 'rummage', name: 'Deeper Bag', text: 'Takes 3 more seconds off every rest.', line: 'There is a second bottom.' },
+  'whole-box': { skill: 'nail', name: 'Whole Box', text: 'Holds seven nails, not five.', line: 'Bought in bulk. Found in bulk.' },
+  'lower': { skill: 'low', name: 'Lower', text: 'Also counts the first second after the big move lands.', line: 'There is always lower.' },
+  'on-the-shelf': { skill: 'keep', name: 'On the Shelf', text: 'Every souvenir works half as well again.', line: 'I have a shelf.' },
+  'spare': { skill: 'straw', name: 'Spare', text: 'The weapon’s own skill is ready again when the 8 seconds are up.', line: 'I brought two.' },
+  'good-spring': { skill: 'rat', name: 'Good Spring', text: 'Winds down a third slower.', line: 'Oiled it. It bit me.' },
   'double-stitch': { skill: 'snack', name: 'Double Stitch', text: 'Heals again, half as much, 4 seconds later.', line: 'The first one was for practice.' },
 };
 /** What a skill learns at its fifth mark, if that has been written. */

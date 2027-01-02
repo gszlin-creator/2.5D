@@ -109,6 +109,11 @@ export const TWIST_AT = 3;
 
 /** Each twist changes what a skill does for the others. Plain bigger numbers do not belong here. */
 export const TWISTS: Partial<Record<SkillId, [{ name: string; text: string }, { name: string; text: string }]>> = {
+  nail: [{ name: 'Bent Ones', text: 'A blocked big move drives the nails in too.' }, { name: 'Tetanus', text: 'Every nail in makes the foe swing a little slower.' }],
+  low: [{ name: 'Winded', text: 'The big move that follows does 60% less.' }, { name: 'While You’re Busy', text: 'Landing it on a wind-up takes 3 seconds off his other skills’ rest.' }],
+  keep: [{ name: 'Matching Pair', text: 'Snaps off two bits.' }, { name: 'Gift Shop', text: 'Interrupting a violet move earns a souvenir too.' }],
+  straw: [{ name: 'The Good Half', text: 'His swings are not feeble afterwards.' }, { name: 'Splinters Everywhere', text: 'The break staggers the foe.' }],
+  rat: [{ name: 'Sharp Little Teeth', text: 'Gnawing at a trapped foe holds the trap shut.' }, { name: 'Over-wound', text: 'Wound past full it springs, bites once very hard, and starts again.' }],
   bonk: [{ name: 'Second Opinion', text: 'After hitting a staggered foe, it is ready again in 2 seconds.' }, { name: 'Ringing Ears', text: 'The foe’s next hit does 60% less.' }],
   kindle: [{ name: 'Good Oil', text: 'Burns for 10 seconds, not 6.' }, { name: 'Cooped Up', text: 'Burns twice as hot on a trapped foe.' }],
   guard: [{ name: 'Spiked Lid', text: 'Whatever it blocks gets hurt.' }, { name: 'Quick Wrists', text: 'A block takes 3 seconds off your other skills’ rest.' }],
