@@ -31,6 +31,7 @@ import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Nook, feet, useNook } from './shade';
 import { type Site, SITES } from './sites';
+import { pressed, seatOn, squash } from './squash';
 import { FINDS, KEEPS, type SpotId } from '../sim/work';
 import { type ItemId, ITEMS } from '../sim/hoard';
 import type { FormId as RuleForm } from '../sim/cards';
@@ -767,7 +768,9 @@ export class Stage {
   private handled(m: THREE.Object3D, tall: number) {
     if (this.knock) { const k = (this.t - this.knock.at) / 0.55; if (k >= 1) this.knock = null; else { const b = Math.sin(k * Math.PI), away = this.knock.back * b; m.position.y += this.knock.high * b; m.position.x += this.dir.x * away; m.position.z += this.dir.y * away; } }
     const f = this.feat; m.rotation.x = m.rotation.z = 0; if (!f) return; const k = (this.t - f.from) / f.act.end;
-    if (f.id === 'sit') { const s = seated(k); if (s.down && tall < 2.4) { m.scale.y *= 0.42; m.scale.x *= 1.25; m.scale.z *= 1.25; } }
+    if (f.id === 'sit') { if (seated(k).down) squash(m, tall); }
+    // both fists come down on top of it, not into it
+    if (f.id === 'slam') squash(m, tall, pressed(this.t - f.from - f.act.hits[0], 0.22, 0.35) * 0.85);
     if (f.id === 'lift') {
       // small enough and it goes right over his head. A bigger one he gets his shoulder under, and puts on its back
       const l = lifted(k), small = tall < 3.6; if (!f.span) { const b = new THREE.Box3().setFromObject(m); f.span = Math.abs((b.max.x - b.min.x) * this.dir.x) + Math.abs((b.max.z - b.min.z) * this.dir.y); f.mid = ((b.max.x + b.min.x) / 2 - m.position.x) * this.dir.x + ((b.max.z + b.min.z) / 2 - m.position.z) * this.dir.y; }
@@ -1085,9 +1088,9 @@ export class Stage {
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (site ? 0 : this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
     hero.mesh.position.add(this.found.shift).y -= this.found.down; this.twin -= dt;
     if (this.feat?.id === 'sit' && foe) {
-      // over he goes, round to face us, and down. Too big to sit on, and he sits on its foot
-      const k = (t - this.feat.from) / this.feat.act.end, s = seated(k), small = foe.tall < 2.4, full = small ? this.gap : this.gap * 0.62, on = reach + (full - reach) * s.on; bow = s.turn;
-      hero.mesh.position.x = at.x + this.dir.x * on; hero.mesh.position.z = at.z + this.dir.y * on; hero.mesh.position.y += s.hop * 1.3 + (small ? foe.tall * 0.3 * s.on : 0.12 * s.on);
+      // over he goes, round to face us, and down on top of it, however big it is: it is flattened under him (squash.ts) and he sits on what is left
+      const k = (t - this.feat.from) / this.feat.act.end, s = seated(k), on = reach + (this.gap - reach) * s.on; bow = s.turn;
+      hero.mesh.position.x = at.x + this.dir.x * on; hero.mesh.position.z = at.z + this.dir.y * on; hero.mesh.position.y += s.hop * (1.3 + Math.max(0, foe.tall - 2.4) * 0.25) + seatOn(foe.tall) * s.on;
     }
     if (this.feat?.id === 'beat') { const k = (t - this.feat.from) / this.feat.act.end; bow = 0.8 * Math.min(1, Math.max(0, k / 0.18), Math.max(0, (1 - k) / 0.16)); }
     const facing = swing(this.turn, this.yaw - 0.35, bow);

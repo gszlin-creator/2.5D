@@ -438,7 +438,7 @@ export class Panel {
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
       const n = lost ? '!' : !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
       const c = casting, answer = !!c && !!id && open && !!i && ((!m && stops(s, id as SkillId, c.kind)) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
-      const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}${x ? tellSkill(s, x.skill, on) : ''}`;
+      const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}${x ? tellSkill(s, x.skill, on) : ''}${full100 ? ' full' : !i && form ? ' turned' : ''}`;
       if (d.root.className !== cls) d.root.className = cls;
     });
     const row = $('gifts'), none = !!form; if (row.classList.contains('away') !== none) row.classList.toggle('away', none);

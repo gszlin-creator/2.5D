@@ -1,0 +1,11 @@
+/* What he turns into is not one of his four, and its button must not pass for one: the red toothed medal (fable.ts) stands a little apart and
+   a little larger, fills from the bottom, beats and says so when it is full, and burns down in seconds while he is turned. */
+#skills .skill.lamp { margin-right: 8px; translate: 0 2px; }
+#skills .skill.lamp .disc { scale: 1.16; }
+#skills .skill.lamp .disc > i { background: none; }
+#skills .skill.lamp::after { position: absolute; left: 50%; top: 100%; translate: -50% 1px; font: 400 23px/1 var(--goth); letter-spacing: .03em; color: var(--stat); text-shadow: 2px 0 var(--soot), -2px 0 var(--soot), 0 2px var(--soot), 0 -2px var(--soot), 2px 2px var(--soot), -2px 2px var(--soot), 2px -2px var(--soot), -2px -2px var(--soot); white-space: nowrap; pointer-events: none; }
+#skills .skill.lamp.full { z-index: 2; } #skills .skill.lamp.full::after { content: 'Turn'; }
+#skills .skill.lamp.full .disc { animation: medal-beat .5s steps(3) infinite alternate; } @keyframes medal-beat { from { scale: 1.16; } to { scale: 1.34; } }
+#skills .skill.lamp.turned .chip.on { visibility: visible; clip-path: inset(calc(100% - var(--k, 0%)) 0 0 0); } #skills .skill.lamp.turned .chip.ready { visibility: hidden; }
+#skills .skill.lamp.turned em { color: #fff; font-size: 27px; }
+@media (prefers-reduced-motion: reduce) { #skills .skill.lamp.full .disc { animation: none; scale: 1.3; } }
