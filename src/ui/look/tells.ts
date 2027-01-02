@@ -32,3 +32,10 @@ export function tellFoe(box: HTMLElement, s: State, on: Seal[]) {
   const key = on.join(' '); if (row.dataset.k === key) return;
   row.dataset.k = key; row.innerHTML = on.map((t) => `<i>${TIES[t].name}</i>`).join('');
 }
+
+/** On the boss's ribbon, before he goes in: each kind of big move it has, and whether anything in his four answers it as he stands. */
+export function tellBoss(box: HTMLElement, moves: { kind: 'heavy' | 'channel'; name: string; met: boolean }[]) {
+  const line = box.querySelector('small'); if (!line) return; const key = moves.map((m) => `${m.kind}${+m.met}`).join(' '); if (line.dataset.k === key) return;
+  line.dataset.k = key; line.querySelectorAll('i').forEach((e) => e.remove());
+  for (const m of moves) { const e = document.createElement('i'); e.className = `omen ${m.kind}${m.met ? ' met' : ''}`; e.textContent = `${m.kind === 'heavy' ? 'Red' : 'Violet'} ${m.met ? 'answered' : 'unanswered'}`; e.title = m.name; line.append(e); }
+}

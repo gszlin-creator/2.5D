@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.27 · Five new skills · 2 Jan 2027
+## 0.28 · Five new skills · 2 Jan 2027
 
 - Rusty Nail (Armed, his from the start): a quick jab that leaves a nail in the foe, up to five. Headbutt, Timber, Low Blow, Last Straw and Souvenir drive them all in at once.
 - Low Blow (Armed, taught by hitting foes ten times as they wind up a big move): lands three times as hard on a foe winding up, red or violet, and does not stop the move. It starts on the rule that waits for a big move.
@@ -15,6 +15,15 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - No skill already in the game has changed. With more skills to pick from, the share of hands of four that get through depth 10 is about 2 in 100 where the check asked for 3, and 19 in 100 at depth 5. The check now asks for 2.
 
 To try: put Rusty Nail and Headbutt in his four and watch the number when Headbutt lands on five nails. Fight the Sexton with Pot Lid, Low Blow and Souvenir, and say whether you can tell when Low Blow lands on the wind-up and what the spade edge did. Use Last Straw with the Sock of Pennies and see if the feeble 8 seconds feel like a fair price.
+
+## 0.27 · The game says what to do next · 2 Jan 2027
+
+- The ribbon under his skills used to speak only after a loss. Now it also says, one thing at a time: points he could spend, a weapon he can mend now, an oddity he owns with room in his sack for it, and notes enough to better a slot. Pressing it goes to the place.
+- The page that greets you after time away ends with the same line.
+- An oddity he finds or buys goes straight into an empty place in his sack. It still shows as new.
+- The boss's ribbon says which big moves it has, red or violet, and whether his four answer each as he stands, before the first try.
+
+To try: open a save that has been left a while and do only what the ribbon says. See whether it nags, and whether "Violet unanswered" on the boss ribbon is clear enough to act on.
 
 ## 0.26 · Menus get the whole screen where it is short · 2 Jan 2027
 

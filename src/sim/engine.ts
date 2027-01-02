@@ -811,8 +811,10 @@ function hunt(s: State, ev: Event[]) {
 function bring(s: State, id: ItemId, ev: Event[]) {
   if (s.things.includes(id)) return;
   s.things = [...s.things, id]; s.freshThings = [...(s.freshThings ?? []), id]; if (ITEMS[id].place === 'hand') s.broken = [...(s.broken ?? []), id];
-  ev.push({ t: 'thing', id });
+  pack(s, id); ev.push({ t: 'thing', id });
 }
+/** Something for the sack goes straight into an empty place in it, and still counts as new. */
+export function pack(s: State, id: ItemId) { const free = ITEMS[id].place === 'sack' && (['sack1', 'sack2'] as const).find((p) => !s.kit[p]); if (free && wear(s, free, id)) s.freshThings = [...(s.freshThings ?? []), id]; }
 /** Whether a weapon that comes from a boss or a job is owed to him. */
 const earned = (s: State, id: WeaponId) => { const { foe, job, hauls } = WEAPONS[id]; return job ? (s.worked?.[job] ?? 0) >= hauls! : !foe || !!s.beaten?.[foe]; };
 /** Hand over whatever he has earned and does not have yet. */
