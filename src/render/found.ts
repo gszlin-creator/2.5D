@@ -19,10 +19,11 @@ interface Put { a: Thing; id: Prop; from: P; to: P; t: number; time: number; arc
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const FIRE = C(1, 0.55, 0.15), PURPLE = C(0.72, 0.42, 0.95), LEAF = C(0.5, 0.85, 0.3), MINT = C(0.55, 1, 0.75), PINK = C(0.95, 0.4, 0.65), WATER = C(0.45, 0.7, 0.95), STRAW = C(0.85, 0.72, 0.4), GOLD = C(1, 0.8, 0.3), STONE = C(0.6, 0.6, 0.66), DIRT = C(0.42, 0.34, 0.26);
 
-/** What each of them brings out, so that it can be made before he needs it. */
-const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'], rites: ['book'], plate: ['dish', 'pile'], miracle: ['nimbus', 'wings'] };
+const many = (id: Prop, n: number) => Array<Prop>(n).fill(id);
+/** What each of them brings out, so that it can be made before he needs it: as many of each as are ever out at once. */
+const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'], rites: ['book'], plate: ['dish', 'pile', 'penny', 'penny'], miracle: ['nimbus', 'wings'], hole: ['burrow', 'burrow'], knock: ['lid', ...many('hand', 9)], prop: ['post', 'post', 'slab', 'shade'], bigger: ['chime', 'jawUp', 'jawDown', 'jawUp', 'jawDown'], jackpot: ['bandit', ...many('win', 3), ...many('dud', 3), 'thumb', ...many('penny', 8)] };
 /** The names their files go by. */
-export const broughtBy = (four: SkillId[]) => four.flatMap((id) => (BRINGS[id] ?? []).map((p) => 'prop-' + p));
+export const broughtBy = (four: SkillId[]) => four.flatMap((id) => [...new Set<string>(BRINGS[id]), ...(id === 'knock' ? ['pit'] : [])].map((p) => 'prop-' + p)); // the neighbours come up out of the broken ground every trapped foe stands in
 
 export class Found {
   /** What the rules hold just now: the seed's size or -1, big blows the scarecrow will still take, and whether he sees double. */
@@ -33,25 +34,26 @@ export class Found {
   shift = new THREE.Vector3(); private reach = new THREE.Vector3(); private far = 0; private along = 0;
   private puts: Put[] = []; private pool = new Map<Prop, Thing[]>(); private plant: Thing | null = null; private crow: Thing | null = null; private had = 0; private tilt = 0; private tray: Thing | null = null; private heap: Thing | null = null; private dark: Thing | null = null; private arms: Thing[] = []; private swung = 0; private mote = 0;
   constructor(private scene: THREE.Scene, private k: Tools) {}
-/** A spare one if there is one, put by for him if nobody has asked yet. */
-  private make(id: Prop) { const a = this.spare.get(id) ?? this.begin(id); this.spare.delete(id); a.ahead(Infinity); return a; }
+  /** A spare one if there is one, put by for him if nobody has asked yet. */
+  private make(id: Prop) { const a = this.spare.get(id)?.pop() ?? this.begin(id); a.ahead(Infinity); return a; }
   private begin(id: Prop) { const a = new Thing(this.drawn.get(id) ?? prop(id), true); this.drawn.delete(id); a.mesh.visible = false; this.scene.add(a.mesh); return a; }
-  private spare = new Map<Prop, Thing>(); private asked = new Set<Prop>(); private drawn = new Map<Prop, Model>();
-  /** Makes what his four will bring out, a few milliseconds at a time. What it has just finished, null while there is more to do, false once there is nothing left. */
-  prepare(four: SkillId[], ms: number): THREE.Group | null | false {
-    const id = four.flatMap((k) => BRINGS[k] ?? []).find((p) => !this.asked.has(p)); if (!id) return false;
-    const a = this.spare.get(id); if (!a) { if (this.pool.has(id)) { this.asked.add(id); return null; }
-      // its file has to have come first
-      const m = this.drawn.get(id) ?? prop(id); this.drawn.set(id, m); if (!((m.root.userData.clay as Clay | undefined)?.ahead(ms) ?? true)) return null;
-      this.spare.set(id, this.begin(id)); return null;
-    }
-    if (!a.ahead(ms)) return null; this.asked.add(id); return a.mesh;
+  private spare = new Map<Prop, Thing[]>(); private made = new Map<Prop, number>(); private drawn = new Map<Prop, Model>(); private half: { id: Prop; a: Thing } | null = null;
+  /** Makes what his four will bring out, a few milliseconds at a time, and no more than `each` of one thing. What it has just finished, null while there is more to do, false once there is nothing left. */
+  prepare(four: SkillId[], ms: number, each = Infinity): THREE.Group | null | false {
+    if (this.half) { const { id, a } = this.half; if (!a.ahead(ms)) return null; this.half = null; this.spare.set(id, [...(this.spare.get(id) ?? []), a]); return a.mesh; }
+    const need = new Map<Prop, number>(); for (const k of four) { const n = new Map<Prop, number>(); for (const p of BRINGS[k] ?? []) n.set(p, (n.get(p) ?? 0) + 1); for (const [p, c] of n) need.set(p, Math.max(need.get(p) ?? 0, c)); }
+    const id = [...need].find(([p, n]) => (this.made.get(p) ?? 0) < Math.min(n, each))?.[0]; if (!id) return false;
+    // its file has to have come first
+    const m = this.drawn.get(id) ?? prop(id); this.drawn.set(id, m); if (!((m.root.userData.clay as Clay | undefined)?.ahead(ms) ?? true)) return null;
+    this.half = { id, a: this.begin(id) }; this.made.set(id, (this.made.get(id) ?? 0) + 1); return null;
   }
   /** Something shown for a while: from here to there in that time, then staying where it landed. */
   private put(id: Prop, from: P, to: P, time: number, o: Partial<Pick<Put, 'arc' | 'stay' | 'scale' | 'spin' | 'lean' | 'pop'>> = {}) {
     const free = (this.pool.get(id) ?? []).find((a) => !this.puts.some((q) => q.a === a)), a = free ?? this.make(id); if (!free) this.pool.set(id, [...(this.pool.get(id) ?? []), a]);
     this.puts.push({ a, id, from: from.clone(), to: to.clone(), t: 0, time: Math.max(0.01, time), arc: 0, stay: 0, scale: 1, spin: false, lean: 0, pop: false, ...o }); a.mesh.visible = true;
   }
+  /** Where to put a thing of this size so that its middle is there, and not LIFT above it. */
+  private low(p: P, scale: number) { const q = p.clone(); q.y -= LIFT * scale; return q; }
   private head() { const q = this.k.hero(); q.y += 1.35; q.x += this.k.dir().x * 0.25; q.z += this.k.dir().y * 0.25; return q; }
   private chest() { const q = this.k.hero(); q.y += 0.9; q.x += this.k.dir().x * 0.45; q.z += this.k.dir().y * 0.45; return q; }
   /** A point on the foe, that far up it, on the side we see. */
@@ -102,32 +104,32 @@ export class Found {
         break;
       // a pit prop far too long to have come out of the sack: wedged under the roof, patted, and booted out
       case 'prop':
-        at(0.1, () => { const g = this.side(), from = this.chest(); g.y += 1; this.put('post', from, g, 0.45 * pace, { arc: 0.4, stay: 0.5 * pace, scale: 2 }); });
+        at(0.1, () => { const g = this.side(), from = this.chest(); g.y += 0.32; this.put('post', from, g, 0.45 * pace, { arc: 0.4, stay: 0.5 * pace, scale: 2 }); });
         at(0.6, () => { const g = this.side(); g.y += 0.05; art.dust(g, 5, 1, 0.1, DIRT, 0.4); this.k.shake(0.1); });
         for (const w of [0.78, 0.96]) at(w, () => { const g = this.side(); g.y += 0.9; art.star(g, 0.22, STRAW, 0.07); art.dust(g, 2, 0.4, 0.05, DIRT, 0.25); });
-        at(1.05, () => { const g = this.side(), to = g.clone(), d = this.k.dir(); g.y += 1; to.x += d.x * 3; to.z += d.y * 3 + 1.2; to.y += 0.3; this.put('post', g, to, 0.4, { arc: 1.2, stay: 0.25, scale: 2, spin: true }); art.star(g, 0.5, STRAW, 0.1); });
+        at(1.05, () => { const g = this.side(), to = g.clone(), d = this.k.dir(); g.y += 0.32; to.x += d.x * 3; to.z += d.y * 3 + 1.2; to.y += 0.3; this.put('post', g, to, 0.4, { arc: 1.2, stay: 0.25, scale: 2, spin: true }); art.star(g, 0.5, STRAW, 0.1); });
         // a crack, dust from above, a pause in which nothing happens, and then the roof
         at(1.15, () => { const up = this.top(); up.y += 2.6; art.seal('crack', up, 2.2, STONE, 0.5); this.k.shake(0.25); for (let i = 0; i < 3; i++) { const q = up.clone(); q.x += (i - 1) * 0.6; art.dust(q, 4, 0.5, 0.1, STONE, 0.8); } });
-        at(hit - 0.14, () => { const to = this.top(), up = to.clone(); up.y += 4.5; this.put('slab', up, to, 0.14 * pace, { stay: 0.5, scale: 2.6 }); });
+        at(hit - 0.14, () => { const to = this.top(), up = to.clone(); up.y += 4.5; this.put('slab', up, this.low(to, 2.2), 0.14 * pace, { stay: 0.5, scale: 2.6 }); });
         break;
       // a one-armed bandit whose arm is an arm: he shakes it by the hand, and a reel pays for each of burning, trapped and staggered
       case 'jackpot': {
         const n = this.state.reels, box = () => { const q = this.between(1.45); q.y += 0.8; q.z -= 0.55; return q; };
-        const spot = (i: number) => { const q = box(), e = this.k.eye(), side = new THREE.Vector3(e.z - q.z, 0, q.x - e.x).normalize(), near = new THREE.Vector3(e.x - q.x, 0, e.z - q.z).normalize(); q.y += 0.22; q.addScaledVector(side, (1 - i) * 0.31).addScaledVector(near, 0.6); return q; };
-        at(0.02, () => { this.put('bandit', box(), box(), 0.01, { stay: (hit + 0.15) * pace, scale: 2.2, pop: true }); art.dust(this.between(1.45), 6, 1.2, 0.12, DIRT, 0.5); });
+        const spot = (i: number) => { const q = box(), e = this.k.eye(), side = new THREE.Vector3(e.z - q.z, 0, q.x - e.x).normalize(), near = new THREE.Vector3(e.x - q.x, 0, e.z - q.z).normalize(); q.y += 0.99; q.addScaledVector(side, (1 - i) * 0.31).addScaledVector(near, 0.6); return q; };
+        at(0.02, () => { this.put('bandit', box(), box(), 0.01, { stay: (hit + 0.45) * pace, scale: 2.2, pop: true }); art.dust(this.between(1.45), 6, 1.2, 0.12, DIRT, 0.5); });
         // the handshake
         at(0.6, () => { const q = box(); q.x -= this.k.dir().x * 0.95; q.y += 2; art.star(q, 0.35, STRAW, 0.1); this.k.shake(0.12); });
         for (let i = 0; i < 3; i++) {
           const stop = 0.85 + 0.17 * i;
           at(0.68, () => { for (let w = 0; w < 3; w++) this.k.later((w * (stop - 0.68) * pace) / 3, () => art.ember(spot(i), 0, 0.9, 0, STONE, 1.5, 0.12, 0)); });
-          at(stop, () => { const q = spot(i); this.put(i < n ? 'win' : 'dud', q, q, 0.01, { stay: (hit - stop + 0.45) * pace, scale: i < n ? 3.4 : 2.6, pop: true }); if (i < n) { art.star(q, 0.55, GOLD, 0.14); art.halo(q, 0.5, GOLD, (hit - stop + 0.4) * pace); this.k.shake(0.12); } else art.dust(q, 3, 0.4, 0.06, STONE, 0.3); });
+          at(stop, () => { const q = spot(i), to = this.low(q, i < n ? 3.4 : 2.6); this.put(i < n ? 'win' : 'dud', to, to, 0.01, { stay: (hit - stop + 0.45) * pace, scale: i < n ? 3.4 : 2.6, pop: true }); if (i < n) { art.star(q, 0.55, GOLD, 0.14); art.halo(q, 0.5, GOLD, (hit - stop + 0.4) * pace); this.k.shake(0.12); } else art.dust(q, 3, 0.4, 0.06, STONE, 0.3); });
         }
         at(hit - 0.12, () => { const a = box(); a.y += 1.2; art.trail(a, this.on(0.6), GOLD, { time: 0.12 * pace, fat: n > 1 }); });
         break;
       }
       // he hammers on a coffin lid until somebody answers
       case 'knock':
-        at(0.02, () => { const q = this.between(0.95); q.y += 0.78; q.z -= 0.12; this.put('lid', q, q, 0.01, { stay: 0.95 * pace, scale: 1.7, pop: true, lean: 0.12 }); });
+        at(0.02, () => { const q = this.between(0.95); q.y += 0.2; q.z -= 0.12; this.put('lid', q, q, 0.01, { stay: 0.95 * pace, scale: 1.7, pop: true, lean: 0.12 }); });
         for (const w of [0.16, 0.4, 0.64]) at(w, () => { const q = this.between(0.7); q.y += 0.75; q.z += 0.1; art.star(q, 0.45, STRAW, 0.1); art.ring(q, STRAW, 6, 1, 0.25); art.dust(q, 3, 0.8, 0.07, DIRT, 0.3); this.k.shake(0.18); });
         break;
       // the dinner bell, and then the mouth of something that was waiting for it
@@ -136,7 +138,7 @@ export class Found {
         for (const w of [0.12, 0.4, 0.68]) at(w, () => { const up = this.head(); up.y += 0.6; art.ring(up, GOLD, 8, 1.2, 0.35); });
         at(hit - 0.4, () => {
           const f = this.k.foe(), tall = Math.min(2.6, this.k.tall()), from = (y: number) => { const q = f.clone(); q.z -= 4.5; q.y += y; return q; }, time = 0.36 * pace;
-          const up = f.clone(), low = f.clone(); up.y += tall + 0.5; up.z += 0.1; low.y += 0.1; low.z += 0.1;
+          const up = this.low(f, 5.5), low = this.low(f, 5.5); up.y += tall + 0.7; up.z += 0.1; low.y += 0.3; low.z += 0.1;
           this.put('jawUp', from(6), up, time, { stay: 0.12, scale: 5.5 }); this.put('jawDown', from(-3), low, time, { stay: 0.12, scale: 5.5 });
           this.k.later(time + 0.12, () => { this.put('jawUp', up, from(6), 0.45, { scale: 5.5 }); this.put('jawDown', low, from(-3), 0.45, { scale: 5.5 }); });
         });
@@ -167,7 +169,7 @@ export class Found {
         const m = this.top(), g = this.k.foe();
         if (flare) { art.star(m, 1.1, STONE, 0.18); art.shards(m, 16, 3.2, 0.06, STONE, { life: 0.8 }); art.dust(g, 14, 2.6, 0.2, STONE, 0.9); this.k.shake(0.7); break; }
         // and the roof goes on coming down, a lump at a time
-        const up = m.clone(); up.y += 4.2; this.put('slab', up, m, 0.24, { stay: 0.25, scale: 1.7, lean: 0.3 }); for (let i = 0; i < 3; i++) { const q = up.clone(); q.y -= i * 0.8; q.x += (i - 1) * 0.25; art.dust(q, 3, 0.5, 0.09, STONE, 0.7); } this.boom = 1; this.k.later(0.24, () => { const at = this.top(); art.star(at, 0.7, STONE, 0.14); art.shards(at, 8, 2.4, 0.05, STONE, { life: 0.6 }); art.dust(this.k.foe(), 8, 1.8, 0.14, STONE, 0.7); this.k.shake(0.3); }); break;
+        const up = m.clone(); up.y += 4.2; this.put('slab', up, this.low(m, 1.4), 0.24, { stay: 0.25, scale: 1.7, lean: 0.3 }); for (let i = 0; i < 3; i++) { const q = up.clone(); q.y -= i * 0.8; q.x += (i - 1) * 0.25; art.dust(q, 3, 0.5, 0.09, STONE, 0.7); } this.boom = 1; this.k.later(0.24, () => { const at = this.top(); art.star(at, 0.7, STONE, 0.14); art.shards(at, 8, 2.4, 0.05, STONE, { life: 0.6 }); art.dust(this.k.foe(), 8, 1.8, 0.14, STONE, 0.7); this.k.shake(0.3); }); break;
       }
       case 'jackpot': {
         const m = this.on(0.6), n = this.state.reels; art.star(m, 0.4 + 0.25 * n, GOLD, 0.14); art.shards(m, 4 + 6 * n, 2 + 0.6 * n, 0.045, GOLD, { life: 0.7 });
