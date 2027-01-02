@@ -162,7 +162,7 @@ export function noteOf(f: Fighter, e: Enemy): string | null {
   if (f.taken) return TRICKS.repo.note;
   if (e.cast && FOES[e.id].casts[e.cast.i]?.trick === 'backwash') return TRICKS.backwash.note;
   if (e.candles === 0) return 'That was ten.';
-  if (e.candles && e.candles <= 6) return `${e.candles} candles left. Stagger it.`;
+  if (e.candles && e.candles <= 6) return `${e.candles === 1 ? 'One candle' : `${e.candles} candles`} left. Stagger it.`;
   if (f.rooted) return TRICKS.roots.note;
   if (e.tide) return TRICKS.tide.note;
   if (e.bark && !(e.burn > 0)) return `${e.bark > 1 ? `${e.bark} plates` : 'One plate'}. Burn it, or hit hard.`;
