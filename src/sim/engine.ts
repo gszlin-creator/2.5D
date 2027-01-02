@@ -53,6 +53,9 @@ export interface Fighter {
   wound?: boolean;
   /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
   rat?: number; snapped?: number;
+  /** The bottle he threw last, the kinds thrown in this fight, and the second of a Wrong Bottle on its way. */
+  /** Seconds the kettle has boiled. */ kettle?: number;
+  bottle?: agreed.Bottle; kinds?: agreed.Bottle[]; second?: { bottle: agreed.Bottle; left: number; lamp: number; more?: number };
 }
 
 export interface Enemy {
@@ -76,7 +79,8 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
-  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Seconds the glue holds, whether it waits for a hit to stick, and the hit that will land again. Seconds the eggs slow its wind-up. */ glue?: number; gluey?: boolean; /** Hits the glue will still catch. */ coats?: number; again?: number; eggs?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
 
@@ -107,7 +111,7 @@ export interface State {
   /** Blows he has landed on foes in shells, for the skill that teaches. */
   shells?: number;
   /** Blows landed on a foe winding up, and big moves blocked, for the skills those teach. */
-  lows?: number; blocks?: number;
+  lows?: number; blocks?: number; thrown?: number; /** Foes finished with a Headbutt, for the skill that teaches, and whether a body is on its way into the next foe. */ butts?: number; shove?: boolean;
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
@@ -248,7 +252,7 @@ export const giftIn = (s: State, spot: Spot): ItemId | null => { const id = s.ki
 /** Long fights turn against you, so out-healing a boss is not a plan. */
 export const rage = (e: Enemy) => 1 + 0.05 * Math.max(0, e.age - RAGE_AFTER);
 
-function rand(s: State): number {
+export function rand(s: State): number {
   s.seed = (s.seed + 0x6d2b79f5) | 0;
   let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -276,7 +280,7 @@ function spawn(s: State, ev: Event[]) {
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
     if (s.bossRun) Object.assign(f, { hp: maxHp(s), cds: {}, frenzy: 0, sharp: 0, keen: 0 });
-    agreed.fresh(f); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
+    agreed.fresh(f); agreed.arrive(s, s.enemy); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
   }
   opening(s, s.enemy);
   ev.push({ t: 'spawn', id });
@@ -390,7 +394,7 @@ function made(s: State, f: Fighter, e: Enemy, move: MoveId, manual: boolean, ev:
 }
 
 function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) {
-  const e = s.enemy!, time = SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers') ? 0
+  const e = s.enemy!, time = (SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers')) || agreed.instant(s, id) ? 0
     // standing still cannot be hurried, and a foe that cannot move does not need waiting for
     : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast / haste(f, s);
   f.cds[id] = restOf(s, id) * (f.begun?.includes(id) ? 1 : ate(s, 'omelette') ? 0 : placeLevel(s, id) >= BREAK_AT.ready ? 0.5 : 1); f.begun = [...(f.begun ?? []), id];
@@ -398,7 +402,7 @@ function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) 
   ev.push({ t: 'cast', id, time });
 }
 
-function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
+export function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
   amount *= has(s, 'sore-loser') ? 2 / 3 : 1; const heal = Math.max(0, Math.round(Math.min(maxHp(s) - f.hp, amount)));
   if (has(s, 'crust')) f.crust = Math.min(maxHp(s) * 0.15, (f.crust ?? 0) + Math.max(0, amount - heal));
   f.hp += heal; if (heal > 0) ev.push({ t: 'heal', amount: heal });
@@ -467,7 +471,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
     case 'sharpen': break;
     case 'snack': mend(s, f, full * 0.2 * (tw === 0 && f.hp < full / 2 ? 1.5 : 1), ev); if (has(s, 'double-stitch')) f.stitch = 4; if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
   }
-  if (amount) { amount += agreed.driven(e, id, blade); agreed.caught(s, e, ev); }
+  if (amount) { amount += agreed.driven(e, id, blade); agreed.caught(s, e, ev); } agreed.after(s, f, e, id, amount, ev);
   if (kind === 'Tinkering' && has(s, 'spare-parts')) hurry(f, id, 1);
   if (kind === 'Brawling' && amount) { e.opened = true; f.grudge = 0; if (has(s, 'follow-through')) f.follow = true; }
   f.last = kind; if (amount && has(s, 'walking-wounded')) leech(s, f, amount);
@@ -480,7 +484,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
   if (e.burn > was.burn && ate(s, 'cap')) e.burn += 4;
   const left: Status[] = [];
   if (e.hp > 0) {
-    left.push(...more);
+    for (const m of more) if (!left.includes(m)) left.push(m); // never the same label twice
     if (e.burn > 0 && !was.burn) left.push('burning'); else if (e.burn > 0 && e.burnPower > was.power * 1.5) left.push('hotter');
     if (e.slow > 0 && !was.slow) left.push('trapped');
     if ((e.blind ?? 0) > was.blind) left.push('blinded');
@@ -673,7 +677,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
   if (e.cast) {
     const c = spec.casts[e.cast.i], was = e.cast.left;
-    e.cast.left -= dt;
+    e.cast.left -= dt * agreed.windup(e);
     if (c.kind === 'channel' && Math.floor(was / 0.5) !== Math.floor(Math.max(0, e.cast.left) / 0.5)) {
       const amount = take((e.dmg * c.mult) / (c.time / 0.5), soft(s));
       if (!e.miss) e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.012));
@@ -724,7 +728,7 @@ export function blowIn(e: Enemy): number {
   if (e.cast && FOES[e.id].casts[e.cast.i].kind === 'channel') return 9;
   for (let n = 1; n < 90; n++) {
     const dt = TICK * (slow > 0 ? 0.6 : 1); slow -= TICK;
-    if (e.cast) { if ((left -= dt) <= 1e-6) return n * TICK; continue; }
+    if (e.cast) { if ((left -= dt * agreed.windup(e)) <= 1e-6) return n * TICK; continue; }
     for (let i = 0; i < next.length; i++) if ((next[i] -= dt) <= 0) return 9;
     if ((swing -= dt) <= 0) return n * TICK;
   }
@@ -792,6 +796,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
 
 /** Whatever the depths he has reached have to teach him. */
 export function found(s: State, ev: Event[]) {
+  agreed.earned(s, ev);
   for (const k of SKILL_IDS) { const at = SKILLS[k].at, d = at && s.dives[at.place]; if (at && d && (isLanding(at.depth) ? d.land >= at.depth : d.deep >= at.depth)) deed(s, k, ev); }
 }
 /** Bosses are worth writing down. Nothing else he fights is. */
