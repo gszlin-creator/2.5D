@@ -4,6 +4,15 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.27 · The game says what to do next · 2 Jan 2027
+
+- The ribbon under his skills used to speak only after a loss. Now it also says, one thing at a time: points he could spend, a weapon he can mend now, an oddity he owns with room in his sack for it, and notes enough to better a slot. Pressing it goes to the place.
+- The page that greets you after time away ends with the same line.
+- An oddity he finds or buys goes straight into an empty place in his sack. It still shows as new.
+- The boss's ribbon says which big moves it has, red or violet, and whether his four answer each as he stands, before the first try.
+
+To try: open a save that has been left a while and do only what the ribbon says. See whether it nags, and whether "Violet unanswered" on the boss ribbon is clear enough to act on.
+
 ## 0.26 · Menus get the whole screen where it is short · 2 Jan 2027
 
 - On a closed Duo or a small phone, an open menu now covers his health and gold as well, right to the top. The way back to the fight is still the left corner of the strip. On a closed Duo in Chrome the page itself goes from 206 points of 532 to 355.

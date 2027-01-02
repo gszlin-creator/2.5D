@@ -12,3 +12,5 @@
 [data-layout=strip] #pops { z-index: 6; }
 /* his four, resting */
 @media (max-height: 640px) { [data-layout=strip] #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack .medal, [data-layout=strip] #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack .bk-kind { scale: .82; } [data-layout=strip] #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack { padding-inline: 0 2px; } }
+/* the boss's ribbon has room for its marks or for "Boss ready", and the marks say more */
+#game[data-layout=strip] #boss small:has(.omen) { font-size: 0; gap: 4px; }

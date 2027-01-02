@@ -10,7 +10,8 @@ import { FORMS, GRIPS, PAGE, needs, pageOf, spare as points, works as suits } fr
 import { heldFor, shelfOf } from '../sim/shelf';
 import { errandLines, toTell } from '../sim/errands';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
-import { findsOf, fit, goTo, help, missing, nextFind, nextUp, priceOf, rackOf, ripe, spare, treeOpen, TRICKS_AT, spotOf, want } from '../sim/engine';
+import { advise, bigMoves } from '../sim/advice';
+import { findsOf, fit, goTo, help, missing, nextFind, priceOf, rackOf, ripe, spare, treeOpen, TRICKS_AT, spotOf, want } from '../sim/engine';
 import { type Hands, type Part, Trades, foesMet, lacks, mendedSay, nameOf, standing, stock } from './trades';
 import { Dives } from './dives';
 import { act, flag, front, head as group, make, plunge, still, strip, unroll } from './book/book';
@@ -20,7 +21,7 @@ import { Sack } from './sack';
 import { Seeker } from './seek';
 import type { To } from '../sim/seek';
 import { look, place } from './look';
-import { sealsOn, tellFoe, tellSkill } from './look/tells';
+import { sealsOn, tellBoss, tellFoe, tellSkill } from './look/tells';
 import { overture } from './card';
 import { setMug } from './look/mono';
 import { Sheet } from './look/dots';
@@ -82,7 +83,7 @@ export class Panel {
         else if (!tapGift(s, spot) && s.mode === 'fight') this.hint(`${it.gives} is not ready yet.`, 1.5);
       };
     });
-    $('next').onclick = () => { const n = nextUp(get()); if (!n) return; if (n.push) return this.fight(get().place); if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else if (n.skill) return this.reveal('sack', () => this.sack.at('hand')); else this.cabinet.lay(); this.turn('goblin'); };
+    $('next').onclick = () => { const n = advise(get()); if (!n) return; if ('to' in n) { if (n.to === 'points' || n.to === 'slots') { this.cabinet.go({ at: n.to === 'slots' ? 'places' : 'files' }, 'use'); return this.turn('goblin'); } return this.reveal('sack', () => this.sack.at(n.to as 'sack1', n.item)); } if (n.push) return this.fight(get().place); if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else if (n.skill) return this.reveal('sack', () => this.sack.at('hand')); else this.cabinet.lay(); this.turn('goblin'); };
     $('sheet').addEventListener('pointerdown', (ev) => { this.press = { x: ev.clientX, y: ev.clientY }; }, true);
     // anywhere in the picture will do: he is not to be aimed at
     $('view').addEventListener('pointerdown', (ev) => { if (!(ev.target as HTMLElement).closest('button')) this.lend(); });
@@ -288,6 +289,7 @@ export class Panel {
     const all = ([['Foes beaten', a.kills], ['Depths gained', a.depths], ['Levels gained', a.levels], ['Grub', a.grub], ['Scrap', a.scrap], ['Suppers and upgrades', a.made], ['Study notes', a.notes]] as [string, number][]).filter(([, v]) => v > 0).map(([k, v]) => [k, short(v)]), found = [...a.found.map((k) => [ITEMS[k].name, '1']), ...[...new Set(a.rare)].map((k) => [FINDS[k].name, `${a.rare.filter((x) => x === k).length}`]), ...a.kept.map((k) => [KEEPS[k].name, '1'])];
     const list = (l: string[][]) => make(`<ul class="tally">${l.map(([k, v]) => `<li class="bk-card"><b>${k}</b><span>${v}</span></li>`).join('')}</ul>`), body = make('<div class="body bk lv1"></div>');
     body.append(front('Still alive', 'You were gone. I kept a tab.', this.him('lamp')), make(`<p class="sum">${a.gold ? `<b>+${short(a.gold)}</b> gold in` : `<b>${was}</b> for`} ${time || 'no time at all'}</p>`)); if (all.length) body.append(list(all)); if (found.length) body.append(group('What he found'), list(found)); if (a.learnt.length) body.append(group('What he learnt'), list(a.learnt.map((k) => [k, 'New'])));
+    const tip = advise(s); if (tip) body.append(group('What next'), make(`<p class="bk-note">${tip.say}: <b>${tip.name}</b>.</p>`));
     const end = make('<div class="bk-acts end"></div>'); end.append(act('gold', 'Back to business', () => slam(d.querySelector('[data-boards]')!, () => d.close()))); body.append(end);
     d.className = 'panel'; d.replaceChildren(body, make('<div data-boards aria-hidden="true"></div>'));
     d.setAttribute('aria-label', 'While you were away'); d.dataset.layout = this.layout;
@@ -391,10 +393,10 @@ export class Panel {
       $('pips').replaceChildren(...Array.from({ length: diveOf(s).stay ? 0 : 5 + +blocked(s) }, (_, i) => make(`<i class="${i === 5 ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < Math.floor(s.kills / each) ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
-    if (s.bossReady) { const name = FOES[placeOf(s).boss].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); }
+    if (s.bossReady) { const name = FOES[placeOf(s).boss].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); tellBoss($('boss'), bigMoves(s, placeOf(s).boss)); }
     // one ribbon, in one place, and only ever one thing on it
-    const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : nextUp(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
-    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${!next.make ? disc(next.skill ?? (next.push ? 'fight' : 'boss'), 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; chips(ribbon); cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
+    const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : advise(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
+    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${'to' in next ? (next.item ? piece(next.item) : disc(next.to === 'slots' ? 'sharpen' : 'goblin', 'on')) : !next.make ? disc(next.skill ?? (next.push ? 'fight' : 'boss'), 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; chips(ribbon); cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     if (this.due && !owed.dying && !owed.bill && (s.mode !== 'walk' || s.timer < 2.7)) { this.arrive(this.due); this.due = null; }

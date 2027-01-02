@@ -195,6 +195,8 @@ Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic p
 
 The controls say the rest (`src/ui/look/tells.ts`): the states the foe is in are named under its health for as long as they last (`sealsOn`), each of his four sits on the plate it has in the cabinet and wears a gold ring while the foe is in a state it cashes in on (`tellSkill`), and a resting skill keeps its picture while the shade lifts off it. An ordinary foe's name is small; a boss gets the great lettering for its first seconds (`GRAND`). A new seal shows once it is in `SEALS` and has a line in `holds`. `test/tells.test.ts` keeps what is shown to what the rules go by.
 
+What to do next is one line (`advise` in `src/sim/advice.ts`): after `nextUp` has had its say about a loss or a broken weapon, it names points to spend, something to mend, room in the sack, or notes for a slot, in that order. The ribbon under his skills shows it and the away page ends with it. `bigMoves` there gives the boss's ribbon its marks. A new kind of advice is a line in `advise` and a place to go in the ribbon's `onclick` in `panel.ts`; `test/advice.test.ts` holds the order.
+
 Every drawing of a called-out name is painted once and kept (`src/ui/reel.ts`), and those he is likely to shout (`shouts` in `engine.ts`) are painted ahead, one a frame.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.

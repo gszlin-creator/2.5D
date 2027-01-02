@@ -51,6 +51,7 @@ A new piece goes into `src/ui/book/` and into this table. Do not write it inside
 - **Three kinds of lettering.** Underdeep Poster for names, titles and buttons. Gothic Pixel for big numbers. Alegreya Sans for sentences. Reading sizes are 14, 15.5 and 17; poster 20 and 40; numbers 25 and 37.5. Nothing smaller than 14.
 - **Words.** Short and plain, in the game's voice. A button says what happens: "Unlock", "Mend it", "All drawers". Never "OK" or "Back" alone.
 - **Little height.** Where the screen is 640 points high or less, an open menu takes all of it, his four rest as a row of medals, and pages below the first have no painting (`src/ui/look/short.css`). A new page has to be looked at there too.
+- **Nothing waits unmentioned.** Whatever a new system gives him to spend, wear or claim gets a line in `advise` (`src/sim/advice.ts`), so the ribbon can say so.
 - **Room for a thumb.** Anything pressed is at least 44 points high. Nothing important sits under the bottom row.
 - **Movement says where things are.** Opening a menu, its cards unroll one after another. Going deeper zooms into what was pressed, going back zooms out of it (`plunge`). What is newly his is stamped. Nothing moves for longer than about a third of a second apart from the first unrolling, and all of it is off when the device asks for less motion.
 - **The world stays in view.** Menus are quiet. Grandeur is for bosses arriving, new places and finishers.
