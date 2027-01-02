@@ -4,7 +4,8 @@ import { goblin } from '../src/render/goblin';
 import { type Bones, skeleton } from '../src/render/goblin-bones';
 import { poser } from '../src/render/goblin-moves';
 import type { Joint } from '../src/render/rig';
-import { type WeaponId, WEAPON_IDS } from '../src/sim/data';
+import { WEAPON_IDS } from '../src/sim/data';
+import type { ArmId } from '../src/render/arms';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
@@ -60,7 +61,7 @@ function shape(tool: Joint) {
   return out;
 }
 /** How deep the tools in his hands go into him, and how far out of the picture they reach. */
-export function held(anim: string, frames = 24, weapon?: WeaponId) {
+export function held(anim: string, frames = 24, weapon?: ArmId) {
   const m = goblin(weapon && { weapon }), { list } = rods(m.bones), body = list.filter(([n]) => /^(trunk|head|sack|neckOf|thigh|shin|ear)/.test(n)), low = new Map<string, [number, number]>(), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3();
   const tools = weapon ? [['blade', m.kit.blade.children.find((j) => j.visible)] as unknown as [string, Joint]] : Object.entries(m.kit).filter(([n, j]) => j instanceof THREE.Object3D && !['blade', 'lid', 'hung', 'lamp', 'thread', 'puff'].includes(n)) as [string, Joint][], shapes = new Map(tools.map(([n, j]) => [n, shape(j)]));
   const note = (k: string, g: number, f: number) => { if (g < (low.get(k)?.[0] ?? 0)) low.set(k, [g, f]); };
@@ -89,7 +90,7 @@ test('nor does it cross his eyes as the player sees him on the quay', () => {
   expect(near).toBeGreaterThan(0.12);
 });
 for (const a of ANIMS) test(`${a}: nothing he holds passes through him`, () => expect(held(a)).toEqual([]));
-for (const w of WEAPON_IDS) test(`${w}: goes through nothing of his, whatever he does with it`, () => expect(ANIMS.filter((a) => !BARE.includes(a)).flatMap((a) => held(a, 14, w).map((x) => `${a} ${x}`))).toEqual([]), 60000);
+for (const w of [...WEAPON_IDS, 'jotunn'] as const) test(`${w}: goes through nothing of his, whatever he does with it`, () => expect(ANIMS.filter((a) => !BARE.includes(a)).flatMap((a) => held(a, 14, w).map((x) => `${a} ${x}`))).toEqual([]), 60000);
 for (const a of ['walk', 'scuttle']) test(`${a}: he runs with the blade ahead of his fist, not trailing behind it`, () => {
   const m = goblin(); for (let f = 0; f < 24; f++) { m.pose({ t: f * 0.04, anim: a, k: 0, walk: (f / 24) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true); const way = new THREE.Vector3(0, 0, 1).transformDirection(m.kit.blade.matrixWorld); expect(way.z).toBeGreaterThan(0.4); expect(way.y).toBeGreaterThan(0.1); }
 });

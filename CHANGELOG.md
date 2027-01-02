@@ -13,6 +13,16 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - In Places, the four he fights in are headed "The Deeps".
 
 To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
+## 0.29 · What he wears is what you see · 2 Jan 2027
+
+- All six sets of clothes show on him, hat and all, in fights, at work, in Gloomreach, in his portrait and in the Sack: the Merchant's red tailcoat and top hat, the Watchman's blue coat and helmet, Nearly a Knight's bucket, breastplate and nails, the Cook's apron and tall hat, the Alchemist's violet robe and goggles, and Nothing Much, which is a leaf.
+- All ten weapons show in his hands. The Jotunn Fingernail Club is a fingernail at last, Penny Knuckles are on both fists, and so are the Grubby Wraps.
+- The gold shoulders, breastplate, fur and crown he earns by levelling belong to the Merchant's set, and come off when he puts on another. The sack, the lantern and the gold on his arms stay.
+- The pictures of the sets in the Sack match what he wears.
+- His bigger forms keep their own look.
+
+To try: open the Sack, put on a different set and hold a different weapon, then close it and watch him fight.
+
 ## 0.28 · Five new skills · 2 Jan 2027
 
 - Rusty Nail (Armed, his from the start): a quick jab that leaves a nail in the foe, up to five. Headbutt, Timber, Low Blow, Last Straw and Souvenir drive them all in at once.

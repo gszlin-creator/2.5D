@@ -5,6 +5,7 @@ import { goblin } from '../render/goblin';
 import { SIZE } from '../render/goblin-bones';
 import { Lens, type Air } from '../render/lens';
 import { Solid } from '../render/solid';
+import type { ArmId } from '../render/arms';
 import type { Looks } from '../render/goblin-gear';
 import { feet, type Stander, keepShade, useNook } from '../render/shade';
 import { Ready, under } from '../render/ready';
@@ -40,8 +41,8 @@ export class Stroll {
   private t = 0; private turn = Math.PI / 2; private look = new THREE.Vector3(); private yaw = NaN; private pitch = 0; private dist = 11; private stepped = -1; private drawn = -1;
   private size = { w: 0, h: 0, one: 1, W: 1, H: 1 }; private ms = 16; private slow = 0; private talk: There | null = null; private lean = 0;
   private air: Air = { lamps: [], focus: 11, near: 0.1, far: 0.24, blur: 0.5, air: 0.013, mist: new THREE.Color('#2a8088'), mistK: 0.3, exposure: 1.25, keep: [0.62, 0.2], steps: [26, 0.7], lift: 1, front: 0.4, behind: 0.3 };
-  constructor(private canvas: HTMLCanvasElement, looks?: Looks) {
-    if (looks) this.hero.wear(looks); this.lent = borrow();
+  constructor(private canvas: HTMLCanvasElement, looks?: Looks, hand?: ArmId) {
+    if (looks) this.hero.wear(looks); if (hand) this.hero.hold(hand); this.lent = borrow();
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); this.gl.info.autoReset = false; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.lens = new Lens(this.gl); this.shaders = new Ready(this.gl); this.shaders.coats([...BRUSHES, ...this.lens.passes]); this.shaders.coats([this.lens.last], true);
     canvas.addEventListener('webglcontextrestored', () => paintSurfaces(this.gl, true));
     const s = this.scene; s.background = new THREE.Color('#123c44'); s.fog = new THREE.FogExp2('#174a53', 0.0125); s.add(new THREE.HemisphereLight('#68a4a8', '#241a16', 1.05), this.hero.mesh, this.cam);
