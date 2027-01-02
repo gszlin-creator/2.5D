@@ -172,9 +172,9 @@ Four places, side by side, each with no bottom. How depth works is under Where h
 | Tithe Chapel | Candle End, Last Bell, Holy Water | The Sexton (block) |
 | Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
 | Penny Pit | The Canary, Night Shift, Loose Ceiling | The Takings |
-| Rootvault | Old Bones, and for now Loose Ceiling and The Canary | The Old Growth |
+| Rootvault | Button, Old Bones, Side Salad; Straw Man from 6, Ripe from 12, Dragon Fruit from 20 | The Old Growth |
 
-A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. The two guests in the Rootvault leave when it has enough of its own. `test/depth.test.ts` holds the rest to it.
+A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. `test/depth.test.ts` holds them to it. Each place is to have six and a boss for its first 30 depths; the Rootvault has all of its own, in `src/render/garden.ts`.
 
 To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). It also needs a `perk`. Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 

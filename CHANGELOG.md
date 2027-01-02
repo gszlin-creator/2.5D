@@ -4,6 +4,20 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.31 · The Rootvault has creeps of its own · 2 Jan 2027
+
+- Five new creeps, built from the sketches, each on a body from the library:
+  - Button, from the first depth: a small mushroom in a large tantrum. Harmless to begin with, and hits harder the longer it goes on.
+  - Side Salad, from depth 3: a flytrap served in its own bowl. It heals by half of what it bites.
+  - Straw Man, from depth 6: blades do about half to him, and fire and other skills do more. His crow sits on his hat and leaves whenever anything happens.
+  - Ripe, from depth 12: a blue cheese that eats with the gap somebody left. Slow and hard to get through. Beating it heals him.
+  - Dragon Fruit, from depth 20: big. Red, it spins right round and brings its tail across him. Violet, it spits its pips at him until he breaks it.
+- Loose Ceiling and The Canary have gone home to the Penny Pit, so no creep lives in two Deeps.
+- Foes lists creeps that only turn up further down.
+- Breaking Dragon Fruit's violet move leaves a scorched scale for Souvenir, the kind that burns.
+
+To try: set the Rootvault to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say which reads least well at a glance, and whether Dragon Fruit's spin is too much or not enough.
+
 ## 0.30 · Places and Foes have pictures · 2 Jan 2027
 
 - Every place he fights in has a picture on its card in Places, taken from the place itself the first time he fights there after this version, and again each visit. A new place gets one with no work.
@@ -13,6 +27,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - In Places, the four he fights in are headed "The Deeps".
 
 To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
+
 ## 0.29 · What he wears is what you see · 2 Jan 2027
 
 - All six sets of clothes show on him, hat and all, in fights, at work, in Gloomreach, in his portrait and in the Sack: the Merchant's red tailcoat and top hat, the Watchman's blue coat and helmet, Nearly a Knight's bucket, breastplate and nails, the Cook's apron and tall hat, the Alchemist's violet robe and goggles, and Nothing Much, which is a leaf.

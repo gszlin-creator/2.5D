@@ -12,6 +12,7 @@ import { snake } from './frames/snake';
 import { shell, type Limb, type Reach, spot, spread, twitch } from './frames/motion';
 import { carve, coat, flesh, rnd, tusk, vane } from './sculpt';
 import { stockAll } from './larder';
+import { GARDEN } from './garden';
 
 /* The smaller foes, drawn as sprites. One strange idea each, kept to a few flat tones, and an outline that still reads
    when it is thumb-sized. All face +z. For scale, the Merchant is 1.58 tall and a person would be 2.6. */
@@ -290,4 +291,4 @@ function miner(): Model {
   const turn = wield(pick); return man.model({ w: 4.4, h: 3.7 }, ({ t, coil, hit, chan, low, stun }) => { const nod = Math.max(0, Math.sin(t * 0.6)) ** 4 * (1 - coil) * (1 - hit) * (1 - low); man.neck.rotation.x += nod * 0.25; man.head.rotation.x += nod * 0.2; man.jaw.rotation.x += nod * 0.2; const f = 1 + Math.sin(t * 1.7) * 0.1 + Math.sin(t * 11) * 0.05 + coil * 0.35 + chan * 0.5 - stun * 0.4; ember.scale.set(1 + (f - 1) * 0.5, f, 1 + (f - 1) * 0.5); }, ({ dt, coil: k, hit, low }) => { const rest = Math.max(0, 1 - k * 2.2) * (1 - hit) * (1 - low * 0.5); turn(dt, () => { pick.rotation.set(1.5 + k * 0.6, 0, 0); settle(pick, root, -0.95, 0.15, -0.12, rest); settle(pick, root, -0.75, 0, -0.1, ease(0.25, 0.8, k)); settle(pick, root, 1.9, 0, 0, hit); }); });
 }
 const small = (make: () => Model, cell = 0.034, hair = 0.42) => clayed(make, cell, 0.07, hair);
-export const BEASTS: Partial<Record<FoeId, () => Model>> = stockAll({ cutpurse: small(rat, 0.026), spindle: small(spider), phial: small(snail), knucklebone: small(boar, 0.036), leechling: small(lamprey), hound: small(hound, 0.032), wisp: small(angler), crow: small(canary, 0.034), cap: small(miner, 0.03) });
+export const BEASTS: Partial<Record<FoeId, () => Model>> = { ...GARDEN, ...stockAll({ cutpurse: small(rat, 0.026), spindle: small(spider), phial: small(snail), knucklebone: small(boar, 0.036), leechling: small(lamprey), hound: small(hound, 0.032), wisp: small(angler), crow: small(canary, 0.034), cap: small(miner, 0.03) }) };
