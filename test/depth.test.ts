@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, REGIONS, type RegionId, SKILLS } from '../src/sim/data';
-import { best, diveOf, foesAt, isLanding, openTo, placeOf, whereOf, winsFor } from '../src/sim/depth';
+import { FOES, type FoeId, REGIONS, type RegionId, SKILLS } from '../src/sim/data';
+import { best, diveOf, foesAt, isLanding, metBy, openTo, placeOf, whereOf, winsFor } from '../src/sim/depth';
 import { type Event, type State, catchUp, challenge, dive, makeEnemy, maxHp, newGame, nextUp, setJob, settle, step } from '../src/sim/engine';
 
 const run = (s: State, ticks: number) => { const ev: Event[] = []; for (let i = 0; i < ticks; i++) ev.push(...step(s)); return ev; };
@@ -47,9 +47,15 @@ describe('his orders', () => {
 
 describe('who lives where', () => {
   it('opens each of the first depths with a new face, and newcomers join further down', () => {
-    for (const r of REGIONS) { expect([1, 2, 3, 4].map((d) => foesAt(r, d).length)).toEqual([1, 2, 3, 4]); expect(foesAt(r, 11)).toEqual(r.foes); expect(foesAt(r, 12)).toHaveLength(5); for (const id of foesAt(r)) expect(FOES[id].boss).toBeFalsy(); }
+    for (const r of REGIONS) { expect(r.foes.map((_, i) => foesAt(r, i + 1).length)).toEqual(r.foes.map((_, i) => i + 1)); expect(r.foes.length).toBeGreaterThan(2); for (const id of foesAt(r)) expect(FOES[id].boss).toBeFalsy(); }
+    const r = { ...REGIONS[0], later: { wisp: 12 } }; expect(foesAt(r, 11)).toEqual(r.foes); expect(foesAt(r, 12)).toEqual([...r.foes, 'wisp']);
   });
-  it('meets a newcomer first thing at its depth', () => { const s = deep({ mile: 12, dives: { chapel: { deep: 12, land: 10 } } }); while (!s.enemy) step(s); expect(s.enemy.id).toBe('wisp'); });
+  it('gives every creep one home', () => {
+    // these two help out in the Rootvault until it has enough of its own
+    const homes = (id: FoeId) => REGIONS.filter((r) => foesAt(r).includes(id)).map((r) => r.id), guests: FoeId[] = ['cairn', 'crow'];
+    for (const id of Object.keys(FOES) as FoeId[]) if (!FOES[id].boss) expect(homes(id), id).toHaveLength(guests.includes(id) ? 2 : 1);
+  });
+  it('meets a newcomer first thing at its depth', () => { const s = deep({ mile: 4, place: 'undercroft', dives: { undercroft: { deep: 4, land: 0 } } }); while (!s.enemy) step(s); expect(s.enemy.id).toBe('wisp'); });
   it('makes foes tougher and better paid with every depth', () => { for (const id of ['cutpurse', 'watchman'] as const) for (let d = 1; d < 60; d++) { expect(makeEnemy(id, d + 1).maxHp).toBeGreaterThan(makeEnemy(id, d).maxHp); expect(makeEnemy(id, d + 1).dmg).toBeGreaterThan(makeEnemy(id, d).dmg); } });
   it('teaches what he has not learnt yet', () => { const s = deep({ learnt: [], beaten: { watchman: 1, leechling: SKILLS.bite.wins! - 1 } }); dive(s, 'undercroft', 5); expect(win(s, () => !!s.learnt!.includes('bite')).some((e) => e.t === 'learn' && e.id === 'bite')).toBe(true); });
   it('gives each place something it is good for', () => {
@@ -74,5 +80,6 @@ describe('a save from the old road', () => {
   it('opens no place he had not opened', () => { const s = old(8); expect(at(s)).toEqual([5, 8, undefined, undefined]); expect(openTo(s).map((r) => r.id)).toEqual(['chapel', 'undercroft']); expect(s.forms).toEqual([]); });
   it('keeps a boss waiting where there is still a landing', () => { const s = old(10, { bossReady: true }); expect([s.place, s.mile, s.bossReady]).toEqual(['undercroft', 10, true]); expect(challenge(s)).toBe(true); const t = old(15, { bossReady: true }); expect([t.place, t.mile, t.bossReady]).toEqual(['pit', 15, false]); });
   it('goes on repeating the place he had gone back to', () => { const s = old(23, { place: 'undercroft' }); expect([s.place, s.mile, diveOf(s).stay]).toEqual(['undercroft', 10, 10]); });
+  it('has met whoever stood in the rooms behind him, wherever they live now', () => { expect(metBy(1)).toEqual([]); expect(metBy(5)).toEqual(['cutpurse', 'spindle', 'phial', 'knucklebone']); expect(metBy(47)).toHaveLength(20); });
   it('is only carried over once', () => { const s = old(47), was = structuredClone(s); expect(settle(s)).toEqual(was); });
 });

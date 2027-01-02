@@ -167,12 +167,14 @@ It never comes up for air: no sky, sun or horizon. Time is kept by the lamps, wh
 
 Four places, side by side, each with no bottom. How depth works is under Where he fights. Beating the Sexton gets the Vestry Key, which opens the Undercroft; the Undertow opens the Pit, and The Takings the Rootvault.
 
-| Place | From the start | From depth 12 | From depth 25 | Boss |
-| --- | --- | --- | --- | --- |
-| Tithe Chapel | Candle End, Last Bell, Holy Water, Old Bones | Leading Light | | The Sexton (block) |
-| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | Old Bones | | The Undertow (break, then block) |
-| Penny Pit | Old Bones, The Canary, Night Shift, Last Bell | Loose Ceiling | Salvage | The Takings |
-| Rootvault | Holy Water, Loose Ceiling, The Canary, Leading Light | Blocked Drain | Night Shift | The Old Growth |
+| Place | Creeps, one a depth from the start | Boss |
+| --- | --- | --- |
+| Tithe Chapel | Candle End, Last Bell, Holy Water | The Sexton (block) |
+| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
+| Penny Pit | The Canary, Night Shift, Loose Ceiling | The Takings |
+| Rootvault | Old Bones, and for now Loose Ceiling and The Canary | The Old Growth |
+
+A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. The two guests in the Rootvault leave when it has enough of its own. `test/depth.test.ts` holds the rest to it.
 
 To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). It also needs a `perk`. Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 
