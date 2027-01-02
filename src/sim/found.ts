@@ -1,4 +1,4 @@
-import { type SkillId } from './data';
+import { type SkillId, TICK } from './data';
 import { type Enemy, type Event, type Fighter, type State, type Status, hurt, maxHp, mend, might, stagger } from './engine';
 
 /* The thirteen skills George wrote on 2 January, each found at a depth of one place. They are written here and only called from agreed.ts, which is called
@@ -6,7 +6,7 @@ import { type Enemy, type Event, type Fighter, type State, type Status, hurt, ma
 
 export const PEPPER = { hit: 1.6, burn: 4 }, LOG = { more: 3, most: 15, hotter: 1.25, cap: 3 }, RITES = { hit: 3, held: 2.5 }, SHROOM = { heal: 0.3, time: 5 };
 export const KNOCK = { hold: 3, each: 1.5, most: 9 }, PROP = { slab: 4, lump: 1.2, every: 4 }, SEED = { hits: 3, sizes: 4, heal: 0.03, burst: 8 };
-export const PLATE = { time: 5, base: 2, each: 0.8, most: 12 }, RINGER = 2, MIRACLE = { hp: 0.4, rest: 90 }, BIGGER = 9, JACKPOT = [0, 1.5, 3.5, 12], HOLE = 1.5;
+export const PLATE = { time: 5, base: 2, each: 0.8, most: 12 }, RINGER = 2, MIRACLE = { hp: 0.4, rest: 90, lie: 1 }, BIGGER = 9, JACKPOT = [0, 1.5, 3.5, 12], HOLE = 1.5;
 
 /** How many of burning, trapped and staggered the foe is: the reels of the Jackpot. */
 export const reels = (e: Enemy) => +(e.burn > 0) + +(e.slow > 0) + +(e.stagger > 0);
@@ -72,7 +72,9 @@ export function decoy(f: Fighter, e: Enemy) { if (!((f.ringer ?? 0) > 0)) return
 /** He has fallen with Miracle in his four and it rested: up he gets. */
 export function rise(s: State, ev: Event[]): boolean {
   const f = s.party[0]; if (f.hp > 0 || !f.slots.some((x) => x?.skill === 'miracle') || (f.cds.miracle ?? 0) > 0) return false;
-  f.hp = Math.round(maxHp(s) * MIRACLE.hp); f.cds.miracle = MIRACLE.rest; s.used = { ...s.used, miracle: (s.used?.miracle ?? 0) + 1 }; ev.push({ t: 'risen' }); return true;
+  f.hp = Math.round(maxHp(s) * MIRACLE.hp); f.cds.miracle = MIRACLE.rest; f.laid = MIRACLE.lie; f.casting = null; s.used = { ...s.used, miracle: (s.used?.miracle ?? 0) + 1 }; ev.push({ t: 'risen' }); return true;
 }
+/** He lies where he fell for a moment before the Miracle stands him up, and for that moment nothing in the fight moves: no blow, no wind-up, no clock. */
+export function lying(f: Fighter) { if (!((f.laid ?? 0) > 0)) return false; f.laid = Math.max(0, f.laid! - TICK); if (f.laid < 1e-6) delete f.laid; return true; }
 /** A new foe: the plate and the double go with the old one, the scarecrow stays standing. */
 export function fresh(f: Fighter) { delete f.plate; f.double = 0; }

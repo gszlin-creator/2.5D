@@ -2,7 +2,7 @@ import { type FoeId, type SkillId, FOES, WEAPONS } from './data';
 import { SPOTS } from './work';
 import { has } from './cards';
 import * as found from './found';
-export { decoy, rise, twice } from './found';
+export { decoy, lying, rise, twice } from './found';
 import { type Enemy, type Event, type Fighter, type State, type Status, deed, give, hurry, hurt, maxHp, mend, might, rand, stagger, twist } from './engine';
 import { ITEMS } from './hoard';
 

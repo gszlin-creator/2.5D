@@ -11,7 +11,7 @@ import type { Model } from './rig';
 
 type P = THREE.Vector3;
 /** What the stage lends. */
-export interface Tools { art: Fx; later(t: number, f: () => void): void; hero(): P; foe(): P; tall(): number; crown(): P; dir(): THREE.Vector2; yaw(): number; shake(n: number): void; lunge(): void; play(name: 'bow' | 'down', t: number): void; pulse(p: P, c: number, k: number): void }
+export interface Tools { art: Fx; later(t: number, f: () => void): void; hero(): P; foe(): P; tall(): number; crown(): P; dir(): THREE.Vector2; yaw(): number; eye(): P; shake(n: number): void; lunge(): void; play(name: 'bow' | 'down' | 'thumb', t: number): void; pulse(p: P, c: number, k: number): void }
 /** How far off its own floor a small thing is held (`small` in props.ts). */
 const LIFT = 0.35;
 export interface Frame { turn: number; t: number; foe: boolean }
@@ -20,7 +20,7 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const FIRE = C(1, 0.55, 0.15), PURPLE = C(0.72, 0.42, 0.95), LEAF = C(0.5, 0.85, 0.3), MINT = C(0.55, 1, 0.75), PINK = C(0.95, 0.4, 0.65), WATER = C(0.45, 0.7, 0.95), STRAW = C(0.85, 0.72, 0.4), GOLD = C(1, 0.8, 0.3), STONE = C(0.6, 0.6, 0.66), DIRT = C(0.42, 0.34, 0.26);
 
 /** What each of them brings out, so that it can be made before he needs it. */
-const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'] };
+const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'], rites: ['book'], plate: ['dish', 'pile'], miracle: ['nimbus', 'wings'] };
 /** The names their files go by. */
 export const broughtBy = (four: SkillId[]) => four.flatMap((id) => (BRINGS[id] ?? []).map((p) => 'prop-' + p));
 
@@ -28,7 +28,9 @@ export class Found {
   /** What the rules hold just now: the seed's size or -1, big blows the scarecrow will still take, and whether he sees double. */
   state = { seed: -1, ringer: 0, double: false, plate: -1, reels: 0, roof: false, hands: 0 };
   /** How far down his hole he is. */
-  down = 0; private goal = 0;
+  down = 0; private goal = 0; private boom = 0;
+  /** How far along the ground he has got while he was under it: he comes up at the foe's feet, and hops back. */
+  shift = new THREE.Vector3(); private reach = new THREE.Vector3(); private far = 0; private along = 0;
   private puts: Put[] = []; private pool = new Map<Prop, Thing[]>(); private plant: Thing | null = null; private crow: Thing | null = null; private had = 0; private tilt = 0; private tray: Thing | null = null; private heap: Thing | null = null; private dark: Thing | null = null; private arms: Thing[] = []; private swung = 0; private mote = 0;
   constructor(private scene: THREE.Scene, private k: Tools) {}
 /** A spare one if there is one, put by for him if nobody has asked yet. */
@@ -38,7 +40,7 @@ export class Found {
   /** Makes what his four will bring out, a few milliseconds at a time. What it has just finished, null while there is more to do, false once there is nothing left. */
   prepare(four: SkillId[], ms: number): THREE.Group | null | false {
     const id = four.flatMap((k) => BRINGS[k] ?? []).find((p) => !this.asked.has(p)); if (!id) return false;
-    const a = this.spare.get(id); if (!a) { if (this.pool.has(id)) { this.asked.add(id); return null; } 
+    const a = this.spare.get(id); if (!a) { if (this.pool.has(id)) { this.asked.add(id); return null; }
       // its file has to have come first
       const m = this.drawn.get(id) ?? prop(id); this.drawn.set(id, m); if (!((m.root.userData.clay as Clay | undefined)?.ahead(ms) ?? true)) return null;
       this.spare.set(id, this.begin(id)); return null;
@@ -94,14 +96,15 @@ export class Found {
       // into the ground here, out of the ground there
       case 'hole':
         at(0.02, () => { const g = this.k.hero(); g.y += 0.02; this.put('burrow', g, g, 0.01, { stay: 1.1 * pace, scale: 1.1, pop: true }); art.dust(g, 8, 1.6, 0.14, DIRT, 0.6); this.goal = 1.7; });
-        at(hit - 0.3, () => { const g = this.k.foe(), d = this.k.dir(); g.x -= d.x * 0.7; g.z -= d.y * 0.7; g.y += 0.02; this.put('burrow', g, g, 0.01, { stay: 0.9, scale: 1.1, pop: true }); art.dust(g, 10, 2, 0.16, DIRT, 0.7); });
-        at(hit - 0.18, () => { this.goal = 0; this.k.lunge(); });
+        at(hit - 0.3, () => { const h = this.k.hero(), g = h.clone().lerp(this.k.foe(), 0.62); g.y = h.y + 0.02; g.z += 0.3; this.put('burrow', g, g, 0.01, { stay: 0.9, scale: 1.1, pop: true }); art.dust(g, 10, 2, 0.16, DIRT, 0.7); this.reach.copy(g).sub(this.k.hero()).setY(0); this.far = this.along = 1; });
+        at(hit - 0.18, () => { this.goal = 0; });
+        at(hit + 0.3, () => { this.far = 0; });
         break;
       // a pit prop far too long to have come out of the sack: wedged under the roof, patted, and booted out
       case 'prop':
         at(0.1, () => { const g = this.side(), from = this.chest(); g.y += 1; this.put('post', from, g, 0.45 * pace, { arc: 0.4, stay: 0.5 * pace, scale: 2 }); });
         at(0.6, () => { const g = this.side(); g.y += 0.05; art.dust(g, 5, 1, 0.1, DIRT, 0.4); this.k.shake(0.1); });
-        at(0.85, () => { const g = this.side(); g.y += 1; art.star(g, 0.25, STRAW, 0.08); });
+        for (const w of [0.78, 0.96]) at(w, () => { const g = this.side(); g.y += 0.9; art.star(g, 0.22, STRAW, 0.07); art.dust(g, 2, 0.4, 0.05, DIRT, 0.25); });
         at(1.05, () => { const g = this.side(), to = g.clone(), d = this.k.dir(); g.y += 1; to.x += d.x * 3; to.z += d.y * 3 + 1.2; to.y += 0.3; this.put('post', g, to, 0.4, { arc: 1.2, stay: 0.25, scale: 2, spin: true }); art.star(g, 0.5, STRAW, 0.1); });
         // a crack, dust from above, a pause in which nothing happens, and then the roof
         at(1.15, () => { const up = this.top(); up.y += 2.6; art.seal('crack', up, 2.2, STONE, 0.5); this.k.shake(0.25); for (let i = 0; i < 3; i++) { const q = up.clone(); q.x += (i - 1) * 0.6; art.dust(q, 4, 0.5, 0.1, STONE, 0.8); } });
@@ -109,21 +112,23 @@ export class Found {
         break;
       // a one-armed bandit whose arm is an arm: he shakes it by the hand, and a reel pays for each of burning, trapped and staggered
       case 'jackpot': {
-        const n = this.state.reels, box = () => { const q = this.between(0.85); q.y += 0.95; q.z -= 0.25; return q; }, spot = (i: number) => { const q = box(); q.y += 0.25; q.x += (i - 1) * 0.28; q.z += 0.5; return q; };
-        at(0.02, () => { this.put('bandit', box(), box(), 0.01, { stay: (hit + 0.15) * pace, scale: 2.1, pop: true }); art.dust(this.between(0.85), 6, 1.2, 0.12, DIRT, 0.5); });
-        at(0.6, () => { const q = box(); q.x += 0.75; q.y += 0.9; art.star(q, 0.3, STRAW, 0.1); });
+        const n = this.state.reels, box = () => { const q = this.between(1.45); q.y += 0.8; q.z -= 0.55; return q; };
+        const spot = (i: number) => { const q = box(), e = this.k.eye(), side = new THREE.Vector3(e.z - q.z, 0, q.x - e.x).normalize(), near = new THREE.Vector3(e.x - q.x, 0, e.z - q.z).normalize(); q.y += 0.22; q.addScaledVector(side, (1 - i) * 0.31).addScaledVector(near, 0.6); return q; };
+        at(0.02, () => { this.put('bandit', box(), box(), 0.01, { stay: (hit + 0.15) * pace, scale: 2.2, pop: true }); art.dust(this.between(1.45), 6, 1.2, 0.12, DIRT, 0.5); });
+        // the handshake
+        at(0.6, () => { const q = box(); q.x -= this.k.dir().x * 0.95; q.y += 2; art.star(q, 0.35, STRAW, 0.1); this.k.shake(0.12); });
         for (let i = 0; i < 3; i++) {
           const stop = 0.85 + 0.17 * i;
-          at(0.65, () => this.put('reel', spot(i), spot(i), (stop - 0.65) * pace, { spin: true, stay: (hit - stop + 0.15) * pace, scale: 0.6 }));
-          at(stop, () => { if (i < n) { art.star(spot(i), 0.35, GOLD, 0.12); art.halo(spot(i), 0.3, GOLD, (hit - stop) * pace); } else art.dust(spot(i), 3, 0.4, 0.06, STONE, 0.3); });
+          at(0.68, () => { for (let w = 0; w < 3; w++) this.k.later((w * (stop - 0.68) * pace) / 3, () => art.ember(spot(i), 0, 0.9, 0, STONE, 1.5, 0.12, 0)); });
+          at(stop, () => { const q = spot(i); this.put(i < n ? 'win' : 'dud', q, q, 0.01, { stay: (hit - stop + 0.45) * pace, scale: i < n ? 3.4 : 2.6, pop: true }); if (i < n) { art.star(q, 0.55, GOLD, 0.14); art.halo(q, 0.5, GOLD, (hit - stop + 0.4) * pace); this.k.shake(0.12); } else art.dust(q, 3, 0.4, 0.06, STONE, 0.3); });
         }
-        at(hit - 0.12, () => { const a = box(); a.y += 0.6; art.trail(a, this.on(0.6), GOLD, { time: 0.12 * pace, fat: n > 1 }); });
+        at(hit - 0.12, () => { const a = box(); a.y += 1.2; art.trail(a, this.on(0.6), GOLD, { time: 0.12 * pace, fat: n > 1 }); });
         break;
       }
       // he hammers on a coffin lid until somebody answers
       case 'knock':
-        at(0.02, () => { const q = this.between(0.75); q.y += 0.95; this.put('lid', q, q, 0.01, { stay: 0.95 * pace, scale: 2, pop: true, lean: 0.12 }); });
-        for (const w of [0.15, 0.4, 0.65]) at(w, () => { const q = this.between(0.6); q.y += 1.1; art.star(q, 0.3, STRAW, 0.08); this.k.shake(0.12); });
+        at(0.02, () => { const q = this.between(0.95); q.y += 0.78; q.z -= 0.12; this.put('lid', q, q, 0.01, { stay: 0.95 * pace, scale: 1.7, pop: true, lean: 0.12 }); });
+        for (const w of [0.16, 0.4, 0.64]) at(w, () => { const q = this.between(0.7); q.y += 0.75; q.z += 0.1; art.star(q, 0.45, STRAW, 0.1); art.ring(q, STRAW, 6, 1, 0.25); art.dust(q, 3, 0.8, 0.07, DIRT, 0.3); this.k.shake(0.18); });
         break;
       // the dinner bell, and then the mouth of something that was waiting for it
       case 'bigger':
@@ -162,12 +167,12 @@ export class Found {
         const m = this.top(), g = this.k.foe();
         if (flare) { art.star(m, 1.1, STONE, 0.18); art.shards(m, 16, 3.2, 0.06, STONE, { life: 0.8 }); art.dust(g, 14, 2.6, 0.2, STONE, 0.9); this.k.shake(0.7); break; }
         // and the roof goes on coming down, a lump at a time
-        const up = m.clone(); up.y += 2.2; this.put('slab', up, m, 0.1, { stay: 0.2, scale: 1 }); art.star(m, 0.45, STONE, 0.1); art.dust(m, 5, 1.2, 0.1, STONE, 0.5); this.k.shake(0.15); break;
+        const up = m.clone(); up.y += 4.2; this.put('slab', up, m, 0.24, { stay: 0.25, scale: 1.7, lean: 0.3 }); for (let i = 0; i < 3; i++) { const q = up.clone(); q.y -= i * 0.8; q.x += (i - 1) * 0.25; art.dust(q, 3, 0.5, 0.09, STONE, 0.7); } this.boom = 1; this.k.later(0.24, () => { const at = this.top(); art.star(at, 0.7, STONE, 0.14); art.shards(at, 8, 2.4, 0.05, STONE, { life: 0.6 }); art.dust(this.k.foe(), 8, 1.8, 0.14, STONE, 0.7); this.k.shake(0.3); }); break;
       }
       case 'jackpot': {
         const m = this.on(0.6), n = this.state.reels; art.star(m, 0.4 + 0.25 * n, GOLD, 0.14); art.shards(m, 4 + 6 * n, 2 + 0.6 * n, 0.045, GOLD, { life: 0.7 });
         // all three: it pays out, and it pays out in pennies
-        if (flare) { this.k.shake(0.6); this.k.pulse(m, 0xffc040, 14); this.k.later(0.3, () => this.k.play('bow', 0.8)); for (let i = 0; i < 8; i++) this.k.later(i * 0.04, () => { const a = this.top(), b = this.k.foe(); a.y += 0.6; b.x += (Math.random() - 0.5) * 2.4; b.z += Math.random() * 0.8; b.y += 0.05; this.put('penny', a, b, 0.45, { arc: 0.9, spin: true, stay: 0.5, scale: 0.8 }); }); }
+        if (flare) { this.k.shake(0.6); this.k.pulse(m, 0xffc040, 14); this.k.later(0.3, () => { this.k.play('thumb', 1); this.k.later(0.18, () => { const q = this.head(); q.y += 0.42; q.z += 0.1; this.put('thumb', q, q, 0.01, { stay: 0.7, scale: 1.5, pop: true }); art.star(q, 0.35, GOLD, 0.1); }); }); for (let i = 0; i < 8; i++) this.k.later(i * 0.04, () => { const a = this.top(), b = this.k.foe(); a.y += 0.6; b.x += (Math.random() - 0.5) * 2.4; b.z += Math.random() * 0.8; b.y += 0.05; this.put('penny', a, b, 0.45, { arc: 0.9, spin: true, stay: 0.5, scale: 0.8 }); }); }
         break;
       }
       case 'knock': { const g = this.k.foe(); g.y += 0.05; art.dust(g, 8, 1.8, 0.14, DIRT, 0.6); art.ring(g, STONE, 8, 1.4, 0.4); if (flare) this.k.shake(0.35); break; }
@@ -181,47 +186,56 @@ export class Found {
     if (e.t === 'coin') { this.coins = e.n; const a = this.on(0.5), b = this.dish(); this.put('penny', a, b, 0.28, { arc: 0.6, spin: true, scale: 0.9 }); this.k.later(0.28, () => art.ember(this.dish(), 0, 0.8, 0, GOLD, 2, 0.3)); }
     if (e.t === 'risen') {
       // he falls and lies there a moment; then a shaft of light, a ring on a bent wire, a pair of bent wings, and he is up
-      const h = this.k.hero(), sky = h.clone(); sky.y += 5; this.k.play('down', 0.9); art.dust(h, 6, 1.4, 0.12, DIRT, 0.5);
-      this.k.later(0.55, () => { for (const o of [-0.25, 0, 0.25]) { const a = sky.clone(), b = h.clone(); a.x += o; b.x += o; art.trail(a, b, GOLD, { time: 0.3, fat: true }); } art.seal('ward', h, 1.8, GOLD, 1.4); });
+      const h = this.k.hero(); this.k.later(0.08, () => this.k.play('down', 0.86)); /* after the blow has made him wince */ art.dust(h, 6, 1.4, 0.12, DIRT, 0.5);
+      this.k.later(0.5, () => { this.ray = 1.5; art.seal('ward', h, 1.8, GOLD, 1.4); for (let i = 0; i < 8; i++) { const a = h.clone(); a.x += (Math.random() - 0.5) * 0.9; a.y += Math.random() * 2.5; art.ember(a, 0, -0.5, 0, GOLD, 2, 0.9, 0); } });
       this.k.later(0.9, () => {
-        const up = this.k.hero(), top = up.clone(), back = this.k.hero(), d = this.k.dir(); up.y += 1.75; top.y += 1.95; back.y += 1.05; back.x -= d.x * 0.25; back.z -= d.y * 0.25 + 0.15;
-        this.put('nimbus', up, top, 0.4, { stay: 1.4, scale: 1.5, pop: true }); this.put('wings', back, back, 0.01, { stay: 1.8, scale: 2.4, pop: true });
+        const up = this.k.hero(), top = up.clone(), back = this.k.hero(), d = this.k.dir(); up.y += 1.45; top.y += 1.75; back.y += 0.5; back.x -= d.x * 0.25; back.z -= d.y * 0.25 + 0.15;
+        this.put('nimbus', up, top, 0.4, { stay: 1.4, scale: 1.5, pop: true }); this.put('wings', back, back, 0.01, { stay: 1.8, scale: 1.7, pop: true });
         art.gather(this.chest(), GOLD, 0.5, 14, 2.2); art.halo(this.chest(), 0.9, GOLD, 0.5); this.k.pulse(h, 0xffe080, 14);
       });
     }
     if (e.t === 'grew') { const a = this.top(), b = this.chest(); art.star(a, 0.35 + e.size * 0.1, LEAF, 0.12); art.trail(a, b, MINT, { time: 0.4 }); }
   }
+  /** The light that comes down for him: seconds it has left, and the column it comes down in, brightest at the top. Only its far side is drawn, so that it stands behind him. */
+  private ray = 0; private beam: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial> | null = null;
+  private shaft() {
+    const g = new THREE.CylinderGeometry(0.5, 0.85, 7, 14, 4, true), y = g.attributes.position, c = new Float32Array(y.count * 3); for (let i = 0; i < y.count; i++) { const k = 0.35 + 0.65 * (y.getY(i) / 7 + 0.5); c.set([GOLD.r * k, GOLD.g * k, GOLD.b * k], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.BackSide })); m.visible = false; this.scene.add(m); return m;
+  }
   /** Everything of these that is on the stage this frame. */
   frame(dt: number, w: Frame, draw: boolean) {
-    // each is made to be seen from the front, so it is turned to whoever is watching and not the way he is walking
-    const { art } = this.k, face = w.turn - Math.PI / 2 + 0.15, pose = { t: w.t, anim: 'sit', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
+    const { art } = this.k, pose = { t: w.t, anim: 'sit', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 }; const eye = this.k.eye(), to = (p: P) => Math.atan2(eye.x - p.x, eye.z - p.z); // what is not spinning is turned to face us
     this.puts = this.puts.filter((q) => {
       q.t += dt; const k = Math.min(1, q.t / q.time), m = q.a.mesh; m.position.lerpVectors(q.from, q.to, k); m.position.y += Math.sin(k * Math.PI) * q.arc;
-      m.scale.setScalar(q.scale * (q.pop ? Math.min(1, 0.3 + q.t * 6) : 1)); if (draw) q.a.pose(face, k < 1 && q.spin ? { ...pose, anim: 'fly' } : { ...pose, k: q.lean });
+      m.scale.setScalar(q.scale * (q.pop ? Math.min(1, 0.3 + q.t * 6) : 1)); if (draw) q.a.pose(q.spin ? w.turn : to(m.position), k < 1 && q.spin ? { ...pose, anim: 'fly' } : { ...pose, k: q.lean });
       if (q.t < q.time + q.stay) return true; m.visible = false; return false;
     });
+    // a shaft of light down onto him, there at once and slow to go
+    this.ray = Math.max(0, this.ray - dt); if (this.ray > 0 && !this.beam) this.beam = this.shaft();
+    if (this.beam) { const m = this.beam; m.visible = this.ray > 0; if (m.visible) { m.position.copy(this.k.hero()); m.position.y += 3.4; m.material.opacity = 0.5 * Math.min(1, (1.5 - this.ray) * 8, this.ray * 1.6); } }
     // the seed sits on the foe and is a size bigger every few hits
     const sown = this.state.seed >= 0 && w.foe; if (sown && !this.plant) this.plant = this.make('sprout');
-    if (this.plant) { const m = this.plant.mesh; m.visible = sown; if (sown) { const k = 1.1 + 0.45 * this.state.seed; m.position.copy(this.top()); m.position.y += (0.27 - LIFT) * k; m.scale.setScalar(k); if (draw) this.plant.pose(face, { ...pose, k: Math.sin(w.t * 3) * 0.12 }); } }
+    if (this.plant) { const m = this.plant.mesh; m.visible = sown; if (sown) { const k = 1.1 + 0.45 * this.state.seed; m.position.copy(this.top()); m.position.y += (0.27 - LIFT) * k; m.scale.setScalar(k); if (draw) this.plant.pose(to(this.plant.mesh.position), { ...pose, k: Math.sin(w.t * 3) * 0.12 }); } }
     // the scarecrow stands between them, and rocks when it takes one for him
     const n = this.state.ringer, up = n > 0; if (up && !this.crow) this.crow = this.make('scarecrow');
     if (n < this.had && this.crow) { const p = this.crow.mesh.position.clone(); p.y += 0.9; art.star(p, 0.9, STRAW, 0.16); art.shards(p, n ? 12 : 22, 3, 0.045, STRAW, { life: 0.8 }); this.k.shake(0.3); this.tilt = 0.6; } this.had = n; this.tilt = Math.max(0, this.tilt - dt * 1.5);
-    if (this.crow) { const m = this.crow.mesh; m.visible = up; if (up) { m.position.copy(this.between()); m.scale.setScalar(1.9); m.position.y += (0.42 - LIFT) * 1.9; if (draw) this.crow.pose(face + 0.35, { ...pose, k: -this.tilt * Math.cos(w.t * 18) }); } }
+    if (this.crow) { const m = this.crow.mesh; m.visible = up; if (up) { m.position.copy(this.between()); m.scale.setScalar(1.9); m.position.y += (0.42 - LIFT) * 1.9; if (draw) this.crow.pose(to(this.crow.mesh.position) + 0.35, { ...pose, k: -this.tilt * Math.cos(w.t * 18) }); } }
     this.down += Math.max(-dt * 9, Math.min(dt * 9, this.goal - this.down));
+    this.along += Math.max(-dt * 3.5, Math.min(dt * 30, this.far - this.along)); this.shift.copy(this.reach).multiplyScalar(this.along);
     // the plate is held out for as long as the collection lasts
     this.swung = Math.max(0, this.swung - dt); const out = this.state.plate >= 0 && this.swung <= 0; if (out && !this.tray) this.tray = this.make('dish');
-    if (this.tray) { const m = this.tray.mesh; m.visible = out; if (out) { m.position.copy(this.dish()); m.position.y += Math.sin(w.t * 5) * 0.02; m.scale.setScalar(1.1); if (draw) this.tray.pose(face, pose); } }
+    if (this.tray) { const m = this.tray.mesh; m.visible = out; if (out) { m.position.copy(this.dish()); m.position.y += Math.sin(w.t * 5) * 0.02; m.scale.setScalar(1.1); if (draw) this.tray.pose(to(this.tray.mesh.position), pose); } }
     // the pile on the plate is as big as the collection
     const coins = out ? this.state.plate : 0; if (coins > 0 && !this.heap) this.heap = this.make('pile');
-    if (this.heap) { const m = this.heap.mesh; m.visible = coins > 0; if (coins > 0) { const k = 0.5 + 0.13 * coins; m.position.copy(this.dish()); m.position.y += 0.06 + 0.08 * k; m.scale.setScalar(k); if (draw) this.heap.pose(face, pose); } }
+    if (this.heap) { const m = this.heap.mesh; m.visible = coins > 0; if (coins > 0) { const k = 0.5 + 0.13 * coins; m.position.copy(this.dish()); m.position.y += 0.06 + 0.08 * k; m.scale.setScalar(k * 1.4); if (draw) this.heap.pose(to(this.heap.mesh.position), pose); } }
     // the roof is still coming down: its shadow stays on the foe
     const under = this.state.roof && w.foe; if (under && !this.dark) this.dark = this.make('shade');
-    if (this.dark) { const m = this.dark.mesh; m.visible = under; if (under) { m.position.copy(this.k.foe()); m.position.y += 0.04; m.scale.setScalar(2.6 + Math.sin(w.t * 2) * 0.15); if (draw) this.dark.pose(face, pose); } }
-    // the neighbours have hold of it: two more hands each time he knocks
-    const held = w.foe ? Math.min(6, this.state.hands * 2) : 0; while (this.arms.length < held) this.arms.push(this.make('hand'));
-    this.arms.forEach((a, i) => { const m = a.mesh; m.visible = i < held; if (i >= held) return; const q = this.k.foe(), ang = i * 1.05 + 0.5; q.x += Math.cos(ang) * 0.75; q.z += Math.sin(ang) * 0.45 + 0.25; q.y += 0.5 + Math.sin(w.t * 6 + i * 2) * 0.06; m.position.copy(q); m.scale.setScalar(1.5); if (draw) a.pose(face, { ...pose, k: Math.sin(w.t * 5 + i) * 0.25 }); });
+    if (this.dark) { const m = this.dark.mesh; m.visible = under; if (under) { m.position.copy(this.k.foe()); m.position.y += 0.04; this.boom = Math.max(0, this.boom - dt * 2.5); m.scale.setScalar(2.9 + Math.sin(w.t * 2) * 0.2 + this.boom * 1.2); if (draw) this.dark.pose(to(this.dark.mesh.position), pose); } }
+    // the neighbours have hold of it: three more hands each time he knocks, all on our side of it
+    const held = w.foe ? Math.min(9, this.state.hands * 3) : 0; while (this.arms.length < held) this.arms.push(this.make('hand'));
+    this.arms.forEach((a, i) => { const m = a.mesh; m.visible = i < held; if (i >= held) return; const q = this.k.foe(), row = Math.floor(i / 3), across = ((i % 3) - 1) * 0.62 + (row % 2 ? 0.3 : 0) - (row > 1 ? 0.3 : 0); q.x += across; q.z += 0.45 + row * 0.22; q.y += 0.55 + row * 0.1 + Math.sin(w.t * 6 + i * 2) * 0.07; m.position.copy(q); m.scale.setScalar(2.1 - row * 0.2); if (draw) a.pose(to(a.mesh.position), { ...pose, k: Math.sin(w.t * 5 + i) * 0.25 }); });
     if (this.state.double && (this.mote -= dt) <= 0) { this.mote = 0.12; const h = this.head(); h.x += (Math.random() - 0.5) * 0.8; h.y += Math.random() * 0.4; art.ember(h, 0, 0.6, 0, PURPLE, 2, 0.5); }
   }
   /** The fight is over or another foe has come: nothing is left standing about. */
-  clear() { this.goal = 0; for (const q of this.puts) q.a.mesh.visible = false; this.puts = []; }
+  clear() { this.ray = 0; if (this.beam) this.beam.visible = false; this.goal = this.far = this.along = 0; this.shift.set(0, 0, 0); for (const q of this.puts) q.a.mesh.visible = false; this.puts = []; }
 }

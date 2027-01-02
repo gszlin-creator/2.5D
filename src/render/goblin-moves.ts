@@ -91,6 +91,9 @@ const HEAVE = F({ lean: 1.0, hip: [0, 0.38, 0.1], footL: [0.18, 0, 0.3], heelR: 
 const DUSTED = (up: number) => F({ lean: 0.3, turn: 0.12 * up, hip: [0, 0.47, -0.05], footR: [-0.19, 0, -0.06], heelR: 0, handL: [0.13, 0.8 + 0.09 * up, 0.5], handR: [-0.13, 0.8 - 0.09 * up, 0.5], gripL: 0.1, gripR: 0.1, face: [-0.1, 0.2, 0.08 * up], jaw: 0.3, ears: 0.05, sack: [-0.22, 0, 0] });
 /** To the gallery: arms wide, one foot behind, and down. */
 const TADA = F({ lean: 0.02, hip: [0, 0.53, -0.04], footL: [0.17, 0, 0.12], footR: [-0.17, 0, -0.08], heelR: 0, handL: [0.6, 1.0, 0.14], handR: [-0.6, 1.0, 0.14], gripL: 0, gripR: 0, face: [-0.24, 0, 0.1], jaw: 0.45, ears: 0.08, sack: [-0.05, 0, 0] });
+const POUND = (up: number) => F({ lean: 0.25 + 0.5 * (1 - up), hip: [0, 0.46 - 0.06 * (1 - up), 0.06], handL: [0.17, 0.5 + 0.7 * up, 0.62 - 0.3 * up], handR: [-0.17, 0.5 + 0.7 * up, 0.62 - 0.3 * up], gripL: 1, gripR: 1, face: [0.2 - 0.4 * up, 0, 0], jaw: 0.5 * up, ears: 0.06 });
+const PAT = (on: number) => F({ lean: 0.1, hip: [0, 0.52, 0.02], handL: [0.2, 0.98, 0.42 + 0.16 * on], gripL: 0, face: [-0.2, 0, 0], jaw: 0.2, ears: 0.05 });
+const THUMB = F({ lean: -0.04, hip: [0, 0.54, -0.02], handL: [0.3, 1.32, 0.12], handR: [-0.34, 0.5, 0.1], gripL: 1, gripR: 0.6, face: [-0.26, 0, 0.12], jaw: 0.6, ears: 0.1 });
 const BOW = F({ lean: 1.02, hip: [0, 0.4, -0.16], footL: [0.16, 0, 0.24], footR: [-0.2, 0, -0.2], heelL: -0.3, heelR: 0.2, handL: [0.12, 0.42, 0.5], handR: [-0.58, 0.78, -0.14], gripL: 0.4, gripR: 0.1, face: [0.5, 0, 0], jaw: 0.3, ears: 0.04, sack: [-0.5, 0, 0] });
 const BRACED = F({ lean: 0.72, turn: -0.15, hip: [0, 0.37, -0.06], footR: [-0.19, 0, -0.2], heelR: 0.5, handL: [0.14, 0.66, 0.5], gripL: 1.6, handR: [-0.46, 0.45, -0.04], face: [0.12, 0.1, 0], ears: -0.1 });
 const PROPPED = F({ lean: 0.5, turn: -0.1, hip: [0, 0.36, -0.1], footR: [-0.19, 0, -0.2], heelR: 0.5, handR: [-0.2, 0.62, 0.5], aim: [0.1, 1, 0.1], two: 1, gripL: 1.6, face: [0.16, 0.1, 0], ears: -0.1 });
@@ -143,7 +146,7 @@ const WIDE = F({ lean: 0.36, hip: [0, 0.47, 0.04], handL: [0.56, 0.84, 0.44], ha
 const GOGGLED = F({ lean: 0.4, handL: [0.34, 0.98, 0.5], gripL: 1.2, face: [0.05, 0, 0], jaw: 0.1, ears: 0.05 }), PEERED = (tilt: number) => F({ lean: 0.8, hip: [0, 0.42, 0.06], handL: [0.42, 0.56, 0.4], face: [-0.05, 0, tilt], jaw: 0.3, ears: 0.05 });
 
 /** What he enjoys doing. */
-const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow', 'pluck', 'loose', 'taper', 'chime', 'hug', 'ogle']);
+const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow', 'pluck', 'loose', 'taper', 'chime', 'hug', 'ogle', 'knock', 'thumb']);
 /** How far through a plain blow it lands. The stage starts one early enough for that to be the moment the rules say it hit. */
 export const LANDS = 0.42;
 /** How close he has come to the foe, k of the way through a plain blow. */
@@ -161,6 +164,10 @@ const ONCE: Record<string, [number, Stance][]> = {
   haul: [[0, FIGHT], [0.24, RUMMAGE], [0.5, RUMMAGE], [0.64, HEAVE], [0.82, HEAVE], [1, FIGHT]],
   dust: [[0, HEAVE], [0.2, DUSTED(1)], [0.36, DUSTED(-1)], [0.52, DUSTED(1)], [0.68, DUSTED(-1)], [1, REST]],
   bow: [[0, HEAVE], [0.16, TADA], [0.36, TADA], [0.55, BOW], [0.78, BOW], [1, REST]],
+  // both fists on a coffin lid, three times; a flat hand on a pit prop, twice; and one fist held high with its thumb out
+  knock: [[0, FIGHT], [0.1, POUND(1)], [0.2, POUND(0)], [0.4, POUND(1)], [0.5, POUND(0)], [0.7, POUND(1)], [0.8, POUND(0)], [1, FIGHT]],
+  pat: [[0, FIGHT], [0.2, PAT(0)], [0.4, PAT(1)], [0.6, PAT(0)], [0.8, PAT(1)], [1, FIGHT]],
+  thumb: [[0, FIGHT], [0.18, THUMB], [0.85, THUMB], [1, REST]],
   guard: [[0, FIGHT], [0.1, BRACED], [0.85, BRACED], [1, FIGHT]],
   // behind the haft, with both hands on it
   lean: [[0, FIGHT], [0.1, PROPPED], [0.85, PROPPED], [1, FIGHT]],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LATER, type SkillId, SKILLS, SKILL_IDS } from '../src/sim/data';
-import { type Event, type State, found, makeEnemy, maxHp, newGame, step, tap, unlocked } from '../src/sim/engine';
+import { type Event, type State, found, makeEnemy, maxHp, newGame, step, tap, unlocked, catchUp } from '../src/sim/engine';
 import { JACKPOT, KNOCK, LOG, MIRACLE, PLATE, PROP, RINGER, SEED, SHROOM, reels } from '../src/sim/found';
 import { PAGE, folderOf, siteOf } from '../src/sim/library';
 
@@ -54,6 +54,11 @@ describe('the thirteen found in the depths', () => {
   it('Collection Plate counts his hits for five seconds, then lands harder for every coin', () => {
     const s = fight(['plate']); const ev = run(s, 1.5 + PLATE.time), coins = ev.filter((e) => e.t === 'coin').length, hit = lands(ev, 'plate').find((l) => l.flare)!; expect(coins).toBeGreaterThan(1); expect(hit.amount).toBeGreaterThan(0); expect(s.party[0].plate).toBeUndefined();
     const idle = fight(['plate']); idle.party[0].swing = 99; const none = lands(run(idle, 1.5 + PLATE.time), 'plate').find((l) => l.flare)!; expect(hit.amount).toBeGreaterThan(none.amount);
+  });
+  it('he lies where he fell for a second before the Miracle, and nothing acts while he does, here or away', () => {
+    const s = fight(['miracle']); s.enemy!.dmg = 1e5; s.party[0].hp = 50; let n = 0; while (!step(s).some((e) => e.t === 'risen') && n++ < 100); expect(s.party[0].laid).toBe(MIRACLE.lie);
+    const e = s.enemy!, was = JSON.stringify([e, s.party[0].hp, s.party[0].cds]); for (let i = 0; i < 9; i++) { expect(step(s)).toEqual([]); expect(JSON.stringify([e, s.party[0].hp, s.party[0].cds])).toBe(was); }
+    step(s); expect(s.party[0].laid).toBeUndefined(); const b = fight(['miracle']); b.enemy!.dmg = 1e5; b.party[0].hp = 50; catchUp(b, 3); expect((b.used?.miracle ?? 0)).toBe(1);
   });
   it('Dead Ringer takes the next two big blows and no more', () => {
     const s = fight(['ringer'], 'watchman'); s.enemy!.dmg = 5; const ev = run(s, 39), big = ev.filter((e): e is Extract<Event, { t: 'foeHeavy' }> => e.t === 'foeHeavy'); expect(big.length).toBeGreaterThan(RINGER); expect(big.slice(0, RINGER).every((b) => b.amount === 0 && b.missed)).toBe(true); expect(big[RINGER].amount).toBeGreaterThan(0);
