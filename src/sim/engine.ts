@@ -73,7 +73,7 @@ export interface Enemy {
   stagger: number;
   slow: number;
   age: number;
-  /** What the bosses do further down: src/sim/tricks.ts. */ tide?: number; candles?: number; toll?: number; bark?: number; debt?: number; wasSlow?: number; barkLit?: boolean; /** A hit has just met its bark: 1 knocked on it, 2 broke a plate. */ rang?: number;
+  /** What the bosses do further down: src/sim/tricks.ts. */ tide?: number; candles?: number; toll?: number; bark?: number; debt?: number; wasSlow?: number; barkLit?: boolean; /** The tenth bell has just gone, and whether a Miracle has cheated it in this fight. */ knell?: boolean; cheated?: boolean; /** A hit has just met its bark: 1 knocked on it, 2 broke a plate. */ rang?: number;
   /** Hits landed in a row, for foes that get keener. blind: how many more of its hits are softened. */
   bites?: number;
   blind?: number;
@@ -317,6 +317,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
   if (skill === 'still' && (f.echo || e.cast || e.next.some((n) => n < 3.2))) return false;
   if (skill === 'stuck' && (e.stuck ?? 0) > 0) return false;
   if (agreed.mayUse(s, f, e, skill) === false) return false;
+  if (skill === 'hole' && tricks.stuck(f)) return true; // a way out of the ground
   if (skill === 'low' && rule === 'counter' && !e.cast) return agreed.lowNow(s, e);
   switch (rule) {
     case 'ready': return true;
@@ -1076,7 +1077,7 @@ export function step(s: State): Event[] {
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
   if (e.hp > 0) foeTurn(s, e, ev);
   if (e.hp <= 0) { win(s, e, ev); return ev; }
-  if (s.party[0].hp <= 0 && !agreed.rise(s, ev)) {
+  if (s.party[0].hp <= 0 && (tricks.claimed(e) || !agreed.rise(s, ev) || !tricks.saved(s.party[0], e))) {
     const boss = s.bossRun; if (boss) { s.beatenBy = e.id; if (rule(s, 'hot')) digest(s); }
     s.party[0].hp = 0; s.party[0].casting = null; if (s.party[0].turned) shrink(s, s.party[0], ev);
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;

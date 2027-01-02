@@ -42,7 +42,9 @@ export function bigMoves(s: State, boss: FoeId): { kind: Cast['kind']; name: str
 }
 
 /** What the boss ahead has learnt at the depth he would meet it: its name for the ribbon, and a line on what it does and the two ways round it. */
-export function newTricks(s: State, boss: FoeId): { name: string; hint: string }[] { return tricksAt(boss, bossDepth(s.mile)).map((k) => ({ name: TRICKS[k].name, hint: TRICKS[k].hint })); }
+export function newTricks(s: State, boss: FoeId): { name: string; hint: string; /** He carries a skill that is an answer all by itself. */ met: boolean }[] {
+  return tricksAt(boss, bossDepth(s.mile)).map((k) => { const { name, hint, by } = TRICKS[k]; return { name, hint, met: !!by && s.party[0].slots.some((x, i) => x?.skill === by && slotOpen(s, i) && heldFor(s, by)) }; });
+}
 
 /** What the brief of a boss says it does. Where he stands now, that takes in what it has learnt, and leaves out the move it gave up for it at 30. */
 export function doesNow(s: State, boss: BossId): string[] {

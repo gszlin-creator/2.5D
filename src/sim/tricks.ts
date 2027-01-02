@@ -19,12 +19,12 @@ export const TRICK = {
 };
 
 /** What the ribbon says of each before the first try, and while it holds in the fight. */
-export const TRICKS: Record<TrickId, { name: string; hint: string; note: string; /** On its banner as it winds up, when nothing he has answers it. */ warn?: string }> = {
-  sized: { name: 'Sized You Up', hint: 'Buries him to the neck. Block or break its next big move.', note: 'Buried. Stop its next big move.', warn: 'It is measuring him for a hole' },
+export const TRICKS: Record<TrickId, { name: string; hint: string; note: string; /** On its banner as it winds up, when nothing he has answers it. */ warn?: string; /** A skill that answers it just by being in his four. */ by?: SkillId }> = {
+  sized: { name: 'Sized You Up', by: 'hole', hint: 'Buries him to the neck. Stop its next big move, or take the Shortcut out.', note: 'Buried. Stop its next big move.', warn: 'It is measuring him for a hole' },
   tide: { name: 'High Tide', hint: 'Fires go out and traps hold twice as long. Break it, or trap it.', note: 'No fire. Traps hold double.', warn: 'The water is coming up' },
   repo: { name: 'Repossession', hint: 'Takes one of his four and uses it. Stagger it to get it back.', note: 'It has one of his skills. Stagger it.', warn: 'It wants one of his skills' },
   roots: { name: 'Deep Roots', hint: 'Slows all his skills until it is alight. Break it, or burn it.', note: 'Rooted. Set it alight.', warn: 'Something has hold of his ankles' },
-  bells: { name: 'Ten Bells', hint: 'On the tenth toll he drops. A stagger relights three candles.', note: 'The bell is counting. Stagger it.' },
+  bells: { name: 'Ten Bells', by: 'miracle', hint: 'On the tenth toll he drops. A stagger relights three. A Miracle cheats it once.', note: 'The bell is counting. Stagger it.' },
   backwash: { name: 'Backwash', hint: 'Throws what is on it back at him. Break it, or cash in first.', note: 'It is about to throw it all back.', warn: 'All of it is coming back' },
   interest: { name: 'Compound Interest', hint: 'Every hit he lands adds to one red blow. Block it, or hit seldom and hard.', note: 'Every hit adds to the red blow.', warn: 'Everything he dealt, with interest' },
   bark: { name: 'Thick Bark', hint: 'A layer each time its fire goes out. Small hits bounce. Keep it burning, or hit hard.', note: 'Bark. Burn it, or hit hard.' },
@@ -87,7 +87,7 @@ export function after(s: State, f: Fighter, e: Enemy, c: Cast, blocked: boolean,
 
 /** His side of it, each tick. Returns how fast his skills rest. */
 export function tick(s: State, f: Fighter, e: Enemy, dt: number, ev: Event[]): number {
-  if (f.buried) { f.buried = Math.max(0, f.buried - dt); if (f.buried < 1e-6) free(f, ev); }
+  if (f.buried) { f.buried = Math.max(0, f.buried - dt); if (f.buried < 1e-6) dugOut(f, ev); }
   if (f.mired) { f.mired = Math.max(0, f.mired - dt); if (f.mired < 1e-6) delete f.mired; }
   if (f.rooted && e.burn > 0) { delete f.rooted; ev.push({ t: 'trick', id: 'unrooted' }); }
   if (e.rang) { ev.push({ t: 'trick', id: e.rang > 1 ? 'chip' : 'bounce', n: e.bark }); delete e.rang; }
@@ -99,7 +99,8 @@ export function tick(s: State, f: Fighter, e: Enemy, dt: number, ev: Event[]): n
   }
   return (f.rooted ? TRICK.roots.rest : 1) * (f.mired ? 0.6 : 1);
 }
-const free = (f: Fighter, ev: Event[]) => { if (f.buried === undefined) return; delete f.buried; ev.push({ t: 'trick', id: 'dugOut' }); };
+/** Out of the ground, whoever did it: a stagger, time, or the Shortcut. */
+export const dugOut = (f: Fighter, ev: Event[]) => { if (f.buried === undefined) return; delete f.buried; ev.push({ t: 'trick', id: 'dugOut' }); };
 const give = (f: Fighter, ev: Event[]) => { if (!f.taken) return; const skill = f.slots[f.taken.slot]?.skill; delete f.taken; ev.push({ t: 'trick', id: 'returned', skill }); };
 
 /** Buried to the neck: nothing to swing with. */
@@ -111,10 +112,15 @@ export const took = (f: Fighter, skill: SkillId) => !!f.taken && f.slots[f.taken
 
 /** It reels, however that came about. */
 export function staggered(f: Fighter, e: Enemy, ev: Event[]) {
-  free(f, ev); give(f, ev);
+  dugOut(f, ev); give(f, ev);
   if (e.tide) { delete e.tide; ev.push({ t: 'trick', id: 'ebb' }); }
-  if (e.candles !== undefined && e.candles < TRICK.bells.candles) { e.candles = Math.min(TRICK.bells.candles, e.candles + TRICK.bells.relit); ev.push({ t: 'trick', id: 'relit', n: e.candles }); }
+  if (e.candles && e.candles < TRICK.bells.candles) { e.candles = Math.min(TRICK.bells.candles, e.candles + TRICK.bells.relit); ev.push({ t: 'trick', id: 'relit', n: e.candles }); }
 }
+
+/** The tenth bell, for the second time in one fight: no Miracle helps with that. */
+export const claimed = (e: Enemy) => !!e.knell && !!e.cheated;
+/** He has got up again after all, and out of any hole he was in. Always true. */
+export function saved(f: Fighter, e: Enemy) { delete f.buried; if (e.knell) { delete e.knell; e.cheated = true; } return true; }
 
 /** Its side of it, each tick that it is on its feet. */
 export function foe(f: Fighter, e: Enemy, ev: Event[]) {
@@ -130,11 +136,13 @@ export function foe(f: Fighter, e: Enemy, ev: Event[]) {
     if (e.barkLit && !lit && e.bark < TRICK.bark.most) { e.bark++; ev.push({ t: 'trick', id: 'bark', n: e.bark }); }
     e.barkLit = lit;
   }
-  if (e.candles !== undefined && f.hp > 0) {
+  // he is up again after the tenth: the bell begins again
+  if (e.candles === 0 && f.hp > 0) { e.candles = TRICK.bells.candles; e.toll = TRICK.bells.every; ev.push({ t: 'trick', id: 'relit', n: e.candles }); }
+  if (e.candles && f.hp > 0) {
     e.toll = (e.toll ?? TRICK.bells.every) - TICK;
     if (e.toll < 1e-6) {
       e.toll = TRICK.bells.every; e.candles--;
-      if (e.candles <= 0) { f.hp = 0; ev.push({ t: 'trick', id: 'tenth' }); e.candles = TRICK.bells.candles; } else ev.push({ t: 'trick', id: 'toll', n: e.candles });
+      if (e.candles <= 0) { f.hp = 0; e.knell = true; ev.push({ t: 'trick', id: 'tenth' }); } else ev.push({ t: 'trick', id: 'toll', n: e.candles });
     }
   }
 }
@@ -153,7 +161,8 @@ export function noteOf(f: Fighter, e: Enemy): string | null {
   if (f.buried !== undefined) return TRICKS.sized.note;
   if (f.taken) return TRICKS.repo.note;
   if (e.cast && FOES[e.id].casts[e.cast.i]?.trick === 'backwash') return TRICKS.backwash.note;
-  if (e.candles !== undefined && e.candles <= 6) return `${e.candles} candles left. Stagger it.`;
+  if (e.candles === 0) return 'That was ten.';
+  if (e.candles && e.candles <= 6) return `${e.candles} candles left. Stagger it.`;
   if (f.rooted) return TRICKS.roots.note;
   if (e.tide) return TRICKS.tide.note;
   if (e.bark && !(e.burn > 0)) return `${e.bark > 1 ? `${e.bark} plates` : 'One plate'}. Burn it, or hit hard.`;

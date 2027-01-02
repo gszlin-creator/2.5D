@@ -1,5 +1,6 @@
 import { type SkillId, TICK } from './data';
 import { type Enemy, type Event, type Fighter, type State, type Status, hurt, maxHp, mend, might, stagger } from './engine';
+import { dugOut } from './tricks';
 
 /* The thirteen skills George wrote on 2 January, each found at a depth of one place. They are written here and only called from agreed.ts, which is called
    from engine.ts. What each does is the sentence in library.ts; the numbers are set against the balance tests and are his to change. */
@@ -34,7 +35,7 @@ export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: numbe
     case 'log': { e.burn = Math.min(LOG.most, e.burn + LOG.more); e.burnPower = Math.min(might(s) * 0.55 * LOG.cap, e.burnPower * LOG.hotter); return { amount: 0, flare: e.burnPower >= might(s) * 0.55 * LOG.cap - 1e-6 }; }
     case 'hole': {
       // down a hole as the violet move comes, and up under the foe
-      const amount = hurt(e, blade * HOLE, 'crush'), was = !!e.cast; if (e.hp > 0 && was) { ev.push({ t: 'broken' }); stagger(s, e, manual, ev); }
+      dugOut(f, ev); const amount = hurt(e, blade * HOLE, 'crush'), was = !!e.cast; if (e.hp > 0 && was) { ev.push({ t: 'broken' }); stagger(s, e, manual, ev); }
       return { amount, flare: was };
     }
     case 'rites': { const held = e.slow > 0; return { amount: hurt(e, blade * RITES.hit * (held ? RITES.held : 1), 'crush'), flare: held }; }
