@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.35 · What the Penny Pit is owed · 2 Jan 2027
+## 0.36 · What the Penny Pit is owed · 2 Jan 2027
 
 - Three new creeps, which gives the Pit its six, and every Deep has six and a boss for its first 30 depths:
   - Petty Cash, from depth 3: a fat purse that hops. The clasp is its mouth and the tongue is a long receipt. Weak and quick, every bite is harder than the last, and it pays about double.
@@ -15,7 +15,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 
 To try: set the Penny Pit to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether Petty Cash reads as a purse at a glance.
 
-## 0.34 · Two more for the Undercroft · 2 Jan 2027
+## 0.35 · Two more for the Undercroft · 2 Jan 2027
 
 - Two new creeps, which gives the Undercroft its six:
   - Long Soak, from depth 12: a drowned man who never got out. The most health of any ordinary creep, and the slowest. Red, he throws up his arms and lets go: Belly Flop. Block it.
@@ -24,7 +24,7 @@ To try: set the Penny Pit to Stay at depth 20 or deeper, or as deep as you have 
 
 To try: set the Undercroft to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether you can tell at a glance when the lid is shut and when it is open.
 
-## 0.33 · The Tithe Chapel's congregation · 2 Jan 2027
+## 0.34 · The Tithe Chapel's congregation · 2 Jan 2027
 
 - Three new creeps, which gives the Chapel its six:
   - Back Pew, from depth 6: he sat through so many sermons that the pew came up with him. Red, he turns round, backs up, and sits on the goblin. Block it.
@@ -33,6 +33,32 @@ To try: set the Undercroft to Stay at depth 20 or deeper, or as deep as you have
 - Each leaves its own bit for Souvenir: a hymn book and a lump of roof stagger, a high note brings his other skills back sooner.
 
 To try: set the Tithe Chapel to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say which reads least well at a glance, and whether Back Pew sitting down is as funny as it should be.
+
+## 0.33 · The last four agreed skills, and skills learnt by doing · 2 Jan 2027
+
+- Pass It On is a habit in the Arsonist drawer, one point, after Long Fuse: a foe that dies burning hands its fire to the next one, while that drawer is open.
+- Also On Fire (Arsonist, from setting a hundred foes alight): he burns for 10 seconds and slowly loses health. His swings burn, and whatever hits him catches fire.
+- Put It Out (Arsonist, from gathering twenty times at Tallow Quay): smothers the flames. The smoke makes the foe's next two attacks miss.
+- Everything Burns (Arsonist, from winning with the rat, the glue and a fire all going): lights the rat, the glue, the kettle and the nails.
+- Skills are found and habits are bought. The eight skills points used to buy now each ask for a deed, written on the card: Pocket Sand, Lean On It, Last Straw, Timber, Round and Round, Standing Very Still, Tripwire and Glue Pot.
+- Any of those eight he has bought already stays his, and the points come back to spend on habits.
+
+To try: open your own save and see that every skill is still there, with points to spend. Then buy Pass It On, keep the Arsonist drawer open, finish a burning creep, and watch the next one arrive burning. Use Put It Out on a burning boss and count the misses.
+
+## 0.32 · Eight more skills: bottles, contraptions and charges · 2 Jan 2027
+
+- Glue Pot (Alchemy, bought with points): holds the foe for 4 seconds. The next hit sticks, and lands a second time when the glue gives.
+- Bad Eggs (Alchemy, from beating The Canary twenty times): a big move takes twice as long to wind up through the smell. On a burning foe they go off.
+- Wrong Bottle (Alchemy, from throwing three kinds in one fight): throws any bottle there is, then another a second later, even ones he cannot make yet.
+- Swig (Alchemy, from throwing fifty bottles): drinks whatever he threw last. Fire is breathed, glue means nothing can knock him about, eggs are a burp that staggers.
+- Kettle (Tinkering, from cooking ten suppers): boils behind him, from one foe to the next, and the longer it is left the bigger the bang. Twice as fast if the foe is on fire.
+- Loose Screw (Tinkering, from having two contraptions out at once): kicks whatever he has built, and it all goes off together.
+- Run-Up (Bare-knuckle, found at Penny Pit 5): hits harder the longer the foe has been trapped or staggered.
+- Next, Please (Bare-knuckle, from finishing ten foes with Headbutt): a finishing charge knocks the body down the road into the next foe, which starts hurt and staggered.
+- Each has its two twists at the third mark and a habit at the fifth. His own movements for them are borrowed from other skills.
+- Only the four Arsonist skills are still to come from the list agreed on 31 December.
+
+To try: throw Glue Pot and follow it with Headbutt, and watch for the second hit when the glue gives. Put Lit Bottle and Bad Eggs together. Finish a creep with Next, Please and say whether you can follow where the body goes. Leave the Kettle to boil in a boss fight and say whether you can tell when it is ready.
 
 ## 0.31 · The Rootvault has creeps of its own · 2 Jan 2027
 

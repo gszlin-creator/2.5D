@@ -3,7 +3,7 @@
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
   | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage' | 'grave' | 'reel' | 'change'
   | 'lean' | 'timber' | 'spin' | 'stuck' | 'slaps' | 'still' | 'drink' | 'wire'
-  | 'nail' | 'low' | 'keep' | 'straw' | 'rat';
+  | 'nail' | 'low' | 'keep' | 'straw' | 'rat' | 'glue' | 'eggs' | 'wrong' | 'swig' | 'kettle' | 'screw' | 'run' | 'next' | 'alight' | 'douse' | 'blaze';
 
 /** When the Merchant may use a skill on his own. Every skill rests on its own clock. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
@@ -89,6 +89,17 @@ export const SKILLS: Record<SkillId, Skill> = {
   keep: { id: 'keep', name: 'Souvenir', unlock: 0, deed: 'Blocked ten big moves', said: 'A bit came off. I kept it.', cd: 6, cast: 0.4, power: 'blade', kind: 'Armed', rules: ['ready'], text: 'After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.', quip: 'Something to remember you by.' },
   straw: { id: 'straw', name: 'Last Straw', unlock: 0, card: 'last-straw', said: 'It was going to break anyway. I chose when.', cd: 30, cast: 0.6, power: 'blade', kind: 'Armed', rules: ['ready', 'stagger', 'trapped'], text: 'Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.', quip: 'It was nearly broken anyway.' },
   rat: { id: 'rat', name: 'Wind-Up Rat', unlock: 1, cd: 16, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['ready'], text: 'Gnaws at the foe until it winds down. Every other skill he uses winds it up again.', quip: 'I did not build in the biting.' },
+  glue: { id: 'glue', name: 'Glue Pot', unlock: 0, card: 'glue-pot', said: 'It set in the pot. Then on me. Then on them.', cd: 14, cast: 0.4, power: 'lantern', kind: 'Throwing', rules: ['ready', 'stagger', 'burning'], text: 'Holds the foe. The next hit sticks, and lands again when the glue gives.', quip: 'Do not touch your face.' },
+  eggs: { id: 'eggs', name: 'Bad Eggs', unlock: 0, from: 'crow', wins: 20, rumour: 'The Canary sits on something, and it is not singing about it.', said: 'It was not going to hatch them.', cd: 12, cast: 0.4, power: 'lantern', kind: 'Throwing', rules: ['burning', 'counter', 'ready'], text: 'Slows the wind-up of a big move. On a burning foe they go off.', quip: 'Laid some time ago.' },
+  wrong: { id: 'wrong', name: 'Wrong Bottle', unlock: 0, deed: 'Threw three kinds in one fight', said: 'I stopped reading them. It is quicker.', cd: 13, cast: 0.4, power: 'lantern', kind: 'Throwing', rules: ['ready', 'stagger', 'burning'], text: 'Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.', quip: 'They all had labels once.' },
+  kettle: { id: 'kettle', name: 'Kettle', unlock: 0, deed: 'Cooked ten suppers', said: 'It boils. I wait. That is the whole recipe.', cd: 5, cast: 0.5, power: 'lantern', kind: 'Tinkering', rules: ['ready', 'burning'], text: 'Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.', quip: 'Nearly ready.' },
+  screw: { id: 'screw', name: 'Loose Screw', unlock: 0, deed: 'Had two contraptions out at once', said: 'Two things ticking. I kicked one to see.', cd: 15, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['ready', 'stagger'], text: 'Kicks whatever he has built, and it goes off all at once.', quip: 'It needed a firm hand.' },
+  run: { id: 'run', name: 'Run-Up', unlock: 0, at: { place: 'pit', depth: 5 }, rumour: 'Somebody paced out the long gallery, again and again, and always from further back.', said: 'The gallery is long. So I used all of it.', cd: 10, cast: 0.6, power: 'blade', kind: 'Brawling', rules: ['trapped', 'stagger', 'ready'], text: 'Hits harder the longer the foe has been trapped or staggered.', quip: 'Bit further. Bit further.' },
+  next: { id: 'next', name: 'Next, Please', unlock: 0, deed: 'Finished ten foes with Headbutt', said: 'The tenth one landed on the eleventh.', cd: 8, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready'], text: 'A finishing charge knocks the body into the next foe, which starts hurt and staggered.', quip: 'Form a queue.' },
+  alight: { id: 'alight', name: 'Also On Fire', unlock: 0, deed: 'Set a hundred foes alight', said: 'A hundred of them. It was bound to be my turn.', cd: 22, cast: 0.3, power: 'lantern', kind: 'Throwing', rules: ['ready', 'stagger', 'burning'], text: 'He burns for 10 seconds, and slowly loses health. His swings burn too, and whatever hits him catches fire.', quip: 'This was planned.' },
+  douse: { id: 'douse', name: 'Put It Out', unlock: 0, deed: 'Gathered twenty times at Tallow Quay', said: 'Twenty buckets of river. One had a use.', cd: 16, cast: 0.4, power: 'none', kind: 'Throwing', rules: ['counter', 'burning', 'hurt'], text: 'Smothers the flames on the foe. The smoke makes its next two attacks miss.', quip: 'I can explain.' },
+  blaze: { id: 'blaze', name: 'Everything Burns', unlock: 0, deed: 'Won with the rat, the glue and a fire all going', said: 'All of it, at once. I only meant the fire.', cd: 20, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'burning', 'stagger'], text: 'Lights whatever is about: the rat, the glue, the kettle, the nails.', quip: 'Well. That was everything.' },
+  swig: { id: 'swig', name: 'Swig', unlock: 0, deed: 'Threw fifty bottles', said: 'Fifty thrown. One for me.', cd: 16, cast: 0.5, power: 'lantern', kind: 'Throwing', rules: ['ready', 'counter', 'hurt'], text: 'Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.', quip: 'Waste not.' },
 };
 /** What each of his ready answers stops: a red cast by blocking it, a violet one by breaking it. */
 export const STOPS_A: Partial<Record<SkillId, 'heavy' | 'channel'>> = { guard: 'heavy', lean: 'heavy', sand: 'channel' };
@@ -121,6 +132,17 @@ export const TWISTS: Partial<Record<SkillId, [{ name: string; text: string }, { 
   snack: [{ name: 'Double Thread', text: 'Heals half as much again below half health.' }, { name: 'Padding', text: 'The foe’s next hit does 60% less.' }],
   sand: [{ name: 'Coarse Grit', text: 'Softens three hits, not one.' }, { name: 'Glitter', text: 'Breaking a cast makes his gear ready 10 seconds sooner.' }],
   frost: [{ name: 'Strong Spring', text: 'Holds for 8 seconds, not 5.' }, { name: 'Ball and Chain', text: 'Holds back the next big move by 2 seconds.' }],
+  glue: [{ name: 'Two Coats', text: 'The next two hits stick.' }, { name: 'Flammable', text: 'Glue on a burning foe keeps the fire going until it gives.' }],
+  eggs: [{ name: 'Whole Dozen', text: 'Going off staggers the foe.' }, { name: 'Lingering', text: 'The smell softens the foe’s next hit by 60%.' }],
+  wrong: [{ name: 'Third Opinion', text: 'A third bottle follows a second later.' }, { name: 'Label Maker', text: 'The first bottle is always the kind he threw last.' }],
+  swig: [{ name: 'Second Glass', text: 'What it does is half as strong again.' }, { name: 'Chaser', text: 'Also heals a tenth of his health.' }],
+  run: [{ name: 'Mind Out', text: 'A full run-up keeps the foe staggered a second longer.' }, { name: 'Long Corridor', text: 'Time spent burning counts too, at half.' }],
+  next: [{ name: 'No Pushing', text: 'The next foe starts trapped as well.' }, { name: 'Orderly Queue', text: 'A finish makes Headbutt ready at once.' }],
+  kettle: [{ name: 'Whistle', text: 'Once full it goes off by itself on the foe’s next big move, and stops it.' }, { name: 'Scalding', text: 'The bang sets the foe alight.' }],
+  screw: [{ name: 'Percussive Maintenance', text: 'What it sets off can be built again 5 seconds sooner.' }, { name: 'Steel Toecap', text: 'With nothing built, the kick lands on the foe and staggers it.' }],
+  alight: [{ name: 'Used to It', text: 'Below half health his own fire stops hurting him.' }, { name: 'Warm Hands', text: 'While alight his skills rest a fifth less.' }],
+  douse: [{ name: 'Embers', text: 'The fire comes back at half strength when the smoke clears.' }, { name: 'Pat Himself Down', text: 'Also puts him out, and heals what his own fire took.' }],
+  blaze: [{ name: 'Him Too', text: 'He catches as well, as in Also On Fire, for 6 seconds.' }, { name: 'Controlled Burn', text: 'Each thing alight takes 2 seconds off his other skills’ rest.' }],
   frenzy: [{ name: 'Long Grudge', text: 'Lasts 9 seconds, not 6.' }, { name: 'Flailing', text: 'Swings hit 60% harder while it lasts.' }],
   coals: [{ name: 'Firelighter', text: 'Starts a burn if there is none to double.' }, { name: 'Hot Handles', text: 'Takes 5 seconds off the rest of Patched Bellows and Bite.' }],
   skulls: [{ name: 'Loose Jaws', text: 'Also hits twice as hard on a staggered foe.' }, { name: 'Good Grip', text: 'Keeps a trapped foe trapped for 3 more seconds.' }],
@@ -143,7 +165,7 @@ export const TWISTS: Partial<Record<SkillId, [{ name: string; text: string }, { 
 
 /** Who goes first when several are ready at the same moment: counters, healing, set-ups, then whatever pays them off.
     He knows this himself. In simulated fights the order almost never changed who won, so the player is not asked. */
-export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage', 'rat', 'nail', 'keep', 'low', 'straw'];
+export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'glue', 'kindle', 'eggs', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage', 'rat', 'nail', 'keep', 'low', 'straw', 'wrong', 'swig', 'run', 'next', 'kettle', 'screw', 'alight', 'douse', 'blaze'];
 
 /** Levels at which each skill slot opens. */
 export const SLOT_LEVELS = [1, 1, 1, 1];
