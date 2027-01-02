@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import * as L from '../src/render/frames/library';
 import { Joint, type Model } from '../src/render/rig';
+import { FOES } from '../src/sim/data';
 import { BEASTS } from '../src/render/beasts';
 import { GIANTS } from '../src/render/giants';
 import { take } from '../tools/take';
@@ -31,7 +32,7 @@ describe('bodies', () => {
 
 describe('foes', () => {
   const foes = { ...BEASTS, ...Object.fromEntries(Object.entries(GIANTS).map(([k, g]) => [k, g.make])) };
-  it('there are fifteen', () => expect(Object.keys(foes)).toHaveLength(15));
+  it('every foe has a body', () => expect(Object.keys(foes)).toHaveLength(Object.keys(FOES).length));
   for (const [name, make] of Object.entries(foes)) it(`${name}: nothing jumps, breaks or stands still`, () => {
     const m = make!(), js = all(m.root), q = js.map(() => new THREE.Quaternion()), at = js.map(() => new THREE.Vector3()); let worst = 0, when = '', moved = 0; expect(m.heft).toBeGreaterThan(0);
     for (let i = 0; i <= 60 * 10; i++) { const p = take(i / 60, m.heft); m.pose(p); js.forEach((j, n) => { const a = 2 * Math.acos(Math.min(1, Math.abs(q[n].dot(j.quaternion)))); expect(Number.isFinite(j.position.lengthSq() + a)).toBe(true); if (i && a > worst) { worst = a; when = `joint ${n} at ${j.home.toArray().map((x) => x.toFixed(2))}, ${p.t.toFixed(2)} s`; } if (p.t > 1.6 && p.t < 2.4) moved = Math.max(moved, a, at[n].distanceTo(j.position)); q[n].copy(j.quaternion); at[n].copy(j.position); }); }
@@ -39,8 +40,8 @@ describe('foes', () => {
   });
   /** Where every joint is, frame by frame, on a screen whose frames are never quite even. */
   const film = (m: Model, a: number, b: number) => { const js = all(m.root), out: THREE.Vector3[][] = []; for (let i = 0, t = 0; t < b; i++) { t += (i % 3 ? 1 : 1.06) / 60; m.pose(take(t, m.heft)); m.root.updateMatrixWorld(true); if (t >= a) out.push(js.map((j) => new THREE.Vector3().setFromMatrixPosition(j.matrixWorld))); } return out; };
-  // the drops of water on Holy Water's back run down and begin again at the top
-  const runs = (name: string, f: THREE.Vector3[][], n: number) => name === 'phial' && f.some((p, i) => i > 0 && p[n].distanceTo(f[i - 1][n]) > 0.6);
+  // the drops of water on Holy Water's back run down and begin again at the top, and so do the pips Dragon Fruit spits
+  const runs = (name: string, f: THREE.Vector3[][], n: number) => ['phial', 'dragonfruit'].includes(name) && f.some((p, i) => i > 0 && p[n].distanceTo(f[i - 1][n]) > 0.6);
   for (const [name, make] of Object.entries(foes)) it(`${name}: no part hops from one place to another in a single frame`, () => {
     const m = make!(), f = film(m, 0.5, 8.4), size = m.h; let worst = 0, when = '';
     f[0].forEach((_, n) => { if (runs(name, f, n)) return; for (let i = 2; i < f.length - 1; i++) { const d = f[i][n].distanceTo(f[i - 1][n]), near = Math.max(f[i - 1][n].distanceTo(f[i - 2][n]), f[i + 1][n].distanceTo(f[i][n])), hop = (d - 2.5 * near) / size; if (hop > worst) { worst = hop; when = `joint ${n}, ${(0.5 + i / 60).toFixed(2)} s`; } } });

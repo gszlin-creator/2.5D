@@ -142,7 +142,7 @@ export const killsFor = (depth: number) => 5 * Math.min(4, Math.ceil(depth / 5))
 export const OFFLINE_CAP_S = 8 * 60 * 60;
 
 export type FoeId = 'cutpurse' | 'spindle' | 'phial' | 'knucklebone' | 'watchman' | 'leechling' | 'hound' | 'crab' | 'wisp' | 'ferryman'
-  | 'cairn' | 'crow' | 'cap' | 'toad' | 'moth';
+  | 'cairn' | 'crow' | 'cap' | 'toad' | 'moth' | 'button' | 'salad' | 'strawman' | 'cheese' | 'dragonfruit';
 
 /** heavy: one huge blow, block it. channel: hurts and heals until broken, interrupt it. */
 export interface Cast { name: string; kind: 'heavy' | 'channel'; time: number; first: number; every: number; mult: number }
@@ -180,7 +180,15 @@ export const FOES: Record<FoeId, Foe> = {
   ferryman: { id: 'ferryman', name: 'The Undertow', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
     { name: 'Pull Under', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
     { name: 'High Water', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
-  // Penny Pit and Rootvault
+  // The Rootvault
+  button: { id: 'button', name: 'Button', hp: 0.95, dmg: 0.55, swing: 1.2, reward: 1.1, casts: [], ramp: 0.35 },
+  salad: { id: 'salad', name: 'Side Salad', hp: 1.2, dmg: 0.9, swing: 1.6, reward: 1.3, casts: [], drink: 0.5 },
+  strawman: { id: 'strawman', name: 'Straw Man', hp: 1.5, dmg: 1, swing: 2, reward: 1.6, casts: [], shell: [0.55, 1.4] },
+  cheese: { id: 'cheese', name: 'Ripe', hp: 2.3, dmg: 0.8, swing: 2.6, reward: 1.9, casts: [], mend: 0.25 },
+  dragonfruit: { id: 'dragonfruit', name: 'Dragon Fruit', hp: 2, dmg: 1.1, swing: 2.2, reward: 2.2, casts: [
+    { name: 'Tail End', kind: 'heavy', time: 1.6, first: 4, every: 12, mult: 2.6 },
+    { name: 'Spit the Pips', kind: 'channel', time: 2.4, first: 9, every: 12, mult: 2.2 }] },
+  // Penny Pit, and the boss of the Rootvault
   cairn: { id: 'cairn', name: 'Loose Ceiling', hp: 1.9, dmg: 1.1, swing: 2.4, reward: 1.7, casts: [{ name: 'Cave In', kind: 'heavy', time: 1.6, first: 4, every: 8, mult: 2.6 }] },
   crow: { id: 'crow', name: 'The Canary', hp: 1, dmg: 0.8, swing: 1.3, reward: 1.2, casts: [{ name: 'Early Warning', kind: 'heavy', time: 1.2, first: 4, every: 9, mult: 2.4 }] },
   cap: { id: 'cap', name: 'Night Shift', hp: 1.5, dmg: 1, swing: 2.1, reward: 1.5, casts: [{ name: 'Lights Out', kind: 'channel', time: 2.5, first: 4, every: 10, mult: 2.4 }] },
@@ -277,6 +285,11 @@ export const NOTES: Record<FoeId, [string, string]> = {
   crow: ['If it stops singing, run.', 'It does not sing.'],
   cap: ['His shift ended nine years ago.', 'Offered to cover. He took it badly.'],
   toad: ['Unattended money.', 'Attended money.'],
+  button: ['Aw.', 'Less aw.'],
+  salad: ['Finally, something healthy.', 'It had the same thought.'],
+  strawman: ['Waved at him. He waved back.', 'Full of hay. Still a better listener than most.'],
+  cheese: ['I can smell it from here.', 'Ate it. No regrets. Some regrets.'],
+  dragonfruit: ['Is it a dragon or a fruit.', 'Both. Sour.'],
   moth: ['Just a tree.', 'Trees do not usually kneel on you.'],
 };
 export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have reached terms.', 'Resting my face.'];
@@ -298,7 +311,7 @@ export const REGIONS: Region[] = [
   { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial'], boss: 'watchman' },
   { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], boss: 'ferryman' },
   { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['crow', 'cap', 'cairn'], boss: 'toad' },
-  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['knucklebone', 'cairn', 'crow'], boss: 'moth' },
+  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['button', 'knucklebone', 'salad'], later: { strawman: 6, cheese: 12, dragonfruit: 20 }, boss: 'moth' },
 ];
 
 /** Said the first time he reaches a depth. */
