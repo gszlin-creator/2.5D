@@ -64,8 +64,10 @@ export function order(s: State, id: RegionId, stay?: number): boolean {
 
 /* ---- Saves from when the places were one road: five rooms to a place, and round again after the last. ---- */
 const ROOMS = 5, ROUND = ROOMS * REGIONS.length;
+/** Who stood in each room of it, whoever lives there now. */
+const ROAD: FoeId[] = ['cutpurse', 'spindle', 'phial', 'knucklebone', 'watchman', 'leechling', 'hound', 'crab', 'wisp', 'ferryman', 'knucklebone', 'crow', 'cap', 'spindle', 'toad', 'phial', 'cairn', 'crow', 'wisp', 'moth'];
 /** Everyone the old road held up to a room, for what they would have taught him. */
-export const metBy = (room: number) => REGIONS.flatMap((r, i) => [...r.foes, r.boss].filter((_, n) => i * ROOMS + n + 1 < room));
+export const metBy = (room: number) => ROAD.slice(0, Math.max(0, room - 1));
 /** Every place gets the depth of the deepest room he reached there. */
 export function chart(s: State) {
   if (s.dives) return; const room = s.mile, was = s.place as RegionId | undefined, here = REGIONS[Math.floor((room - 1) / ROOMS) % REGIONS.length]; s.dives = {};
