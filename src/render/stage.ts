@@ -31,7 +31,7 @@ import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Nook, feet, useNook } from './shade';
 import { type Site, SITES } from './sites';
-import { seatOn, squash } from './squash';
+import { pressed, seatOn, squash } from './squash';
 import { FINDS, KEEPS, type SpotId } from '../sim/work';
 import { type ItemId, ITEMS } from '../sim/hoard';
 import type { FormId as RuleForm } from '../sim/cards';
@@ -767,6 +767,8 @@ export class Stage {
     if (this.knock) { const k = (this.t - this.knock.at) / 0.55; if (k >= 1) this.knock = null; else { const b = Math.sin(k * Math.PI), away = this.knock.back * b; m.position.y += this.knock.high * b; m.position.x += this.dir.x * away; m.position.z += this.dir.y * away; } }
     const f = this.feat; m.rotation.x = m.rotation.z = 0; if (!f) return; const k = (this.t - f.from) / f.act.end;
     if (f.id === 'sit') { if (seated(k).down) squash(m, tall); }
+    // both fists come down on top of it, not into it
+    if (f.id === 'slam') squash(m, tall, pressed(this.t - f.from - f.act.hits[0], 0.22, 0.35) * 0.85);
     if (f.id === 'lift') {
       // small enough and it goes right over his head. A bigger one he gets his shoulder under, and puts on its back
       const l = lifted(k), small = tall < 3.6; if (!f.span) { const b = new THREE.Box3().setFromObject(m); f.span = Math.abs((b.max.x - b.min.x) * this.dir.x) + Math.abs((b.max.z - b.min.z) * this.dir.y); f.mid = ((b.max.x + b.min.x) / 2 - m.position.x) * this.dir.x + ((b.max.z + b.min.z) / 2 - m.position.z) * this.dir.y; }
