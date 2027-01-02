@@ -3,7 +3,7 @@
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
   | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage' | 'grave' | 'reel' | 'change'
   | 'lean' | 'timber' | 'spin' | 'stuck' | 'slaps' | 'still' | 'drink' | 'wire'
-  | 'nail' | 'low' | 'keep' | 'straw' | 'rat' | 'glue' | 'eggs' | 'wrong' | 'swig' | 'kettle' | 'screw' | 'run' | 'next' | 'pass' | 'alight' | 'douse' | 'blaze';
+  | 'nail' | 'low' | 'keep' | 'straw' | 'rat' | 'glue' | 'eggs' | 'wrong' | 'swig' | 'kettle' | 'screw' | 'run' | 'next' | 'alight' | 'douse' | 'blaze';
 
 /** When the Merchant may use a skill on his own. Every skill rests on its own clock. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
@@ -96,7 +96,6 @@ export const SKILLS: Record<SkillId, Skill> = {
   screw: { id: 'screw', name: 'Loose Screw', unlock: 0, deed: 'Had two contraptions out at once', said: 'Two things ticking. I kicked one to see.', cd: 15, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['ready', 'stagger'], text: 'Kicks whatever he has built, and it goes off all at once.', quip: 'It needed a firm hand.' },
   run: { id: 'run', name: 'Run-Up', unlock: 0, at: { place: 'pit', depth: 5 }, rumour: 'Somebody paced out the long gallery, again and again, and always from further back.', said: 'The gallery is long. So I used all of it.', cd: 10, cast: 0.6, power: 'blade', kind: 'Brawling', rules: ['trapped', 'stagger', 'ready'], text: 'Hits harder the longer the foe has been trapped or staggered.', quip: 'Bit further. Bit further.' },
   next: { id: 'next', name: 'Next, Please', unlock: 0, deed: 'Finished ten foes with Headbutt', said: 'The tenth one landed on the eleventh.', cd: 8, cast: 0.5, power: 'blade', kind: 'Brawling', rules: ['ready'], text: 'A finishing charge knocks the body into the next foe, which starts hurt and staggered.', quip: 'Form a queue.' },
-  pass: { id: 'pass', name: 'Pass It On', unlock: 0, deed: 'Finished ten burning foes', said: 'It was still lit. Seemed a waste.', cd: 1, cast: 0.1, power: 'lantern', kind: 'Throwing', rules: ['ready'], text: 'A foe that dies burning passes the fire to the next, at full strength. Always on while it is in his four.', quip: 'Sharing is important.' },
   alight: { id: 'alight', name: 'Also On Fire', unlock: 0, deed: 'Set a hundred foes alight', said: 'A hundred of them. It was bound to be my turn.', cd: 22, cast: 0.3, power: 'lantern', kind: 'Throwing', rules: ['ready', 'stagger', 'burning'], text: 'He burns for 10 seconds, and slowly loses health. His swings burn too, and whatever hits him catches fire.', quip: 'This was planned.' },
   douse: { id: 'douse', name: 'Put It Out', unlock: 0, deed: 'Gathered twenty times at Tallow Quay', said: 'Twenty buckets of river. One had a use.', cd: 16, cast: 0.4, power: 'none', kind: 'Throwing', rules: ['counter', 'burning', 'hurt'], text: 'Smothers the flames on the foe. The smoke makes its next two attacks miss.', quip: 'I can explain.' },
   blaze: { id: 'blaze', name: 'Everything Burns', unlock: 0, deed: 'Won with the rat, the glue and a fire all going', said: 'All of it, at once. I only meant the fire.', cd: 20, cast: 0.6, power: 'lantern', kind: 'Throwing', rules: ['ready', 'burning', 'stagger'], text: 'Lights whatever is about: the rat, the glue, the kettle, the nails.', quip: 'Well. That was everything.' },
@@ -141,7 +140,6 @@ export const TWISTS: Partial<Record<SkillId, [{ name: string; text: string }, { 
   next: [{ name: 'No Pushing', text: 'The next foe starts trapped as well.' }, { name: 'Orderly Queue', text: 'A finish makes Headbutt ready at once.' }],
   kettle: [{ name: 'Whistle', text: 'Once full it goes off by itself on the foe’s next big move, and stops it.' }, { name: 'Scalding', text: 'The bang sets the foe alight.' }],
   screw: [{ name: 'Percussive Maintenance', text: 'What it sets off can be built again 5 seconds sooner.' }, { name: 'Steel Toecap', text: 'With nothing built, the kick lands on the foe and staggers it.' }],
-  pass: [{ name: 'And the Rest', text: 'A trap on the dying foe is passed on too.' }, { name: 'Warm Welcome', text: 'The next foe also starts staggered for a second.' }],
   alight: [{ name: 'Used to It', text: 'Below half health his own fire stops hurting him.' }, { name: 'Warm Hands', text: 'While alight his skills rest a fifth less.' }],
   douse: [{ name: 'Embers', text: 'The fire comes back at half strength when the smoke clears.' }, { name: 'Pat Himself Down', text: 'Also puts him out, and heals what his own fire took.' }],
   blaze: [{ name: 'Him Too', text: 'He catches as well, as in Also On Fire, for 6 seconds.' }, { name: 'Controlled Burn', text: 'Each thing alight takes 2 seconds off his other skills’ rest.' }],
@@ -167,7 +165,7 @@ export const TWISTS: Partial<Record<SkillId, [{ name: string; text: string }, { 
 
 /** Who goes first when several are ready at the same moment: counters, healing, set-ups, then whatever pays them off.
     He knows this himself. In simulated fights the order almost never changed who won, so the player is not asked. */
-export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'glue', 'kindle', 'eggs', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage', 'rat', 'nail', 'keep', 'low', 'straw', 'wrong', 'swig', 'run', 'next', 'kettle', 'screw', 'alight', 'douse', 'blaze', 'pass'];
+export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'glue', 'kindle', 'eggs', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage', 'rat', 'nail', 'keep', 'low', 'straw', 'wrong', 'swig', 'run', 'next', 'kettle', 'screw', 'alight', 'douse', 'blaze'];
 
 /** Levels at which each skill slot opens. */
 export const SLOT_LEVELS = [1, 1, 1, 1];

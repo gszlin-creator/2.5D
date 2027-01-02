@@ -22,7 +22,7 @@ describe('the cabinet', () => {
   it('raises a slot twice, for notes and nothing else', () => { const s = shelf(); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([2, 80]); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([3, 20]); expect(raise(s, 0)).toBe(false); s.notes = 19; expect(raise(s, 1)).toBe(false); expect(Object.keys(BREAKS)).toEqual(['2', '3']); });
 });
 describe('folders', () => {
-  it('put every passive and every skill points can buy in one line, once', () => { const all = Object.values(LINE).flat(), skills = all.flatMap((e) => ('skill' in e ? [e.skill] : [])); expect(skills.sort()).toEqual(PAGES.filter((p) => p.from === 'tree').map((p) => p.id).sort()); expect(all.length - skills.length).toBe(30); const ids = Object.keys(LINE).flatMap((l) => LINE[l].map((e) => cardId(l, e))); expect(new Set(ids).size).toBe(ids.length); });
+  it('put every passive and every skill points can buy in one line, once', () => { const all = Object.values(LINE).flat(), skills = all.flatMap((e) => ('skill' in e ? [e.skill] : [])); expect(skills.sort()).toEqual(PAGES.filter((p) => p.from === 'tree').map((p) => p.id).sort()); expect(all.length - skills.length).toBe(31); const ids = Object.keys(LINE).flatMap((l) => LINE[l].map((e) => cardId(l, e))); expect(new Set(ids).size).toBe(ids.length); });
   it('file every skill in a folder of its own drawer', () => { for (const p of PAGES) expect(folderOf(p.id).split('/')[0], p.name).toBe(p.file); });
   it('unlock in order, for a point each, out of one pool', () => {
     const s = shelf(); expect(unlock(s, 'unarmed/battering-ram')).toBeNull(); expect(standing(s, 'unarmed/battering-ram', 0)).toEqual({ after: 'Kick Them Down', folder: 'Basics' });

@@ -46,7 +46,6 @@ export const ACTS: Record<SkillId, Act> = {
   eggs: { pose: [['lob', 0, 1.3]], hit: 0.92, end: 1.25 },
   wrong: { pose: [['lob', 0, 1.1]], hit: 0.8, end: 1.1 },
   swig: { pose: [['swig', 0, 0.9]], hit: 0.6, end: 0.95 },
-  pass: { pose: [['lob', 0, 0.3]], hit: 0.1, end: 0.3 },
   alight: { pose: [['tantrum', 0, 0.8]], hit: 0.3, end: 0.8 },
   douse: { pose: [['lob', 0, 1.1]], hit: 0.7, end: 1.1 },
   blaze: { pose: [['lobJar', 0, 1.3]], hit: 0.92, end: 1.25 },

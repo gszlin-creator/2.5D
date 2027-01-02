@@ -111,7 +111,7 @@ export interface State {
   /** Blows he has landed on foes in shells, for the skill that teaches. */
   shells?: number;
   /** Blows landed on a foe winding up, and big moves blocked, for the skills those teach. */
-  lows?: number; blocks?: number; thrown?: number; /** Foes finished with a Headbutt, for the skill that teaches, and whether a body is on its way into the next foe. */ butts?: number; shove?: boolean; /** Foes that fell burning and foes set alight, for the skills those teach, and the fire on its way to the next foe. */ burnt?: number; lit?: number; /** What he has done so far towards each skill a deed teaches, and seconds he has been left alone. */ deeds?: Partial<Record<SkillId, number>>; alone?: number; handed?: { power: number; time: number; slow: number };
+  lows?: number; blocks?: number; thrown?: number; /** Foes finished with a Headbutt, for the skill that teaches, and whether a body is on its way into the next foe. */ butts?: number; shove?: boolean; /** Foes that fell burning and foes set alight, for the skills those teach, and the fire on its way to the next foe. */ lit?: number; /** Habits given to him without a point, so his points still add up. */ gifts?: number; /** What he has done so far towards each skill a deed teaches, and seconds he has been left alone. */ deeds?: Partial<Record<SkillId, number>>; alone?: number; handed?: { power: number; time: number };
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
@@ -1221,6 +1221,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   const ok = (p: Spot) => { const k = s.kit[p]; return !!k && !!ITEMS[k] && ITEMS[k].place === placeOfSpot(p) && s.things.includes(k); };
   s.kit = { hand: ok('hand') ? s.kit.hand : 'cleaver', wear: ok('wear') ? s.kit.wear : null, sack1: ok('sack1') ? s.kit.sack1 : null, sack2: ok('sack2') && s.kit.sack2 !== s.kit.sack1 ? s.kit.sack2 : null };
   for (const f of s.party) if (f.casting && ((f.casting.gift && !ITEMS[f.casting.gift]) || (f.casting.move && !MOVES[f.casting.move]))) f.casting = null;
+  // Pass It On was a skill that sat in his four and did nothing when used. It is a habit now: whoever learnt it has it bought for him, with the point, and the drawer open if there is room
+  if ((s.learnt as string[]).includes('pass')) { s.learnt = s.learnt.filter((k) => (k as string) !== 'pass'); delete (s.used as Record<string, number> | undefined)?.pass; delete (s.twists as Record<string, number> | undefined)?.pass; if (!s.cards?.includes('pass-it-on')) { s.cards = [...(s.cards ?? []), 'pass-it-on']; s.gifts = (s.gifts ?? 0) + 1; if (s.kept && s.kept.length < KEPT && !s.kept.includes('arson')) s.kept = [...s.kept, 'arson']; } }
   // a form used to be a card that cost a point. Whoever had one keeps it, and the point comes back
   s.forms = [...new Set([...(s.forms ?? []), ...(s.cards?.includes('hobgoblin') ? ['hob' as const] : []), ...(s.cards?.includes('fomorelin') ? ['fomor' as const] : [])])].filter((k) => FORM_RULES[k]);
   // points bought skills once. Whoever bought one keeps it, and has the point back as well
@@ -1231,7 +1233,7 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   s.kept = [...new Set(s.kept ?? firstKept(s.cards))].filter((f) => f in FILES).slice(0, KEPT);
   // and he is not still after something he has
   if (s.wanted && (!PAGE[s.wanted] || unlocked(s, PAGE[s.wanted].skill))) s.wanted = null;
-  if (s.cards.length > s.level - 1) s.cards = [];
+  if (s.cards.length > s.level - 1 + (s.gifts ?? 0)) s.cards = [];
   grow(s, []); if (s.form && !s.forms!.includes(s.form)) s.form = null; if (!s.form) for (const f of s.party) { delete f.turned; delete f.fury; }
   for (const f of s.party) { f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) ? x : null)); if (f.queued && !unlocked(s, f.queued)) f.queued = null; }
   if (s.job && !JOBS[s.job]) s.job = 'fight';

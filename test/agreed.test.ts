@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { FOES, type FoeId, type SkillId, SKILLS } from '../src/sim/data';
 import { type Event, type State, found, makeEnemy, mended, newGame, settle, step, tap, unlocked } from '../src/sim/engine';
 import { BITS, DEEDS, did, KETTLE, KINDS, NAILS, bitOf, SNAPPED, stiff } from '../src/sim/agreed';
-import { PAGE, kindOf, needs } from '../src/sim/library';
+import { LINE, PAGE, cardId, kindOf, needs } from '../src/sim/library';
+import { shelfOf } from '../src/sim/shelf';
 
 /** A fight against something that will not die and hardly hits, with these four and whatever else is asked. */
 function fight(four: SkillId[], foe: Parameters<typeof makeEnemy>[0] = 'cutpurse', more: Partial<State> = {}) {
@@ -144,12 +145,18 @@ describe('the skills agreed on 31 December', () => {
     const go = (tw: 0 | 1) => { const q = newGame(3); Object.assign(q, { level: 12, learnt: ['next'], used: { next: 100 }, twists: { next: tw } }); while (q.mode !== 'fight') step(q); q.party[0].slots = [{ skill: 'next', rule: 'ready' }, null, null, null]; q.party[0].hp = 1e6; q.party[0].cds.bonk = 30; q.enemy!.hp = 1; for (let n = 0; n < 400 && !q.shove; n++) step(q); const bonk = q.party[0].cds.bonk ?? 0; for (let n = 0; n < 400 && (q.mode !== 'fight' || !q.enemy || q.shove); n++) step(q); return { bonk, slow: q.enemy!.slow }; };
     const a0 = go(0), a1 = go(1); expect(a0.slow).toBeGreaterThan(0); expect(a1.slow).toBe(0); expect(a1.bonk).toBe(0); expect(a0.bonk).toBeGreaterThan(0);
   });
-  it('Pass It On hands a dying foe\'s fire to the next one, and is taught by ten that fell burning', () => {
-    const go = (more: Partial<State>) => { const q = newGame(3); Object.assign(q, { level: 12, learnt: ['pass'] }, more); while (q.mode !== 'fight') step(q); q.party[0].slots = [{ skill: 'pass', rule: 'ready' }, null, null, null]; q.party[0].hp = 1e6; Object.assign(q.enemy!, { hp: 1, burn: 5, burnPower: 7, slow: 6 }); for (let n = 0; n < 600 && !q.handed; n++) step(q); for (let n = 0; n < 600 && (q.mode !== 'fight' || !q.enemy || q.handed); n++) step(q); return q.enemy!; };
-    const plain = go({}); expect(plain.burnPower).toBe(7); expect(plain.burn).toBeGreaterThan(0); expect(plain.slow).toBe(0);
-    expect(go({ used: { pass: 100 }, twists: { pass: 0 } }).slow).toBeGreaterThan(0); expect(go({ used: { pass: 100 }, twists: { pass: 1 } }).stagger).toBeGreaterThan(0); expect(go({ used: { pass: 500 } }).burn).toBeGreaterThan(8);
-    const s = fight(['pass']); expect(tap(s, 'pass')).toBe(false); expect(lands(run(s, 5), 'pass')).toHaveLength(0);
-    const d = fight(['bonk'], 'cutpurse', { learnt: [], burnt: 9 }); Object.assign(d.enemy!, { hp: 1, burn: 5, burnPower: 1 }); expect(run(d, 3).some((e) => e.t === 'learn' && e.id === 'pass')).toBe(true);
+  it('Pass It On is a habit: bought in the Arsonist drawer, it hands a dying foe\'s fire to the next one', () => {
+    const go = (more: Partial<State>) => { const q = newGame(3); Object.assign(q, { level: 12 }, more); while (q.mode !== 'fight') step(q); q.party[0].slots = [null, null, null, null]; q.party[0].hp = 1e6; Object.assign(q.enemy!, { hp: 1, burn: 5, burnPower: 7, slow: 6 }); for (let n = 0; n < 600 && q.enemy?.burnPower === 7 && q.enemy.hp <= 1; n++) step(q); for (let n = 0; n < 600 && (q.mode !== 'fight' || !q.enemy); n++) step(q); return q.enemy!; };
+    const on = go({ cards: ['pass-it-on'], kept: ['arson', 'armed'] }); expect(on.burnPower).toBe(7); expect(on.burn).toBeGreaterThan(0); expect(on.slow).toBe(0);
+    expect(go({}).burn).toBe(0); expect(go({ cards: ['pass-it-on'], kept: ['armed', 'unarmed'] }).burn).toBe(0); // not bought, or the drawer shut
+    expect(LINE.arson.map((e) => cardId('arson', e))).toEqual(['long-fuse', 'pass-it-on', 'stand-well-back']); expect('pass' in SKILLS).toBe(false);
+  });
+  it('a save that learnt Pass It On as a skill has the habit, keeps its points, and loses nothing else', () => {
+    const s = newGame(3); Object.assign(s, { level: 9, learnt: ['pass', 'low'], cards: ['fourth-time-lucky'], used: { pass: 200, bonk: 5 }, twists: { pass: 1 }, kept: ['armed'] }); s.party[0].slots = [{ skill: 'pass' as SkillId, rule: 'ready' }, { skill: 'bonk', rule: 'ready' }, null, null];
+    const spare = (q: State) => shelfOf(q).points - q.cards!.length, was = spare(s); settle(s);
+    expect(s.cards).toEqual(expect.arrayContaining(['fourth-time-lucky', 'pass-it-on'])); expect(spare(s)).toBe(was); expect(s.learnt).toContain('low'); expect(s.learnt as string[]).not.toContain('pass'); expect(s.kept).toContain('arson');
+    expect(s.party[0].slots.map((x) => x?.skill ?? null)).toEqual([null, 'bonk', null, null]); const again = structuredClone(s); settle(s); expect(s).toEqual(again);
+    const full = newGame(3); Object.assign(full, { level: 2, learnt: ['pass'], cards: ['fourth-time-lucky'] }); settle(full); expect(full.cards).toEqual(expect.arrayContaining(['fourth-time-lucky', 'pass-it-on'])); // one point, two habits: the gift is not counted against him
   });
   it('Also On Fire burns him, his blows and whatever hits him; Cosy keeps him alive', () => {
     const s = fight(['alight']); s.party[0].hp = 200; run(s, 3); expect(s.party[0].alight).toBeGreaterThan(0); expect(s.enemy!.burn).toBeGreaterThan(0); expect(s.party[0].scorched).toBeGreaterThan(0);

@@ -77,7 +77,6 @@ export function mayUse(s: State, f: Fighter, e: Enemy, id: SkillId): boolean | n
     case 'low': case 'eggs': case 'wrong': return true;
     case 'glue': return !((e.glue ?? 0) > 0);
     case 'swig': return !!f.bottle;
-    case 'pass': return false; // it is always on, and there is nothing to throw
     case 'alight': return !((f.alight ?? 0) > 0);
     case 'douse': return e.burn > 0 || (twist(s, 'douse') === 1 && (f.alight ?? 0) > 0);
     case 'blaze': return about(f, e) > 0;
@@ -90,7 +89,7 @@ export function mayUse(s: State, f: Fighter, e: Enemy, id: SkillId): boolean | n
 }
 
 /** What a skill cannot do without, even when he is told to use it: Souvenir needs a bit to have come off, and Swig a bottle to have been thrown. */
-export const lacks = (f: Fighter, e: Enemy, id: SkillId) => (id === 'keep' && !e.chip) || (id === 'swig' && !f.bottle) || (id === 'screw' && !built(f, e) && !TOECAP.on) || id === 'pass' || (id === 'blaze' && !about(f, e)) || (id === 'douse' && !(e.burn > 0) && !(f.alight ?? 0));
+export const lacks = (f: Fighter, e: Enemy, id: SkillId) => (id === 'keep' && !e.chip) || (id === 'swig' && !f.bottle) || (id === 'screw' && !built(f, e) && !TOECAP.on) || (id === 'blaze' && !about(f, e)) || (id === 'douse' && !(e.burn > 0) && !(f.alight ?? 0));
 
 /** One of these landing. Null when the skill is none of these. */
 export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: number, manual: boolean, ev: Event[], left: Status[]): { amount: number; flare: boolean } | null {
@@ -257,7 +256,7 @@ export const NEXT = { hit: 4, hurt: 0.75, daze: 2.5, more: 1.25, trap: 4 }, BUTT
 export const built = (f: Fighter, e: Enemy) => +((f.rat ?? 0) > 0) + +!!f.wire + +(e.slow > 0) + +((e.glue ?? 0) > 0);
 /** A new foe steps up. If the last one was knocked into it, it starts hurt and staggered. */
 export function arrive(s: State, e: Enemy | null) {
-  if (e && s.handed) { const p = s.handed; delete s.handed; e.burn = p.time; e.burnPower = p.power; if (p.slow) e.slow = Math.max(e.slow, p.slow); if (twist(s, 'pass') === 1) e.stagger = Math.max(e.stagger, 1); }
+  if (e && s.handed) { const p = s.handed; delete s.handed; e.burn = p.time; e.burnPower = p.power; }
   if (!s.shove || !e) return; delete s.shove; e.stagger = NEXT.daze; if (twist(s, 'next') === 0) e.slow = Math.max(e.slow, NEXT.trap); if (!FOES[e.id].boss) e.hp = Math.round(e.maxHp * NEXT.hurt); }
 /** What he has done outside a fight that teaches a skill. Asked whenever the depths are. */
 export function earned(s: State, ev: Event[]) {
@@ -278,7 +277,7 @@ function boiled(s: State, f: Fighter, e: Enemy, blade: number, left: Status[]): 
   return amount;
 }
 /** Also On Fire: seconds he burns, the share of his health it costs each second, and how long whatever touches him burns. */
-export const ALIGHT = { time: 10, cost: 0.015, catch: 4 }, LIT = 100, BURNT = 10, FISHED = 20;
+export const ALIGHT = { time: 10, cost: 0.015, catch: 4 }, LIT = 100, FISHED = 20;
 /** The foe catches from him. */
 function catches(s: State, e: Enemy) { e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, might(s) * 0.55); e.burn = Math.max(e.burn, ALIGHT.catch); }
 /** A blow of the foe's has landed on him. */
@@ -291,8 +290,7 @@ export function fell(s: State, e: Enemy, ev: Event[]) {
   if (WEAPONS[s.kit.hand as keyof typeof WEAPONS]?.grip === 'two') did(s, 'spin', ev);
   if (e.burn > 0 && (f.rat ?? 0) > 0 && (e.glue ?? 0) > 0) deed(s, 'blaze', ev);
   if (!(e.burn > 0)) return;
-  if (!s.learnt?.includes('pass') && (s.burnt = (s.burnt ?? 0) + 1) >= BURNT) { delete s.burnt; deed(s, 'pass', ev); }
-  if (f.slots.some((x) => x?.skill === 'pass')) s.handed = { power: e.burnPower, time: has(s, 'kept-warm') ? 10 : Math.max(3, e.burn), slow: twist(s, 'pass') === 0 ? e.slow : 0 };
+  if (has(s, 'pass-it-on')) s.handed = { power: e.burnPower, time: Math.max(3, e.burn) }; // a habit of the Arsonist drawer: bought, and at work while the drawer is open
 }
 
 /** Skills are found, not bought. What each of the ones points used to buy asks of him: violet moves that caught him, falls, weapons mended, foes finished two-handed, foes trapped, hauls away from the quay, digs, and seconds left alone. */

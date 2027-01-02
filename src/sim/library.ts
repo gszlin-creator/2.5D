@@ -62,7 +62,6 @@ Quick Stitches|snack|depth|||||Heals a fifth of his health.`,
   hob: ``,
   arson: `
 Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
-Pass It On|pass|deed|Finished ten burning foes|burn|burn|0:1|A foe that dies burning passes the fire to the next, at full strength.|Sharing is important.
 Also On Fire|alight|deed|Set a hundred foes alight|burn,low||0:1|He burns, and slowly loses health. His swings burn too, and whatever hits him catches fire.|This was planned.
 Put It Out|douse|deed|Gathered twenty times at Tallow Quay|wait|burn|0:1|Smothers the flames. The smoke makes the foe’s next two attacks miss.|I can explain.
 Everything Burns|blaze|deed|Won with the rat, the glue and a fire all going|burn|burn|0:2|Lights whatever is about: the rat, the glue, the kettle, the nails.|Well. That was everything.`,
@@ -178,6 +177,7 @@ Stuck Like This|He starts every fight already turned.|The medal fills half as fa
 Family Pride|Every block and every broken cast fills a quarter of his medal.||She would have been proud. Loudly.`,
   'arson': `
 Long Fuse|Any fire he starts burns for 4 seconds longer.||Patience. I have heard of it.
+Pass It On|A foe that dies burning passes the fire to the next, at full strength.||Sharing is important.
 Stand Well Back|Burns hurt twice as much.|Swings do half as much.|I prefer to stand back and enjoy it.`,
 };
 /** Passives with nothing to do until one of these skills is in the game. */
@@ -255,7 +255,7 @@ export function rumoursFor(known: string[], places: RegionId[]): string[] {
   return places.flatMap((place) => { const l = PAGES.filter((p) => !known.includes(p.id) && SKILLS[p.skill].rumour && siteOf(p)?.place === place).sort((a, b) => siteOf(a)!.depth - siteOf(b)!.depth); return l[0] ? [l[0].id] : []; });
 }
 /** A hidden drawer is on no page at all until something he did has opened it, or he has a skill that belongs there. */
-export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || (f === 'hob' && !!s.forms.length) || s.known.some((k) => PAGE[k]?.file === f);
+export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || (f === 'hob' && !!s.forms.length) || s.known.some((k) => PAGE[k]?.file === f) || s.unlocked.some((k) => FILE_OF[k] === f);
 /** A folder is reached once the passive it comes after is his. */
 const blocks = (s: Shelf, id: string): string | null => { const up = upOf(id); return !up ? null : upNext(s, up) < upTo(up, LIMBS[id].after) ? id : blocks(s, up); };
 export const reached = (s: Shelf, id: string) => !blocks(s, id);
