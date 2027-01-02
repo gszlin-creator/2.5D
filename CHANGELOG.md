@@ -4,9 +4,9 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.44 · Harder creeps, on trial · 2 Jan 2027
+## 0.44 · Harder creeps · 2 Jan 2027
 
-- Creeps are no longer fodder. Each has twice the health, hits three tenths softer and pays nearly twice as much, and a depth asks about half as many wins (3, 5, 8, then 10), so a depth takes about as long as before.
+- Creeps are no longer fodder. Each has half as much health again, hits three tenths softer and pays two fifths more. A depth asks about half as many wins (3, 5, 8, then 10), so depths go by a little faster than before.
 - From depth 10 every creep of a place shares one trait, said as it arrives, kept as a seal under its name, and shown as a small sign over its head where there is room:
   - Tithe Chapel, Armoured: blades and fists do a quarter less, fire a little more.
   - Drowned Undercroft, Damp: fires on it burn down twice as fast.
