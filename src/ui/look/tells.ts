@@ -37,7 +37,9 @@ export function tellFoe(box: HTMLElement, s: State, on: Seal[]) {
 export function tellBoss(box: HTMLElement, moves: { kind: 'heavy' | 'channel'; name: string; met: boolean }[], tricks: { name: string; hint: string }[] = []) {
   const line = box.querySelector('small'); if (!line) return; const key = moves.map((m) => `${m.kind}${+m.met}`).join(' ') + tricks.map((t) => t.name).join(); if (line.dataset.k === key) return;
   line.dataset.k = key; line.querySelectorAll('i').forEach((e) => e.remove());
-  for (const m of moves) { const e = document.createElement('i'); e.className = `omen ${m.kind}${m.met ? ' met' : ''}`; e.textContent = `${m.kind === 'heavy' ? 'Red' : 'Violet'} ${m.met ? 'answered' : 'unanswered'}`; e.title = m.name; line.append(e); }
-  // what it has learnt down here, by name: the words for it are said once as it comes into view
-  for (const t of tricks) { const e = document.createElement('i'); e.className = 'omen trick'; e.textContent = t.name; e.title = t.hint; line.append(e); }
+  const say = (m: (typeof moves)[number]) => { const e = document.createElement('i'); e.className = `omen ${m.kind}${m.met ? ' met' : ''}`; e.textContent = `${m.kind === 'heavy' ? 'Red' : 'Violet'} ${m.met ? 'answered' : 'unanswered'}`; e.title = m.name; line.append(e); };
+  // what he lacks first, then what it has learnt down here, the newest first: what there is no room for is left out whole, and was said as it came into view
+  moves.filter((m) => !m.met).forEach(say);
+  for (const t of [...tricks].reverse()) { const e = document.createElement('i'); e.className = 'omen met trick'; e.textContent = t.name; e.title = t.hint; line.append(e); }
+  moves.filter((m) => m.met).forEach(say);
 }

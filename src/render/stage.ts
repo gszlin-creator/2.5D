@@ -368,7 +368,7 @@ export class Stage {
   private inkAt = new THREE.Vector3();
   /** How a skill's medal looks on the counter: lent by whoever draws the counter. */
   medal: (id: SkillId) => HTMLCanvasElement | null = () => null;
-  private tricks = new Tricks(this.scene, { art: this.art, hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, dir: () => this.dir, eye: () => this.cam.position.clone(), turn: () => this.cam.quaternion, medal: (id) => this.medal(id), cue: (name, vol = 1) => cue(name, { vol }), shake: (n) => { this.shake = Math.max(this.shake, n); }, say: (words, who, good) => this.number(words, good ? 'heal' : 'word', who === 'hero' ? this.heroAt : this.foeAt, who === 'hero' ? 2 : Math.min(2.8, this.foe?.tall ?? 2)) });
+  private tricks = new Tricks(this.scene, { art: this.art, hero: () => this.heroAt, foe: () => this.mark, back: () => { const b = this.foe?.mesh.getObjectByName('back'), q = this.mark; return b ? b.getWorldPosition(q) : q.setY(q.y + 1.5); }, tall: () => this.foe?.tall ?? 1.5, dir: () => this.dir, eye: () => this.cam.position.clone(), turn: () => this.cam.quaternion, medal: (id) => this.medal(id), cue: (name, vol = 1) => cue(name, { vol }), shake: (n) => { this.shake = Math.max(this.shake, n); }, say: (words, who, good) => this.number(words, good ? 'heal' : 'word', who === 'hero' ? this.heroAt : this.foeAt, who === 'hero' ? 2 : Math.min(2.8, this.foe?.tall ?? 2)) });
   private later(t: number, f: () => void) { this.timers.push({ t: this.t + t, f }); }
   /** hard: takes over even from a skill he is in the middle of. */
   private play(name: HeroAnim, t: number, hard = false) { this.anim = { name, from: this.t, until: this.t + t }; this.hard = hard; }
@@ -552,7 +552,7 @@ export class Stage {
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 }; this.kept.nails = e?.nails ?? 0; this.kept.rat = (f?.rat ?? 0) > 0; const coming = (id: SkillId) => this.acts.some((a) => !a.shown && a.id === id); this.kept.glue = (e?.glue ?? 0) > 0 && !coming('glue'); this.kept.eggs = (e?.eggs ?? 0) > 0 && !coming('eggs');
     // the second of a Wrong Bottle is thrown as well, in time to land when the rules say it does
     const second = f?.second; if (!second || second.left > 0.4) this.lobbed = false; else if (!this.lobbed) { this.lobbed = true; this.toss('bottle', second.left, 0.9, 1); if (!this.busy()) this.play('fling', 0.45); }
-    this.tricks.state = { candles: e?.candles ?? -1, buried: f?.buried !== undefined, tide: !!e?.tide, rooted: !!f?.rooted, bark: e?.bark ?? 0, taken: !!f?.taken, debt: e?.debt ?? -1, mired: !!f?.mired };
+    this.tricks.state = { candles: e?.candles ?? -1, buried: f?.buried !== undefined, tide: !!e?.tide, rooted: !!f?.rooted, bark: e?.bark ?? 0, taken: f?.taken ? f.slots[f.taken.slot]?.skill : undefined, debt: e?.debt ?? -1, mired: !!f?.mired };
     this.kept.smoke = this.smoked && (e?.miss ?? 0) > 0; if (!this.kept.smoke) this.smoked = false; this.kept.alight = (f?.alight ?? 0) > 0 && !coming('alight'); if (s.handed) this.handing = true; this.found.state = { seed: e?.seed ? e.seed.size : -1, ringer: f?.ringer ?? 0, double: (f?.double ?? 0) > 0, plate: f?.plate ? f.plate.coins : -1, reels: e ? +(e.burn > 0) + +(e.slow > 0) + +(e.stagger > 0) : 0, roof: !!e?.roof, hands: e && e.slow > 0 ? e.hands ?? 0 : 0 };
     this.kept.boil = f?.slots.some((x) => x?.skill === 'kettle') ? Math.min(1, (f.kettle ?? 0) / KETTLE.full) : -1; this.drank = f?.bottle;
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it

@@ -183,7 +183,7 @@ function rootstag(): Model {
   });
   // a small grove that has not been told
   const grove = cases[0].joint([0.5, 0.56, -0.7]); for (const [x, z, h, r] of [[0, 0, 1.0, 0.36], [0.34, 0.3, 0.6, 0.24], [-0.24, 0.36, 0.42, 0.2]]) grove.limb([[x, -0.1, z], [x + 0.06, h * 0.5, z - 0.03], [x, h, z]], [0.085, 0.06, 0.05], tip).bar([x, h - 0.03, z], [x, h + 0.02, z], r * 0.86, r, gill, 1, 11).bar([x, h + 0.02, z], [x, h + r * 0.36, z], r, r * 0.66, cap, 1, 11).bar([x, h + r * 0.36, z], [x, h + r * 0.6, z], r * 0.66, r * 0.12, cap, 1, 11);
-  const thorax = body.joint([0, 0.06, 0.35]); const T = flesh(thorax, shell, [[0, 0.1, -0.35, 1.08, 0.78], [0, 0.16, 0.15, 1.22, 0.8], [0, 0.02, 0.65, 0.86, 0.6], [0, -0.06, 0.85, 0.5, 0.4]], { lump: 0.035, pitch: 3 }); coat(thorax, T, { n: 90, len: 0.34, w: 0.12, m: moss, u: [0.06, 0.62], q: [-1.4, 1.4], lift: 0.5, droop: 0.4, seed: 12 });
+  const thorax = body.joint([0, 0.06, 0.35]); thorax.name = 'back'; const T = flesh(thorax, shell, [[0, 0.1, -0.35, 1.08, 0.78], [0, 0.16, 0.15, 1.22, 0.8], [0, 0.02, 0.65, 0.86, 0.6], [0, -0.06, 0.85, 0.5, 0.4]], { lump: 0.035, pitch: 3 }); coat(thorax, T, { n: 90, len: 0.34, w: 0.12, m: moss, u: [0.06, 0.62], q: [-1.4, 1.4], lift: 0.5, droop: 0.4, seed: 12 });
   const head = b.head; flesh(head, horn, [[0, 0.02, -0.2, 0.5, 0.36], [0, 0.03, 0.22, 0.48, 0.32], [0, -0.05, 0.52, 0.3, 0.2]], {}); for (const s of [1, -1]) { head.ball([0.42 * s, 0.05, 0.26], [0.1, 0.09, 0.12], black); head.limb([[0.14 * s, -0.12, 0.45], [0.2 * s, -0.3, 0.62], [0.08 * s, -0.42, 0.66]], [0.06, 0.045, 0.015], horn); }
   // antlers: jaws in the beetle, roots in the vault, both at once here
   const jaws = [1, -1].map((s) => {

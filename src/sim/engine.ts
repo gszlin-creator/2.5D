@@ -235,7 +235,7 @@ export const ownedOf = (s: State): ItemId[] => s.things.filter((k) => ITEMS[k].p
 export const handOf = (s: State): ItemId => s.kit.hand;
 export const shapeOf = (s: State): WeaponId | undefined => ITEMS[s.kit.hand].shape;
 export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) || !!s.learnt?.includes(id) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
-export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0) && !tricks.gone(s.party[0], i);
+export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0) && !(s.mode === 'fight' && tricks.gone(s.party[0], i));
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
 export const twist = (s: State, id: SkillId) => (marks(s, id) >= TWIST_AT ? s.twists?.[id] : undefined);

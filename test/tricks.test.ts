@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, SKILL_IDS, type FoeId } from '../src/sim/data';
-import { type Event, type State, catchUp, hurt, makeEnemy, maxHp, newGame, stagger, step } from '../src/sim/engine';
-import { bigMoves, newTricks } from '../src/sim/advice';
+import { type Event, type State, catchUp, hurt, makeEnemy, maxHp, newGame, slotOpen, stagger, step } from '../src/sim/engine';
+import { bigMoves, doesNow, newTricks } from '../src/sim/advice';
 import { TRICK, TRICKS, castsAt, noteOf, tricksAt } from '../src/sim/tricks';
 import { slots } from './duel';
 
@@ -91,6 +91,14 @@ describe('what the bosses learn further down', () => {
     s.mile = 12; expect(newTricks(s, 'watchman')).toEqual([]);
     Object.assign(s, { place: 'pit', mile: 30 }); expect(bigMoves(s, 'toad').map((m) => m.name).sort()).toEqual(['Compound Interest', 'Repossession']);
     for (const t of Object.values(TRICKS)) { expect(t.hint.length).toBeLessThan(90); expect(t.hint).not.toMatch(/—/); }
+  });
+  it('the brief on a boss says what it does at the depth he would meet it', () => {
+    const s = newGame(1); Object.assign(s, { place: 'pit', mile: 15 }); const was = doesNow(s, 'toad'); expect(was.join()).not.toContain('Repossession');
+    s.mile = 30; const now = doesNow(s, 'toad'); expect(now.join()).toContain('Repossession'); expect(now.join()).toContain('Compound Interest'); expect(now.join()).not.toContain('enormous slap');
+    expect(doesNow(s, 'moth').join()).not.toContain('Thick Bark');
+  });
+  it('a skill the boss has is his again as soon as the fight is over', () => {
+    const s = meet('toad', 20, 'bonk'); s.party[0].taken = { slot: 0, left: 9, next: 9 }; expect(slotOpen(s, 0)).toBe(false); s.mode = 'down'; expect(slotOpen(s, 0)).toBe(true);
   });
   it('a fight saved before the tricks were written carries on', () => {
     for (const [b, mile] of [['watchman', 30], ['ferryman', 20], ['toad', 30], ['moth', 30]] as const) {

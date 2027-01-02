@@ -11,7 +11,7 @@ import { heldFor, shelfOf } from '../sim/shelf';
 import { errandLines, toTell } from '../sim/errands';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
 import { advise, bigMoves, newTricks } from '../sim/advice';
-import { noteOf } from '../sim/tricks';
+import { TRICKS, gone, noteOf } from '../sim/tricks';
 import { findsOf, fit, goTo, help, missing, nextFind, priceOf, rackOf, ripe, spare, treeOpen, TRICKS_AT, spotOf, want } from '../sim/engine';
 import { type Hands, type Part, Trades, foesMet, lacks, mendedSay, nameOf, standing, stock } from './trades';
 import { Dives } from './dives';
@@ -410,7 +410,7 @@ export class Panel {
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && STOPS_A[x.skill] === c.kind && slotOpen(s, i) && heldFor(s, x.skill))?.skill;
         title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
-        txt('castTip', skill ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
+        txt('castTip', skill ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : (c.trick && TRICKS[c.trick].warn) ?? (heavy ? 'This will hurt' : 'It is feeding on you'));
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
     }
@@ -425,17 +425,17 @@ export class Panel {
 
     const form = formOf(s), casting = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.discs.forEach((d, i) => {
-      const x = i && !form ? f.slots[i - 1] : null, m: MoveId | undefined = i && form ? FORM_RULES[form].moves[i - 1] : undefined, id = i ? m ?? x?.skill : s.form ?? undefined;
+      const lost = !!i && !form && s.mode === 'fight' && gone(f, i - 1), x = i && !form && !lost ? f.slots[i - 1] : null, m: MoveId | undefined = i && form ? FORM_RULES[form].moves[i - 1] : undefined, id = i ? m ?? x?.skill : s.form ?? undefined;
       const hide = i ? !!form && !m : !s.form; if (d.root.hidden !== hide) d.root.hidden = hide; if (hide) return;
-      const key = id ?? 'empty';
+      const key = id ?? (lost ? 'lost' : 'empty');
       if (d.key !== key) {
         d.key = key; d.root.innerHTML = (id ? burst() : '') + disc(id ?? null); d.root.querySelector('.disc')!.append(d.num); chips(d.root);
-        d.root.setAttribute('aria-label', !id ? 'Empty slot' : !i ? `Turn into the ${FORMS[s.form!].name}` : `Use ${m ? MOVES[m].name : SKILLS[id as SkillId].name} next`);
+        d.root.setAttribute('aria-label', lost ? 'Taken. Stagger the boss to get it back.' : !id ? 'Empty slot' : !i ? `Turn into the ${FORMS[s.form!].name}` : `Use ${m ? MOVES[m].name : SKILLS[id as SkillId].name} next`);
       }
       if (!i) { const k = `${Math.round((form ? f.turned! / FORM_RULES[form].time : (f.fury ?? 0) / 100) * 50) * 2}%`; if (d.root.dataset.k !== k) { d.root.dataset.k = k; d.root.style.setProperty('--k', k); } }
       const left = !i || !id ? 0 : m ? f.rested?.[m] ?? 0 : f.cds[id as SkillId] ?? 0, idle = !!x && !heldFor(s, x.skill), open = left <= 0.05 && !idle, full = !i || !id ? 1 : m ? MOVES[m].rest : restOf(s, id as SkillId);
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
-      const n = !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
+      const n = lost ? '!' : !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
       const c = casting, answer = !!c && !!id && open && !!i && ((!m && STOPS_A[id as SkillId] === c.kind) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
       const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}${x ? tellSkill(s, x.skill, on) : ''}`;
       if (d.root.className !== cls) d.root.className = cls;

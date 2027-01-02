@@ -19,15 +19,15 @@ export const TRICK = {
 };
 
 /** What the ribbon says of each before the first try, and while it holds in the fight. */
-export const TRICKS: Record<TrickId, { name: string; hint: string; note: string }> = {
-  sized: { name: 'Sized You Up', hint: 'Buries him to the neck. Block or break its next big move.', note: 'Buried. Block or break its next big move.' },
-  tide: { name: 'High Tide', hint: 'Fires go out and traps hold twice as long. Break it, or trap it.', note: 'The tide is in. No fire. Traps hold double.' },
-  repo: { name: 'Repossession', hint: 'Takes one of his four and uses it. Stagger it to get it back.', note: 'It has one of his skills. Stagger it.' },
-  roots: { name: 'Deep Roots', hint: 'Slows all his skills until it is alight. Break it, or burn it.', note: 'Rooted. Set it alight.' },
+export const TRICKS: Record<TrickId, { name: string; hint: string; note: string; /** On its banner as it winds up, when nothing he has answers it. */ warn?: string }> = {
+  sized: { name: 'Sized You Up', hint: 'Buries him to the neck. Block or break its next big move.', note: 'Buried. Stop its next big move.', warn: 'It is measuring him for a hole' },
+  tide: { name: 'High Tide', hint: 'Fires go out and traps hold twice as long. Break it, or trap it.', note: 'No fire. Traps hold double.', warn: 'The water is coming up' },
+  repo: { name: 'Repossession', hint: 'Takes one of his four and uses it. Stagger it to get it back.', note: 'It has one of his skills. Stagger it.', warn: 'It wants one of his skills' },
+  roots: { name: 'Deep Roots', hint: 'Slows all his skills until it is alight. Break it, or burn it.', note: 'Rooted. Set it alight.', warn: 'Something has hold of his ankles' },
   bells: { name: 'Ten Bells', hint: 'On the tenth toll he drops. A stagger relights three candles.', note: 'The bell is counting. Stagger it.' },
-  backwash: { name: 'Backwash', hint: 'Throws what is on it back at him. Break it, or cash in first.', note: 'It is about to throw it all back.' },
-  interest: { name: 'Compound Interest', hint: 'Every hit he lands adds to one red blow. Block it, or hit seldom and hard.', note: 'Every hit adds to the red blow.' },
-  bark: { name: 'Thick Bark', hint: 'A layer each time its fire goes out. Small hits bounce. Keep it burning, or hit hard.', note: 'Bark. Keep it burning, or hit hard.' },
+  backwash: { name: 'Backwash', hint: 'Throws what is on it back at him. Break it, or cash in first.', note: 'It is about to throw it all back.', warn: 'All of it is coming back' },
+  interest: { name: 'Compound Interest', hint: 'Every hit he lands adds to one red blow. Block it, or hit seldom and hard.', note: 'Every hit adds to the red blow.', warn: 'Everything he dealt, with interest' },
+  bark: { name: 'Thick Bark', hint: 'A layer each time its fire goes out. Small hits bounce. Keep it burning, or hit hard.', note: 'Bark. Burn it, or hit hard.' },
 };
 
 /** What a boss has that is not a move it winds up: it simply goes on. */
@@ -156,7 +156,7 @@ export function noteOf(f: Fighter, e: Enemy): string | null {
   if (e.candles !== undefined && e.candles <= 6) return `${e.candles} candles left. Stagger it.`;
   if (f.rooted) return TRICKS.roots.note;
   if (e.tide) return TRICKS.tide.note;
-  if (e.bark && !(e.burn > 0)) return TRICKS.bark.note;
+  if (e.bark && !(e.burn > 0)) return `${e.bark > 1 ? `${e.bark} plates` : 'A plate'} of bark. Burn it, or hit hard.`;
   if ((e.debt ?? 0) >= 8) return TRICKS.interest.note;
   return null;
 }
