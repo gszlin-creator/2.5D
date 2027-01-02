@@ -12,6 +12,7 @@ import { charge } from './frames/motion';
 import { goblin } from './goblin';
 import { feat, type Feat, type FeatAct, type FeatMove, FEATS, lifted, seated } from './form-acts';
 import { form, type FormId, FORMS, SKINS } from './goblin-forms';
+import { actFor, GIFTS, type Scene } from './gifts';
 import type { Looks } from './goblin-gear';
 import { LANDS, stepIn } from './goblin-moves';
 import { Figure } from './daub';
@@ -22,14 +23,14 @@ import { type Light, LOOKS } from './regions';
 import { ACTS, ANSWERS, type Showing, STROKES, paceFor } from './acts';
 import type { Clay } from './clay';
 import { type Model, type Pose } from './rig';
-import { laid, want } from './larder';
+import { here, laid, want } from './larder';
 import { cloth } from './wardrobe';
 import { Loose } from './loose';
 import type { Building } from './painted';
 import { type Nook, feet, useNook } from './shade';
 import { type Site, SITES } from './sites';
 import { FINDS, KEEPS, type SpotId } from '../sim/work';
-import { ITEMS } from '../sim/hoard';
+import { type ItemId, ITEMS } from '../sim/hoard';
 import type { FormId as RuleForm } from '../sim/cards';
 import { type Giant, GIANTS } from './giants';
 import { Studio } from './studio';
@@ -40,13 +41,13 @@ import { Ready, under } from './ready';
 import { BRUSHES, env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
-import { Found } from './found';
+import { Found, broughtBy } from './found';
 import { WAYS_TO_GATHER } from './goblin-gather';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
 /** The body for each form in the rules. */
 const BODY: Record<RuleForm, FormId> = { hob: 'hobgoblin', fomor: 'fomorelin' };
-type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'fish' | 'hook' | 'forage' | 'pluck' | 'hunt' | 'loose' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'peer' | 'taper' | 'chime' | 'hug' | 'ogle' | 'fish' | 'hook' | 'forage' | 'pluck' | 'hunt' | 'loose' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
@@ -195,12 +196,19 @@ export class Stage {
   /** Before the first picture: everything it is drawn with is made at once, side by side, while the loading page is up. */
   async light() {
     const { shaders } = this, id = this.foe || this.job ? null : this.soon[0]; if (id) { const b = this.solids.get(id) ?? this.body(id); b.ahead(Infinity); shaders.ask(under([b.mesh]), this.cam, this.scene); } // the first foe is seconds away
+    // and so may be whatever his four bring out
+    await here(broughtBy(this.four)); for (let g = this.found.prepare(this.four, Infinity); g !== false; g = this.found.prepare(this.four, Infinity)) if (g) shaders.ask(under([g]), this.cam, this.scene);
+    if (this.four.includes('shroom')) shaders.ask(under([this.second().mesh]), this.cam, this.scene);
     this.studio.ahead(shaders); shaders.ask(under([this.scene], this.away(this.site)), this.cam, this.scene); await shaders.done(); this.coat();
   }
   /** The surfaces of the world are painted once, as soon as there is something to paint them with. */
   private coated = false; private coat() { if (!this.coated) { paintSurfaces(this.gl); this.coated = true; } }
+  /** The skills he has with him, which decides what has to be made ready. */
+  private four: SkillId[] = []; private bring(s: State) { const four = s.party[0].slots.flatMap((x) => (x?.skill ? [x.skill] : [])); if (four.join() !== this.four.join()) { this.four = four; want(broughtBy(four)); } }
   private prepare() {
     if (!this.job || this.hurry) this.shaders.some();
+    if (!this.foe && !this.ghost && this.four.includes('shroom')) { this.shaders.later(under([this.second().mesh]), this.cam, this.scene); return; }
+    const brought = this.found.prepare(this.four, this.foe ? 2.5 : 4); if (brought) this.shaders.later(under([brought]), this.cam, this.scene); if (brought !== false) return;
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
     if (this.t > 1 && !this.near.has(this.soon[0]) && this.payoff.prepare(this.foe ? 2.5 : 4)) return;
     const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
@@ -343,6 +351,7 @@ export class Stage {
 
   /** Put things where a loaded save says they are, with no effects. */
   restore(s: State) {
+    this.bring(s);
     this.acts = []; this.ending = null; this.dying = null; this.billing = false; this.payoff.clear(); this.worker = s.level >= 3;
     const job = s.job && s.job !== 'fight' ? s.job : null, spot = job ? spotOf(s, job) : null, moved = spot !== this.spot; this.work = [...new Set([spotOf(s, 'forage'), spotOf(s, 'dig'), 'den', 'bell', ...this.maybe] as SpotId[])]; if (moved) { this.look.x = 0; this.shotAt = -9; this.turn = Math.PI / 2; }
     if (job) { if (moved) this.settleIn(job, spot); this.loads = s.worked?.dig ?? 0; this.site?.wear?.(this.loads, false); this.walking = false; this.ringX = null; if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; } this.timers = []; return; }
@@ -373,7 +382,7 @@ export class Stage {
     a.from = this.t; a.pace = ANSWERS.includes(a.id) ? 1 : paceFor(waiting); this.anim.until = Math.min(this.anim.until, this.hard ? this.anim.until : this.t);
     this.wind(a); const p = this.heroAt; if (a.gift) { const q = p.clone(); q.y += 2.1 * this.high; this.art.gather(q, GOLD, a.act.hit * a.pace, 14, 3); this.art.seal('toll', this.foeAt, 5.4, GOLD, 1.8, 1.9); this.art.punch(0, 0.85, a.act.hit * a.pace + 0.7); } p.x -= 0.2; this.number(a.gift ? ITEMS[a.gift].gives : SKILLS[a.id].name, 'call', p, 2.55);
   }
-  private reveal(a: Showing<Event>) { if (a.shown) return; a.shown = true; this.hit(a.id, a.amount, a.flare, 'cut', a.crit); this.tell(a.left); const next = a.after; a.after = []; this.emit(next); }
+  private reveal(a: Showing<Event>) { if (a.shown) return; a.shown = true; this.hit(a.id, a.amount, a.flare, 'cut', a.crit, a.gift); this.tell(a.left); const next = a.after; a.after = []; this.emit(next); }
   private acting() {
     for (const a of [...this.acts]) {
       if (a.from < 0 && !this.busy()) this.begin(a, this.acts.filter((x) => x.from < 0).length - 1);
@@ -460,7 +469,7 @@ export class Stage {
       if (e.t === 'cast' && e.move) { this.perform(e.move, [], e.time - 0.5); continue; }
       if (e.t === 'land' && e.move) { if (this.feat?.id === e.move) this.feat.amounts.push(...(e.hits ?? [])); else if (e.amount) this.hit('swing', e.amount, false, 'kick'); this.tell(e.left); continue; }
       if (e.t === 'cast') {
-        const a: Showing<Event> = { id: e.id, act: ACTS[e.id], from: -1, pace: 1, lit: this.raw.burn, held: this.raw.slow, landed: false, shown: false, amount: 0, flare: false, after: [], gift: e.gift };
+        const a: Showing<Event> = { id: e.id, act: actFor(ACTS[e.id], e.gift), from: -1, pace: 1, lit: this.raw.burn, held: this.raw.slow, landed: false, shown: false, amount: 0, flare: false, after: [], gift: e.gift };
         const l = evs.find((x) => x.t === 'land' && x.id === e.id); if (l?.t === 'land') Object.assign(a, { landed: true, amount: l.amount, flare: l.flare, crit: l.crit, left: l.left });
         this.emit(now.splice(0)); this.acts.push(a); if (ANSWERS.includes(a.id)) this.begin(a, 0); continue;
       }
@@ -532,6 +541,7 @@ export class Stage {
   /** Lasting conditions come from the state every frame, so they can never drift from the rules. */
   /** ahead: seconds since the rules last moved. They go in tenths of a second, and a body that moved with them would go in jerks. */
   setFight(s: State, ahead = 0) {
+    this.bring(s);
     const e = s.enemy, f = s.party[0]; if (s.form && !this.bodies.has(BODY[s.form]) && laid(SKINS[BODY[s.form]])) this.fetch(BODY[s.form]); this.become(s.form && (f.turned ?? 0) > 0 ? BODY[s.form] : null);
     this.honed = !!(f?.sharp || f?.keen);
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 }; this.kept.nails = e?.nails ?? 0; this.kept.rat = (f?.rat ?? 0) > 0; const coming = (id: SkillId) => this.acts.some((a) => !a.shown && a.id === id); this.kept.glue = (e?.glue ?? 0) > 0 && !coming('glue'); this.kept.eggs = (e?.eggs ?? 0) > 0 && !coming('eggs');
@@ -550,7 +560,8 @@ export class Stage {
   }
 
   /** The first two beats of a skill: what he is holding, and what leaves it. */
-  private wind({ id, act, pace, lit }: Showing<Event>) {
+  private wind({ id, act, pace, lit, gift }: Showing<Event>) {
+    const own = gift && GIFTS[gift]; if (own) { for (const [t, c, how] of own.beats) this.later(t * pace, () => cue(c, how)); own.wind(this.lend(pace)); return; }
     this.found.wind(id, act.hit, pace);
     const lamp = this.heroAt; lamp.y += 2.1 * this.high;  const time = act.hit * pace, at = (t: number, f: () => void) => this.later(t * pace, f), chest = () => { const q = this.heroAt; q.x += this.dir.x * 0.45 * this.high; q.z += this.dir.y * 0.45 * this.high; q.y += 0.9 * this.high; return q; };
     const paw = () => { const q = this.heroAt; this.spray(4, q.x - this.dir.x * 0.4, q.y + 0.1, q.z - this.dir.y * 0.4, DUST, 0.45, 2, 0.1, 0.45); }, over = () => { const q = this.heroAt; q.x -= this.dir.x * 0.35; q.z -= this.dir.y * 0.35; q.y += 1.75; return q; };
@@ -684,8 +695,9 @@ export class Stage {
     return top.on.localToWorld(top.at.clone());
   }
   /** The bad mushroom: a second him, a step nearer the foe, doing what he does. */
+  private second() { return (this.ghost ??= (() => { const f = new Figure(goblin()); f.hold(this.hand); f.u.tint.value.setRGB(0.85, 0.7, 1.15); f.mesh.visible = false; this.scene.add(f.mesh); return f; })()); }
   private double(facing: number, pose: Pose) {
-    const on = this.twin > 0; if (!on && !this.ghost) return; const g = this.ghost ??= (() => { const f = new Figure(goblin()); f.hold(this.hand); f.u.tint.value.setRGB(0.85, 0.7, 1.15); this.scene.add(f.mesh); return f; })();
+    const on = this.twin > 0; if (!on && !this.ghost) return; const g = this.second();
     g.mesh.visible = on; if (!on) return; if (this.worn && this.ghostWorn !== this.worn) { this.ghostWorn = this.worn; g.wear(this.looks); g.hold(this.hand); } const h = this.hero.mesh; g.mesh.position.copy(h.position); g.mesh.position.x += this.dir.x * 0.95; g.mesh.position.z += this.dir.y * 0.95 + 0.35; g.mesh.scale.copy(h.scale); g.mesh.rotation.copy(h.rotation); g.pose(facing, pose);
   }
   arm(hand: ArmId | 'fists') { if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
@@ -770,7 +782,7 @@ export class Stage {
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
     const from = this.heroAt, to = at ?? this.mark; from.y += 1.25 * this.high; from.x += this.dir.x * 0.25; from.z += this.dir.y * 0.25; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
-    const a = this.item(id, n); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: Math.max(0.05, time), arc, hot: id === 'bottle' || id === 'jar' }); a.mesh.visible = true; a.mesh.scale.setScalar(at ? 1 : 1.35);
+    const a = this.item(id, n); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: Math.max(0.05, time), arc, hot: id === 'bottle' || id === 'jar' || id === 'candle' }); a.mesh.visible = true; a.mesh.scale.setScalar(at ? 1 : 1.35);
   }
   private item(id: Prop, n: number) {
     const k = id + n; let a = this.items.get(k);
@@ -819,8 +831,9 @@ export class Stage {
   }
   /** A ring of dust, thrown out along the ground. */
   private ripple(p: THREE.Vector3, _c: THREE.Color, k: number) { this.art.dust(p, Math.round(12 + k * 8), 2.8 + k * 1.6, 0.17 + k * 0.06, DIRT, 0.9); }
-  private hit(id: SkillId | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut', crit?: Combo) {
+  private hit(id: SkillId | 'swing', amount: number, flare: boolean, move: HeroAnim = 'cut', crit?: Combo, gift?: ItemId) {
     const foe = this.foe, p = this.mark, h = this.heroAt, mid = foe ? Math.min(1.4, foe.tall * 0.5) : 0.8;
+    const own = gift && GIFTS[gift]; if (own) { if (own.lands) cue(own.lands); if (crit) cue('crit', { vol: 0.9 }); own.hit(this.lend(1), flare); if (foe && amount) this.counted(id, amount, crit); return; }
     sound.beats(landing(id, id === 'swing' && this.hand === 'fish' && !this.shape ? 'slap' : move, flare, crit));
     if (id !== 'swing') this.found.hit(id, flare);
     if (id === 'guard' || id === 'snack' || id === 'lean' || id === 'drink') return;
@@ -916,7 +929,20 @@ export class Stage {
     }
     if (id === 'change') { const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1.2 : 0.6, GOLD, 0.17); this.art.spit(m, this.dir.x, this.dir.y, flare ? 70 : 30, 5, GOLD); this.pulse(m, 0xffd060, flare ? 14 : 7); this.loose.spill('coin', m, flare ? 9 : 3, 3, 0, 1); this.shake = Math.max(this.shake, flare ? 0.4 : 0.2); if (flare) this.stop = 0.07; }
     if (id === 'frost') { this.jawed = true; const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += 0.3; this.art.star(m, 0.62, STEEL, 0.13); this.art.seal('crack', p, 2.4, SAND, 2, 0.3); this.art.dust(p, 11, 2.4, 0.2, DIRT, 0.7); this.loose.spill('rock', m, 5, 2, 0, 0.9); for (let i = 0; i < 16; i++) { const q = Math.random() * 6.28, v = 1.5 + Math.random() * 3; this.art.ember(m, Math.cos(q) * v, 1 + Math.random() * 3, Math.sin(q) * v, GOLD, 1.8, 0.4 + Math.random() * 0.3, 9); } this.art.punch(0.1); this.shake = Math.max(this.shake, 0.24); }
-    if (foe) { foe.flash(0xd8d0c0, (id === 'swing' ? 0.2 : 0.36) * (foe.giant ? 0.45 : 1));  this.number(amount, kindOf(id, foe.id, this.covered), p, mid + 0.7, { crit }); if (this.covered) { const m = p.clone(); m.y += mid; this.art.spit(m, this.dir.x, this.dir.y, id === 'swing' ? 8 : 22, 4, GOLD); this.loose.spill('coin', m, id === 'swing' ? 1 : 4, 2.4, 0, 0.8); } }
+    if (foe) this.counted(id, amount, crit);
+  }
+  /** The foe flinches, and is told what it cost. */
+  private counted(id: SkillId | 'swing', amount: number, crit?: Combo) {
+    const foe = this.foe, p = this.mark; if (!foe) return; const mid = Math.min(1.4, foe.tall * 0.5);
+    foe.flash(0xd8d0c0, (id === 'swing' ? 0.2 : 0.36) * (foe.giant ? 0.45 : 1)); this.number(amount, kindOf(id, foe.id, this.covered), p, mid + 0.7, { crit }); if (this.covered) { const m = p.clone(); m.y += mid; this.art.spit(m, this.dir.x, this.dir.y, id === 'swing' ? 8 : 22, 4, GOLD); this.loose.spill('coin', m, id === 'swing' ? 1 : 4, 2.4, 0, 0.8); }
+  }
+  /** What one of his gear's own skills is given to work with: see gifts.ts. */
+  private lend(pace: number): Scene {
+    return {
+      art: this.art, dir: this.dir, high: this.high, mid: this.foe ? Math.min(1.4, this.foe.tall * 0.5) : 0.8, pace, hero: () => this.heroAt, mark: () => this.mark, palm: () => this.him.kit.flask.getWorldPosition(new THREE.Vector3()),
+      at: (t, f) => this.later(t * pace, f), pulse: (p, c, k) => this.pulse(p, c, k), shake: (k) => { this.shake = Math.max(this.shake, k); }, stop: (t) => { this.stop = t; }, lunge: (k, leap) => { this.lunge = k; if (leap) this.leap = 1; },
+      toss: (id, time, arc) => this.toss(id, time, arc), paw: () => { const q = this.heroAt; this.art.dust(q, 3, 1.4, 0.12, DIRT, 0.5); }, flinch: () => this.foe?.flash(0xd8d0c0, 0.18),
+    };
   }
   /** The moment a piece of work pays. */
   private hauled(job: WorkId, amount: number) {

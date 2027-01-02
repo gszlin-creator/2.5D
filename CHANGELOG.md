@@ -4,6 +4,64 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.38 · What grows in the Rootvault · 2 Jan 2027
+
+- Five skills to find in the Rootvault. Each is his the first time he gets that deep:
+  - Mild Pepper, depth 3: he eats it, and spits one quick fireball that sets the foe burning.
+  - Kindling, depth 5: one more log on a fire that is already going, so it burns longer and hotter.
+  - Bad Mushroom, depth 10: heals him, and for five seconds he sees double. So does the foe: there are two of him when he swings.
+  - Gone to Seed, depth 20: plants a seed in the foe and waters it. It grows as he lands blows and heals him a little each time, then opens into a great ugly flower and bursts. He bows.
+  - Dead Ringer, depth 30: a scarecrow in his coat and ears takes the foe's next two big blows for him.
+- Tantrum is now found in the Undercroft, at depth 10. Anyone who has it keeps it.
+- The rumours in the cabinet about these five, and what he says on finding them, are first drafts.
+
+To try: reach depth 5 in the Rootvault, put Mild Pepper and Kindling in his four and keep one fire going through a whole boss. Say whether you can see it getting hotter.
+
+## 0.37 · His oddities, on his sack and in his hand · 2 Jan 2027
+
+- The two oddities he has packed hang on the outside of his sack, in fights, at work, in Gloomreach and in the menus. All nine have a shape of their own.
+- Skills that come from his gear no longer borrow another skill's picture:
+  - Scrying Orb: he holds it up to his eye, then out at the foe.
+  - Chapel Candle: he lights the candle and throws that, not a bottle.
+  - Cracked Bell: he rings it over his head, where he used to pump the bellows.
+  - Jotunn Club: he swings the club itself, and the foe is struck with ice, where he used to drop an anchor.
+  - Penny Knuckles: six punches you can count, where he used to headbutt.
+  - Nearly a Knight: a run and a hug.
+  - Alchemist's Set: a long look through the goggles, where he used to sharpen his weapon.
+- Only looks and sounds change. What each skill does is the same.
+
+To try: in the Sack, pack the Cracked Bell and the Chapel Candle, then watch him from behind in a fight until each goes off. Say whether you can tell what is hanging on his sack at a glance.
+
+## 0.36 · What the Penny Pit is owed · 2 Jan 2027
+
+- Three new creeps, which gives the Pit its six, and every Deep has six and a boss for its first 30 depths:
+  - Petty Cash, from depth 3: a fat purse that hops. The clasp is its mouth and the tongue is a long receipt. Weak and quick, every bite is harder than the last, and it pays about double.
+  - Final Notice, from depth 12: a debt collector with a sealed envelope for a face. Violet, Interest: he stamps and stamps, takes the goblin's health and keeps it. Break it.
+  - Temporary Support, from depth 20: big, a mine frame that got up and left with the one piece of roof it was told to look after. Red, Not My Job: it lets go of the roof. Block it.
+- Loose Ceiling now turns up from depth 6.
+- Final Notice and Temporary Support leave bits for Souvenir: the small print holds a foe, a bit of ceiling staggers.
+
+To try: set the Penny Pit to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether Petty Cash reads as a purse at a glance.
+
+## 0.35 · Two more for the Undercroft · 2 Jan 2027
+
+- Two new creeps, which gives the Undercroft its six:
+  - Long Soak, from depth 12: a drowned man who never got out. The most health of any ordinary creep, and the slowest. Red, he throws up his arms and lets go: Belly Flop. Block it.
+  - Burial at Sea, from depth 20: big, a coffin walking home on other people's arms, with a shroud for a sail. The lid turns half of every blow until it is staggered, then it falls open, whoever is inside sits up, and everything lands. Red, it drops itself on him.
+- Each leaves its own bit for Souvenir: his chain holds a foe, and the lid burns.
+
+To try: set the Undercroft to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether you can tell at a glance when the lid is shut and when it is open.
+
+## 0.34 · The Tithe Chapel's congregation · 2 Jan 2027
+
+- Three new creeps, which gives the Chapel its six:
+  - Back Pew, from depth 6: he sat through so many sermons that the pew came up with him. Red, he turns round, backs up, and sits on the goblin. Block it.
+  - Evensong, from depth 12: a small chorister with a bowl haircut and one endless note. Violet, the jaw drops and the note comes out. Break it.
+  - Grotesque, from depth 20: big, and not a gargoyle. Blades do about half to it, skills and fire do more. Red, it takes off on one wing and comes down where he is standing.
+- Each leaves its own bit for Souvenir: a hymn book and a lump of roof stagger, a high note brings his other skills back sooner.
+
+To try: set the Tithe Chapel to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say which reads least well at a glance, and whether Back Pew sitting down is as funny as it should be.
+
 ## 0.33 · The last four agreed skills, and skills learnt by doing · 2 Jan 2027
 
 - Pass It On is a habit in the Arsonist drawer, one point, after Long Fuse: a foe that dies burning hands its fire to the next one, while that drawer is open.

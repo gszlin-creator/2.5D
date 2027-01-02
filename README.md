@@ -169,9 +169,9 @@ Four places, side by side, each with no bottom. How depth works is under Where h
 
 | Place | Creeps, one a depth from the start | Boss |
 | --- | --- | --- |
-| Tithe Chapel | Candle End, Last Bell, Holy Water | The Sexton (block) |
-| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
-| Penny Pit | The Canary, Night Shift, Loose Ceiling | The Takings |
+| Tithe Chapel | Candle End, Last Bell, Holy Water; Back Pew from 6, Evensong from 12, Grotesque from 20 | The Sexton (block) |
+| Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light; Long Soak from 12, Burial at Sea from 20 | The Undertow (break, then block) |
+| Penny Pit | The Canary, Night Shift, Petty Cash; Loose Ceiling from 6, Final Notice from 12, Temporary Support from 20 | The Takings |
 | Rootvault | Button, Old Bones, Side Salad; Straw Man from 6, Ripe from 12, Dragon Fruit from 20 | The Old Growth |
 
 A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. `test/depth.test.ts` holds them to it. Each place is to have six and a boss for its first 30 depths; the Rootvault has all of its own, in `src/render/garden.ts`.
@@ -238,6 +238,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 - `goblin-bones.ts` is his skeleton. It has sixteen named slots (both grips, hip, back, bag, crown, face, belt, shoulders, wrists, feet) for hanging things on him.
 - `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
 - `goblin-gear.ts` is his bags and the rag under everything. `wardrobe.ts` is his six sets of clothes, hat and coat together: each is a function in `SETS` that hangs pieces on his bones and may model a skin that bends with them. A set is made the first time he puts it on, even after he has been painted, and its skin is a file fetched beforehand (`cloth`). The gold shoulders, fur and crown his level earns (`goblin-trim.ts`) go with the Merchant's set only. What he holds is in `arms.ts`, one shape for each weapon in `sim/hoard.ts`; fist weapons are worn on both hands (`MITTS`). Look at any of it with `tools/goblin-view.html`.
+- `charms.ts` is the oddities from his sack: the two he has packed hang on the outside of it, and the orb, candle and bell come to his left hand while their skill goes off. `gifts.ts` is how each skill that comes from his gear looks and sounds (`GIFTS`): its moves, its timing, its effects and its cues. Gear that is not listed there still looks like the skill it borrows (`like` in `sim/hoard.ts`).
 - `goblin-trim.ts` is what his gear gains as it is improved. Each of the four slots changes how he looks at ranks 3, 9 and 18 (`LOOKS` in `data.ts`), with a line for each in `LOOK_NOTES`. Pieces are big and plain, because he is sixty pixels tall, and red, gold and green stay his colours.
 - `goblin-forms.ts` is what he can turn into: new flesh over the same skeleton, so every move works at once. `stage.become('hobgoblin')`, `stage.become('fomorelin')` and `stage.become(null)` switch it, looks only; `stage.fetch(id)` builds one ahead of time.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.

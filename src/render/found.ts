@@ -3,6 +3,8 @@ import type { SkillId } from '../sim/data';
 import type { Event } from '../sim/engine';
 import type { Fx } from './fx';
 import { type Prop, Thing, prop } from './props';
+import type { Clay } from './clay';
+import type { Model } from './rig';
 
 /* How the skills found in the depths look: what he takes out, what he does with it, and what it does to the foe. The stage says when and where and
    lends its paints; nothing here decides anything, and nothing here is drawn unless one of these skills is in use. */
@@ -17,6 +19,11 @@ interface Put { a: Thing; id: Prop; from: P; to: P; t: number; time: number; arc
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const FIRE = C(1, 0.55, 0.15), PURPLE = C(0.72, 0.42, 0.95), LEAF = C(0.5, 0.85, 0.3), MINT = C(0.55, 1, 0.75), PINK = C(0.95, 0.4, 0.65), WATER = C(0.45, 0.7, 0.95), STRAW = C(0.85, 0.72, 0.4), GOLD = C(1, 0.8, 0.3), STONE = C(0.6, 0.6, 0.66), DIRT = C(0.42, 0.34, 0.26);
 
+/** What each of them brings out, so that it can be made before he needs it. */
+const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'] };
+/** The names their files go by. */
+export const broughtBy = (four: SkillId[]) => four.flatMap((id) => (BRINGS[id] ?? []).map((p) => 'prop-' + p));
+
 export class Found {
   /** What the rules hold just now: the seed's size or -1, big blows the scarecrow will still take, and whether he sees double. */
   state = { seed: -1, ringer: 0, double: false, plate: -1, reels: 0, roof: false, hands: 0 };
@@ -24,7 +31,20 @@ export class Found {
   down = 0; private goal = 0;
   private puts: Put[] = []; private pool = new Map<Prop, Thing[]>(); private plant: Thing | null = null; private crow: Thing | null = null; private had = 0; private tilt = 0; private tray: Thing | null = null; private heap: Thing | null = null; private dark: Thing | null = null; private arms: Thing[] = []; private swung = 0; private mote = 0;
   constructor(private scene: THREE.Scene, private k: Tools) {}
-  private make(id: Prop) { const a = new Thing(prop(id)); a.mesh.visible = false; this.scene.add(a.mesh); return a; }
+/** A spare one if there is one, put by for him if nobody has asked yet. */
+  private make(id: Prop) { const a = this.spare.get(id) ?? this.begin(id); this.spare.delete(id); a.ahead(Infinity); return a; }
+  private begin(id: Prop) { const a = new Thing(this.drawn.get(id) ?? prop(id), true); this.drawn.delete(id); a.mesh.visible = false; this.scene.add(a.mesh); return a; }
+  private spare = new Map<Prop, Thing>(); private asked = new Set<Prop>(); private drawn = new Map<Prop, Model>();
+  /** Makes what his four will bring out, a few milliseconds at a time. What it has just finished, null while there is more to do, false once there is nothing left. */
+  prepare(four: SkillId[], ms: number): THREE.Group | null | false {
+    const id = four.flatMap((k) => BRINGS[k] ?? []).find((p) => !this.asked.has(p)); if (!id) return false;
+    const a = this.spare.get(id); if (!a) { if (this.pool.has(id)) { this.asked.add(id); return null; } 
+      // its file has to have come first
+      const m = this.drawn.get(id) ?? prop(id); this.drawn.set(id, m); if (!((m.root.userData.clay as Clay | undefined)?.ahead(ms) ?? true)) return null;
+      this.spare.set(id, this.begin(id)); return null;
+    }
+    if (!a.ahead(ms)) return null; this.asked.add(id); return a.mesh;
+  }
   /** Something shown for a while: from here to there in that time, then staying where it landed. */
   private put(id: Prop, from: P, to: P, time: number, o: Partial<Pick<Put, 'arc' | 'stay' | 'scale' | 'spin' | 'lean' | 'pop'>> = {}) {
     const free = (this.pool.get(id) ?? []).find((a) => !this.puts.some((q) => q.a === a)), a = free ?? this.make(id); if (!free) this.pool.set(id, [...(this.pool.get(id) ?? []), a]);

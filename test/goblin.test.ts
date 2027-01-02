@@ -1,3 +1,4 @@
+import type { ItemId } from '../src/sim/hoard';
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { goblin } from '../src/render/goblin';
@@ -9,7 +10,7 @@ import type { ArmId } from '../src/render/arms';
 
 /* Nothing on him may pass through anything else on him. Each part stands in as a rod with a thickness, a little thinner than the skin. */
 type V = [number, number, number];
-const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'stir', 'forage', 'pluck', 'hunt', 'loose', 'mend', 'hurt', 'down', 'dust', 'bow'];
+const ANIMS = ['idle', 'walk', 'scuttle', 'startle', 'stand', 'ready', 'cut', 'cutUp', 'jab', 'kick', 'charge', 'butt', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'pump', 'tantrum', 'guard', 'cast', 'haul', 'hone', 'fish', 'hook', 'dig', 'hammer', 'stir', 'forage', 'pluck', 'hunt', 'loose', 'mend', 'hurt', 'down', 'dust', 'bow', 'peer', 'taper', 'chime', 'hug', 'ogle'];
 const BARE = ['haul', 'dust', 'bow', 'fish', 'hook', 'dig', 'hammer', 'stir', 'forage', 'pluck', 'hunt', 'loose', 'mend'];
 function rods(b: Bones = skeleton()) {
   const list: [string, THREE.Object3D, V, V, number][] = [
@@ -61,9 +62,10 @@ function shape(tool: Joint) {
   return out;
 }
 /** How deep the tools in his hands go into him, and how far out of the picture they reach. */
-export function held(anim: string, frames = 24, weapon?: ArmId) {
-  const m = goblin(weapon && { weapon }), { list } = rods(m.bones), body = list.filter(([n]) => /^(trunk|head|sack|neckOf|thigh|shin|ear)/.test(n)), low = new Map<string, [number, number]>(), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3();
-  const tools = weapon ? [['blade', m.kit.blade.children.find((j) => j.visible)] as unknown as [string, Joint]] : Object.entries(m.kit).filter(([n, j]) => j instanceof THREE.Object3D && !['blade', 'lid', 'hung', 'lamp', 'thread', 'puff'].includes(n)) as [string, Joint][], shapes = new Map(tools.map(([n, j]) => [n, shape(j)]));
+export function held(anim: string, frames = 24, weapon?: ArmId, odd?: ItemId) {
+  const m = goblin(weapon && { weapon }); if (odd) { m.wear({ packed: [odd] }); m.pose({ t: 0, anim, k: 0.2, walk: 0, windup: 0, stun: 0, attack: 0 }); }
+  const { list } = rods(m.bones), body = list.filter(([n]) => /^(trunk|head|sack|neckOf|thigh|shin|ear)/.test(n)), low = new Map<string, [number, number]>(), p = new THREE.Vector3(), q = new THREE.Vector3(), l = new THREE.Line3();
+  const tools = odd ? [[odd, m.kit.odd!.out!]] as [string, Joint][] : weapon ? [['blade', m.kit.blade.children.find((j) => j.visible)] as unknown as [string, Joint]] : Object.entries(m.kit).filter(([n, j]) => j instanceof THREE.Object3D && !['blade', 'lid', 'hung', 'lamp', 'thread', 'puff'].includes(n)) as [string, Joint][], shapes = new Map(tools.map(([n, j]) => [n, shape(j)]));
   const note = (k: string, g: number, f: number) => { if (g < (low.get(k)?.[0] ?? 0)) low.set(k, [g, f]); };
   for (let f = 0; f < frames; f++) {
     m.pose({ t: f * 0.37, anim, k: f / (frames - 1), walk: (f / frames) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true);
@@ -95,6 +97,7 @@ for (const a of ['walk', 'scuttle']) test(`${a}: he runs with the blade ahead of
   const m = goblin(); for (let f = 0; f < 24; f++) { m.pose({ t: f * 0.04, anim: a, k: 0, walk: (f / 24) * Math.PI * 2, windup: 0, stun: 0, attack: 0 }); m.root.updateMatrixWorld(true); const way = new THREE.Vector3(0, 0, 1).transformDirection(m.kit.blade.matrixWorld); expect(way.z).toBeGreaterThan(0.4); expect(way.y).toBeGreaterThan(0.1); }
 });
 
+test('an oddity held up goes through nothing of his', () => { for (const [id, move] of [['orb', 'peer'], ['candle', 'taper'], ['bell', 'chime']] as const) expect(held(move, 24, undefined, id), id).toEqual([]); });
 test('he keeps his widest grin for when he is up to something, and never wears it through a beating', () => {
   const m = goblin(), open = (anim: string, glee = 0) => { let any = false; for (let k = 0; k <= 1; k += 0.05) { m.pose({ t: k, anim, k, walk: 0, windup: 0, stun: 0, attack: 0, glee }); any ||= m.bones.grin.visible; expect(m.bones.mouth.visible).toBe(!m.bones.grin.visible); } return any; };
   for (const a of ['idle', 'stand', 'walk', 'fish', 'dig', 'hammer', 'guard']) expect(open(a), a).toBe(false);
