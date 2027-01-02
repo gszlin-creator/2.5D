@@ -7,7 +7,7 @@ import {
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
-import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
+import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
 import * as agreed from './agreed';
 import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
@@ -53,6 +53,9 @@ export interface Fighter {
   wound?: boolean;
   /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
   rat?: number; snapped?: number;
+  /** The bottle he threw last, the kinds thrown in this fight, and the second of a Wrong Bottle on its way. */
+  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
+  bottle?: agreed.Bottle; kinds?: agreed.Bottle[]; second?: { bottle: agreed.Bottle; left: number; lamp: number; more?: number };
 }
 
 export interface Enemy {
@@ -76,7 +79,8 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
-  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Seconds the glue holds, whether it waits for a hit to stick, and the hit that will land again. Seconds the eggs slow its wind-up. */ glue?: number; gluey?: boolean; /** Hits the glue will still catch. */ coats?: number; again?: number; eggs?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
 
@@ -107,7 +111,7 @@ export interface State {
   /** Blows he has landed on foes in shells, for the skill that teaches. */
   shells?: number;
   /** Blows landed on a foe winding up, and big moves blocked, for the skills those teach. */
-  lows?: number; blocks?: number;
+  lows?: number; blocks?: number; thrown?: number; /** Foes finished with a Headbutt, for the skill that teaches, and whether a body is on its way into the next foe. */ butts?: number; shove?: boolean; /** Foes that fell burning and foes set alight, for the skills those teach, and the fire on its way to the next foe. */ lit?: number; /** Habits given to him without a point, so his points still add up. */ gifts?: number; /** What he has done so far towards each skill a deed teaches, and seconds he has been left alone. */ deeds?: Partial<Record<SkillId, number>>; alone?: number; handed?: { power: number; time: number };
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
@@ -227,7 +231,7 @@ export const might = (s: State) => base(s) * RANK ** grown(s);
 export const ownedOf = (s: State): ItemId[] => s.things.filter((k) => ITEMS[k].place === 'hand');
 export const handOf = (s: State): ItemId => s.kit.hand;
 export const shapeOf = (s: State): WeaponId | undefined => ITEMS[s.kit.hand].shape;
-export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
+export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) || !!s.learnt?.includes(id) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0);
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
@@ -248,7 +252,7 @@ export const giftIn = (s: State, spot: Spot): ItemId | null => { const id = s.ki
 /** Long fights turn against you, so out-healing a boss is not a plan. */
 export const rage = (e: Enemy) => 1 + 0.05 * Math.max(0, e.age - RAGE_AFTER);
 
-function rand(s: State): number {
+export function rand(s: State): number {
   s.seed = (s.seed + 0x6d2b79f5) | 0;
   let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -276,7 +280,7 @@ function spawn(s: State, ev: Event[]) {
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
     if (s.bossRun) Object.assign(f, { hp: maxHp(s), cds: {}, frenzy: 0, sharp: 0, keen: 0 });
-    agreed.fresh(f); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
+    agreed.fresh(f); agreed.arrive(s, s.enemy); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
   }
   opening(s, s.enemy);
   ev.push({ t: 'spawn', id });
@@ -390,7 +394,7 @@ function made(s: State, f: Fighter, e: Enemy, move: MoveId, manual: boolean, ev:
 }
 
 function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) {
-  const e = s.enemy!, time = SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers') ? 0
+  const e = s.enemy!, time = (SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers')) || agreed.instant(s, id) ? 0
     // standing still cannot be hurried, and a foe that cannot move does not need waiting for
     : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast / haste(f, s);
   f.cds[id] = restOf(s, id) * (f.begun?.includes(id) ? 1 : ate(s, 'omelette') ? 0 : placeLevel(s, id) >= BREAK_AT.ready ? 0.5 : 1); f.begun = [...(f.begun ?? []), id];
@@ -398,7 +402,7 @@ function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) 
   ev.push({ t: 'cast', id, time });
 }
 
-function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
+export function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
   amount *= has(s, 'sore-loser') ? 2 / 3 : 1; const heal = Math.max(0, Math.round(Math.min(maxHp(s) - f.hp, amount)));
   if (has(s, 'crust')) f.crust = Math.min(maxHp(s) * 0.15, (f.crust ?? 0) + Math.max(0, amount - heal));
   f.hp += heal; if (heal > 0) ev.push({ t: 'heal', amount: heal });
@@ -467,7 +471,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
     case 'sharpen': break;
     case 'snack': mend(s, f, full * 0.2 * (tw === 0 && f.hp < full / 2 ? 1.5 : 1), ev); if (has(s, 'double-stitch')) f.stitch = 4; if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
   }
-  if (amount) { amount += agreed.driven(e, id, blade); agreed.caught(s, e, ev); }
+  if (amount) { amount += agreed.driven(e, id, blade); agreed.caught(s, e, ev); } agreed.after(s, f, e, id, amount, ev);
   if (kind === 'Tinkering' && has(s, 'spare-parts')) hurry(f, id, 1);
   if (kind === 'Brawling' && amount) { e.opened = true; f.grudge = 0; if (has(s, 'follow-through')) f.follow = true; }
   f.last = kind; if (amount && has(s, 'walking-wounded')) leech(s, f, amount);
@@ -480,7 +484,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
   if (e.burn > was.burn && ate(s, 'cap')) e.burn += 4;
   const left: Status[] = [];
   if (e.hp > 0) {
-    left.push(...more);
+    for (const m of more) if (!left.includes(m)) left.push(m); // never the same label twice
     if (e.burn > 0 && !was.burn) left.push('burning'); else if (e.burn > 0 && e.burnPower > was.power * 1.5) left.push('hotter');
     if (e.slow > 0 && !was.slow) left.push('trapped');
     if ((e.blind ?? 0) > was.blind) left.push('blinded');
@@ -659,7 +663,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     if (amount >= f.hp && !e.held && works(s, 'string')) { e.held = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
     if (has(s, 'grudge')) f.grudge = (f.grudge ?? 0) + 1;
     stoke(s, f, 'fomor', 9 + 90 * amount / maxHp(s));
-    f.hp -= amount; if (e.blind) e.blind--;
+    f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e);
     if (worksOn(s).includes('tacks')) ev.push({ t: 'spike', amount: hurt(e, amount * 0.2 * hardOf(s), 'blade') });
     return amount;
   };
@@ -673,7 +677,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   for (let i = 0; i < e.next.length; i++) e.next[i] -= dt;
   if (e.cast) {
     const c = spec.casts[e.cast.i], was = e.cast.left;
-    e.cast.left -= dt;
+    e.cast.left -= dt * agreed.windup(e);
     if (c.kind === 'channel' && Math.floor(was / 0.5) !== Math.floor(Math.max(0, e.cast.left) / 0.5)) {
       const amount = take((e.dmg * c.mult) / (c.time / 0.5), soft(s));
       if (!e.miss) e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.012));
@@ -690,7 +694,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
         if (belly) { f.belly = 0; ev.push({ t: 'spike', amount: hurt(e, might(s) * 9, 'crush') }); stagger(s, e, false, ev); }
         if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); agreed.blockedBig(s, e, ev); }
       }
-      e.swing = Math.max(e.swing, 1); agreed.over(e);
+      e.swing = Math.max(e.swing, 1); agreed.over(e); if (c.kind === 'channel') agreed.did(s, 'sand', ev);
     }
     return;
   }
@@ -724,7 +728,7 @@ export function blowIn(e: Enemy): number {
   if (e.cast && FOES[e.id].casts[e.cast.i].kind === 'channel') return 9;
   for (let n = 1; n < 90; n++) {
     const dt = TICK * (slow > 0 ? 0.6 : 1); slow -= TICK;
-    if (e.cast) { if ((left -= dt) <= 1e-6) return n * TICK; continue; }
+    if (e.cast) { if ((left -= dt * agreed.windup(e)) <= 1e-6) return n * TICK; continue; }
     for (let i = 0; i < next.length; i++) if ((next[i] -= dt) <= 0) return 9;
     if ((swing -= dt) <= 0) return n * TICK;
   }
@@ -754,6 +758,7 @@ function quiet(s: State, job: 'forage' | 'dig', ev: Event[]) { const what = job 
 const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 
 function win(s: State, e: Enemy, ev: Event[]) {
+  agreed.fell(s, e, ev);
   pockets(s, ev);
   const r = FOES[e.id].reward;
   const gold = Math.round(paid(s.mile) * r * (works(s, 'merchant') ? 1.15 : 1) * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold') * (ate(s, 'chowder') ? 1.25 : 1));
@@ -792,6 +797,7 @@ function win(s: State, e: Enemy, ev: Event[]) {
 
 /** Whatever the depths he has reached have to teach him. */
 export function found(s: State, ev: Event[]) {
+  agreed.earned(s, ev);
   for (const k of SKILL_IDS) { const at = SKILLS[k].at, d = at && s.dives[at.place]; if (at && d && (isLanding(at.depth) ? d.land >= at.depth : d.deep >= at.depth)) deed(s, k, ev); }
 }
 /** Bosses are worth writing down. Nothing else he fights is. */
@@ -960,9 +966,9 @@ export function missing(s: State, boss: FoeId): { kind: Cast['kind']; skill: Ski
   for (const kind of new Set(FOES[boss].casts.map((c) => c.kind))) {
     const all = SKILL_IDS.filter((k) => STOPS_A[k] === kind); if (!all.length || all.some((k) => four.includes(k) && heldFor(s, k))) continue;
     const idle = all.find((k) => four.includes(k) && handFor(s.things, s.kit.hand, id(k))); if (idle) return { kind, skill: idle, how: 'hold' };
-    // one that suits what he is holding, then one he has already, then whatever is the fewest points away
-    const far = (k: SkillId) => (unlocked(s, k) ? 0 : stepsLeft(shelf, id(k))), score = (k: SkillId) => (heldFor(s, k) ? 0 : 4) + (unlocked(s, k) ? 0 : 1 + far(k) + (far(k) > points(shelf) ? 4 : 0));
-    const can = all.filter((k) => handFor(s.things, s.kit.hand, id(k)) && (unlocked(s, k) || PAGE[id(k)].from === 'tree')).sort((a, b) => score(a) - score(b))[0];
+    // one that suits what he is holding, then one he has already, then one a deed would teach him
+    const far = (k: SkillId) => (unlocked(s, k) ? 0 : 1), score = (k: SkillId) => (heldFor(s, k) ? 0 : 4) + (unlocked(s, k) ? 0 : 1 + far(k) + (far(k) > points(shelf) ? 4 : 0));
+    const can = all.filter((k) => handFor(s.things, s.kit.hand, id(k)) && (unlocked(s, k) || PAGE[id(k)].from === 'deed')).sort((a, b) => score(a) - score(b))[0];
     if (can) return { kind, skill: can, how: unlocked(s, can) ? 'use' : 'learn' };
   }
   return null;
@@ -1071,7 +1077,7 @@ export function step(s: State): Event[] {
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;
     // losing to a boss costs him nothing
     if (!boss) back(s);
-    ev.push({ t: 'down', boss });
+    ev.push({ t: 'down', boss }); agreed.did(s, 'lean', ev);
   }
   return ev;
 }
@@ -1138,7 +1144,7 @@ export function tapForm(s: State): boolean { const f = s.party[0]; if (s.mode !=
 /** Ask for one of the form's own moves next. */
 export function tapMove(s: State, id: MoveId): boolean { const f = s.party[0], form = formOf(s); if (!form || !FORM_RULES[form].moves.includes(id) || (f.rested?.[id] ?? 0) > 0.5) return false; f.told = id; return true; }
 /** The bench has mended a weapon. What that costs is the bench's business. */
-export function mended(s: State, id: ItemId): boolean { if (!s.broken?.includes(id)) return false; s.broken = s.broken.filter((k) => k !== id); return true; }
+export function mended(s: State, id: ItemId): boolean { if (!s.broken?.includes(id)) return false; s.deeds = { ...s.deeds, straw: (s.deeds?.straw ?? 0) + 1 }; s.broken = s.broken.filter((k) => k !== id); return true; }
 
 export function setRule(s: State, slot: number, rule: Rule): boolean {
   const x = s.party[0].slots[slot];
@@ -1215,15 +1221,19 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   const ok = (p: Spot) => { const k = s.kit[p]; return !!k && !!ITEMS[k] && ITEMS[k].place === placeOfSpot(p) && s.things.includes(k); };
   s.kit = { hand: ok('hand') ? s.kit.hand : 'cleaver', wear: ok('wear') ? s.kit.wear : null, sack1: ok('sack1') ? s.kit.sack1 : null, sack2: ok('sack2') && s.kit.sack2 !== s.kit.sack1 ? s.kit.sack2 : null };
   for (const f of s.party) if (f.casting && ((f.casting.gift && !ITEMS[f.casting.gift]) || (f.casting.move && !MOVES[f.casting.move]))) f.casting = null;
+  // Pass It On was a skill that sat in his four and did nothing when used. It is a habit now: whoever learnt it has it bought for him, with the point, and the drawer open if there is room
+  if ((s.learnt as string[]).includes('pass')) { s.learnt = s.learnt.filter((k) => (k as string) !== 'pass'); delete (s.used as Record<string, number> | undefined)?.pass; delete (s.twists as Record<string, number> | undefined)?.pass; if (!s.cards?.includes('pass-it-on')) { s.cards = [...(s.cards ?? []), 'pass-it-on']; s.gifts = (s.gifts ?? 0) + 1; if (s.kept && s.kept.length < KEPT && !s.kept.includes('arson')) s.kept = [...s.kept, 'arson']; } }
   // a form used to be a card that cost a point. Whoever had one keeps it, and the point comes back
   s.forms = [...new Set([...(s.forms ?? []), ...(s.cards?.includes('hobgoblin') ? ['hob' as const] : []), ...(s.cards?.includes('fomorelin') ? ['fomor' as const] : [])])].filter((k) => FORM_RULES[k]);
+  // points bought skills once. Whoever bought one keeps it, and has the point back as well
+  s.learnt = [...new Set([...s.learnt, ...SKILL_IDS.filter((k) => SKILLS[k].card && s.cards?.includes(SKILLS[k].card!))])];
   // a card the cabinet no longer holds gives its point back
   s.cards = [...new Set(s.cards ?? [])].filter((k) => CARDS.has(k)); takeSteps(s);
   // two drawers kept open: a save from before starts with the two he has put most into
   s.kept = [...new Set(s.kept ?? firstKept(s.cards))].filter((f) => f in FILES).slice(0, KEPT);
   // and he is not still after something he has
   if (s.wanted && (!PAGE[s.wanted] || unlocked(s, PAGE[s.wanted].skill))) s.wanted = null;
-  if (s.cards.length > s.level - 1) s.cards = [];
+  if (s.cards.length > s.level - 1 + (s.gifts ?? 0)) s.cards = [];
   grow(s, []); if (s.form && !s.forms!.includes(s.form)) s.form = null; if (!s.form) for (const f of s.party) { delete f.turned; delete f.fury; }
   for (const f of s.party) { f.slots = f.slots.map((x) => (x && unlocked(s, x.skill) ? x : null)); if (f.queued && !unlocked(s, f.queued)) f.queued = null; }
   if (s.job && !JOBS[s.job]) s.job = 'fight';
@@ -1249,7 +1259,7 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
 
 /** Play out time away with the real rules, capped, and without starting boss fights. */
 export function catchUp(s: State, seconds: number): Away {
-  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, deep: diveOf(s).deep, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
+  s.alone = (s.alone ?? 0) + Math.max(0, seconds); const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, deep: diveOf(s).deep, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
   const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, depths: 0, grub: 0, scrap: 0, made: 0, notes: 0, found: [], learnt: [], rare: [], kept: [] };
   for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.made++; else if (e.t === 'rare') away.rare.push(e.id); else if (e.t === 'kept') away.kept.push(e.id); else if (e.t === 'thing') away.found.push(e.id); else if (e.t === 'learn') away.learnt.push(SKILLS[e.id].name); else if (e.t === 'level') away.learnt.push(...e.unlocked); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
   away.levels = s.level - from.level; away.depths = diveOf(s).deep - from.deep; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap; away.notes = (s.notes ?? 0) - from.notes;

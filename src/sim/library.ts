@@ -28,44 +28,43 @@ Tantrum|frenzy|depth||quick|||Swing, cast and recover 40% faster for 6 seconds.
 Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that from a burning foe.
 Hold My Drink|drink|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
 The Five Slaps|slaps|deed|Doctor Marrow’s manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
-Standing Very Still|still|tree||sharp||2:0|Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.|This is the difficult part.
-Run-Up|gale|tree|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
-Next, Please|boss|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
+Standing Very Still|still|deed|Left him alone for eight hours in all|sharp||2:0|Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.|This is the difficult part.
+Run-Up|run|depth|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
+Next, Please|next|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
   armed: `
 Rusty Nail|nail|always|Born with it|sharp|||A quick weak jab that leaves a nail in, up to five. The next Headbutt or heavy hit drives them all in.|Free with every plank.
 Pot Lid|guard|always||stagger|||Blocks for a moment. Block a red cast to stagger the foe.|Dented by experts.
-Pocket Sand|sand|tree||stagger,soft||1.1:0|Breaks a violet cast and staggers the foe. Its next hit does 60% less.|Locally sourced.
+Pocket Sand|sand|deed|Was caught by three violet moves|stagger,soft||1.1:0|Breaks a violet cast and staggers the foe. Its next hit does 60% less.|Locally sourced.
 Low Blow|low|deed|Hit foes ten times as they wound up a big move|||1.1:1|Three times as hard while the foe is winding up a big move. It does not stop the move.|It was left unattended.
 Souvenir|keep|deed|Blocked ten big moves|||1.1:2|After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.|Something to remember you by.
-Last Straw|straw|tree||quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
-Lean On It|lean|tree||soft,sharp||2:1|Blocks for a moment, a red cast included. His next swing hits four times as hard.|I am not hiding. I am resting.
-Timber|timber|tree|||trap,stagger|2:2|A slow, enormous overhead blow. On a trapped or staggered foe it lands at once.|Mind your everything.
-Round and Round|spin|tree||||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|I would like to get off.
+Last Straw|straw|deed|Mended three broken weapons|quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
+Lean On It|lean|deed|Fell five times|soft,sharp||2:1|Blocks for a moment, a red cast included. His next swing hits four times as hard.|I am not hiding. I am resting.
+Timber|timber|deed|Dug fifty times||trap,stagger|2:2|A slow, enormous overhead blow. On a trapped or staggered foe it lands at once.|Mind your everything.
+Round and Round|spin|deed|Finished fifty foes with a two-handed weapon|||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|I would like to get off.
 It’s Stuck|stuck|deed|Hit a foe in a shell ten times|sharp||2:4|Leaves his weapon in the foe for 6 seconds. No swings, but his other skills hit half as hard again. Then he wrenches it out.|It was like that when I got here.`,
   alchemy: `
 Lit Bottle|kindle|always||burn|||Throws burning lamp oil. The foe burns for 6 seconds.
-Glue Pot|sand|tree||trap||1:1|Holds the foe. The next hit sticks, and lands again when the glue gives.|Do not touch your face.
-Bad Eggs|puffed|foe|Beat The Canary twenty times|wait|burn|1:3|Slows the wind-up of a big move. On a burning foe they go off.|Laid some time ago.
-Wrong Bottle|kindle|deed|Threw three kinds in one fight|||1:4|Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.|They all had labels once.
-Swig|snack|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
+Glue Pot|glue|deed|Gathered fifty times away from Tallow Quay|trap||1:1|Holds the foe. The next hit sticks, and lands again when the glue gives.|Do not touch your face.
+Bad Eggs|eggs|foe|Beat The Canary twenty times|wait|burn|1:3|Slows the wind-up of a big move. On a burning foe they go off.|Laid some time ago.
+Wrong Bottle|wrong|deed|Threw three kinds in one fight|||1:4|Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.|They all had labels once.
+Swig|swig|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
   tinker: `
 Patched Bellows|gale|depth|||burn||Bursts any burn into one big flare.
 Jaw Trap|frost|depth||trap|||Traps the foe for 5 seconds. Everything it does is 40% slower.
 Sharpen|sharpen|boss|The Sexton|sharp||2:1|The next skill that does damage hits twice as hard.
 Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skills are ready 6 seconds sooner.
 Wind-Up Rat|rat|always|Born with it||quick||Gnaws at the foe until it winds down. Every other skill he uses winds it up again.|I did not build in the biting.
-Tripwire|wire|tree||stagger||1:1|Set in advance. When the foe starts a big move, it stops the move and staggers.|Watch your step. Or do not.
-Kettle|puffed|tree|||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
-Loose Screw|sharpen|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
+Tripwire|wire|deed|Trapped twenty-five foes|stagger||1:1|Set in advance. When the foe starts a big move, it stops the move and staggers.|Watch your step. Or do not.
+Kettle|kettle|deed|Cooked ten suppers||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
+Loose Screw|screw|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
   mend: `
 Quick Stitches|snack|depth|||||Heals a fifth of his health.`,
   hob: ``,
   arson: `
 Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
-Pass It On|gale|deed|Finished ten burning foes|burn|burn|0:1|A foe that dies burning passes the fire to the next, at full strength.|Sharing is important.
-Also On Fire|puffed|tree||burn,low||0:1|He burns, and slowly loses health. His swings burn too, and whatever hits him catches fire.|This was planned.
-Put It Out|clock|tree||wait|burn|0:1|Smothers the flames. The smoke makes the foe’s next two attacks miss.|I can explain.
-Everything Burns|boss|tree||burn|burn|0:2|Lights whatever is about: the rat, the glue, the kettle, the nails.|Well. That was everything.`,
+Also On Fire|alight|deed|Set a hundred foes alight|burn,low||0:1|He burns, and slowly loses health. His swings burn too, and whatever hits him catches fire.|This was planned.
+Put It Out|douse|deed|Gathered twenty times at Tallow Quay|wait|burn|0:1|Smothers the flames. The smoke makes the foe’s next two attacks miss.|I can explain.
+Everything Burns|blaze|deed|Won with the rat, the glue and a fire all going|burn|burn|0:2|Lights whatever is about: the rat, the glue, the kettle, the nails.|Well. That was everything.`,
   gem: ``,
 };
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -93,7 +92,7 @@ export const leaves = (p: Page): Seal[] => seals(p.gives), wants = (p: Page): Se
 /** The cast it stops, by the colour the foe shows. */
 export const stops = (p: Page): 'red' | 'violet' | null => (/violet cast/.test(p.text) ? 'violet' : /red cast|big move, it stops/.test(p.text) ? 'red' : null);
 /** Where the rule of thumb below is wrong. */
-const KIND: Record<string, Kind> = { 'low-blow': 'payoff', souvenir: 'payoff', bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
+const KIND: Record<string, Kind> = { 'low-blow': 'payoff', souvenir: 'payoff', 'run-up': 'payoff', 'also-on-fire': 'setup', 'put-it-out': 'answer', 'everything-burns': 'payoff', 'next-please': 'payoff', kettle: 'payoff', 'loose-screw': 'payoff', bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
 export const kindOf = (p: Page): Kind => KIND[p.id] ?? (SKILLS[p.skill].rules.includes('counter') ? 'answer' : wants(p).length ? 'payoff' : leaves(p).length ? 'setup' : SKILLS[p.skill].power === 'none' ? 'keep' : 'payoff');
 /** Who among a set of skills meets a seal on this one: those that want what it leaves, or leave what it wants. */
 export const meets = (p: Page, t: Seal, way: 'leaves' | 'wants', among: (string | null)[]) => among.filter((k): k is string => !!k && k !== p.id && !!PAGE[k]).map((k) => PAGE[k]).filter((q) => (way === 'leaves' ? wants(q) : leaves(q)).includes(t));
@@ -178,6 +177,7 @@ Stuck Like This|He starts every fight already turned.|The medal fills half as fa
 Family Pride|Every block and every broken cast fills a quarter of his medal.||She would have been proud. Loudly.`,
   'arson': `
 Long Fuse|Any fire he starts burns for 4 seconds longer.||Patience. I have heard of it.
+Pass It On|A foe that dies burning passes the fire to the next, at full strength.||Sharing is important.
 Stand Well Back|Burns hurt twice as much.|Swings do half as much.|I prefer to stand back and enjoy it.`,
 };
 /** Passives with nothing to do until one of these skills is in the game. */
@@ -247,13 +247,15 @@ export const spare = (s: Shelf) => s.points - s.unlocked.length;
 /** What foes and finds teach stays off every page until it is his. Only what points or levels bring can be seen coming. */
 export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || ((p.from === 'tree' || !!p.level) && open(s, p.file));
 /** What is sealed in a folder: found somewhere he can go, not his yet, and only the nearest one in each place. Nothing about it is given away but where, and what is said. */
+/** The skills points used to buy. Each is in plain sight from the start, with what he has to do for it. */
+export const ASKS: Record<string, string> = { 'pocket-sand': 'Be caught by three violet moves', 'lean-on-it': 'Fall five times', 'last-straw': 'Mend three broken weapons', 'round-and-round': 'Finish fifty foes with a two-handed weapon', tripwire: 'Trap twenty-five foes', 'glue-pot': 'Gather fifty times away from Tallow Quay', timber: 'Dig fifty times', 'standing-very-still': 'Leave him alone for eight hours in all' };
 export const sealedIn = (s: Shelf, folder: string) => s.rumours.filter((k) => folderOf(k) === folder).map((k) => PAGE[k]);
 /** The nearest thing still to be found in each of these places. */
 export function rumoursFor(known: string[], places: RegionId[]): string[] {
   return places.flatMap((place) => { const l = PAGES.filter((p) => !known.includes(p.id) && SKILLS[p.skill].rumour && siteOf(p)?.place === place).sort((a, b) => siteOf(a)!.depth - siteOf(b)!.depth); return l[0] ? [l[0].id] : []; });
 }
 /** A hidden drawer is on no page at all until something he did has opened it, or he has a skill that belongs there. */
-export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || (f === 'hob' && !!s.forms.length) || s.known.some((k) => PAGE[k]?.file === f);
+export const open = (s: Shelf, f: FileId) => !FILES[f].hidden || s.met.includes(f) || (f === 'hob' && !!s.forms.length) || s.known.some((k) => PAGE[k]?.file === f) || s.unlocked.some((k) => FILE_OF[k] === f);
 /** A folder is reached once the passive it comes after is his. */
 const blocks = (s: Shelf, id: string): string | null => { const up = upOf(id); return !up ? null : upNext(s, up) < upTo(up, LIMBS[id].after) ? id : blocks(s, up); };
 export const reached = (s: Shelf, id: string) => !blocks(s, id);
