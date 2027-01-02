@@ -10,6 +10,7 @@ import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } f
 import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
 import * as agreed from './agreed';
+import * as tricks from './tricks';
 import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
@@ -18,6 +19,7 @@ export interface Slot { skill: SkillId; rule: Rule }
 
 /** One fighter. `party` holds only the player today; companions can join as more of these. */
 export interface Fighter {
+  /** What a boss has done to him: src/sim/tricks.ts. */ buried?: number; taken?: { slot: number; left: number; next: number }; rooted?: boolean; mired?: number;
   slots: (Slot | null)[];
   hp: number;
   cds: Partial<Record<SkillId, number>>;
@@ -71,6 +73,7 @@ export interface Enemy {
   stagger: number;
   slow: number;
   age: number;
+  /** What the bosses do further down: src/sim/tricks.ts. */ tide?: number; candles?: number; toll?: number; bark?: number; debt?: number; wasSlow?: number; barkLit?: boolean; /** A hit has just met its bark: 1 knocked on it, 2 broke a plate. */ rang?: number;
   /** Hits landed in a row, for foes that get keener. blind: how many more of its hits are softened. */
   bites?: number;
   blind?: number;
@@ -196,7 +199,7 @@ export type Event =
   | { t: 'land'; id: SkillId; amount: number; flare: boolean; crit?: Combo; left?: Status[]; gift?: ItemId; move?: MoveId; /** What each hit of a move does. */ hits?: number[] }
   | { t: 'burn'; amount: number } | { t: 'bleed'; amount: number } | { t: 'heal'; amount: number }
   | { t: 'foeSwing'; amount: number; blocked: boolean; missed?: boolean }
-  | { t: 'foeCast'; name: string; kind: Cast['kind'] }
+  | { t: 'foeCast'; name: string; kind: Cast['kind'] } | { t: 'trick'; id: tricks.Told; n?: number; skill?: SkillId }
   | { t: 'foeHeavy'; amount: number; blocked: boolean; missed?: boolean }
   | { t: 'foeDrain'; amount: number } | { t: 'regrow'; amount: number }
   | { t: 'spike'; amount: number } | { t: 'wrench'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
@@ -232,7 +235,7 @@ export const ownedOf = (s: State): ItemId[] => s.things.filter((k) => ITEMS[k].p
 export const handOf = (s: State): ItemId => s.kit.hand;
 export const shapeOf = (s: State): WeaponId | undefined => ITEMS[s.kit.hand].shape;
 export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) || !!s.learnt?.includes(id) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
-export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0);
+export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0) && !tricks.gone(s.party[0], i);
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
 export const twist = (s: State, id: SkillId) => (marks(s, id) >= TWIST_AT ? s.twists?.[id] : undefined);
@@ -269,7 +272,7 @@ function opening(s: State, e: Enemy) {
 
 export function makeEnemy(id: FoeId, mile: number): Enemy {
   const f = FOES[id], by = toughness(id, mile), hp = Math.round(62 * by.hp * f.hp);
-  return { id, hp, maxHp: hp, dmg: 7 * by.dmg * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 };
+  return tricks.arrive({ id, hp, maxHp: hp, dmg: 7 * by.dmg * f.dmg, swing: f.swing, next: f.casts.map((c) => c.first), cast: null, burn: 0, burnPower: 0, stagger: 0, slow: 0, age: 0 }, mile);
 }
 
 function spawn(s: State, ev: Event[]) {
@@ -280,7 +283,7 @@ function spawn(s: State, ev: Event[]) {
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
     if (s.bossRun) Object.assign(f, { hp: maxHp(s), cds: {}, frenzy: 0, sharp: 0, keen: 0 });
-    agreed.fresh(f); agreed.arrive(s, s.enemy); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
+    agreed.fresh(f); tricks.fresh(f); agreed.arrive(s, s.enemy); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
   }
   opening(s, s.enemy);
   ev.push({ t: 'spawn', id });
@@ -290,7 +293,7 @@ function spawn(s: State, ev: Event[]) {
 export function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
   const shell = by === 'crush' ? 1 : FOES[e.id].shell?.[by === 'blade' ? 0 : 1] ?? 1;
   const k = shell * (e.stagger > 0 ? 1.35 : by === 'crush' ? 1 : FOES[e.id].hoard ?? 1);
-  const dealt = Math.max(1, Math.round(amount * k));
+  const dealt = tricks.through(e, Math.max(1, Math.round(amount * k)));
   e.hp -= dealt;
   return dealt;
 }
@@ -341,7 +344,7 @@ export function stagger(s: State, e: Enemy, manual: boolean, ev: Event[]) {
   e.stagger = (manual ? 4.5 : 2.5) + (FOES[e.id].hoard ? OPEN : 0) + +has(s, 'kick-them-down');
   if (has(s, 'family-pride')) stoke(s, s.party[0], s.form, 25);
   agreed.breaking(s, e); e.cast = null;
-  ev.push({ t: 'stagger', perfect: manual });
+  ev.push({ t: 'stagger', perfect: manual }); tricks.staggered(s.party[0], e, ev);
 }
 
 /* ---- Forms: the medal fills, he turns, and for a while he has only the form's own moves. His own skills go on resting. ---- */
@@ -562,8 +565,8 @@ export function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boole
 }
 
 function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
-  const h = haste(f, s), dt = TICK; agreed.tick(s, f, e, dt, ev);
-  for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - dt * h);
+  const dt = TICK, rest = tricks.tick(s, f, e, dt, ev), h = haste(f, s); agreed.tick(s, f, e, dt, ev);
+  for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - dt * h * rest);
   f.cover = Math.max(0, (f.cover ?? 0) - dt);
   if (f.stitch) { f.stitch = Math.max(0, f.stitch - dt); if (f.stitch < 1e-6) { f.stitch = 0; mend(s, f, maxHp(s) * 0.1, ev); } }
   if (has(s, 'scabs') && f.hp < maxHp(s) / 2) f.hp += maxHp(s) * 0.01 * dt;
@@ -573,7 +576,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   if ((e.stuck ?? 0) > 0) { e.stuck = Math.max(0, e.stuck! - dt); if (e.stuck < 1e-6) { e.stuck = 0; f.swing = 1; ev.push({ t: 'wrench', amount: hurt(e, e.wrench ?? 0, 'crush') }); if (e.hp > 0 && twist(s, 'stuck') === 1) stagger(s, e, false, ev); } }
   if ((f.dizzy ?? 0) > 0) { f.dizzy = Math.max(0, f.dizzy! - dt); return; }
   f.guard = Math.max(0, f.guard - dt); f.frenzy = Math.max(0, f.frenzy - dt);
-  f.swing -= dt * h;
+  f.swing -= dt * h; if (tricks.stuck(f)) f.swing = Math.max(f.swing, 0.3);
 
   if (f.casting) {
     f.casting.left -= dt;
@@ -653,7 +656,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   if ((e.bleed ?? 0) > 0) { const was = Math.ceil(e.bleed! - 1e-6); e.bleed = Math.max(0, e.bleed! - TICK); if (Math.ceil(e.bleed - 1e-6) < was) ev.push({ t: 'bleed', amount: hurt(e, e.bleedPower ?? 0, 'blade') }); }
   const form = formOf(s), dt = TICK * (e.slow > 0 ? 0.6 : 1) * (form && has(s, 'big-shadow') ? 0.75 : 1);
   e.slow = Math.max(0, e.slow - TICK);
-  if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; } e.hole = false;
+  if (e.stagger > 0) { e.stagger = Math.max(0, e.stagger - TICK); return; } e.hole = false; tricks.foe(f, e, ev); if (f.hp <= 0) return;
   const take = (raw: number, cut: number) => {
     if (e.miss) return 0;
     let amount = Math.max(1, Math.round(raw * rage(e) * cut * (e.blind ? 0.4 : 1) * (has(s, 'shell') ? 2 / 3 : 1) * ((f.cover ?? 0) > 0 ? 0.5 : 1) * (form ? FORM_RULES[form].takes : 1)));
@@ -688,12 +691,13 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
       if (c.kind !== 'heavy') missed();
       else {
         agreed.decoy(f, e); const blocked = f.guard > 0 && !f.drink;
-        const belly = !blocked && (f.belly ?? 0) > 0, amount = take(e.dmg * c.mult, (blocked ? 0.15 : belly ? 0.5 : 1) * soft(s) * (works(s, 'watchman') ? 2 / 3 : 1)), gone = missed(); pricked(amount);
+        const belly = !blocked && (f.belly ?? 0) > 0, amount = take(e.dmg * c.mult * tricks.owed(e, c), (blocked ? 0.15 : belly ? 0.5 : 1) * soft(s) * (works(s, 'watchman') ? 2 / 3 : 1)), gone = missed(); pricked(amount);
         ev.push({ t: 'foeHeavy', amount, blocked: blocked || belly, ...(gone && { missed: true }) });
         repay(amount);
         if (belly) { f.belly = 0; ev.push({ t: 'spike', amount: hurt(e, might(s) * 9, 'crush') }); stagger(s, e, false, ev); }
         if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); agreed.blockedBig(s, e, ev); }
       }
+      if (c.trick) tricks.after(s, f, e, c, c.kind === 'heavy' && f.guard > 0 && !f.drink, ev, () => rand(s));
       e.swing = Math.max(e.swing, 1); agreed.over(e); if (c.kind === 'channel') agreed.did(s, 'sand', ev);
     }
     return;
@@ -963,7 +967,7 @@ export type Next = { say: string; name: string; /** Back to pushing on. */ push:
 /** The first big move of a boss that nothing in his four answers, and the nearest skill that would. Asked after a loss, and never before one. */
 export function missing(s: State, boss: FoeId): { kind: Cast['kind']; skill: SkillId; how: 'hold' | 'use' | 'learn' } | null {
   const four = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : [])), shelf = shelfOf(s), id = (k: SkillId) => pageOf(k)!.id;
-  for (const kind of new Set(FOES[boss].casts.map((c) => c.kind))) {
+  for (const kind of new Set(tricks.castsAt(boss, tricks.bossDepth(s.mile)).map((c) => c.kind))) {
     const all = SKILL_IDS.filter((k) => STOPS_A[k] === kind); if (!all.length || all.some((k) => four.includes(k) && heldFor(s, k))) continue;
     const idle = all.find((k) => four.includes(k) && handFor(s.things, s.kit.hand, id(k))); if (idle) return { kind, skill: idle, how: 'hold' };
     // one that suits what he is holding, then one he has already, then one a deed would teach him
