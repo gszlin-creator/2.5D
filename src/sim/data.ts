@@ -282,7 +282,8 @@ export const NOTES: Record<FoeId, [string, string]> = {
 export const DOWN_NOTES = ['Lying down. Tactically.', 'The ground and I have reached terms.', 'Resting my face.'];
 
 /** It never comes up for air. Four places side by side: add one here and its look in src/render/regions.ts.
-    `foes` arrive one new face a depth, in this order; `later` is who joins them, and from what depth, one line for each; `boss` waits at the landings. */
+    `foes` arrive one new face a depth, in this order; `later` is who joins them, and from what depth, one line for each; `boss` waits at the landings.
+    A creep lives in one place and no other. Only Loose Ceiling and The Canary still help out in the Rootvault, until it has enough of its own. */
 export type RegionId = 'chapel' | 'undercroft' | 'pit' | 'rootvault';
 /** What a place is good for. It holds whether he is passing through or has gone back. */
 export type Perk = 'practice' | 'xp' | 'gold' | 'grub';
@@ -294,10 +295,10 @@ export const PERKS: Record<Perk, { text: string; by: number }> = {
 };
 export interface Region { id: RegionId; name: string; quip: string; perk: Perk; foes: FoeId[]; later?: Partial<Record<FoeId, number>>; boss: FoeId }
 export const REGIONS: Region[] = [
-  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial', 'knucklebone'], later: { wisp: 12 }, boss: 'watchman' },
-  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], later: { knucklebone: 12 }, boss: 'ferryman' },
-  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['knucklebone', 'crow', 'cap', 'spindle'], later: { cairn: 12, crab: 25 }, boss: 'toad' },
-  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['phial', 'cairn', 'crow', 'wisp'], later: { leechling: 12, cap: 25 }, boss: 'moth' },
+  { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial'], boss: 'watchman' },
+  { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], boss: 'ferryman' },
+  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['crow', 'cap', 'cairn'], boss: 'toad' },
+  { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['knucklebone', 'cairn', 'crow'], boss: 'moth' },
 ];
 
 /** Said the first time he reaches a depth. */

@@ -13,6 +13,14 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - In Places, the four he fights in are headed "The Deeps".
 
 To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
+## 0.27.1 · Each creep lives in one Deep · 2 Jan 2027
+
+- Blocked Drain and Leading Light stay in the Undercroft, Holy Water stays in the Tithe Chapel, and Old Bones now lives only in the Rootvault.
+- Loose Ceiling and The Canary, who belong to the Penny Pit, are still visiting the Rootvault. They go home when its own new creeps move in.
+- Doctor Marrow's first errand asks for ten Last Bells, since Old Bones is no longer near by when he asks. Anything already counted towards it still counts.
+- The Bag of Skulls still comes from Old Bones, so it is now found in the Rootvault.
+
+To try: go a few depths down in each place. Say if any creep still feels as if it wandered in from somewhere else, and whether the Chapel is quicker or duller without Old Bones.
 
 ## 0.27 · The game says what to do next · 2 Jan 2027
 
