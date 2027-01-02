@@ -2,7 +2,8 @@
 
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
   | 'coals' | 'skulls' | 'sharpen' | 'bite' | 'anchor' | 'rummage' | 'grave' | 'reel' | 'change'
-  | 'lean' | 'timber' | 'spin' | 'stuck' | 'slaps' | 'still' | 'drink' | 'wire';
+  | 'lean' | 'timber' | 'spin' | 'stuck' | 'slaps' | 'still' | 'drink' | 'wire'
+  | 'nail' | 'low' | 'keep' | 'straw' | 'rat';
 
 /** When the Merchant may use a skill on his own. Every skill rests on its own clock. */
 export type Rule = 'ready' | 'counter' | 'burning' | 'stagger' | 'trapped' | 'hurt';
@@ -81,6 +82,13 @@ export const SKILLS: Record<SkillId, Skill> = {
   still: { id: 'still', name: 'Standing Very Still', unlock: 0, card: 'standing-very-still', said: 'Nothing happened. Perfectly.', cd: 16, cast: 3, power: 'none', kind: 'Brawling', rules: ['ready', 'stagger', 'trapped'], text: 'Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.', quip: 'This is the difficult part.' },
   drink: { id: 'drink', name: 'Hold My Drink', unlock: 0, deed: 'Won a fight on his last tenth of health', said: 'I had him where he wanted me.', cd: 12, cast: 0, power: 'none', kind: 'Brawling', rules: ['counter', 'ready'], text: 'Takes the next hit in full, then pays back double what it cost him.', quip: 'Careful. It is nearly full.' },
   wire: { id: 'wire', name: 'Tripwire', unlock: 0, card: 'tripwire', said: 'The string was good for something.', cd: 24, cast: 0.5, power: 'none', kind: 'Tinkering', rules: ['ready'], text: 'Set in advance. When the foe starts a big move, it stops the move and staggers.', quip: 'Watch your step. Or do not.' },
+
+  // Agreed with George on 31 December. What each does is in agreed.ts; the seconds are set against the balance tests.
+  nail: { id: 'nail', name: 'Rusty Nail', unlock: 1, cd: 3, cast: 0.2, power: 'blade', kind: 'Armed', rules: ['ready', 'stagger'], text: 'A quick weak jab that leaves a nail in, up to five. The next Headbutt or heavy hit drives them all in.', quip: 'Free with every plank.' },
+  low: { id: 'low', name: 'Low Blow', unlock: 0, deed: 'Hit foes ten times as they wound up a big move', said: 'It was busy. I was not.', cd: 9, cast: 0.3, power: 'blade', kind: 'Armed', rules: ['counter', 'ready'], text: 'Three times as hard while the foe is winding up a big move. It does not stop the move.', quip: 'It was left unattended.' },
+  keep: { id: 'keep', name: 'Souvenir', unlock: 0, deed: 'Blocked ten big moves', said: 'A bit came off. I kept it.', cd: 6, cast: 0.4, power: 'blade', kind: 'Armed', rules: ['ready'], text: 'After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.', quip: 'Something to remember you by.' },
+  straw: { id: 'straw', name: 'Last Straw', unlock: 0, card: 'last-straw', said: 'It was going to break anyway. I chose when.', cd: 30, cast: 0.6, power: 'blade', kind: 'Armed', rules: ['ready', 'stagger', 'trapped'], text: 'Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.', quip: 'It was nearly broken anyway.' },
+  rat: { id: 'rat', name: 'Wind-Up Rat', unlock: 1, cd: 16, cast: 0.4, power: 'lantern', kind: 'Tinkering', rules: ['ready'], text: 'Gnaws at the foe until it winds down. Every other skill he uses winds it up again.', quip: 'I did not build in the biting.' },
 };
 /** What each of his ready answers stops: a red cast by blocking it, a violet one by breaking it. */
 export const STOPS_A: Partial<Record<SkillId, 'heavy' | 'channel'>> = { guard: 'heavy', lean: 'heavy', sand: 'channel' };
@@ -100,7 +108,7 @@ export const MARK_REST = 0.02;
 export const TWIST_AT = 3;
 
 /** Each twist changes what a skill does for the others. Plain bigger numbers do not belong here. */
-export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: string; text: string }]> = {
+export const TWISTS: Partial<Record<SkillId, [{ name: string; text: string }, { name: string; text: string }]>> = {
   bonk: [{ name: 'Second Opinion', text: 'After hitting a staggered foe, it is ready again in 2 seconds.' }, { name: 'Ringing Ears', text: 'The foe’s next hit does 60% less.' }],
   kindle: [{ name: 'Good Oil', text: 'Burns for 10 seconds, not 6.' }, { name: 'Cooped Up', text: 'Burns twice as hot on a trapped foe.' }],
   guard: [{ name: 'Spiked Lid', text: 'Whatever it blocks gets hurt.' }, { name: 'Quick Wrists', text: 'A block takes 3 seconds off your other skills’ rest.' }],
@@ -130,7 +138,7 @@ export const TWISTS: Record<SkillId, [{ name: string; text: string }, { name: st
 
 /** Who goes first when several are ready at the same moment: counters, healing, set-ups, then whatever pays them off.
     He knows this himself. In simulated fights the order almost never changed who won, so the player is not asked. */
-export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage'];
+export const FIRST: SkillId[] = ['guard', 'lean', 'sand', 'drink', 'wire', 'snack', 'reel', 'frost', 'kindle', 'coals', 'frenzy', 'grave', 'still', 'sharpen', 'stuck', 'gale', 'skulls', 'change', 'timber', 'bonk', 'anchor', 'slaps', 'bite', 'spin', 'rummage', 'rat', 'nail', 'keep', 'low', 'straw'];
 
 /** Levels at which each skill slot opens. */
 export const SLOT_LEVELS = [1, 1, 1, 1];

@@ -9,6 +9,7 @@ import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, 
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
 import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
+import * as agreed from './agreed';
 import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
@@ -50,6 +51,8 @@ export interface Fighter {
   nth?: number;
   /** He has just used a skill, and the next swing knows it. */
   wound?: boolean;
+  /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
+  rat?: number; snapped?: number;
 }
 
 export interface Enemy {
@@ -73,6 +76,7 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
 
@@ -102,6 +106,8 @@ export interface State {
   learnt?: SkillId[];
   /** Blows he has landed on foes in shells, for the skill that teaches. */
   shells?: number;
+  /** Blows landed on a foe winding up, and big moves blocked, for the skills those teach. */
+  lows?: number; blocks?: number;
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
@@ -270,14 +276,14 @@ function spawn(s: State, ev: Event[]) {
   for (const f of s.party) {
     Object.assign(f, { casting: null, queued: null, guard: 0, swing: 0.5, dizzy: 0, drink: false, heft: 0 });
     if (s.bossRun) Object.assign(f, { hp: maxHp(s), cds: {}, frenzy: 0, sharp: 0, keen: 0 });
-    f.asked = null; // what his gear still rests carries over from foe to foe, boss included
+    agreed.fresh(f); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
   }
   opening(s, s.enemy);
   ev.push({ t: 'spawn', id });
   if (has(s, 'stuck-like-this') && s.form && !s.party[0].turned) turn(s, s.party[0], ev);
 }
 
-function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
+export function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
   const shell = by === 'crush' ? 1 : FOES[e.id].shell?.[by === 'blade' ? 0 : 1] ?? 1;
   const k = shell * (e.stagger > 0 ? 1.35 : by === 'crush' ? 1 : FOES[e.id].hoard ?? 1);
   const dealt = Math.max(1, Math.round(amount * k));
@@ -303,6 +309,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
   // three seconds is a long time to stand there, so never with a big move on its way
   if (skill === 'still' && (f.echo || e.cast || e.next.some((n) => n < 3.2))) return false;
   if (skill === 'stuck' && (e.stuck ?? 0) > 0) return false;
+  if (agreed.mayUse(f, e, skill) === false) return false;
   switch (rule) {
     case 'ready': return true;
     // a twist that widens what counts for a skill widens its rule too
@@ -317,6 +324,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
       if (skill === 'guard' || skill === 'lean') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
       if (skill === 'sand') return c.kind === 'channel';
       if (skill === 'drink') return c.kind === 'heavy' && e.cast.left <= 1.2;
+      if (skill === 'low') return e.cast.left > SKILLS.low.cast + 0.15; // it has to land before the move does
       return true;
     }
   }
@@ -324,7 +332,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
 
 /** How much longer a foe lies open once what covered it is off. */
 const OPEN = 1.5;
-function stagger(s: State, e: Enemy, manual: boolean, ev: Event[]) {
+export function stagger(s: State, e: Enemy, manual: boolean, ev: Event[]) {
   e.stagger = (manual ? 4.5 : 2.5) + (FOES[e.id].hoard ? OPEN : 0) + +has(s, 'kick-them-down');
   if (has(s, 'family-pride')) stoke(s, s.party[0], s.form, 25);
   e.cast = null;
@@ -385,7 +393,7 @@ function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) 
     // standing still cannot be hurried, and a foe that cannot move does not need waiting for
     : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast / haste(f, s);
   f.cds[id] = restOf(s, id) * (f.begun?.includes(id) ? 1 : ate(s, 'omelette') ? 0 : placeLevel(s, id) >= BREAK_AT.ready ? 0.5 : 1); f.begun = [...(f.begun ?? []), id];
-  f.casting = { id, left: time, total: time, manual }; f.wound = true;
+  f.casting = { id, left: time, total: time, manual }; f.wound = true; agreed.wound(f, id);
   ev.push({ t: 'cast', id, time });
 }
 
@@ -398,7 +406,7 @@ function mend(s: State, f: Fighter, amount: number, ev: Event[]) {
 const leech = (s: State, f: Fighter, amount: number) => { f.hp = Math.min(maxHp(s), f.hp + Math.min(amount * 0.12, maxHp(s) * 0.02)); };
 
 /** Take time off the rest of his other skills. */
-const hurry = (f: Fighter, but: SkillId | null, seconds: number, only = SKILL_IDS) => { for (const k of only) if (k !== but && f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - seconds); };
+export const hurry = (f: Fighter, but: SkillId | null, seconds: number, only = SKILL_IDS) => { for (const k of only) if (k !== but && f.cds[k]) f.cds[k] = Math.max(0, f.cds[k]! - seconds); };
 /** Bring what he carries nearer to ready. */
 const sooner = (f: Fighter, seconds: number) => { for (const k in f.rests) f.rests[k as ItemId] = Math.max(0, f.rests[k as ItemId]! - seconds); };
 
@@ -412,8 +420,9 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
   const boost = f.sharp ? f.edge ?? 2 : 1, kind = SKILLS[id].kind, power = might(s) * boost * lift(s, f, e, id), blade = power, lamp = power, fire = has(s, 'stand-well-back') ? 2 : 1, long = has(s, 'long-fuse') ? 4 : 0, tw = twist(s, id);
   const full = maxHp(s), dazed = e.stagger > 0 || (id === 'bonk' && e.slow > 0 && has(s, 'not-fair')), lit = e.burn > 0, held = e.slow > 0;
   const was = { burn: e.burn, power: e.burnPower, slow: e.slow, blind: e.blind ?? 0, next: e.next[0], sharp: f.sharp ?? 0, frenzy: f.frenzy };
-  let amount = 0, flare = false;
+  let amount = 0, flare = false; const more: Status[] = [];
   switch (id) {
+    default: { const a = agreed.landed(s, f, e, id, blade, manual, ev, more); if (a) ({ amount, flare } = a); break; }
     case 'grave': case 'reel': case 'change': case 'skulls': case 'anchor': break; // these come with a weapon or out of the sack now, and give() has them
     case 'bonk': amount = hurt(e, blade * (dazed ? 6 : 3), 'blade'); if (tw === 0 && dazed) f.cds.bonk = Math.min(f.cds.bonk ?? 0, 2); if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
     case 'kindle': amount = hurt(e, lamp * 0.8, 'lantern'); { const one = lamp * 0.55 * fire * (tw === 1 && held ? 2 : 1); e.burn = (tw === 0 ? 10 : 6) + long; e.burnPower = lit && has(s, 'topped-up') ? Math.min(one * 3, Math.max(one, e.burnPower) + one * 0.6) : one; } break;
@@ -457,10 +466,11 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
     case 'sharpen': break;
     case 'snack': mend(s, f, full * 0.2 * (tw === 0 && f.hp < full / 2 ? 1.5 : 1), ev); if (has(s, 'double-stitch')) f.stitch = 4; if (tw === 1) e.blind = Math.max(1, e.blind ?? 0); break;
   }
+  if (amount) { amount += agreed.driven(e, id, blade); agreed.caught(s, e, ev); }
   if (kind === 'Tinkering' && has(s, 'spare-parts')) hurry(f, id, 1);
   if (kind === 'Brawling' && amount) { e.opened = true; f.grudge = 0; if (has(s, 'follow-through')) f.follow = true; }
   f.last = kind; if (amount && has(s, 'walking-wounded')) leech(s, f, amount);
-  if (amount && f.sharp) f.sharp--;
+  if (amount && f.sharp && id !== 'nail') f.sharp--; // an edge is not spent on a jab
   if (id === 'timber' && tw === 1) { f.sharp = 1; f.edge = 2; }
   if (id === 'sharpen') { f.sharp = tw === 0 ? 2 : 1; f.edge = (tw === 0 ? 1.85 : 2) + 0.5 * +has(s, 'proper-edge'); if (tw === 1) { f.keen = 4; f.keenBy = 2; } }
   if (id === 'rummage' && tw === 1) { f.sharp = 1; f.edge = 2; }
@@ -469,6 +479,7 @@ function land(s: State, f: Fighter, e: Enemy, id: SkillId, manual: boolean, ev: 
   if (e.burn > was.burn && ate(s, 'cap')) e.burn += 4;
   const left: Status[] = [];
   if (e.hp > 0) {
+    left.push(...more);
     if (e.burn > 0 && !was.burn) left.push('burning'); else if (e.burn > 0 && e.burnPower > was.power * 1.5) left.push('hotter');
     if (e.slow > 0 && !was.slow) left.push('trapped');
     if ((e.blind ?? 0) > was.blind) left.push('blinded');
@@ -503,7 +514,7 @@ function lift(s: State, f: Fighter, e: Enemy, id: SkillId) {
   return lodged * (own ? 0.5 : 1) * (k === 'Throwing' && has(s, 'warm-arm') && f.last === 'Throwing' ? 1.4 : 1);
 }
 /** Open a cut, or keep one open. A lighter one changes nothing, or it would keep a deep one going for ever. */
-const cut = (e: Enemy, seconds: number, power: number) => { if ((e.bleed ?? 0) > 0 && power < (e.bleedPower ?? 0)) return; e.bleedPower = (e.bleed ?? 0) > 0 ? Math.max(e.bleedPower ?? 0, power) : power; e.bleed = Math.max(e.bleed ?? 0, seconds); };
+export const cut = (e: Enemy, seconds: number, power: number) => { if ((e.bleed ?? 0) > 0 && power < (e.bleedPower ?? 0)) return; e.bleedPower = (e.bleed ?? 0) > 0 ? Math.max(e.bleedPower ?? 0, power) : power; e.bleed = Math.max(e.bleed ?? 0, seconds); };
 
 /** Whether this is a good moment for a gear skill. He never spends one on a foe that is nearly done. */
 function worthIt(s: State, f: Fighter, e: Enemy, spot: Spot, id: ItemId) {
@@ -525,7 +536,7 @@ function nextGift(s: State, f: Fighter, e: Enemy): { id: ItemId; manual: boolean
   return null;
 }
 /** What each gear skill does when it lands. */
-function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev: Event[]) {
+export function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev: Event[]) {
   const blade = might(s), big = blade, lamp = blade, left: Status[] = [], like = ITEMS[item].like!; let amount = 0, flare = false;
   const stop = (seconds: number, as: Status) => { e.stagger = Math.max(e.stagger, seconds + (manual ? 0.5 : 0)); if (e.cast) roped(s, f); e.cast = null; left.push(as); };
   switch (item) {
@@ -546,7 +557,7 @@ function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev:
 }
 
 function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
-  const h = haste(f, s), dt = TICK;
+  const h = haste(f, s), dt = TICK; agreed.tick(s, f, e, dt, ev);
   for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - dt * h);
   f.cover = Math.max(0, (f.cover ?? 0) - dt);
   if (f.stitch) { f.stitch = Math.max(0, f.stitch - dt); if (f.stitch < 1e-6) { f.stitch = 0; mend(s, f, maxHp(s) * 0.1, ev); } }
@@ -588,7 +599,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     stoke(s, f, 'hob', 7);
     // what is fitted to the rack. `hard` is 2 when it is all held together with string, and the weapon's own trick is the price
     const hard = hardOf(s), on = worksOn(s), fitted = (id: AlterId) => on.includes(id), own = (id: ItemId) => !rule(s, 'string') && works(s, id), every = (n: number) => f.nth! % n === 0, was = e.slow > 0;
-    let k = (f.heft || 1) * (f.keen ? f.keenBy ?? 2 : 1) * (own('tooth') && every(10) ? 3 : 1) * (has(s, 'fourth-time-lucky') && every(4) ? 3 : 1) * (f.follow ? 2 : 1) * (has(s, 'stand-well-back') ? 0.5 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1);
+    let k = (f.heft || 1) * (f.keen ? f.keenBy ?? 2 : 1) * (own('tooth') && every(10) ? 3 : 1) * (has(s, 'fourth-time-lucky') && every(4) ? 3 : 1) * (f.follow ? 2 : 1) * (has(s, 'stand-well-back') ? 0.5 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1) * agreed.swingBy(f);
     if (e.stagger > 0) { if (fitted('butcher')) k *= 1 + hard; if (fitted('rusty')) e.stagger += 0.25 * hard; }
     if (e.burn > 0) {
       if (fitted('hotiron')) for (const x of SKILL_IDS) if (f.cds[x]) f.cds[x] = Math.max(0, f.cds[x]! - 0.5 * hard);
@@ -607,7 +618,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     if (fitted('ringer') && every(8)) e.stagger = Math.max(e.stagger, 0.9 * hard);
     f.follow = false;
     const crit: Combo | undefined = f.keen || f.heft ? 'sharp' : undefined; if (f.keen) f.keen--;
-    const amount = hurt(e, might(s) * k, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) });
+    const amount = hurt(e, might(s) * k, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) }); agreed.caught(s, e, ev);
     if (has(s, 'walking-wounded')) leech(s, f, amount);
     if (f.heft && twist(s, 'lean') === 0 && e.hp > 0) e.stagger = Math.max(1, e.stagger); f.heft = 0;
     if (FOES[e.id].shell && !s.learnt?.includes('stuck') && (s.shells = (s.shells ?? 0) + 1) >= 10) { deed(s, 'stuck', ev); delete s.shells; }
@@ -676,7 +687,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
         ev.push({ t: 'foeHeavy', amount, blocked: blocked || belly, ...(gone && { missed: true }) });
         repay(amount);
         if (belly) { f.belly = 0; ev.push({ t: 'spike', amount: hurt(e, might(s) * 9, 'crush') }); stagger(s, e, false, ev); }
-        if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); }
+        if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); agreed.blockedBig(s, e, ev); }
       }
       e.swing = Math.max(e.swing, 1);
     }
