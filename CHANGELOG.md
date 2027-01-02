@@ -4,6 +4,19 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.44 · Harder creeps, on trial · 2 Jan 2027
+
+- Creeps are no longer fodder. Each has twice the health, hits three tenths softer and pays nearly twice as much, and a depth asks about half as many wins (3, 5, 8, then 10), so a depth takes about as long as before.
+- From depth 10 every creep of a place shares one trait, shown as a small sign over its head and said as it arrives:
+  - Tithe Chapel, Armoured: blades and fists do a quarter less, fire a little more.
+  - Drowned Undercroft, Damp: fires on it burn down twice as fast.
+  - Rootvault, Slippery: shrugs off the first trap or stagger of the fight.
+  - Penny Pit, Nasty: each blow it lands adds a second to the rest of one of his skills.
+- Bosses are as they were. Wins already made at a depth are kept.
+- Every number for this is in one place (src/sim/creeps.ts), and one switch there puts creeps back as they were.
+
+To try: fight at depth 12 or deeper in each of the four places and see whether a creep now feels like a small fight. Watch how long one lasts with your own gear, and whether the set you push with is the one you would stay with.
+
 ## 0.43.1 · Numbers that can be read · 2 Jan 2027
 
 - When several things are said over a foe in the same breath, a hit, a burn and "Burning hotter", they keep clear of each other. They used to start apart and then drift across one another.

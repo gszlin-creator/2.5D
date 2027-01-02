@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, type FoeId, REGIONS, type RegionId, SKILLS } from '../src/sim/data';
+import { FOES, type FoeId, REGIONS, type RegionId, SKILLS, killsFor } from '../src/sim/data';
 import { best, diveOf, foesAt, isLanding, metBy, openTo, placeOf, whereOf, winsFor } from '../src/sim/depth';
 import { type Event, type State, catchUp, challenge, dive, makeEnemy, maxHp, newGame, nextUp, setJob, settle, step } from '../src/sim/engine';
 
@@ -12,14 +12,14 @@ const deep = (o: Partial<State> = {}) => { const s = newGame(3); Object.assign(s
 
 describe('pushing', () => {
   it('takes him deeper by wins, and stops at a landing until its boss is beaten', () => {
-    const s = newGame(5), ev = win(s, () => s.bossReady); expect([s.mile, s.kills]).toEqual([5, 25 / 5]); expect(ev.filter((e) => e.t === 'kill')).toHaveLength(25);
+    const s = newGame(5), ev = win(s, () => s.bossReady); expect([s.mile, s.kills]).toEqual([5, killsFor(5)]); expect(ev.filter((e) => e.t === 'kill')).toHaveLength(5 * killsFor(5));
     win(s, () => (s.beaten?.cutpurse ?? 0) > 12); expect(s.mile).toBe(5); // he fights on there
     expect(openTo(s).map((r) => r.id)).toEqual(['chapel']); expect(challenge(s)).toBe(true); const end = win(s, () => s.mile === 6);
     expect(end).toContainEqual({ t: 'landed', depth: 5, opens: 'undercroft' }); expect(end.some((e) => e.t === 'notes')).toBe(true); expect(diveOf(s)).toEqual({ deep: 6, land: 5 }); expect(openTo(s).map((r) => r.id)).toEqual(['chapel', 'undercroft']);
   });
   it('has a landing at 5, 10 and every ten after', () => { expect(Array.from({ length: 45 }, (_, i) => i).filter(isLanding)).toEqual([5, 10, 20, 30, 40]); });
   it('catches up by single wins where he is far behind his best', () => {
-    const s = deep(); expect(best(s)).toBe(23); expect(winsFor(s)).toBe(20); dive(s, 'undercroft'); expect(winsFor(s)).toBe(1); dive(s, 'undercroft', 12); win(s, () => s.kills > 0 || (s.beaten?.hound ?? 0) > 2); expect(s.mile).toBe(12);
+    const s = deep(); expect(best(s)).toBe(23); expect(winsFor(s)).toBe(killsFor(23)); dive(s, 'undercroft'); expect(winsFor(s)).toBe(1); dive(s, 'undercroft', 12); win(s, () => s.kills > 0 || (s.beaten?.hound ?? 0) > 2); expect(s.mile).toBe(12);
   });
 });
 

@@ -114,7 +114,7 @@ describe('skills learnt from foes', () => {
     const s = newGame(); expect(equip(s, 1, 'coals')).toBe(false);
     let at = 0; const got: string[] = [];
     while (!got.includes('coals')) for (const e of step(s)) if (e.t === 'learn') { got.push(e.id); at = s.beaten!.cutpurse!; }
-    expect(got.sort()).toEqual(['coals', 'gale']); expect(at).toBe(SKILLS.coals.wins); expect(equip(s, 1, 'coals')).toBe(true);
+    expect(got.filter((k) => k !== 'low').sort()).toEqual(['coals', 'gale']); /* fights are longer now, so the deed for Low Blow may come first */ expect(at).toBe(SKILLS.coals.wins); expect(equip(s, 1, 'coals')).toBe(true);
     expect(run(s, 6000).some((e) => e.t === 'learn' && e.id === 'coals')).toBe(false);
   });
   it('spend an edge on the next skill that does damage, not on a heal', () => {
