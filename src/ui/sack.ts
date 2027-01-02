@@ -25,11 +25,10 @@ const SORTS = { best: 'Strongest', new: 'Newest', name: 'A to Z' } as const;
 type Sort = keyof typeof SORTS;
 type Tab = 'on' | 'left';
 const TABS: Record<Tab, string> = { on: 'Gear', left: 'Still out there' };
-/** Pictures of him: a row for each set and a column for each weapon. */
-const ROWS: (ItemId | null)[] = [null, 'merchant', 'watchman', 'knight', 'cook', 'smoke'], COLS = ['none', 'cleaver', 'spade', 'hook', 'sock', 'club', 'pick', 'fish', 'jotunn'];
 
 export interface Hands {
   get(): State; /** After a change: save it. */ keep(): void;
+  /** A picture of him as he is now, which keeps itself up to date. */ him(): HTMLCanvasElement;
   /** Back to the fight, unless it is in view already. */ close(): void; beside(): boolean;
   /** Start mending a weapon, or go and look for what that takes. */ mend(id: ItemId): void;
   /** What the bench has fitted to his weapons of this kind, by name. */ fitted(id: ItemId): string[];
@@ -94,8 +93,8 @@ export class Sack {
   /** Him, dressed, with his four places round him. */
   private him(b: HTMLElement, s: State) {
     for (const p of SPOTS4) for (const id of s.things!) if (ITEMS[id].place === placeOfSpot(p) && !s.broken?.includes(id)) this.gain(s, id, p); // tried out now, so they are known by the time he looks
-    const kit = s.kit!, m = make('<div class="k-mirror"><div class="k-flank"></div><div class="k-mid"></div><div class="k-flank"></div></div>'), sides = m.querySelectorAll('.k-flank'), row = Math.max(0, ROWS.indexOf(kit.wear)), col = Math.max(0, COLS.indexOf(kit.hand));
-    const sun = document.createElement('canvas'), h = halo(104); h.to(sun); sun.style.width = sun.style.height = `${h.w * 2}px`; m.querySelector('.k-mid')!.append(sun, make(`<div class="k-him" role="img" aria-label="The Merchant, dressed" style="--col:${col};--row:${row}"></div>`));
+    const kit = s.kit!, m = make('<div class="k-mirror"><div class="k-flank"></div><div class="k-mid"></div><div class="k-flank"></div></div>'), sides = m.querySelectorAll('.k-flank'), him = this.h.him(); him.classList.add('k-him'); him.setAttribute('role', 'img'); him.setAttribute('aria-label', 'The Merchant, dressed'); him.removeAttribute('aria-hidden'); him.style.width = `${him.width * 2}px`;
+    const sun = document.createElement('canvas'), h = halo(104); h.to(sun); sun.style.width = sun.style.height = `${h.w * 2}px`; m.querySelector('.k-mid')!.append(sun, him);
     SPOTS4.forEach((p, i) => {
       const id = kit[p], k = id && ITEMS[id], off = !!id && !!s.broken?.includes(id), fresh = p !== 'sack2' && [...this.marked].some((x) => ITEMS[x].place === placeOfSpot(p));
       sides[i < 2 ? 0 : 1].append(but(`bk-card lv2 k-spot${this.put === p ? ' bk-landed' : ''}`, `<span class="k-what">${SPOT_NAMES[p]}</span>${pic(id)}<b>${k ? k.name : 'Empty'}</b>${k ? off ? '<small class="bk-bad">Broken</small>' : `<small>${this.kind(k)} ${k.gives}</small>` : '<small>Room for one more</small>'}${fresh ? stud : ''}`, () => this.into(p, 'dive')));
