@@ -4,18 +4,18 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.31 · The last four agreed skills, and skills learnt by doing · 2 Jan 2027
+## 0.33 · The last four agreed skills, and skills learnt by doing · 2 Jan 2027
 
-- Pass It On (Arsonist, from finishing ten burning foes): a foe that dies burning hands its fire to the next one. Always on while it is one of his four.
+- Pass It On is a habit in the Arsonist drawer, one point, after Long Fuse: a foe that dies burning hands its fire to the next one, while that drawer is open.
 - Also On Fire (Arsonist, from setting a hundred foes alight): he burns for 10 seconds and slowly loses health. His swings burn, and whatever hits him catches fire.
 - Put It Out (Arsonist, from gathering twenty times at Tallow Quay): smothers the flames. The smoke makes the foe's next two attacks miss.
 - Everything Burns (Arsonist, from winning with the rat, the glue and a fire all going): lights the rat, the glue, the kettle and the nails.
 - Skills are found and habits are bought. The eight skills points used to buy now each ask for a deed, written on the card: Pocket Sand, Lean On It, Last Straw, Timber, Round and Round, Standing Very Still, Tripwire and Glue Pot.
 - Any of those eight he has bought already stays his, and the points come back to spend on habits.
 
-To try: open your own save and see that every skill is still there, with points to spend. Then set a creep alight, finish it with Pass It On worn, and watch the next one arrive burning. Use Put It Out on a burning boss and count the misses.
+To try: open your own save and see that every skill is still there, with points to spend. Then buy Pass It On, keep the Arsonist drawer open, finish a burning creep, and watch the next one arrive burning. Use Put It Out on a burning boss and count the misses.
 
-## 0.30 · Eight more skills: bottles, contraptions and charges · 2 Jan 2027
+## 0.32 · Eight more skills: bottles, contraptions and charges · 2 Jan 2027
 
 - Glue Pot (Alchemy, bought with points): holds the foe for 4 seconds. The next hit sticks, and lands a second time when the glue gives.
 - Bad Eggs (Alchemy, from beating The Canary twenty times): a big move takes twice as long to wind up through the smell. On a burning foe they go off.
@@ -29,6 +29,40 @@ To try: open your own save and see that every skill is still there, with points 
 - Only the four Arsonist skills are still to come from the list agreed on 31 December.
 
 To try: throw Glue Pot and follow it with Headbutt, and watch for the second hit when the glue gives. Put Lit Bottle and Bad Eggs together. Finish a creep with Next, Please and say whether you can follow where the body goes. Leave the Kettle to boil in a boss fight and say whether you can tell when it is ready.
+
+## 0.31 · The Rootvault has creeps of its own · 2 Jan 2027
+
+- Five new creeps, built from the sketches, each on a body from the library:
+  - Button, from the first depth: a small mushroom in a large tantrum. Harmless to begin with, and hits harder the longer it goes on.
+  - Side Salad, from depth 3: a flytrap served in its own bowl. It heals by half of what it bites.
+  - Straw Man, from depth 6: blades do about half to him, and fire and other skills do more. His crow sits on his hat and leaves whenever anything happens.
+  - Ripe, from depth 12: a blue cheese that eats with the gap somebody left. Slow and hard to get through. Beating it heals him.
+  - Dragon Fruit, from depth 20: big. Red, it spins right round and brings its tail across him. Violet, it spits its pips at him until he breaks it.
+- Loose Ceiling and The Canary have gone home to the Penny Pit, so no creep lives in two Deeps.
+- Foes lists creeps that only turn up further down.
+- Breaking Dragon Fruit's violet move leaves a scorched scale for Souvenir, the kind that burns.
+
+To try: set the Rootvault to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say which reads least well at a glance, and whether Dragon Fruit's spin is too much or not enough.
+
+## 0.30 · Places and Foes have pictures · 2 Jan 2027
+
+- Every place he fights in has a picture on its card in Places, taken from the place itself the first time he fights there after this version, and again each visit. A new place gets one with no work.
+- Every foe and boss he has beaten has its portrait in Foes, drawn from its own model. Those he has not met stay dark.
+- The portraits are fetched the first time Foes is opened, so the game itself is no heavier.
+- Repair, menus on the Mac: a page no longer shows through between the four tabs as it scrolls under them, the gold frame of a skill at its tenth mark no longer covers the skill's name, and a drawer's "new" or "Ready" tag no longer sits on the line beside it.
+- In Places, the four he fights in are headed "The Deeps".
+
+To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
+
+## 0.29 · What he wears is what you see · 2 Jan 2027
+
+- All six sets of clothes show on him, hat and all, in fights, at work, in Gloomreach, in his portrait and in the Sack: the Merchant's red tailcoat and top hat, the Watchman's blue coat and helmet, Nearly a Knight's bucket, breastplate and nails, the Cook's apron and tall hat, the Alchemist's violet robe and goggles, and Nothing Much, which is a leaf.
+- All ten weapons show in his hands. The Jotunn Fingernail Club is a fingernail at last, Penny Knuckles are on both fists, and so are the Grubby Wraps.
+- The gold shoulders, breastplate, fur and crown he earns by levelling belong to the Merchant's set, and come off when he puts on another. The sack, the lantern and the gold on his arms stay.
+- The pictures of the sets in the Sack match what he wears.
+- His bigger forms keep their own look.
+
+To try: open the Sack, put on a different set and hold a different weapon, then close it and watch him fight.
 
 ## 0.28 · Five new skills · 2 Jan 2027
 

@@ -5,6 +5,7 @@ import { beast } from './frames/beast';
 import { crawler } from './frames/crawler';
 import { type Limb, shell, spot, twitch } from './frames/motion';
 import { person } from './frames/person';
+import { GARDEN_GIANTS } from './garden';
 import { stocked } from './larder';
 import { limber } from './limber';
 import { Joint, mat, type Model } from './rig';
@@ -281,3 +282,4 @@ export const GIANTS: Partial<Record<FoeId, Giant>> = {
   crab: { make: clayed(crab, 0.045), size: 1.25, gap: 3.5, zoom: 1.4, look: 1.2 }, cairn: { make: mole, size: 1.3, gap: 3.5, zoom: 1.4, look: 1.3 },
 };
 for (const [id, g] of Object.entries(GIANTS)) g.make = stocked(id, g.make);
+Object.assign(GIANTS, GARDEN_GIANTS);

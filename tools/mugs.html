@@ -1,0 +1,7 @@
+<body style="background:#111;margin:0"><script type="module">
+// A portrait of every foe and boss, for the Foes page, no larger than 64 pixels either way. tools/mugs.mjs runs this and writes public/mugs.json, which the game fetches when the page is first opened.
+import {Stage} from '/src/render/stage.ts';import {FOES} from '/src/sim/data.ts';
+const c=document.createElement('canvas');c.style.cssText='width:480px;height:270px;display:block';document.body.append(c);const stage=new Stage(c,()=>{}),out={};
+for(const id of Object.keys(FOES)){try{const m=stage.mug(id),k=Math.min(1,64/Math.max(m.width,m.height)),o=document.createElement('canvas');o.width=Math.round(m.width*k);o.height=Math.round(m.height*k);const x=o.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(m,0,0,o.width,o.height);out[id]=o.toDataURL('image/webp',.92)}catch(e){console.log(id,e.message)}}
+window.out=out;document.title='done';
+</script></body>

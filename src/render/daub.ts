@@ -188,7 +188,7 @@ export class Figure {
   /** Put this weapon in his hand. */
   hold(id: string) { this.model.hold?.(id); }
   /** Show what his gear has earned him. */
-  wear(got: Looks) { this.model.wear?.(got); }
+  wear(got: Looks) { this.model.wear?.(got, this.hide); }
   flash(c: number, k = 0.85) { this.u.tint.value.set(c); this.u.flash.value = k; }
   /** Where something he holds up would be. */
   palm(v: THREE.Vector3) { if (this.hand) { this.group.updateMatrixWorld(true); this.hand.getWorldPosition(v); } }

@@ -40,8 +40,8 @@ export const TRIM: Record<GearId, [Look, Look, Look]> = {
     { on(b, j) {
       // fur round the neck, wide enough to be seen past his jaw
       const c = j(b.chest); for (let i = 0; i < 13; i++) { const q = i * 0.4833, x = Math.sin(q), z = Math.cos(q); if (z > 0.75) continue; c.ball([x * 0.225, 0.17 - 0.03 * z, z * 0.165 - 0.01], [0.075, 0.06 + (i % 3) * 0.008, 0.072], fur); }
-      // and a crown, a size too large, worn on the back of a head that stays bald
-      const h = j(b.slots.crown, [0, -0.03, -0.01], [-0.1, 0, 0.12]); ring(h, [0, 0, 0], 0.125, 0.02, gold, 12); ring(h, [0, 0.026, 0], 0.127, 0.016, deep, 12);
+      // and a crown, a size too large, which turns out to fit round the hat
+      const h = j(b.slots.crown, [0, 0.02, -0.01], [-0.16, 0, 0.12]); h.scale.setScalar(1.42); ring(h, [0, 0, 0], 0.125, 0.02, gold, 12); ring(h, [0, 0.026, 0], 0.127, 0.016, deep, 12);
       for (let i = 0; i < 6; i++) { const q = i * 1.0472 + 0.52, p: V = [Math.cos(q) * 0.128, 0.03, Math.sin(q) * 0.128]; h.bar(p, [p[0] * 1.12, i === 4 ? 0.075 : 0.125, p[2] * 1.12], 0.036, 0.008, gold, 1, 5); if (i !== 4) h.ball([p[0] * 1.12, 0.13, p[2] * 1.12], 0.019, i % 2 ? ruby : gold); }
     } },
   ],

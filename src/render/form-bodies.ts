@@ -128,6 +128,6 @@ export function formBody(big: boolean) {
 
   // his sack has not grown, which is how you can tell how big he has got
   const bag = chest.joint(big ? [-0.3, 0.5, -0.78] : [-0.08, 0.3, -0.38]), swing = bag.joint([0, 0, 0]), lamp = swing.joint([-0.3, 0.34, -0.1]); swing.scale.setScalar(1.31); BAGS.sack({ swing, lamp, slots: { bag } }); bag.parts.length = 0; // his straps have burst
-  const blade = R.grip.joint([0, 0, 0]), arms = rack(blade); for (const a of sides) a.grip.scale.setScalar((big ? 1.7 : 2.7) / H);
+  const blade = R.grip.joint([0, 0, 0]), arms = rack(blade, sides.map((a) => a.hand)); for (const a of sides) a.grip.scale.setScalar((big ? 1.7 : 2.7) / H);
   return { ...b, head: skull, man, root, L, R, slots: { gripL: L.grip, gripR: R.grip }, swing, tail, apron, cape, blade, arms, K };
 }

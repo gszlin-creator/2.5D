@@ -35,6 +35,7 @@ export const BITS: Partial<Record<FoeId, { kind: Bit; name?: string }>> = {
   watchman: { kind: 'hooked', name: 'the edge of his spade' }, ferryman: { kind: 'hooked', name: 'a barnacle' },
   moth: { kind: 'dry', name: 'a dry branch' }, crab: { kind: 'dry', name: 'a plank' },
   crow: { kind: 'shiny', name: 'a tail feather' }, toad: { kind: 'shiny', name: 'a fistful of coins' }, knucklebone: { kind: 'shiny', name: 'a rib' },
+  dragonfruit: { kind: 'dry', name: 'a scorched scale' },
 };
 /** The bit a foe gives up: its kind, and what to call it. */
 export const bitOf = (foe: FoeId) => { const b = BITS[foe] ?? { kind: 'heavy' as Bit }; return { kind: b.kind, name: b.name ?? KINDS[b.kind].name, text: KINDS[b.kind].text }; };
