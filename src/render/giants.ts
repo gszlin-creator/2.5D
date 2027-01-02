@@ -8,6 +8,7 @@ import { person } from './frames/person';
 import { GARDEN_GIANTS } from './garden';
 import { ROOF } from './congregation';
 import { stocked } from './larder';
+import { AFLOAT } from './sodden';
 import { limber } from './limber';
 import { Joint, mat, type Model } from './rig';
 import { GRIP, shovel } from './shovel';
@@ -285,3 +286,4 @@ export const GIANTS: Partial<Record<FoeId, Giant>> = {
 for (const [id, g] of Object.entries(GIANTS)) g.make = stocked(id, g.make);
 Object.assign(GIANTS, GARDEN_GIANTS);
 Object.assign(GIANTS, ROOF());
+Object.assign(GIANTS, AFLOAT());

@@ -1,7 +1,7 @@
 <body style="background:#111;margin:0;font:12px monospace;color:#ccc"><canvas id="c" style="position:absolute;left:-9999px"></canvas><div id="out"></div><script type="module">
 // A fight held still: ?foe=toad&do=kindle&at=.1,.3,.6 films a skill (or foe act) at those seconds after it starts. w,h: size of a frame. foe may be a list. hand and load: a weapon each, see src/render/arms.ts.
 import {Stage} from '/src/render/stage.ts';import {chart} from '/src/sim/depth.ts';import {newGame,makeEnemy} from '/src/sim/engine.ts';import {SKILLS,FOES} from '/src/sim/data.ts';import {SPOTS} from '/src/sim/work.ts';
-const q=new URLSearchParams(location.search),W=+(q.get('w')||420),H=+(q.get('h')||420),MILE={cutpurse:1,spindle:2,phial:3,knucklebone:16,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:14,moth:20,button:16,salad:17,strawman:17,cheese:18,dragonfruit:18,pew:2,evensong:3,grotesque:3};
+const q=new URLSearchParams(location.search),W=+(q.get('w')||420),H=+(q.get('h')||420),MILE={cutpurse:1,spindle:2,phial:3,knucklebone:16,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:14,moth:20,button:16,salad:17,strawman:17,cheese:18,dragonfruit:18,pew:2,evensong:3,grotesque:3,soak:2,coffin:2};
 const c=document.getElementById('c');c.style.width=W+'px';c.style.height=H+'px';
 let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const stage=new Stage(c,()=>{}),s=newGame(3);Object.defineProperty(stage,'scaleK',{get:()=>+(q.get('k')||1),set(){}});

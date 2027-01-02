@@ -4,6 +4,15 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.34 · Two more for the Undercroft · 2 Jan 2027
+
+- Two new creeps, which gives the Undercroft its six:
+  - Long Soak, from depth 12: a drowned man who never got out. The most health of any ordinary creep, and the slowest. Red, he throws up his arms and lets go: Belly Flop. Block it.
+  - Burial at Sea, from depth 20: big, a coffin walking home on other people's arms, with a shroud for a sail. The lid turns half of every blow until it is staggered, then it falls open, whoever is inside sits up, and everything lands. Red, it drops itself on him.
+- Each leaves its own bit for Souvenir: his chain holds a foe, and the lid burns.
+
+To try: set the Undercroft to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether you can tell at a glance when the lid is shut and when it is open.
+
 ## 0.33 · The Tithe Chapel's congregation · 2 Jan 2027
 
 - Three new creeps, which gives the Chapel its six:
