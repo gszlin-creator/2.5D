@@ -50,6 +50,9 @@ export function mayUse(s: State, f: Fighter, e: Enemy, id: SkillId): boolean | n
   }
 }
 
+/** What a skill cannot do without, even when he is told to use it: Souvenir needs a bit to have come off. */
+export const lacks = (f: Fighter, e: Enemy, id: SkillId) => id === 'keep' && !e.chip;
+
 /** One of these landing. Null when the skill is none of these. */
 export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: number, manual: boolean, ev: Event[], left: Status[]): { amount: number; flare: boolean } | null {
   switch (id) {

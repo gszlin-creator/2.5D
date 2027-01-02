@@ -1081,7 +1081,7 @@ export function step(s: State): Event[] {
 /** Bring a ready skill forward. It must be one of the four he carries; nothing is aimed or steered. */
 export function tap(s: State, id: SkillId): boolean {
   const f = s.party[0];
-  if (s.mode !== 'fight' || formOf(s) || (f.cds[id] ?? 0) > 0.5 || !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i))) return false;
+  if (s.mode !== 'fight' || formOf(s) || (f.cds[id] ?? 0) > 0.5 || !f.slots.some((x, i) => x?.skill === id && slotOpen(s, i)) || (s.enemy && agreed.lacks(f, s.enemy, id))) return false;
   f.queued = id;
   return true;
 }

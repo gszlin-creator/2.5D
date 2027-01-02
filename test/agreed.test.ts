@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, type FoeId, type SkillId, SKILLS } from '../src/sim/data';
-import { type Event, type State, makeEnemy, newGame, step, unlocked } from '../src/sim/engine';
+import { type Event, type State, makeEnemy, newGame, step, tap, unlocked } from '../src/sim/engine';
 import { BITS, KINDS, NAILS, bitOf, SNAPPED, stiff } from '../src/sim/agreed';
 import { PAGE, kindOf, needs } from '../src/sim/library';
 
@@ -34,7 +34,7 @@ describe('the skills agreed on 31 December', () => {
     expect(ev.filter((e) => e.t === 'learn').map((e) => e.t === 'learn' && e.id).sort()).toEqual(['keep', 'low']);
   });
   it('Souvenir needs a blocked big move, and what it does depends on whose bit it is', () => {
-    const none = fight(['keep'], 'watchman'); expect(lands(run(none, 20), 'keep')).toHaveLength(0);
+    const none = fight(['keep'], 'watchman'); expect(lands(run(none, 20), 'keep')).toHaveLength(0); expect(tap(none, 'keep')).toBe(false); // nor when he is told to
     const s = fight(['guard', 'keep'], 'watchman'), ev = run(s, 12); expect(lands(ev, 'keep')).toHaveLength(1); expect(ev.some((e) => e.t === 'land' && e.id === 'keep' && e.left?.includes('trapped'))).toBe(true);
     const m = fight(['guard', 'keep'], 'moth'); run(m, 30); expect(lands(run(m, 0), 'keep')).toHaveLength(0);
     // every foe with a big move to block has a kind, and a foe nobody has written up still gives something

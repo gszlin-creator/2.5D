@@ -13,7 +13,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - The four Armed ones need a one-handed weapon in his hand, so they do nothing beside the Sexton's Spade.
 - Wind-Up Rat (Tinkering, his from the start): a clockwork rat that bites once a second. Every other skill he uses winds it further.
 - Each of the five has its two twists at the third mark and a habit at the fifth.
-- The rat sits at the foe's foot with its key turning, the nails stand in the foe until something drives them in (hard to make out on the Sexton and the crab), and the bit he snaps off flies to his hand and back. His own movements for the five are still borrowed from other skills.
+- The rat sits at the foe's foot with its key turning, the nails stand in the foe until something drives them in, and the bit he snaps off flies to his hand and back. His own movements for the five are still borrowed from other skills.
 - No skill already in the game has changed. With more skills to pick from, the share of hands of four that get through depth 10 is about 2 in 100 where the check asked for 3, and 19 in 100 at depth 5. The check now asks for 2.
 
 To try: put Rusty Nail and Headbutt in his four and watch the number when Headbutt lands on five nails. Fight the Sexton with Pot Lid, Low Blow and Souvenir, and say whether you can tell when Low Blow lands on the wind-up and what the spade edge did. Use Last Straw with the Sock of Pennies and see if the feeble 8 seconds feel like a fair price.

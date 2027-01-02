@@ -45,6 +45,8 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
     for (const s of [1, -1]) c.lump(j, M.rust, [0.17, 0.14, 0.075 * s], [0.055, 0.06, 0.03], { k: 0.008 }).lump(j, M.hole, [0.27, 0.07, 0.085 * s], [0.025, 0.025, 0.02], { k: 0.003 }).lump(j, M.dark, [0.11, -0.15, 0.1 * s], [0.05, 0.04, 0.04], { k: 0.006 }).lump(j, M.dark, [-0.14, -0.15, 0.1 * s], [0.05, 0.04, 0.04], { k: 0.006 });
     c.run(j, M.iron, [[-0.24, 0.02, 0, 0.03], [-0.36, 0.1, 0, 0.022], [-0.46, 0.04, 0, 0.012]], { k: 0.006 }).run(j, M.iron, [[-0.05, 0.13, 0, 0.028], [-0.05, 0.27, 0, 0.026]], { k: 0.006 }).beam(j, M.iron, [-0.15, 0.31, 0], [0.05, 0.31, 0], 0.03, 0.07, { k: 0.01 });
   },
+  // a nail as it stands in a foe: fat, rust-red, with a broad pale head so it is never taken for part of the foe
+  spike: (c, j) => { c.run(j, M.rust, [[0, 0.24, 0, 0.07], [0.01, 0, 0, 0.06], [0, -0.3, 0, 0.03]], { k: 0.012 }).beam(j, M.enamel, [-0.1, 0.29, 0], [0.1, 0.29, 0], 0.04, 0.08, { k: 0.015 }); },
   // whatever he snapped off the foe
   bit: (c, j) => { c.lump(j, M.bone, [-0.04, 0, 0], [0.2, 0.13, 0.12], { k: 0.03, cut: false }).lump(j, M.bone, [0.13, 0.08, 0.02], [0.11, 0.08, 0.08], { k: 0.02 }).lump(j, M.hole, [-0.16, 0.06, 0.09], [0.05, 0.04, 0.04], { k: 0.008 }); },
   nail: (c, j) => { c.run(j, M.iron, [[0, 0.26, 0, 0.045], [0.012, 0.0, 0, 0.04], [-0.01, -0.22, 0, 0.026], [0.03, -0.36, 0, 0.006]], { k: 0.01 }).beam(j, M.dark, [-0.1, 0.29, 0], [0.1, 0.29, 0], 0.035, 0.1, { k: 0.015 }).run(j, M.rust, [[0.005, 0.1, 0.02, 0.036], [0.01, 0.0, 0.02, 0.034]], { k: 0.01 }); },
@@ -71,7 +73,7 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
 };
 /** Everything small that is ever thrown, caught or dug up. */
 export const PROPS = () => [...Object.keys(SMALL), 'trap'] as Prop[];
-export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute' | 'rat' | 'bit';
+export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute' | 'rat' | 'bit' | 'spike';
 /** What he throws when nothing better is to hand. */
 export const JUNK: Prop[] = ['boot', 'skull', 'pan', 'fish', 'kettle', 'lute'];
 
