@@ -89,7 +89,8 @@ export const PAGES: Page[] = (Object.keys(BOOK) as FileId[]).flatMap((file) => B
 }));
 export const PAGE: Record<string, Page> = Object.fromEntries(PAGES.map((p) => [p.id, p]));
 /** The page of a skill in data.ts, if the cabinet has one. */
-export const pageOf = (skill: SkillId): Page | undefined => PAGES.find((p) => p.skill === skill);
+const PAGE_FOR = new Map(PAGES.map((p) => [p.skill, p]));
+export const pageOf = (skill: SkillId): Page | undefined => PAGE_FOR.get(skill);
 /** The skills that come by themselves by a level. */
 export const byLevel = (level: number) => PAGES.filter((p) => p.level && p.level <= level).map((p) => p.id);
 
