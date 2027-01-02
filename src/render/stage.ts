@@ -791,7 +791,9 @@ export class Stage {
   }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** The skills found in the depths draw themselves, with what the stage lends them. */
-  private traits = new Traits(this.scene, { art: this.art, later: (t, f) => this.later(t, f), crown: () => this.crown().clone(), eye: () => this.cam.position, say: (what, at) => this.number(what, 'hot', at, 0.6), up: (at) => at.clone().project(this.cam).y });
+  private traits = new Traits(this.scene, { art: this.art, later: (t, f) => this.later(t, f), crown: () => this.crown().clone(), eye: () => this.cam.position, say: (what, at) => this.number(what, 'hot', at, 0.6), up: (at) => at.clone().project(this.cam).y, roof: (at) => this.plate(at.clone().project(this.cam).x) });
+  /** Where the foe's name plate ends over a spot this far across, both from -1 to 1 as the camera counts. The page says. */
+  plate: (x: number) => number = () => 1;
   private found = new Found(this.scene, { art: this.art, later: (t, f) => this.later(t, f), hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, crown: () => this.crown(), dir: () => this.dir, yaw: () => this.yaw, eye: () => this.cam.position, shake: (n) => { this.shake = Math.max(this.shake, n); }, lunge: () => { this.lunge = 1; this.leap = 1; }, play: (n, t) => this.play(n, t, true), pulse: (p, c, k) => this.pulse(p, c, k) }); private twin = 0; private tops = new WeakMap<object, { on: THREE.Object3D; at: THREE.Vector3 }>(); private ghost: Figure | null = null; private ghostWorn = '';
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {

@@ -2,6 +2,8 @@
 /* the states the foe is in, under its health: the same gold seal as in the cabinet */
 #foe .tells { display: flex; justify-content: flex-end; gap: 4px; min-height: 22px; margin-top: 5px; }
 #foe .tells i { font: 800 14px/1 var(--plain); font-style: normal; padding: 3px 7px 4px; background: var(--gold); color: var(--ink); box-shadow: inset 0 0 0 2px var(--brass); }
+/* what it is all fight long is a dark seal in the colour of its sign, so that it is never taken for something he has done to it */
+#foe .tells .trait { --hue: #c4c8d8; background: var(--soot); color: var(--hue); box-shadow: inset 0 0 0 2px var(--hue); } #foe .tells .damp { --hue: #7cb8f0; } #foe .tells .slippery { --hue: #98d890; } #foe .tells .nasty { --hue: #f08088; }
 /* an ordinary foe's name is quiet. Only a boss stepping in gets the great lettering */
 #game #foe:not(.grand) #foeName { font-size: 25px; line-height: 1; } #game #foe:not(.grand) { width: min(230px, 60%); }
 @media (min-width: 1100px) { #game[data-layout=book] #foe:not(.grand) #foeName { font-size: 37.5px; } }

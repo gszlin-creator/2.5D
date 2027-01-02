@@ -1,6 +1,7 @@
 import './tells.css';
 import type { State } from '../../sim/engine';
 import { has } from '../../sim/cards';
+import { TRAITS } from '../../sim/creeps';
 import { FOES, type SkillId } from '../../sim/data';
 import { SEALS, TIES, kindOf, pageOf, wants, type Seal } from '../../sim/library';
 
@@ -24,13 +25,13 @@ export function tellSkill(s: State, id: SkillId, on: Seal[]): string {
   return ` k-${kindOf(p)}${now ? ' wants' : ''}`;
 }
 
-/** The foe's name plate: loud for a boss as it arrives, and the states it is in under its health. */
+/** The foe's name plate: loud for a boss as it arrives, and under its health the trait it shares with its place and the states it is in. */
 export function tellFoe(box: HTMLElement, s: State, on: Seal[]) {
   const e = s.enemy; if (!e) return;
   const grand = !!FOES[e.id].boss && e.age < GRAND; if (box.classList.contains('grand') !== grand) box.classList.toggle('grand', grand);
   let row = box.querySelector<HTMLElement>('.tells'); if (!row) { row = document.createElement('span'); row.className = 'tells'; box.append(row); }
-  const key = on.join(' '); if (row.dataset.k === key) return;
-  row.dataset.k = key; row.innerHTML = on.map((t) => `<i>${TIES[t].name}</i>`).join('');
+  const key = `${e.trait} ${on.join(' ')}`; if (row.dataset.k === key) return;
+  row.dataset.k = key; row.innerHTML = (e.trait ? `<i class="trait ${e.trait}">${TRAITS[e.trait].name}</i>` : '') + on.map((t) => `<i>${TIES[t].name}</i>`).join('');
 }
 
 /** On the boss's ribbon, before he goes in: each kind of big move it has, and whether anything in his four answers it as he stands. */
