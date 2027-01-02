@@ -1,3 +1,4 @@
+import { TRAITS } from '../sim/creeps';
 import {
   DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, DEPTH_NOTES, RULES, SKILLS, TWISTS, TWIST_AT,
   type Grip, REGIONS, type RegionId, xpFor, type GearId, type Rule, type SkillId,
@@ -84,7 +85,7 @@ export class Panel {
         else if (!tapGift(s, spot) && s.mode === 'fight') this.hint(`${it.gives} is not ready yet.`, 1.5);
       };
     });
-    $('next').onclick = () => { const n = advise(get()); if (!n) return; if ('to' in n) { if (n.to === 'points' || n.to === 'slots') { this.cabinet.go({ at: n.to === 'slots' ? 'places' : 'files' }, 'use'); return this.turn('goblin'); } return this.reveal('sack', () => this.sack.at(n.to as 'sack1', n.item)); } if (n.push) return this.fight(get().place); if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else if (n.skill) return this.reveal('sack', () => this.sack.at('hand')); else this.cabinet.lay(); this.turn('goblin'); };
+    $('next').onclick = () => { const n = advise(get()); if (!n) return; if ('to' in n) { if (n.to === 'points' || n.to === 'slots' || n.to === 'form') { this.cabinet.go({ at: n.to === 'slots' ? 'places' : n.to === 'form' ? 'form' : 'files' }, 'use'); return this.turn('goblin'); } return this.reveal('sack', () => this.sack.at(n.to as 'sack1', n.item)); } if (n.push) return this.fight(get().place); if (n.make) return this.wish(n.make); if (n.skill && !n.hold) this.cabinet.lead(pageOf(n.skill)!.id); else if (n.skill) return this.reveal('sack', () => this.sack.at('hand')); else this.cabinet.lay(); this.turn('goblin'); };
     $('sheet').addEventListener('pointerdown', (ev) => { this.press = { x: ev.clientX, y: ev.clientY }; }, true);
     // anywhere in the picture will do: he is not to be aimed at
     $('view').addEventListener('pointerdown', (ev) => { if (!(ev.target as HTMLElement).closest('button')) this.lend(); });
@@ -397,7 +398,7 @@ export class Panel {
     if (s.bossReady) { const name = FOES[placeOf(s).boss].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); tellBoss($('boss'), bigMoves(s, placeOf(s).boss), newTricks(s, placeOf(s).boss)); }
     // one ribbon, in one place, and only ever one thing on it
     const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : advise(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
-    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${'to' in next ? (next.item ? piece(next.item) : disc(next.to === 'slots' ? 'sharpen' : 'goblin', 'on')) : !next.make ? disc(next.skill ?? (next.push ? 'fight' : 'boss'), 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; chips(ribbon); cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
+    if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${'to' in next ? (next.item ? piece(next.item) : disc(next.to === 'slots' ? 'sharpen' : next.to === 'form' ? 'hob' : 'goblin', 'on')) : !next.make ? disc(next.skill ?? (next.push ? 'fight' : 'boss'), 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; chips(ribbon); cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
     const ready = !$('boss').hidden; if ($('game').classList.contains('ready') !== ready) { $('game').classList.toggle('ready', ready); this.fitBoss(); this.onArrange(); }
 
     if (this.due && !owed.dying && !owed.bill && (s.mode !== 'walk' || s.timer < 2.7)) { this.arrive(this.due); this.due = null; }
@@ -405,7 +406,7 @@ export class Panel {
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
-      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = noteOf(s.party[0], e) ?? spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
+      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = noteOf(s.party[0], e) ?? spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? (e.trait ? TRAITS[e.trait].text : NOTES[e.id][s.beaten?.[e.id] ? 1 : 0])); $('foeNote').classList.toggle('trick', !!trick);
       $('foe').classList.toggle('long', spec.name.length > 13); tellFoe($('foe'), s, on);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && stops(s, x.skill, c.kind) && slotOpen(s, i) && heldFor(s, x.skill))?.skill;

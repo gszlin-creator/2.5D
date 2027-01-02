@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOES, type FoeId, REGIONS, type RegionId, SKILLS } from '../src/sim/data';
+import { FOES, type FoeId, REGIONS, type RegionId, SKILLS, killsFor } from '../src/sim/data';
 import { best, diveOf, foesAt, isLanding, metBy, openTo, placeOf, whereOf, winsFor } from '../src/sim/depth';
 import { type Event, type State, catchUp, challenge, dive, makeEnemy, maxHp, newGame, nextUp, setJob, settle, step } from '../src/sim/engine';
 
@@ -12,14 +12,14 @@ const deep = (o: Partial<State> = {}) => { const s = newGame(3); Object.assign(s
 
 describe('pushing', () => {
   it('takes him deeper by wins, and stops at a landing until its boss is beaten', () => {
-    const s = newGame(5), ev = win(s, () => s.bossReady); expect([s.mile, s.kills]).toEqual([5, 25 / 5]); expect(ev.filter((e) => e.t === 'kill')).toHaveLength(25);
+    const s = newGame(5), ev = win(s, () => s.bossReady); expect([s.mile, s.kills]).toEqual([5, killsFor(5)]); expect(ev.filter((e) => e.t === 'kill')).toHaveLength(5 * killsFor(5));
     win(s, () => (s.beaten?.cutpurse ?? 0) > 12); expect(s.mile).toBe(5); // he fights on there
     expect(openTo(s).map((r) => r.id)).toEqual(['chapel']); expect(challenge(s)).toBe(true); const end = win(s, () => s.mile === 6);
     expect(end).toContainEqual({ t: 'landed', depth: 5, opens: 'undercroft' }); expect(end.some((e) => e.t === 'notes')).toBe(true); expect(diveOf(s)).toEqual({ deep: 6, land: 5 }); expect(openTo(s).map((r) => r.id)).toEqual(['chapel', 'undercroft']);
   });
   it('has a landing at 5, 10 and every ten after', () => { expect(Array.from({ length: 45 }, (_, i) => i).filter(isLanding)).toEqual([5, 10, 20, 30, 40]); });
   it('catches up by single wins where he is far behind his best', () => {
-    const s = deep(); expect(best(s)).toBe(23); expect(winsFor(s)).toBe(20); dive(s, 'undercroft'); expect(winsFor(s)).toBe(1); dive(s, 'undercroft', 12); win(s, () => s.kills > 0 || (s.beaten?.hound ?? 0) > 2); expect(s.mile).toBe(12);
+    const s = deep(); expect(best(s)).toBe(23); expect(winsFor(s)).toBe(killsFor(23)); dive(s, 'undercroft'); expect(winsFor(s)).toBe(1); dive(s, 'undercroft', 12); win(s, () => s.kills > 0 || (s.beaten?.hound ?? 0) > 2); expect(s.mile).toBe(12);
   });
 });
 
@@ -69,9 +69,14 @@ describe('who lives where', () => {
 });
 
 describe('forms', () => {
-  it('are won from all four bosses, and from all four at depth 30', () => {
-    const s = deep({ place: 'rootvault', mile: 5, bossReady: true }); s.dives.rootvault = { deep: 5, land: 0, boss: true }; challenge(s); win(s, () => s.mile === 6); expect(s.forms).toEqual(['hob']);
-    for (const id of ['chapel', 'undercroft', 'pit'] as const) s.dives[id] = { deep: 31, land: 30 }; s.dives.rootvault = { deep: 30, land: 20, boss: true }; dive(s, 'rootvault'); challenge(s); win(s, () => s.mile === 31); expect(s.forms).toEqual(['hob', 'fomor']);
+  it('are won from all four bosses at depth 10, and from all four at depth 20', () => {
+    const s = deep({ place: 'rootvault', mile: 5, bossReady: true }); s.dives.rootvault = { deep: 5, land: 0, boss: true }; challenge(s); win(s, () => s.mile === 6); expect(s.forms).toEqual([]);
+    for (const id of ['chapel', 'undercroft', 'pit'] as const) s.dives[id] = { deep: 11, land: 10 }; s.dives.rootvault = { deep: 10, land: 5, boss: true }; dive(s, 'rootvault'); challenge(s); win(s, () => s.mile === 11); expect(s.forms).toEqual(['hob']); expect(s.tried).toEqual(['hob']);
+    for (const id of ['chapel', 'undercroft', 'pit'] as const) s.dives[id] = { deep: 21, land: 20 }; s.dives.rootvault = { deep: 20, land: 10, boss: true }; dive(s, 'rootvault'); challenge(s); win(s, () => s.mile === 21); expect(s.forms).toEqual(['hob', 'fomor']); expect(s.form).toBe('hob');
+  });
+  it('stay his in a save that won them sooner than they are won now', () => {
+    const s = deep({ forms: ['hob', 'fomor'], form: 'fomor' }); settle(s); expect(s.forms).toEqual(['hob', 'fomor']); expect(s.form).toBe('fomor');
+    const t = deep({ forms: ['hob'], form: 'hob', dives: { chapel: { deep: 6, land: 5 } }, beaten: { watchman: 1 } }); settle(t); expect(t.forms).toEqual(['hob']); expect(t.form).toBe('hob');
   });
 });
 

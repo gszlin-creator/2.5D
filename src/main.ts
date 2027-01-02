@@ -60,7 +60,7 @@ const numbers = new Numbers(document.getElementById('pops')!, (x) => (!foe.hidde
   const view = document.getElementById('view')!.getBoundingClientRect(), tops = ['castbar', 'boss', 'skills', ...(view.height < 500 ? [] : ['hint'])].map((id) => document.getElementById(id)!.getBoundingClientRect()).filter((r) => r.height && r.top > view.top + view.height * 0.45 && r.left < view.left + view.width * 0.6).map((r) => r.top);
   return Math.min(view.bottom, ...tops) - view.top;
 });
-const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o)); stage.medal = medal; if (jobOf(state) === 'fight') stage.early();
+const stage = new Stage(document.getElementById('stage') as HTMLCanvasElement, (what, kind, x, y, o) => numbers.say(what, kind, x, y, o)); stage.medal = medal; stage.plate = (x) => { const v = document.getElementById('stage')!.getBoundingClientRect(), f = foe.getBoundingClientRect(); return !f.height || v.left + (x + 1) / 2 * v.width < f.left - 24 ? 1 : 1 - 2 * (f.bottom + 2 - v.top) / v.height; }; if (jobOf(state) === 'fight') stage.early();
 // The controls lie over the view, so the stage is told what they cover and frames the fight in the rest.
 const frameFight = () => {
   const view = document.getElementById('view')!.getBoundingClientRect(), skills = document.getElementById(stage.working ? 'castbar' : 'skills')!.getBoundingClientRect();

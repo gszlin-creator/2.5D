@@ -4,13 +4,38 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.44 · Prices he can reach · 2 Jan 2027
+## 0.46 · Prices he can reach · 2 Jan 2027
 
 - The eleven things sold in Gloomreach cost what he can earn. The first three are as they were (600, 1,500, 4,000). The rest now run 9,000, 16,000, 28,000, 45,000, 70,000, 110,000, 180,000 and 300,000, where they used to climb from 35,000 to 25 million.
 - Who sells what, and the order from cheapest to dearest, have not changed. The Scrying Orb of Kerash is still the dearest thing in the city.
 - Left at the buttons, he can afford the next thing about every hour or two through his first twelve hours, and the orb after his first night away. Before, the last five would have taken weeks.
 
 To try: open a shop with an old save. Gold that had nothing to be spent on should now buy several things at once, and a new game should always have a next thing in sight.
+## 0.45 · Harder creeps · 2 Jan 2027
+
+- Creeps are no longer fodder. Each has half as much health again, hits three tenths softer and pays two fifths more. A depth asks about half as many wins (3, 5, 8, then 10), so depths go by a little faster than before.
+- From depth 10 every creep of a place shares one trait, said as it arrives, kept as a seal under its name, and shown as a small sign over its head where there is room:
+  - Tithe Chapel, Armoured: blades and fists do a quarter less, fire a little more.
+  - Drowned Undercroft, Damp: fires on it burn down twice as fast.
+  - Rootvault, Slippery: shrugs off the first trap or stagger of the fight.
+  - Penny Pit, Nasty: each blow it lands adds a second to the rest of one of his skills.
+- Bosses are as they were. Wins already made at a depth are kept.
+- Every number for this is in one place (src/sim/creeps.ts), and one switch there puts creeps back as they were.
+
+To try: fight at depth 12 or deeper in each of the four places and see whether a creep now feels like a small fight. Watch how long one lasts with your own gear, and whether the set you push with is the one you would stay with.
+
+## 0.44 · Forms that answer to how he fights · 2 Jan 2027
+
+- The medal over his head fills from playing well. The Hobgoblin's fills each time he puts a state on a foe (burning, trapped, staggered, sharpened) and each time a skill cashes one in. Plain swings add only a little. The Fomorelin's fills from being hit, half as fast as before, and from every big move he blocks or breaks.
+- So which form to wear depends on his four. Skills that set up and cash in suit the Hobgoblin. Skills that answer big moves suit the Fomorelin.
+- The Hobgoblin is won by beating the depth 10 boss in all four Deeps, and the Fomorelin by beating the depth 20 boss in all four. A save that already has a form keeps it.
+- Power counts the form he wears.
+- His form, under Goblin, shows each move on the plate of its kind, with what it leaves on a foe or stops.
+- The boss button says "only when turned" where nothing in his four answers a big move but his form does.
+- The ribbon under his skills points once at a form he has won and never worn.
+- His four and his gear stay put away while he is turned, as before.
+
+To try: wear the Hobgoblin with skills that burn and trap, and watch the medal fill as states go on and are cashed in. Then open Goblin, His form, and swap forms to see Power change.
 
 ## 0.43.1 · Numbers that can be read · 2 Jan 2027
 

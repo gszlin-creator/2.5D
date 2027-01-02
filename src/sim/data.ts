@@ -1,3 +1,4 @@
+import { wins } from './creeps';
 /** Static game data. No DOM and no three.js in src/sim, so a server can run the same code. */
 
 export type SkillId = 'bonk' | 'kindle' | 'guard' | 'gale' | 'snack' | 'sand' | 'frost' | 'frenzy'
@@ -203,7 +204,7 @@ export const SLOT_LEVELS = [1, 1, 1, 1];
 export const TICK = 0.1;
 export const RAGE_AFTER = 50;
 /** Wins that take him a depth further: five for the first five depths, then five more for every five after, up to twenty. */
-export const killsFor = (depth: number) => 5 * Math.min(4, Math.ceil(depth / 5));
+export const killsFor = (depth: number) => wins(depth);
 export const OFFLINE_CAP_S = 8 * 60 * 60;
 
 export type FoeId = 'cutpurse' | 'spindle' | 'phial' | 'knucklebone' | 'watchman' | 'leechling' | 'hound' | 'crab' | 'wisp' | 'ferryman'
