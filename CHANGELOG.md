@@ -4,6 +4,16 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.26 · Menus get the whole screen where it is short · 2 Jan 2027
+
+- On a closed Duo or a small phone, an open menu now covers his health and gold as well, right to the top. The way back to the fight is still the left corner of the strip. On a closed Duo in Chrome the page itself goes from 206 points of 532 to 355.
+- There, his four rest as one row of medals with his power beside them. The moment he is placing a skill or has changed one, the belt opens out again with the names, "was Headbutt" and Undo.
+- There, a drawer or any page below the first leaves out the painting, since the ribbon in the strip already names it. Its line stays.
+- Repair, Duo's outer screen opened from the home screen: his skills no longer run under the Goblin tab, the strip across a menu no longer lies over itself (the way back to the fight is the gold arrow alone there), drawers go one to a row so no name is cut, and a skill's name is called out over the spare gear, not under it.
+- Tall phones and the Mac look as they did.
+
+To try: on the closed Duo, look at the fight, then open Goblin, then a drawer, and swap a skill. Say where anything still lies over anything else. See whether one row of medals is enough to know his four by, and whether you miss his health while in a menu.
+
 ## 0.25 · The fight shows what his four are doing · 2 Jan 2027
 
 - A resting skill keeps its picture. The shade lifts off it as it readies, and the seconds stand small at its corner, where a big number used to cover it.

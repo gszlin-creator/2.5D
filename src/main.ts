@@ -5,6 +5,8 @@ import './ui/book/book.css';
 import './ui/trades.css';
 import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
+import './ui/look/short.css';
+import './ui/look/narrow.css';
 import { ready } from './ui/kit';
 import { TICK } from './sim/data';
 import { foesAt, placeOf } from './sim/depth';

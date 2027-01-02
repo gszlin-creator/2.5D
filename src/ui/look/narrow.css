@@ -1,0 +1,14 @@
+/* The Duo's outer screen opened from the home screen (`strip`): the page is about 313 points wide, beside a column of controls 69 wide that
+   starts under the clock. Everything here is what has to give way for that: nothing may lie over anything else, and no word may be cut. */
+/* his skills end above the tabs, however little height there is */
+[data-layout=strip] .skill .disc { --d: clamp(32px, calc((100dvh - 33.7vw - 216px) / 5 - 5px), 50px); width: var(--d); height: var(--d); }
+[data-layout=strip] #skills { gap: 5px; } #game[data-layout=strip] #tabs button { height: 40px; }
+/* the first page's way back is the arrow alone, so the page's parts and the glass fit beside it */
+[data-layout=strip] .bk-strip:has(> div) .bk-back.out { padding: 0 12px; } [data-layout=strip] .bk-strip:has(> div) .bk-back.out span { display: none; }
+[data-layout=strip] .bk-strip > div button { padding: 0 8px; } [data-layout=strip] .bk-find { flex: none; }
+/* drawers go one to a row, so that every name is whole */
+#game[data-layout=strip] #cab .chest { grid-template-columns: minmax(0, 1fr); gap: 5px; } #game[data-layout=strip] #cab .drawer { min-height: 52px; }
+/* a skill's name is called out over the spare gear, never under it */
+[data-layout=strip] #pops { z-index: 6; }
+/* his four, resting */
+@media (max-height: 640px) { [data-layout=strip] #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack .medal, [data-layout=strip] #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack .bk-kind { scale: .82; } [data-layout=strip] #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack { padding-inline: 0 2px; } }

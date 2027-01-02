@@ -1,0 +1,16 @@
+/* Little height (a closed Duo, a small phone): a menu takes the whole screen, because the strip already has the way back to the fight.
+   His four rest as one row of medals, and open out again with their names the moment one is being placed or has been changed.
+   Below the first page the strip's ribbon names the page, so the painting is left out and only its line stays. */
+@media (max-height: 640px) {
+  #game#game:is([data-layout=tall], [data-layout=strip]).open .panel { --top: var(--sat); }
+  #game:is([data-layout=tall], [data-layout=strip]).open :is(#hud, #face) { display: none; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) .belt-top { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 0; padding: 0 2px 0 10px; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) .belt-top > b { font-size: 18.75px; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) .belt-top p small, #cab .belt:not(.ask, :has(.belt-top .bk-do)) .gear { display: none; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack { padding-block: 3px 2px; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack button { min-height: 50px; align-content: center; padding: 0; }
+  #cab .belt:not(.ask, :has(.belt-top .bk-do)) .rack button > :is(span:not(.medal, .bk-kind), u, small) { display: none; }
+  :is(.bk-page, #sheet):is(.lv2, .lv3, .lv4) .bk-front:not(.his) .bk-scene { display: none; }
+  :is(.bk-page, #sheet):is(.lv2, .lv3, .lv4) .bk-front:not(.his) { margin-top: 0; margin-bottom: 8px; }
+}
