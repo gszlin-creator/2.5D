@@ -10,7 +10,8 @@ import { FORMS, GRIPS, PAGE, needs, pageOf, spare as points, works as suits } fr
 import { heldFor, shelfOf } from '../sim/shelf';
 import { errandLines, toTell } from '../sim/errands';
 import { ALTERS, FINDS, KEEPS, SPOTS, type Make, SUPPERS } from '../sim/work';
-import { advise, bigMoves } from '../sim/advice';
+import { advise, bigMoves, newTricks } from '../sim/advice';
+import { TRICKS, gone, noteOf } from '../sim/tricks';
 import { findsOf, fit, goTo, help, missing, nextFind, priceOf, rackOf, ripe, spare, treeOpen, TRICKS_AT, spotOf, want } from '../sim/engine';
 import { type Hands, type Part, Trades, foesMet, lacks, mendedSay, nameOf, standing, stock } from './trades';
 import { Dives } from './dives';
@@ -232,7 +233,7 @@ export class Panel {
       case 'kept': this.queue(`${KEEPS[e.id].name}, for the collection. “${KEEPS[e.id].quip}”${e.last ? ` That is all of ${SPOTS[e.from].name}.` : ''}`, 6); if (this.tab) this.draw(); break;
       case 'jobMark': { const n = spare(s, e.job); if (n > 0 && treeOpen(s, e.job)) { this.queue(e.mark === TRICKS_AT ? `He is getting good at this. There are tricks to learn, under Jobs, ${JOBS[e.job].name}.` : `${JOBS[e.job].name} has taught him something. ${n === 1 ? 'A mark' : `${n} marks`} to spend, under Jobs.`, 7); this.seen.add('jobs'); } this.draw(); break; }
       case 'haul': if (this.tab === 'jobs' || (this.tab === 'sack' && e.job !== 'forage')) this.draw(); break;
-      case 'bossReady': this.hint(`${FOES[placeOf(s).boss].name} blocks the way. Fight it when you are ready.`, 8); break;
+      case 'bossReady': { const learnt = newTricks(s, placeOf(s).boss); this.hint(`${FOES[placeOf(s).boss].name} blocks the way. Fight it when you are ready.`, 8); for (const t of learnt) this.queue(`${t.name}. ${t.hint}`, 7); break; }
       case 'down': this.hint(e.boss ? this.advice() : DOWN_NOTES[Math.floor(Math.random() * DOWN_NOTES.length)], e.boss ? 12 : 4); if (!e.boss && this.tab === 'places') this.draw(); break;
       case 'deeper': { const note = DEPTH_NOTES[s.place][e.depth]; if (note) this.queue(note, 5); if (this.tab === 'places') this.draw(); break; }
       case 'landed': this.queue(`He can start from depth ${e.depth} here whenever he likes.`, 5); if (e.opens) { this.due = e.opens; this.queue(`${REGIONS.find((r) => r.id === e.opens)!.name} is open. See Places.`, 8); this.seen.add('places'); } break;
@@ -393,7 +394,7 @@ export class Panel {
       $('pips').replaceChildren(...Array.from({ length: diveOf(s).stay ? 0 : 5 + +blocked(s) }, (_, i) => make(`<i class="${i === 5 ? `boss${s.bossReady ? ' on' : ''}` : s.bossReady || i < Math.floor(s.kills / each) ? 'on' : ''}"></i>`)));
     }
     $('boss').hidden = !s.bossReady || jobOf(s) !== 'fight' || s.bossRun || s.mode === 'down' || (!!this.tab && !this.wide);
-    if (s.bossReady) { const name = FOES[placeOf(s).boss].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); tellBoss($('boss'), bigMoves(s, placeOf(s).boss)); }
+    if (s.bossReady) { const name = FOES[placeOf(s).boss].name; title('bossName', `Fight ${name.replace('The ', 'the ')}`); tellBoss($('boss'), bigMoves(s, placeOf(s).boss), newTricks(s, placeOf(s).boss)); }
     // one ribbon, in one place, and only ever one thing on it
     const next = s.mode === 'down' || (!!this.tab && !this.wide) ? null : advise(s), ribbon = $('next'), tag = next ? `${next.say}|${next.name}` : '';
     if (ribbon.dataset.k !== tag) { ribbon.dataset.k = tag; ribbon.hidden = !next; if (next) { ribbon.innerHTML = `${'to' in next ? (next.item ? piece(next.item) : disc(next.to === 'slots' ? 'sharpen' : 'goblin', 'on')) : !next.make ? disc(next.skill ?? (next.push ? 'fight' : 'boss'), 'on') : next.make.what === 'supper' ? find(SUPPERS[next.make.id].needs[0]) : next.make.what === 'mend' ? piece(next.make.id) : find(ALTERS[next.make.id].find)}<span><small>${next.say}</small><b>${next.name}</b></span>`; chips(ribbon); cut(ribbon); } $('game').classList.toggle('next', !!next); this.onArrange(); }
@@ -404,12 +405,12 @@ export class Panel {
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
-      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
+      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = noteOf(s.party[0], e) ?? spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
       $('foe').classList.toggle('long', spec.name.length > 13); tellFoe($('foe'), s, on);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && STOPS_A[x.skill] === c.kind && slotOpen(s, i) && heldFor(s, x.skill))?.skill;
         title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
-        txt('castTip', skill ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : heavy ? 'This will hurt' : 'It is feeding on you');
+        txt('castTip', skill ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : (c.trick && TRICKS[c.trick].warn) ?? (heavy ? 'This will hurt' : 'It is feeding on you'));
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
     }
@@ -424,17 +425,17 @@ export class Panel {
 
     const form = formOf(s), casting = e?.cast ? FOES[e.id].casts[e.cast.i] : null;
     this.discs.forEach((d, i) => {
-      const x = i && !form ? f.slots[i - 1] : null, m: MoveId | undefined = i && form ? FORM_RULES[form].moves[i - 1] : undefined, id = i ? m ?? x?.skill : s.form ?? undefined;
+      const lost = !!i && !form && s.mode === 'fight' && gone(f, i - 1), x = i && !form && !lost ? f.slots[i - 1] : null, m: MoveId | undefined = i && form ? FORM_RULES[form].moves[i - 1] : undefined, id = i ? m ?? x?.skill : s.form ?? undefined;
       const hide = i ? !!form && !m : !s.form; if (d.root.hidden !== hide) d.root.hidden = hide; if (hide) return;
-      const key = id ?? 'empty';
+      const key = id ?? (lost ? 'lost' : 'empty');
       if (d.key !== key) {
         d.key = key; d.root.innerHTML = (id ? burst() : '') + disc(id ?? null); d.root.querySelector('.disc')!.append(d.num); chips(d.root);
-        d.root.setAttribute('aria-label', !id ? 'Empty slot' : !i ? `Turn into the ${FORMS[s.form!].name}` : `Use ${m ? MOVES[m].name : SKILLS[id as SkillId].name} next`);
+        d.root.setAttribute('aria-label', lost ? 'Taken. Stagger the boss to get it back.' : !id ? 'Empty slot' : !i ? `Turn into the ${FORMS[s.form!].name}` : `Use ${m ? MOVES[m].name : SKILLS[id as SkillId].name} next`);
       }
       if (!i) { const k = `${Math.round((form ? f.turned! / FORM_RULES[form].time : (f.fury ?? 0) / 100) * 50) * 2}%`; if (d.root.dataset.k !== k) { d.root.dataset.k = k; d.root.style.setProperty('--k', k); } }
       const left = !i || !id ? 0 : m ? f.rested?.[m] ?? 0 : f.cds[id as SkillId] ?? 0, idle = !!x && !heldFor(s, x.skill), open = left <= 0.05 && !idle, full = !i || !id ? 1 : m ? MOVES[m].rest : restOf(s, id as SkillId);
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
-      const n = !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
+      const n = lost ? '!' : !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
       const c = casting, answer = !!c && !!id && open && !!i && ((!m && STOPS_A[id as SkillId] === c.kind) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
       const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}${x ? tellSkill(s, x.skill, on) : ''}`;
       if (d.root.className !== cls) d.root.className = cls;

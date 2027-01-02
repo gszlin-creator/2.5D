@@ -46,6 +46,7 @@ export function heard(e: Event): Beat[] {
   switch (e.t) {
     case 'heal': return [[0, 'mend']];
     case 'foeCast': return [[0, e.kind === 'channel' ? 'violet' : 'red']];
+    case 'trick': return e.id === 'toll' || e.id === 'tenth' ? [[0, 'toll']] : e.id === 'taken' || e.id === 'backwash' || e.id === 'tide' || e.id === 'bark' || e.id === 'chip' || e.id === 'returned' ? [] : e.id === 'buried' || e.id === 'rooted' ? [[0, 'broken', { vol: 0.6 }]] : e.id === 'lent' ? [[0, 'spike']] : e.id === 'bounce' ? [] : [[0, 'perfect', { vol: 0.5 }]];
     case 'foeDrain': return [[0, 'drain']];
     case 'broken': return [[0, 'broken']];
     case 'stagger': return [[0, 'stagger'], ...(e.perfect ? [[0.1, 'perfect'] as const] : [])];

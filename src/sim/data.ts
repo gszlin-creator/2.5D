@@ -197,7 +197,7 @@ export type FoeId = 'cutpurse' | 'spindle' | 'phial' | 'knucklebone' | 'watchman
   | 'cairn' | 'crow' | 'cap' | 'toad' | 'moth' | 'button' | 'salad' | 'strawman' | 'cheese' | 'dragonfruit' | 'pew' | 'evensong' | 'grotesque' | 'soak' | 'coffin' | 'purse' | 'notice' | 'prop';
 
 /** heavy: one huge blow, block it. channel: hurts and heals until broken, interrupt it. */
-export interface Cast { name: string; kind: 'heavy' | 'channel'; time: number; first: number; every: number; mult: number }
+export interface Cast { name: string; kind: 'heavy' | 'channel'; time: number; first: number; every: number; mult: number; /** The depths it has this move at, and what else the move does: src/sim/tricks.ts. */ from?: number; until?: number; trick?: 'sized' | 'tide' | 'repo' | 'roots' | 'backwash' | 'interest' }
 export interface Foe {
   id: FoeId; name: string; hp: number; dmg: number; swing: number; reward: number; casts: Cast[]; boss?: boolean;
   /** Share of each hit it drinks back. */
@@ -231,15 +231,18 @@ export const FOES: Record<FoeId, Foe> = {
   notice: { id: 'notice', name: 'Final Notice', hp: 1.6, dmg: 1, swing: 2.1, reward: 1.8, casts: [{ name: 'Interest', kind: 'channel', time: 2.5, first: 4, every: 9, mult: 2.4 }] },
   prop: { id: 'prop', name: 'Temporary Support', hp: 2.4, dmg: 1.2, swing: 2.9, reward: 2.2, casts: [{ name: 'Not My Job', kind: 'heavy', time: 1.7, first: 4, every: 9, mult: 2.6 }] },
   watchman: { id: 'watchman', name: 'The Sexton', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
-    { name: 'Dig', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
+    { name: 'Dig', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 },
+    { name: 'Sized You Up', kind: 'heavy', time: 1.6, first: 9, every: 19, mult: 1.5, from: 20, until: 30, trick: 'sized' }] },
   // The Drowned Undercroft
   leechling: { id: 'leechling', name: 'Blocked Drain', hp: 1.1, dmg: 0.9, swing: 1.4, reward: 1.2, casts: [], drink: 0.5 },
   hound: { id: 'hound', name: 'Wet Dog', hp: 1.2, dmg: 0.6, swing: 1.1, reward: 1.3, casts: [], ramp: 0.35 },
   crab: { id: 'crab', name: 'Salvage', hp: 1.4, dmg: 1, swing: 2.4, reward: 1.7, casts: [{ name: 'Haul In', kind: 'heavy', time: 1.5, first: 4, every: 9, mult: 2.4 }], shell: [0.55, 1.3] },
   wisp: { id: 'wisp', name: 'Leading Light', hp: 1.1, dmg: 0.7, swing: 1.3, reward: 1.4, casts: [{ name: 'This Way', kind: 'channel', time: 2.2, first: 4, every: 10, mult: 2.2 }] },
   ferryman: { id: 'ferryman', name: 'The Undertow', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, casts: [
-    { name: 'Pull Under', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
-    { name: 'High Water', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
+    { name: 'Pull Under', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6, until: 30 },
+    { name: 'High Water', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 },
+    { name: 'High Tide', kind: 'channel', time: 2.5, first: 8.5, every: 21, mult: 1.2, from: 20, trick: 'tide' },
+    { name: 'Backwash', kind: 'channel', time: 3, first: 5, every: 12.5, mult: 4.5, from: 30, trick: 'backwash' }] },
   // The Rootvault
   button: { id: 'button', name: 'Button', hp: 0.95, dmg: 0.55, swing: 1.2, reward: 1.1, casts: [], ramp: 0.35 },
   salad: { id: 'salad', name: 'Side Salad', hp: 1.2, dmg: 0.9, swing: 1.6, reward: 1.3, casts: [], drink: 0.5 },
@@ -253,10 +256,13 @@ export const FOES: Record<FoeId, Foe> = {
   crow: { id: 'crow', name: 'The Canary', hp: 1, dmg: 0.8, swing: 1.3, reward: 1.2, casts: [{ name: 'Early Warning', kind: 'heavy', time: 1.2, first: 4, every: 9, mult: 2.4 }] },
   cap: { id: 'cap', name: 'Night Shift', hp: 1.5, dmg: 1, swing: 2.1, reward: 1.5, casts: [{ name: 'Lights Out', kind: 'channel', time: 2.5, first: 4, every: 10, mult: 2.4 }] },
   toad: { id: 'toad', name: 'The Takings', hp: 10, dmg: 1.25, swing: 2.2, reward: 14, boss: true, hoard: 0.4, trick: ['Its coins turn blows. Stagger it.', 'It is wide open. Now!'], casts: [
-    { name: 'Hands Off', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
+    { name: 'Hands Off', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5, until: 30 },
+    { name: 'Repossession', kind: 'channel', time: 2.2, first: 8.5, every: 22, mult: 1, from: 20, trick: 'repo' },
+    { name: 'Compound Interest', kind: 'heavy', time: 1.8, first: 6, every: 10, mult: 2.4, from: 30, trick: 'interest' }] },
   moth: { id: 'moth', name: 'The Old Growth', hp: 13, dmg: 1.1, swing: 1.8, reward: 16, boss: true, regrow: 0.012, trick: ['It is growing back. Burn it.', 'It cannot grow while it burns.'], casts: [
-    { name: 'Drink the Light', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6 },
-    { name: 'Timber', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 }] },
+    { name: 'Drink the Light', kind: 'channel', time: 4, first: 5, every: 12.5, mult: 6, until: 30 },
+    { name: 'Timber', kind: 'heavy', time: 1.8, first: 12, every: 19, mult: 3.4 },
+    { name: 'Deep Roots', kind: 'channel', time: 2.5, first: 8.5, every: 21, mult: 1.2, from: 20, trick: 'roots' }] },
 };
 
 /** What gold improves is the slot, never the thing in it, so a new find is as strong as the old one at once. */
