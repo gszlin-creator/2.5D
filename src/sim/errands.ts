@@ -12,7 +12,8 @@ export interface Task { /** What he has to do, for the Places page. */ job: stri
 export interface Errand { id: ErrandId; who: Asker; name: string; /** What he says to start it. */ ask: string; /** On the Places page before it has begun. */ rumour: string; /** What the last step brings, and the study notes the others do. */ skill: SkillId; notes: number; tasks: Task[] }
 export const ERRANDS: Record<ErrandId, Errand> = {
   manual: { id: 'manual', who: 'marrow', name: 'Page Six', ask: 'What is that little book?', rumour: 'Doctor Marrow has a little book, and keeps hiding it.', skill: 'slaps', notes: 10, tasks: [
-    { job: `Beat ten ${FOES.knucklebone.name}`, of: (s) => s.beaten?.knucklebone ?? 0, need: 10, say: ['The Five Slaps. An army manual. Page six is missing.', 'It wants strong wrists. Go and beat ten Old Bones.', 'Count them. I shall know.'], back: ['Ten? Show me the wrists. Yes. Nasty. Good.'] },
+    // Old Bones was asked for first, and has moved to the Rootvault since. He still counts, so that nobody who was in the middle of it loses by it
+    { job: `Beat ten ${FOES.spindle.name}s`, of: (s) => (s.beaten?.spindle ?? 0) + (s.beaten?.knucklebone ?? 0), need: 10, say: ['The Five Slaps. An army manual. Page six is missing.', 'It wants strong wrists. Go and beat ten Last Bells.', 'Count them. I shall know.'], back: ['Ten? Show me the wrists. Yes. Nasty. Good.'] },
     { job: 'Dig ten loads', of: (s) => s.worked?.dig ?? 0, need: 10, say: ['Now dig. Ten loads. Slapping is all in the shoulders.'], back: ['Look at those shoulders. Dreadful. Better, though.'] },
     { job: 'Beat a boss', of: (s) => s.bossesBeaten, need: 1, say: ['Last part. Go and win against something large.'], back: ['You won? Then you hardly need the book. Take it.', 'If you find page six, do not tell me.'] }] },
 };
@@ -39,7 +40,7 @@ export function raise(s: State, who: string): { say: string[]; notes?: number; w
   deed(s, E.skill, ev); return { say: e.task.back, won: E.skill, ev };
 }
 /** One line for each thing somebody wants of him, for the Places page. */
-export const errandLines = (s: State): string[] => ERRAND_IDS.flatMap((id) => { const E = ERRANDS[id], e = errand(s, id), name = NAMES[E.who]; return e.at === 'over' ? [] : e.at === 'new' ? [E.rumour] : e.at === 'ready' ? [`${E.name}: done. Go and tell ${name}.`] : [`${E.name}, for ${name}: ${e.task.job.toLowerCase().replace('old bones', 'Old Bones')}${e.task.need > 1 ? `, ${e.n} of ${e.task.need}` : ''}`]; });
+export const errandLines = (s: State): string[] => ERRAND_IDS.flatMap((id) => { const E = ERRANDS[id], e = errand(s, id), name = NAMES[E.who]; return e.at === 'over' ? [] : e.at === 'new' ? [E.rumour] : e.at === 'ready' ? [`${E.name}: done. Go and tell ${name}.`] : [`${E.name}, for ${name}: ${e.task.job.toLowerCase().replace('last bells', 'Last Bells')}${e.task.need > 1 ? `, ${e.n} of ${e.task.need}` : ''}`]; });
 /** The errand he has finished and not yet said so, if any. */
 export const toTell = (s: State) => ERRAND_IDS.find((id) => errand(s, id).at === 'ready');
 /** For the people of the city. changed: called after anything changes. */
