@@ -4,6 +4,25 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.35 · Two more for the Undercroft · 2 Jan 2027
+
+- Two new creeps, which gives the Undercroft its six:
+  - Long Soak, from depth 12: a drowned man who never got out. The most health of any ordinary creep, and the slowest. Red, he throws up his arms and lets go: Belly Flop. Block it.
+  - Burial at Sea, from depth 20: big, a coffin walking home on other people's arms, with a shroud for a sail. The lid turns half of every blow until it is staggered, then it falls open, whoever is inside sits up, and everything lands. Red, it drops itself on him.
+- Each leaves its own bit for Souvenir: his chain holds a foe, and the lid burns.
+
+To try: set the Undercroft to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether you can tell at a glance when the lid is shut and when it is open.
+
+## 0.34 · The Tithe Chapel's congregation · 2 Jan 2027
+
+- Three new creeps, which gives the Chapel its six:
+  - Back Pew, from depth 6: he sat through so many sermons that the pew came up with him. Red, he turns round, backs up, and sits on the goblin. Block it.
+  - Evensong, from depth 12: a small chorister with a bowl haircut and one endless note. Violet, the jaw drops and the note comes out. Break it.
+  - Grotesque, from depth 20: big, and not a gargoyle. Blades do about half to it, skills and fire do more. Red, it takes off on one wing and comes down where he is standing.
+- Each leaves its own bit for Souvenir: a hymn book and a lump of roof stagger, a high note brings his other skills back sooner.
+
+To try: set the Tithe Chapel to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say which reads least well at a glance, and whether Back Pew sitting down is as funny as it should be.
+
 ## 0.33 · The last four agreed skills, and skills learnt by doing · 2 Jan 2027
 
 - Pass It On is a habit in the Arsonist drawer, one point, after Long Fuse: a foe that dies burning hands its fire to the next one, while that drawer is open.
