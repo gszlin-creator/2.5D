@@ -112,7 +112,7 @@ function fruit(): Model {
     if (was < 0.02) huge = heavy > 0.85; if (hit > was + 1e-4) home = false; else if (hit < was - 1e-4) home = true; was = hit;
     const k = hit * hit * (3 - 2 * hit), turn = huge ? (home ? 2 - k : k) * Math.PI * +(hit > 0) - coil * (1 - hit) * 0.1 : 0; b.root.rotation.y = turn;
     b.tail.forEach((j: Joint, i: number) => { const u = huge ? hit : 0; j.rotation.x += u * (i < 2 ? 0.16 : -0.06); j.rotation.y = j.rotation.y * (1 - u) + heavy * coil * (1 - hit) * 0.06; });
-    pips.forEach(({ j, i }) => { const f = (t * 1.7 + i * 0.2) % 1; if (chan < 0.35) { j.position.set(0, 0.06, 0.1); return; } j.position.set(Math.sin(i * 7) * 0.5 * f, -0.03 + Math.sin(i * 5) * 0.2 * f - f * f * 0.5, 0.5 + f * 2.2); });
+    pips.forEach(({ j, i }) => { const f = (t * 1.7 + i * 0.2) % 1; if (chan < 0.35) { j.position.set(0, 0.06, 0.1); return; } j.position.set(Math.sin(i * 7) * 0.3 * f, -0.03 + Math.sin(i * 5) * 0.15 * f - f * 0.7 - f * f * 1.5, 0.5 + f * 1.7); });
   });
 }
 
