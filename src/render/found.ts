@@ -15,13 +15,13 @@ export interface Tools { art: Fx; later(t: number, f: () => void): void; hero():
 /** How far off its own floor a small thing is held (`small` in props.ts). */
 const LIFT = 0.35;
 export interface Frame { turn: number; t: number; foe: boolean }
-interface Put { a: Thing; id: Prop; from: P; to: P; t: number; time: number; arc: number; stay: number; scale: number; spin: boolean; lean: number; pop: boolean }
+interface Put { a: Thing; id: Prop; from: P; to: P; t: number; time: number; arc: number; stay: number; scale: number; spin: boolean; lean: number; pop: boolean; /** How far it is leant over, by its age. */ sway?: (t: number) => number }
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const FIRE = C(1, 0.55, 0.15), PURPLE = C(0.72, 0.42, 0.95), LEAF = C(0.5, 0.85, 0.3), MINT = C(0.55, 1, 0.75), PINK = C(0.95, 0.4, 0.65), WATER = C(0.45, 0.7, 0.95), STRAW = C(0.85, 0.72, 0.4), GOLD = C(1, 0.8, 0.3), STONE = C(0.6, 0.6, 0.66), DIRT = C(0.42, 0.34, 0.26);
 
 const many = (id: Prop, n: number) => Array<Prop>(n).fill(id);
 /** What each of them brings out, so that it can be made before he needs it: as many of each as are ever out at once. */
-const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'], rites: ['book'], plate: ['dish', 'pile', 'penny', 'penny'], miracle: ['nimbus', 'wings'], hole: ['burrow', 'burrow'], knock: ['lid', ...many('hand', 9)], prop: ['post', 'post', 'slab', 'shade'], bigger: ['chime', 'jawUp', 'jawDown', 'jawUp', 'jawDown'], jackpot: ['bandit', ...many('win', 3), ...many('dud', 3), 'thumb', ...many('penny', 8)] };
+const BRINGS: Partial<Record<SkillId, Prop[]>> = { pepper: ['pepper', 'fireball'], log: ['log'], shroom: ['cap'], seed: ['can', 'sprout', 'bloom'], ringer: ['scarecrow'], rites: ['book'], plate: ['dish', 'pile', 'penny', 'penny'], miracle: ['nimbus', 'wings'], hole: ['burrow', 'burrow'], knock: ['lid', ...many('hand', 9)], prop: ['post', 'post', 'slab', 'shade'], bigger: ['chime', 'jawUp', 'jawDown', 'jawUp', 'jawDown'], jackpot: ['bandit', 'crank', ...many('win', 3), ...many('dud', 3), 'thumb', ...many('penny', 8)] };
 /** The names their files go by. */
 export const broughtBy = (four: SkillId[]) => four.flatMap((id) => [...new Set<string>(BRINGS[id]), ...(id === 'knock' ? ['pit'] : [])].map((p) => 'prop-' + p)); // the neighbours come up out of the broken ground every trapped foe stands in
 
@@ -48,7 +48,7 @@ export class Found {
     this.half = { id, a: this.begin(id) }; this.made.set(id, (this.made.get(id) ?? 0) + 1); return null;
   }
   /** Something shown for a while: from here to there in that time, then staying where it landed. */
-  private put(id: Prop, from: P, to: P, time: number, o: Partial<Pick<Put, 'arc' | 'stay' | 'scale' | 'spin' | 'lean' | 'pop'>> = {}) {
+  private put(id: Prop, from: P, to: P, time: number, o: Partial<Pick<Put, 'arc' | 'stay' | 'scale' | 'spin' | 'lean' | 'pop' | 'sway'>> = {}) {
     const free = (this.pool.get(id) ?? []).find((a) => !this.puts.some((q) => q.a === a)), a = free ?? this.make(id); if (!free) this.pool.set(id, [...(this.pool.get(id) ?? []), a]);
     this.puts.push({ a, id, from: from.clone(), to: to.clone(), t: 0, time: Math.max(0.01, time), arc: 0, stay: 0, scale: 1, spin: false, lean: 0, pop: false, ...o }); a.mesh.visible = true;
   }
@@ -116,9 +116,11 @@ export class Found {
       case 'jackpot': {
         const n = this.state.reels, box = () => { const q = this.between(1.45); q.y += 0.8; q.z -= 0.55; return q; };
         const spot = (i: number) => { const q = box(), e = this.k.eye(), side = new THREE.Vector3(e.z - q.z, 0, q.x - e.x).normalize(), near = new THREE.Vector3(e.x - q.x, 0, e.z - q.z).normalize(); q.y += 0.99; q.addScaledVector(side, (1 - i) * 0.31).addScaledVector(near, 0.6); return q; };
-        at(0.02, () => { this.put('bandit', box(), box(), 0.01, { stay: (hit + 0.45) * pace, scale: 2.2, pop: true }); art.dust(this.between(1.45), 6, 1.2, 0.12, DIRT, 0.5); });
-        // the handshake
-        at(0.6, () => { const q = box(); q.x -= this.k.dir().x * 0.95; q.y += 2; art.star(q, 0.35, STRAW, 0.1); this.k.shake(0.12); });
+        const shoulder = () => { const q = box(), e = this.k.eye(), side = new THREE.Vector3(e.z - q.z, 0, q.x - e.x).normalize(), near = new THREE.Vector3(e.x - q.x, 0, e.z - q.z).normalize(); q.y += 0.06; return q.addScaledVector(side, -0.55).addScaledVector(near, 0.15); };
+        const ease = (a: number, b: number, t: number) => THREE.MathUtils.smoothstep(t, a, b), sway = (age: number) => { const t = age / pace, down = ease(0.14, 0.3, t) - ease(0.8, 0.98, t); return 1.95 * down + (t > 0.34 && t < 0.79 ? 0.22 * Math.sin(((t - 0.34) / 0.15) * Math.PI * 2) : 0); };
+        at(0.02, () => { this.put('bandit', box(), box(), 0.01, { stay: (hit + 0.45) * pace, scale: 2.2, pop: true }); this.put('crank', shoulder(), shoulder(), 0.01, { stay: (hit + 0.45) * pace, scale: 1.9, pop: true, sway }); art.dust(this.between(1.45), 6, 1.2, 0.12, DIRT, 0.5); });
+        // the handshake: the arm comes down to him, is shaken three times, and goes back up
+        for (const t of [0.42, 0.57, 0.72]) at(t, () => { const q = shoulder(); q.x -= this.k.dir().x * 0.5; q.y -= 0.15; art.star(q, 0.3, STRAW, 0.1); this.k.shake(0.08); });
         for (let i = 0; i < 3; i++) {
           const stop = 0.85 + 0.17 * i;
           at(0.68, () => { for (let w = 0; w < 3; w++) this.k.later((w * (stop - 0.68) * pace) / 3, () => art.ember(spot(i), 0, 0.9, 0, STONE, 1.5, 0.12, 0)); });
@@ -209,7 +211,7 @@ export class Found {
     const { art } = this.k, pose = { t: w.t, anim: 'sit', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 }; const eye = this.k.eye(), to = (p: P) => Math.atan2(eye.x - p.x, eye.z - p.z); // what is not spinning is turned to face us
     this.puts = this.puts.filter((q) => {
       q.t += dt; const k = Math.min(1, q.t / q.time), m = q.a.mesh; m.position.lerpVectors(q.from, q.to, k); m.position.y += Math.sin(k * Math.PI) * q.arc;
-      m.scale.setScalar(q.scale * (q.pop ? Math.min(1, 0.3 + q.t * 6) : 1)); if (draw) q.a.pose(q.spin ? w.turn : to(m.position), k < 1 && q.spin ? { ...pose, anim: 'fly' } : { ...pose, k: q.lean });
+      m.scale.setScalar(q.scale * (q.pop ? Math.min(1, 0.3 + q.t * 6) : 1)); if (draw) q.a.pose(q.spin ? w.turn : to(m.position), k < 1 && q.spin ? { ...pose, anim: 'fly' } : { ...pose, k: q.sway ? q.sway(q.t) : q.lean });
       if (q.t < q.time + q.stay) return true; m.visible = false; return false;
     });
     // a shaft of light down onto him, there at once and slow to go

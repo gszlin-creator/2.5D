@@ -66,7 +66,7 @@ Loose Screw|screw|deed|Had two contraptions out at once|||0:3|Kicks whatever he 
   mend: `
 Quick Stitches|snack|depth|||||Heals a fifth of his health.
 Bad Mushroom|shroom|depth|||||Heals three tenths of his health. For 5 seconds he sees double, and so does the foe: every swing lands twice.|This is a bad trip. For you.
-Wake the Neighbours|knock|depth||trap|||Hammers on a coffin lid, and hands come up and hold the foe for 3 seconds. Each knock in the same fight brings more hands and a longer hold.|We have been trying to reach you.
+Wake the Neighbours|knock|depth||trap|||Hammers on a coffin lid, and hands come up and hold the foe for 3 seconds. Each knock in the same fight brings more hands and a longer hold.|We have been trying to reach you about your coffin’s extended warranty.
 Gone to Seed|seed|depth||wait|||Plants a seed in the foe. Every third hit it grows and heals him a little, and at full size it bursts for a huge hit.|Talk to it. It helps.
 Dead Ringer|ringer|depth|||||Stands up a scarecrow dressed as him. It takes the foe’s next two big blows.|It’s what he would have wanted.
 Miracle|miracle|depth|||||The first time he falls, he gets up again on two fifths of his health. Then it rests for a minute and a half.|I got bored.`,

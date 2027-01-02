@@ -1,5 +1,5 @@
-import { FOES, JOBS_LEVEL, SKILL_IDS, STOPS_A, type Cast, type FoeId } from './data';
-import { type Next, type State, canMake, jobOf, nextUp, slotOpen } from './engine';
+import { FOES, JOBS_LEVEL, SKILL_IDS, type Cast, type FoeId } from './data';
+import { type Next, type State, canMake, jobOf, nextUp, slotOpen, stops } from './engine';
 import type { Make } from './work';
 import { ITEMS, type ItemId } from './hoard';
 import { LINE, PLACE_TOP, placeCost, spare, standing } from './library';
@@ -34,5 +34,5 @@ export function advise(s: State): Next | Tip {
 /** The big moves of a boss, one of each kind, and whether anything in his four answers it as he stands. Shown before the first try, so that a loss is never the only way to find out. */
 export function bigMoves(s: State, boss: FoeId): { kind: Cast['kind']; name: string; met: boolean }[] {
   const four = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : []));
-  return [...new Set(FOES[boss].casts.map((c) => c.kind))].map((kind) => ({ kind, name: FOES[boss].casts.find((c) => c.kind === kind)!.name, met: SKILL_IDS.some((k) => STOPS_A[k] === kind && four.includes(k) && heldFor(s, k)) }));
+  return [...new Set(FOES[boss].casts.map((c) => c.kind))].map((kind) => ({ kind, name: FOES[boss].casts.find((c) => c.kind === kind)!.name, met: SKILL_IDS.some((k) => stops(s, k, kind) && four.includes(k) && heldFor(s, k)) }));
 }

@@ -70,7 +70,7 @@ describe('the thirteen found in the depths', () => {
   it('Bigger Fish is one enormous bite', () => { const s = fight(['bigger', 'rites']); const ev = run(s, 4); expect(lands(ev, 'bigger')[0].amount).toBeGreaterThan(lands(ev, 'rites')[0].amount * 2); });
   it('Jackpot pays by the reels and is held back with none lit', () => {
     const s = fight(['jackpot']); expect(lands(run(s, 4), 'jackpot')).toEqual([]); expect(tap(s, 'jackpot')).toBe(false);
-    const pay = (set: (e: NonNullable<State['enemy']>) => void) => { const q = fight(['jackpot']); set(q.enemy!); const n = reels(q.enemy!); return { n, l: lands(run(q, 2), 'jackpot')[0] }; };
+    const pay = (set: (e: NonNullable<State['enemy']>) => void) => { const q = fight(['jackpot']); set(q.enemy!); const n = reels(q.party[0], q.enemy!); return { n, l: lands(run(q, 2), 'jackpot')[0] }; };
     const one = pay((e) => { e.burn = 30; }), two = pay((e) => { e.burn = 30; e.slow = 30; }), three = pay((e) => { e.burn = 30; e.slow = 30; e.stagger = 30; });
     expect([one.n, two.n, three.n]).toEqual([1, 2, 3]); expect(two.l.amount).toBeGreaterThan(one.l.amount); expect(three.l.amount).toBeGreaterThan(two.l.amount * 2); expect(three.l.flare).toBe(true); expect(JACKPOT[3]).toBeGreaterThan(JACKPOT[2]);
   });
