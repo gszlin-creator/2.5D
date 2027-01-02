@@ -1,3 +1,4 @@
+import { TRAITS } from '../sim/creeps';
 import {
   DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, DEPTH_NOTES, RULES, SKILLS, TWISTS, TWIST_AT,
   type Grip, REGIONS, type RegionId, xpFor, type GearId, type Rule, type SkillId,
@@ -405,7 +406,7 @@ export class Panel {
     $('foe').hidden = !e && !owed.dying; if (owed.dying) w('foeHp', owed.foe / this.foeMax); else if (e) this.foeMax = e.maxHp;
     if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
-      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = noteOf(s.party[0], e) ?? spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
+      title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = noteOf(s.party[0], e) ?? spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? (e.trait ? TRAITS[e.trait].text : NOTES[e.id][s.beaten?.[e.id] ? 1 : 0])); $('foeNote').classList.toggle('trick', !!trick);
       $('foe').classList.toggle('long', spec.name.length > 13); tellFoe($('foe'), s, on);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && stops(s, x.skill, c.kind) && slotOpen(s, i) && heldFor(s, x.skill))?.skill;

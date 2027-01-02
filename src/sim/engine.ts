@@ -11,6 +11,8 @@ import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, 
 import { chase, heldFor, shelfOf } from './shelf';
 import * as agreed from './agreed';
 import * as tricks from './tricks';
+import * as creeps from './creeps';
+import type { Trait } from './creeps';
 import * as medal from './medal';
 import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
 
@@ -83,7 +85,7 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
-  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; /** Times the neighbours have been woken, seconds to the next lump off the roof, and the seed growing in it. */ hands?: number; /** Hands that will each get one in when they let go, and seconds of burning the seed has had. */ grip?: number; ash?: number; roof?: number; seed?: { size: number; hits: number }; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; /** Times the neighbours have been woken, seconds to the next lump off the roof, and the seed growing in it. */ hands?: number; /** Hands that will each get one in when they let go, and seconds of burning the seed has had. */ grip?: number; ash?: number; roof?: number; seed?: { size: number; hits: number }; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number; /** The trait it shares with every creep of its place at this depth, and the holds it will still wriggle out of. */ trait?: Trait; slips?: number;
   /** Seconds the glue holds, whether it waits for a hit to stick, and the hit that will land again. Seconds the eggs slow its wind-up. */ glue?: number; gluey?: boolean; /** Hits the glue will still catch. */ coats?: number; again?: number; eggs?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
@@ -205,7 +207,7 @@ export type Event =
   | { t: 'foeCast'; name: string; kind: Cast['kind'] } | { t: 'trick'; id: tricks.Told; n?: number; skill?: SkillId }
   | { t: 'foeHeavy'; amount: number; blocked: boolean; missed?: boolean }
   | { t: 'foeDrain'; amount: number } | { t: 'regrow'; amount: number }
-  | { t: 'spike'; amount: number } | { t: 'wrench'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
+  | { t: 'trait'; id: Trait; what: 'named' | 'did' } | { t: 'spike'; amount: number } | { t: 'wrench'; amount: number } | { t: 'broken' } | { t: 'stagger'; perfect: boolean }
   | { t: 'kill'; id: FoeId; gold: number; xp: number }
   | { t: 'thing'; id: ItemId } | { t: 'notes'; amount: number } | { t: 'form'; id: FormId } | { t: 'learn'; id: SkillId; /** It went into an empty slot. */ put?: boolean } | { t: 'mark'; id: SkillId; mark: number }
   | { t: 'job'; job: JobId } | { t: 'haul'; job: WorkId; amount: number; helped?: boolean } | { t: 'jobMark'; job: WorkId; mark: number } | { t: 'made'; make: Make } | { t: 'rare'; id: FindId } | { t: 'kept'; id: KeepId; from: SpotId; last: boolean } | { t: 'helped'; job: WorkId } | { t: 'roof' } | { t: 'eat'; amount: number }
@@ -292,12 +294,12 @@ function spawn(s: State, ev: Event[]) {
     agreed.fresh(f); tricks.fresh(f); agreed.arrive(s, s.enemy); f.asked = null; // what his gear still rests carries over from foe to foe, boss included
   }
   opening(s, s.enemy);
-  ev.push({ t: 'spawn', id });
+  ev.push({ t: 'spawn', id }); creeps.arrive(s, s.enemy, ev);
   if (has(s, 'stuck-like-this') && s.form && !s.party[0].turned) turn(s, s.party[0], ev);
 }
 
 export function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'): number {
-  const shell = by === 'crush' ? 1 : FOES[e.id].shell?.[by === 'blade' ? 0 : 1] ?? 1;
+  const shell = (by === 'crush' ? 1 : FOES[e.id].shell?.[by === 'blade' ? 0 : 1] ?? 1) * creeps.plated(e, by);
   const k = shell * (e.stagger > 0 ? 1.35 : by === 'crush' ? 1 : FOES[e.id].hoard ?? 1);
   const dealt = tricks.through(e, Math.max(1, Math.round(amount * k)));
   e.hp -= dealt;
@@ -650,10 +652,10 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
 const soft = (s: State) => (ate(s, 'devilled') ? 0.75 : 1) * (worksOn(s).includes('padding') ? 1 - 0.2 * hardOf(s) : 1);
 function foeTurn(s: State, e: Enemy, ev: Event[]) {
   const f = s.party[0], spec = FOES[e.id];
-  e.age += TICK;
+  e.age += TICK; creeps.tick(e, ev);
   if (e.burn > 0) {
     const before = Math.ceil(e.burn - 1e-6);
-    e.burn = Math.max(0, e.burn - TICK);
+    e.burn = Math.max(0, e.burn - TICK * creeps.dries(e));
     if (Math.ceil(e.burn - 1e-6) < before) ev.push({ t: 'burn', amount: hurt(e, e.burnPower, 'lantern') });
   }
   else if (spec.regrow && Math.floor(e.age) !== Math.floor(e.age - TICK)) {
@@ -673,7 +675,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     if (amount >= f.hp && !e.held && works(s, 'string')) { e.held = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
     if (has(s, 'grudge')) f.grudge = (f.grudge ?? 0) + 1;
     stoke(s, f, 'fomor', medal.FILL.hit + medal.FILL.hurt * amount / maxHp(s));
-    f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e, ev);
+    f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e, ev); creeps.struck(f, e, amount, ev);
     if (worksOn(s).includes('tacks')) ev.push({ t: 'spike', amount: hurt(e, amount * 0.2 * hardOf(s), 'blade') });
     return amount;
   };
@@ -771,7 +773,7 @@ const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 function win(s: State, e: Enemy, ev: Event[]) {
   agreed.fell(s, e, ev);
   pockets(s, ev);
-  const r = FOES[e.id].reward;
+  const r = FOES[e.id].reward * creeps.pays(e);
   const gold = Math.round(paid(s.mile) * r * (works(s, 'merchant') ? 1.15 : 1) * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold') * (ate(s, 'chowder') ? 1.25 : 1));
   // Loitering teaches less and less, so a night away helps with the next boss without skipping five of them.
   const learn = Math.max(0.05, Math.min(1, 1 - 0.2 * (s.level - s.mile - 2)));

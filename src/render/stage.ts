@@ -43,6 +43,7 @@ import { Ready, under } from './ready';
 import { BRUSHES, env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
+import { Traits } from './traits';
 import { Found, broughtBy } from './found';
 import { Tricks, bringing } from './tricks';
 import { WAYS_TO_GATHER } from './goblin-gather';
@@ -365,7 +366,7 @@ export class Stage {
     this.walking = s.mode === 'walk'; this.world.enter(placeOf(s).id, this.x, true); this.expect(s.mile, placeOf(s));
     this.ringX = s.bossRun ? this.x + (s.enemy ? 1.9 : 7.9) : null; this.world.showRing(this.ringX);
     if (this.foe) { this.scene.remove(this.foe.mesh); this.foe.dispose(); this.foe = null; }
-    if (s.enemy) this.spawn(s.enemy.id);
+    if (s.enemy) { this.spawn(s.enemy.id); this.traits.wear(s.enemy.trait); }
   }
 
   /** One beat in which only the blow matters: the rest of the picture sinks into shade. Never repeated quickly, and never shown to anyone who asked for less motion. */
@@ -496,7 +497,8 @@ export class Stage {
     for (const e of evs) switch (e.t) {
       case 'walk': { const met = this.met, paid = this.dying !== null && this.foe; this.later(!paid ? 0.35 : calm ? 0.8 : paid.boss ? BOSS.walk : CREEP.walk * hurry(this.t - this.lost), () => { if (met !== this.met) return; this.ending = null; this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break; }
       // on slow frames the rules run ahead of the picture: the last foe falls before the next arrives, or its end is put down to the new one
-      case 'spawn': this.fell(); this.ending = null; this.payoff.stow(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); if (this.handing) { this.handing = false; this.later(0.2, () => { if (!this.foe) return; const p = this.foeAt, from = this.heroAt; from.y += 1; const m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.trail(from, m, EMBER, { time: 0.25, fat: true }); this.later(0.25, () => { this.art.blaze(m, 0.9, 18, 0.5); this.art.ring(p, EMBER, 26, 5, 0.45); this.pulse(m, 0xff6018, 16); cue('coals'); }); }); } if (this.met2) { this.met2 = false; this.later(0.25, () => { if (!this.foe) return; const p = this.foeAt, m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.star(m, 0.9, GOLD, 0.14); this.art.shards(m, 14, 3.5, 0.05, BONE, { g: 8, life: 0.8 }); this.art.dust(p, 12, 3, 0.22, DUST, 0.8); this.shake = Math.max(this.shake, 0.5); cue('bonk'); }); } break;
+      case 'spawn': this.traits.clear(); this.fell(); this.ending = null; this.payoff.stow(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); if (this.handing) { this.handing = false; this.later(0.2, () => { if (!this.foe) return; const p = this.foeAt, from = this.heroAt; from.y += 1; const m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.trail(from, m, EMBER, { time: 0.25, fat: true }); this.later(0.25, () => { this.art.blaze(m, 0.9, 18, 0.5); this.art.ring(p, EMBER, 26, 5, 0.45); this.pulse(m, 0xff6018, 16); cue('coals'); }); }); } if (this.met2) { this.met2 = false; this.later(0.25, () => { if (!this.foe) return; const p = this.foeAt, m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.star(m, 0.9, GOLD, 0.14); this.art.shards(m, 14, 3.5, 0.05, BONE, { g: 8, life: 0.8 }); this.art.dust(p, 12, 3, 0.22, DUST, 0.8); this.shake = Math.max(this.shake, 0.5); cue('bonk'); }); } break;
+      case 'trait': this.traits.event(e); break;
       case 'grew': this.found.event(e); break;
       case 'coin': this.found.event(e); cue('coins', { vol: 0.35 }); break;
       case 'risen': this.found.event(e); cue('rise'); this.later(0.9, () => this.number('I got bored.', 'heal', this.heroAt, 2)); break;
@@ -789,6 +791,9 @@ export class Stage {
   }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** The skills found in the depths draw themselves, with what the stage lends them. */
+  private traits = new Traits(this.scene, { art: this.art, later: (t, f) => this.later(t, f), crown: () => this.crown().clone(), eye: () => this.cam.position, say: (what, at) => this.number(what, 'hot', at, 0.6), up: (at) => at.clone().project(this.cam).y, roof: (at) => this.plate(at.clone().project(this.cam).x) });
+  /** Where the foe's name plate ends over a spot this far across, both from -1 to 1 as the camera counts. The page says. */
+  plate: (x: number) => number = () => 1;
   private found = new Found(this.scene, { art: this.art, later: (t, f) => this.later(t, f), hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, crown: () => this.crown(), dir: () => this.dir, yaw: () => this.yaw, eye: () => this.cam.position, shake: (n) => { this.shake = Math.max(this.shake, n); }, lunge: () => { this.lunge = 1; this.leap = 1; }, play: (n, t) => this.play(n, t, true), pulse: (p, c, k) => this.pulse(p, c, k) }); private twin = 0; private tops = new WeakMap<object, { on: THREE.Object3D; at: THREE.Vector3 }>(); private ghost: Figure | null = null; private ghostWorn = '';
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
@@ -826,7 +831,7 @@ export class Stage {
     if (this.hole) { const m = this.hole.mesh, p = this.foeAt, big = this.foe?.giant ? 1.7 : 1; m.visible = this.dug; m.scale.setScalar(big); m.position.set(p.x + Math.sin(this.yaw) * 0.3, p.y - 0.02, p.z + Math.cos(this.yaw) * 0.3); }
     // nails stand in the foe and the rat gnaws at its foot for as long as the rules say so; driven in, the nails go with a crack
     { const rat = this.items.get('rat0'), w = { foe: this.foe ? this.foeAt : null, tall: this.foe?.tall ?? 1.5, giant: !!this.foe?.giant, yaw: this.yaw, dir: this.dir, turn: this.turn, t: this.t }, at = this.kept.show(w, draw, !!rat && this.flights.some((f) => f.a === rat)); { const pot = this.items.get('kettle0'), puff = this.kept.brew(dt, { ...w, hero: this.heroAt }, draw, !!pot && this.flights.some((f) => f.a === pot)); if (puff) this.art.puff(puff, 0, 0.9, 0, this.kept.boil >= 1 ? 0.16 : 0.1, 0.7, STEAM, 0, 0.6); } { const q = this.kept.burns(dt, this.heroAt, this.yaw); if (q) this.art.lick(q, 0, 0.9, 0, 0.26, 0.45); } for (const a of this.kept.airs(dt, w)) this.art.puff(a.at, 0, a.up, 0, a.size, 0.7, a.c, 0, a.up); if (at) { this.art.star(at, 0.7, STEEL, 0.14); this.art.shards(at, 12, 3, 0.04, STEEL, { life: 0.6 }); } }
-    this.found.frame(dt, { turn: this.turn, t: this.t, foe: !!this.foe }, draw);
+    this.found.frame(dt, { turn: this.turn, t: this.t, foe: !!this.foe }, draw); this.traits.frame(dt, this.t, !!this.foe && !this.dying, draw);
     // The trap stays shut on the foe's foot for as long as the rules say the foe is slowed.
     const a = this.items.get('trap0'); if (!a || this.flights.some((f) => f.a === a)) return;
     a.mesh.visible = this.slowed && this.jawed && !!this.foe; this.shut = a.mesh.visible ? Math.min(1, this.shut + dt * 9) : 0;

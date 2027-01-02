@@ -4,6 +4,19 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.45 · Harder creeps · 2 Jan 2027
+
+- Creeps are no longer fodder. Each has half as much health again, hits three tenths softer and pays two fifths more. A depth asks about half as many wins (3, 5, 8, then 10), so depths go by a little faster than before.
+- From depth 10 every creep of a place shares one trait, said as it arrives, kept as a seal under its name, and shown as a small sign over its head where there is room:
+  - Tithe Chapel, Armoured: blades and fists do a quarter less, fire a little more.
+  - Drowned Undercroft, Damp: fires on it burn down twice as fast.
+  - Rootvault, Slippery: shrugs off the first trap or stagger of the fight.
+  - Penny Pit, Nasty: each blow it lands adds a second to the rest of one of his skills.
+- Bosses are as they were. Wins already made at a depth are kept.
+- Every number for this is in one place (src/sim/creeps.ts), and one switch there puts creeps back as they were.
+
+To try: fight at depth 12 or deeper in each of the four places and see whether a creep now feels like a small fight. Watch how long one lasts with your own gear, and whether the set you push with is the one you would stay with.
+
 ## 0.44 · Forms that answer to how he fights · 2 Jan 2027
 
 - The medal over his head fills from playing well. The Hobgoblin's fills each time he puts a state on a foe (burning, trapped, staggered, sharpened) and each time a skill cashes one in. Plain swings add only a little. The Fomorelin's fills from being hit, half as fast as before, and from every big move he blocks or breaks.
