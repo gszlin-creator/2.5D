@@ -20,7 +20,7 @@ export const SYSTEMS = [
   ['Creeps and bosses', /^src\/render\/(frames\/|beasts|giants|folk|form-bodies|limber|shovel)/],
   ['Effects and big moments', /^src\/(render\/(fx|acts|form-acts|payoff|spectacle|glints|dodge|loose)\.ts|ui\/numbers\.ts)/],
   ['Places, light and the lens', /^src\/render\//],
-  ['Interface', /^(src\/ui\/|index\.html|stroll\.html)/],
+  ['Interface', /^(src\/ui\/|index\.html|stroll\.html|public\/mugs\.json)/],
   ['Building and releases', /^(\.github\/|src\/version|tools\/(release|systems)|CHANGELOG|CLAUDE|package|vite|tsconfig|\.gitignore)/],
   ['Tools, tests and notes', /^(tools|test)\/|^(README|GUIDELINE)/],
 ];

@@ -3,7 +3,7 @@ import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status 
 import { foesAt, placeOf } from '../sim/depth';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
 import { FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, type WeaponId, type WorkId} from '../sim/data';
-import { trim } from './rig';
+import { still, trim } from './rig';
 import { BEASTS } from './beasts';
 import { Fx } from './fx';
 import { charge } from './frames/motion';
@@ -409,6 +409,8 @@ export class Stage {
   /** The Merchant's portrait for the menus. */
   face() { return this.studio.take('cleaver', this.looks, 0.3, { anim: 'stand' }, [53, 37, 68, 68]); }
   private studio = new Studio(() => this.gl);
+  /** A foe's portrait for the menus, drawn up for the picture and put away again. */
+  mug(id: FoeId) { return trim(still(this.gl, (GIANTS[id]?.make ?? BEASTS[id]!)(), -0.45)); }
   /** A cut-out of him, holding this, to paste over the menus. `taller` says how much his crown and swords add, halved, so that his face stays near where it was and they stop short of the gold. */
   cutout(hand: WeaponId | 'fists', pose: 'idle' | 'hone' | 'swing' | 'lamp') {
     const [yaw, how] = ({ idle: [-0.35, { anim: 'stand' }], hone: [-0.5, { anim: 'hone', k: 0.4 }], swing: [0.35, { anim: 'ready', k: 0.6 }], lamp: [-0.4, { anim: 'cast', k: 0.6 }] } as const)[pose];

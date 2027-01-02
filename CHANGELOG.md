@@ -4,6 +4,14 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.28 · Places and Foes have pictures · 2 Jan 2027
+
+- Every place he fights in has a picture on its card in Places, taken from the place itself the first time he fights there after this version, and again each visit. A new place gets one with no work.
+- Every foe and boss he has beaten has its portrait in Foes, drawn from its own model. Those he has not met stay dark.
+- The portraits are fetched the first time Foes is opened, so the game itself is no heavier.
+
+To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen.
+
 ## 0.27 · The game says what to do next · 2 Jan 2027
 
 - The ribbon under his skills used to speak only after a loss. Now it also says, one thing at a time: points he could spend, a weapon he can mend now, an oddity he owns with room in his sack for it, and notes enough to better a slot. Pressing it goes to the place.

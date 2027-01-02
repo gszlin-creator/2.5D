@@ -197,6 +197,8 @@ The controls say the rest (`src/ui/look/tells.ts`): the states the foe is in are
 
 What to do next is one line (`advise` in `src/sim/advice.ts`): after `nextUp` has had its say about a loss or a broken weapon, it names points to spend, something to mend, room in the sack, or notes for a slot, in that order. The ribbon under his skills shows it and the away page ends with it. `bigMoves` there gives the boss's ribbon its marks. A new kind of advice is a line in `advise` and a place to go in the ribbon's `onclick` in `panel.ts`; `test/advice.test.ts` holds the order.
 
+Places and Foes get their pictures from `src/ui/look/album.ts`. A place's is cut from the fight as it is drawn there (`develop`, called once a frame from `main.ts`) and kept in the browser; a foe's is drawn ahead from its model by `node tools/mugs.mjs` (with `npm run dev` running) into `public/mugs.json`, which is fetched when Foes is first opened. After adding or changing a foe, run that tool; `test/album.test.ts` fails until it has a portrait.
+
 Every drawing of a called-out name is painted once and kept (`src/ui/reel.ts`), and those he is likely to shout (`shouts` in `engine.ts`) are painted ahead, one a frame.
 
 A crit is earned, never rolled: `land` in `engine.ts` marks a blow as one (`crit`) when a set-up paid off, such as Headbutt on a staggered foe, and lists the conditions that have just taken hold (`left`). A new kind of number is a row in `KINDS`; a new condition is a row in `SAYS` and a line in `land`. `tools/numbers.html` shows them all: `?t=.2` holds them still, `?big=1` makes them crits.
