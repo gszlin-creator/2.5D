@@ -1,6 +1,7 @@
 import { FOES, SKILLS, type SkillId, TICK } from './data';
 import { has } from './cards';
 import { type Enemy, type Event, type Fighter, type State, type Status, hurry, hurt, maxHp, mend, might, stagger, twist } from './engine';
+import { dugOut } from './tricks';
 
 /* The thirteen skills George wrote on 2 January, each found at a depth of one place. They are written here and only called from agreed.ts, which is called
    from engine.ts. What each does is the sentence in library.ts; the numbers are set against the balance tests and are his to change. */
@@ -60,6 +61,7 @@ export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: numbe
     }
     case 'hole': {
       // down a hole as the violet move comes, and up under the foe
+      dugOut(f, ev); // and out of the ground, if he was buried in it
       const amount = hurt(e, blade * HOLE, 'crush'), c = e.cast ? FOES[e.id].casts[e.cast.i] : null, tw = twist(s, id), was = !!c && c.kind !== 'heavy';
       if (e.hp > 0 && was) { ev.push({ t: 'broken' }); stagger(s, e, manual, ev); if (has(s, 'knows-the-way')) f.cds.hole = Math.max(0, (f.cds.hole ?? 0) - MORE.sooner); }
       const behind = e.hp > 0 && !!c && c.kind === 'heavy' && tw === 0; if (behind) e.miss = Math.max(e.miss ?? 0, 1); // Back Door: the red blow lands where he was

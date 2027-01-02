@@ -87,10 +87,25 @@ describe('what the bosses learn further down', () => {
     for (let i = 0; i < 8; i++) { f.burn = 0.5; s.party[0].swing = 999; run(s, 1.5); } expect(f.bark).toBe(TRICK.bark.most);
   });
   it('the ribbon names what it has learnt before the first try, and the moves it has at that depth', () => {
-    const s = newGame(1); Object.assign(s, { place: 'chapel', mile: 17 }); expect(newTricks(s, 'watchman')).toEqual([{ name: TRICKS.sized.name, hint: TRICKS.sized.hint }]);
+    const s = newGame(1); Object.assign(s, { place: 'chapel', mile: 17 }); expect(newTricks(s, 'watchman')).toEqual([{ name: TRICKS.sized.name, hint: TRICKS.sized.hint, met: false }]);
+    Object.assign(s, { level: 200, learnt: [...SKILL_IDS] }); s.party[0].slots = slots('hole'); expect(newTricks(s, 'watchman')[0].met).toBe(true); s.party[0].slots = slots(); s.level = 1;
     s.mile = 12; expect(newTricks(s, 'watchman')).toEqual([]);
     Object.assign(s, { place: 'pit', mile: 30 }); expect(bigMoves(s, 'toad').map((m) => m.name).sort()).toEqual(['Compound Interest', 'Repossession']);
     for (const t of Object.values(TRICKS)) { expect(t.hint.length).toBeLessThan(90); expect(t.hint).not.toMatch(/—/); }
+  });
+  it('Shortcut digs him out of the ground by itself, and is left alone while he is not in it', () => {
+    const s = meet('watchman', 20, 'hole'), f = s.party[0], e = s.enemy!; e.next = e.next.map(() => 1e9); expect(run(s, 5).some((x) => x.t === 'cast' && x.id === 'hole')).toBe(false);
+    f.buried = TRICK.sized.out; const ev = run(s, 1.5); expect(ev.some((x) => x.t === 'cast' && x.id === 'hole')).toBe(true); expect(f.buried).toBeUndefined(); expect(told(ev, 'dugOut').length).toBe(1); expect(run(s, 2).some((x) => x.t === 'swing')).toBe(true);
+  });
+  it('a Miracle cheats the tenth bell once: ten candles are lit again as he gets up, and the next tenth is the end of him, rested or not', () => {
+    const s = meet('watchman', 30, 'miracle'), f = s.party[0]; s.enemy!.next = s.enemy!.next.map(() => 1e9); const first = run(s, TRICK.bells.every * 10 + 0.5);
+    expect(told(first, 'tenth').length).toBe(1); expect(first.filter((x) => x.t === 'risen').length).toBe(1); expect(s.mode).toBe('fight'); expect(s.enemy!.candles).toBe(0);
+    const again: State = JSON.parse(JSON.stringify(s)), up = run(again, 1.5); expect((told(up, 'relit')[0] as Extract<Event, { t: 'trick' }>).n).toBe(10); expect(again.enemy!.candles).toBe(10);
+    run(s, 1.5); f.cds.miracle = 0; const second = run(s, TRICK.bells.every * 10 + 1); expect(told(second, 'tenth').length).toBe(1); expect(second.some((x) => x.t === 'risen')).toBe(false); expect(second.some((x) => x.t === 'down')).toBe(true);
+  });
+  it('a Miracle spent on a blow is no help with the bell, and one spent on the bell still rests', () => {
+    const s = meet('watchman', 30, 'miracle'), f = s.party[0]; s.enemy!.next = s.enemy!.next.map(() => 1e9); f.hp = 0; expect(run(s, 1.5).some((x) => x.t === 'risen')).toBe(true); expect(s.enemy!.cheated).toBeUndefined();
+    const ev = run(s, TRICK.bells.every * 10 + 1); expect(ev.some((x) => x.t === 'risen')).toBe(false); expect(ev.some((x) => x.t === 'down')).toBe(true);
   });
   it('the brief on a boss says what it does at the depth he would meet it', () => {
     const s = newGame(1); Object.assign(s, { place: 'pit', mile: 15 }); const was = doesNow(s, 'toad'); expect(was.join()).not.toContain('Repossession');

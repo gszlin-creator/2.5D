@@ -4,6 +4,14 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.43 · Two ways round the Sexton · 2 Jan 2027
+
+- Shortcut gets him out of Sized You Up. Buried to the neck, he goes down instead of up, and comes out under the Sexton.
+- A Miracle cheats the tenth bell once a fight. He gets up, all ten candles are lit again, and the next tenth bell ends him, even if Miracle is ready again.
+- The Sexton's hints name both, and the boss button says "Ten Bells answered" or "Sized You Up answered" when he carries the right skill.
+
+To try: take Shortcut to the Sexton at depth 20 and let him be buried. At depth 30, take Miracle and let the bell reach ten.
+
 ## 0.42 · Twists for the thirteen · 2 Jan 2027
 
 - Each of the thirteen skills found in the Deeps now has two twists to pick from at its third mark, and a habit at its fifth. The words are Claude's drafts, for George to rewrite.

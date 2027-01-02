@@ -115,7 +115,8 @@ describe('twists and habits of the thirteen', () => {
     expect(twist(s, 'hole')).toBeUndefined(); expect(setTwist(s, 'pepper', 0)).toBe(false); expect(setTwist(s, 'hole', 0)).toBe(true); expect(twist(s, 'hole')).toBe(0); run(s, 20); expect(s.party[0].hp).toBeGreaterThan(0);
   });
   it('Back Door against the Sexton’s depth 20 move: it misses, and he is not buried', () => {
-    const go = (which?: 0 | 1) => { const s = still(fight(['hole'], which === undefined ? {} : { tw: ['hole', which] })); s.mile = 20; s.enemy = Object.assign(makeEnemy('watchman', 20), { hp: 1e7, maxHp: 1e7, dmg: 0.01 }); s.enemy.next = FOES.watchman.casts.map((c) => (c.trick === 'sized' ? 0.1 : 1e9)); const ev = run(s, 4); return [ev.some((e) => e.t === 'foeHeavy' && e.missed), s.party[0].buried !== undefined]; };
-    expect(go()).toEqual([false, true]); expect(go(0)).toEqual([true, false]);
+    const go = (which?: 0 | 1) => { const s = still(fight(['hole'], which === undefined ? {} : { tw: ['hole', which] })); s.mile = 20; s.enemy = Object.assign(makeEnemy('watchman', 20), { hp: 1e7, maxHp: 1e7, dmg: 0.01 }); s.enemy.next = FOES.watchman.casts.map((c) => (c.trick === 'sized' ? 0.1 : 1e9)); const ev = run(s, 4); return [ev.some((e) => e.t === 'foeHeavy' && e.missed), ['buried', 'dugOut'].map((id) => ev.some((e) => e.t === 'trick' && e.id === id)), s.party[0].buried !== undefined].flat(); };
+    // without it he is buried, and the Shortcut is his way out; with it he was never in the ground
+    expect(go()).toEqual([false, true, true, false]); expect(go(0)).toEqual([true, false, false, false]);
   });
 });
