@@ -221,6 +221,8 @@ Browsers allow no sound before the first touch. On an iPhone the game keeps to t
 | `book` | iPhone Duo open (951 x 669), desktop: road on the left page, panel on the right, seam on the fold up to 1100 px |
 | `stack` | iPhone Duo open and turned upright (669 x 951) |
 
+Where there is little height (640 points or less), `src/ui/look/short.css` gives an open menu the whole screen: the fight's bars are put away, his four rest as one row of medals until one is being placed or changed, and pages below the first leave out their painting.
+
 Panel pixels come from Apple's specification; the point sizes are third-party reports. Not yet run on a Duo or its simulator.
 
 ## The Merchant's body and what he wears
