@@ -101,7 +101,7 @@ export class Panel {
   private room = make('<div id="cab"></div>');
   private cabinet = this.file();
   private file() { const kept = (): Loadout[] => { const s = this.get(), one = (name: string, boss?: Loadout['boss']): Loadout => ({ name, four: null, kit: s.kit, form: null, boss }); return (s.sets ??= [one('For the road'), one('Something odd'), one('Spare'), ...(['watchman', 'ferryman', 'toad', 'moth'] as const).map((b) => one('', b))]); }; return new Cabinet(this.room, { get: () => shelfOf(this.get()), body: () => structuredClone(this.get()), keep: () => { this.save(); this.restand(); }, get sets() { return kept(); }, him: () => this.him('idle'), waiting: (id) => { const s = this.get(); return s.bossReady && !s.bossRun && jobOf(s) === 'fight' && placeOf(s).boss === id; }, meet: () => $('boss').click(), out: () => { if (this.wide) this.cabinet.draw(); else this.turn(null); }, more: (page) => this.inUse(page), seek: () => this.search() }); }
-  private sack = new Sack({ get: () => this.get(), keep: () => { this.save(); this.restand(); }, close: () => this.turn(null), beside: () => this.wide, mend: (id) => this.wish({ what: 'mend', id }), cook: () => this.trade('cook'), seek: () => this.search(),
+  private sack = new Sack({ get: () => this.get(), keep: () => { this.save(); this.restand(); }, close: () => this.turn(null), beside: () => this.wide, him: () => this.him('swing'), mend: (id) => this.wish({ what: 'mend', id }), cook: () => this.trade('cook'), seek: () => this.search(),
     fitted: (id) => rackOf(this.get(), ITEMS[id].grip!).map((k) => ALTERS[k].name), idle: (id) => this.get().party[0].slots.flatMap((x) => { const p = x && pageOf(x.skill); return p && !suits(p.id, id) ? p.name : []; }) });
   /** Every picture of him again, with what he now holds. */
   private restand() { document.querySelectorAll<HTMLCanvasElement>('canvas.pose').forEach((c) => this.paste(c, c.dataset.pose as Pose)); }
@@ -366,7 +366,7 @@ export class Panel {
   /** Where he can go: the city, and everywhere he can fight. */
   private drawPlaces(body: HTMLElement, s: State) {
     const city = make(`<section class="bk-card card road city" data-for="city"><div><b>Gloomreach</b><i>A city, mostly the right way up</i><span>People to talk to, and things to buy with gold. He has ${short(s.gold)}.</span>${errandLines(s).map((l) => `<span class="errand">${l}</span>`).join('')}</div></section>`), go = flag('Go', () => slam($('boards'), () => { this.open(null); this.onPlaces(); }), { off: s.bossRun, label: 'Go to Gloomreach' });
-    city.append(go); body.append(city, group('Where he fights')); this.dives.draw(body, s);
+    city.append(go); body.append(city, group('The Deeps')); this.dives.draw(body, s);
   }
 
   private had2 = ['', false] as [string, boolean];

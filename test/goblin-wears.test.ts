@@ -2,8 +2,12 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { goblin } from '../src/render/goblin';
 import { looksOf, newGame } from '../src/sim/engine';
+import { KEPT } from '../src/render/clay';
+import { bake, Joint } from '../src/render/rig';
 import { ARMS } from '../src/render/arms';
-import { BAGS, CLOTHES, HATS } from '../src/render/goblin-gear';
+import { BAGS } from '../src/render/goblin-gear';
+import { SETS, type SetId } from '../src/render/wardrobe';
+import { ITEMS } from '../src/sim/hoard';
 
 const still = { t: 0, anim: 'idle', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
 
@@ -21,11 +25,11 @@ test('his feet are on the floor when he works or fights', () => {
   }
 });
 
-test('any weapon, bag, clothes and hat can take the place of any other', () => {
+test('any weapon, bag and set of clothes can take the place of any other', () => {
   const bare = goblin('bare').bones;
-  for (const weapon of Object.keys(ARMS)) for (const bag of Object.keys(BAGS)) for (const clothes of Object.keys(CLOTHES)) for (const hat of Object.keys(HATS)) {
-    const m = goblin({ weapon, bag, clothes, hat } as Parameters<typeof goblin>[0]);
-    for (const anim of ['idle', 'walk', 'cut', 'haul', 'dig']) { m.pose({ ...still, anim, k: 0.5, walk: 2 }); m.root.updateMatrixWorld(true); m.root.traverse((o) => { for (const x of o.matrixWorld.elements) if (!Number.isFinite(x)) throw new Error(`${anim} breaks in ${weapon}, ${bag}, ${clothes}, ${hat}`); }); }
+  for (const weapon of Object.keys(ARMS)) for (const bag of Object.keys(BAGS)) for (const set of Object.keys(SETS)) {
+    const m = goblin({ weapon, bag, set } as Parameters<typeof goblin>[0]);
+    for (const anim of ['idle', 'walk', 'cut', 'haul', 'dig']) { m.pose({ ...still, anim, k: 0.5, walk: 2 }); m.root.updateMatrixWorld(true); m.root.traverse((o) => { for (const x of o.matrixWorld.elements) if (!Number.isFinite(x)) throw new Error(`${anim} breaks in ${weapon}, ${bag}, ${set}`); }); }
     // nothing he puts on may move the bones, or the moves would have to be made again
     expect(m.bones.L.up.position.distanceTo(bare.L.up.position)).toBe(0); expect(Object.keys(m.bones.slots)).toEqual(Object.keys(bare.slots));
   }
@@ -37,4 +41,21 @@ test('what he has earned shows, and only that', () => {
   m.wear({}); expect(shown()).toEqual([]);
   const s = newGame(); expect(Object.values(looksOf(s))).toEqual([0, 0, 0, 0]);
   let was = 0; for (let l = 1; l < 60; l++) { s.level = l; const n = looksOf(s).sack!; expect(n).toBeGreaterThanOrEqual(was); expect(n - was).toBeLessThan(2); was = n; } expect(was).toBe(3);
+});
+
+test('everything he can hold or wear is on him when he has it, and nothing else is', () => {
+  const m = goblin(), marks = (): string[] => { const all: string[] = []; m.root.updateMatrixWorld(true); m.root.traverse((o) => { let on: THREE.Object3D | null = o; while (on && on.visible) on = on.parent; if (!on && (o instanceof THREE.Mesh || (o instanceof Joint && o.parts.length))) all.push(o.uuid); }); return all; };
+  const seen = new Map<string, string>(), bare = (() => { m.hold!('fists'); m.wear({ set: null }); return marks().length; })();
+  for (const k of Object.values(ITEMS)) if (k.place !== 'sack') {
+    m.hold!('fists'); m.wear({ set: null }); expect(marks().length, `after ${k.name}`).toBe(bare); if (k.place === 'hand') m.hold!(k.id); else m.wear({ set: k.id as SetId });
+    const now = marks(), key = now.join(); expect(now.length, k.name).toBeGreaterThan(bare); expect(seen.get(key), k.name).toBeUndefined(); seen.set(key, k.name);
+  }
+  // gold shoulders, fur and crown belong to the red coat
+  const gold = () => m.extra!.all.some((a) => a.id === 'coat' && a.on.some((j) => j.visible)); m.wear({ coat: 3, sack: 3, set: 'merchant' }); expect(gold()).toBe(true); m.wear({ coat: 3, sack: 3, set: 'cook' }); expect(gold()).toBe(false); expect(m.extra!.all.some((a) => a.id === 'sack' && a.on[0].visible)).toBe(true);
+});
+
+test('clothes put on after he has been painted sit where they would have sat before', () => {
+  const late = goblin({ set: null }), early = goblin({ set: 'watchman' }), paint = new THREE.MeshBasicMaterial(), at = (m: ReturnType<typeof goblin>) => { m.pose({ ...still, anim: 'cut', k: 0.5 }); m.root.updateMatrixWorld(true); const box = new THREE.Box3(), v = new THREE.Vector3(); m.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh && o.geometry === KEPT.get('coat')) for (let i = 0; i < o.geometry.attributes.position.count; i += 7) box.expandByPoint(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld)); }); return box; };
+  for (let i = 0; i < 9; i++) late.pose({ ...still, t: i, anim: 'walk', walk: i }); bake(late.root, paint); late.wear({ set: 'watchman' }, paint);
+  const a = at(late), b = at(early); expect(b.isEmpty()).toBe(false); expect(a.min.distanceTo(b.min)).toBeLessThan(0.02); expect(a.max.distanceTo(b.max)).toBeLessThan(0.02);
 });

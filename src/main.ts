@@ -7,16 +7,19 @@ import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
 import './ui/look/short.css';
 import './ui/look/narrow.css';
+import './ui/look/fit.css';
 import { ready } from './ui/kit';
+import { develop } from './ui/look/album';
 import { TICK } from './sim/data';
 import { foesAt, placeOf } from './sim/depth';
 import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, shouts, spotOpen, step } from './sim/engine';
-import { ITEMS } from './sim/hoard';
 import { SPOT_IDS } from './sim/work';
 import { errandsFor } from './sim/errands';
 import { here, want, wantAll } from './render/larder';
 import { JUNK } from './render/props';
 import { Stage } from './render/stage';
+import type { ArmId } from './render/arms';
+import { cloth, type SetId } from './render/wardrobe';
 import { Panel } from './ui/panel';
 import { Numbers } from './ui/numbers';
 import { type Saved, further, pack, unpack } from './carry';
@@ -68,8 +71,10 @@ const frameFight = () => {
   const boss = document.getElementById('boss')!.getBoundingClientRect(), under = boss.height && boss.top > view.top + view.height / 2 ? view.bottom - boss.top : 0;
   stage.inset(cover || (over && beside ? view.right - skills.left : 0), Math.max(under, over && !beside && skills.top > view.top + view.height / 2 ? view.bottom - skills.top : 0) * 0.85);
 };
-await told(0.5); stage.wear(looksOf(state));
-const panel = new Panel(Object.assign(document.createElement('canvas'), { width: 68, height: 68 }), (hand, pose) => stage.cutout(ITEMS[hand].shape ?? 'fists', pose), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
+/** All there is to see of his gear. */
+const seen = () => ({ ...looksOf(state), set: state.kit.wear as SetId | null });
+await told(0.5); await here(cloth(seen().set)); stage.wear(seen());
+const panel = new Panel(Object.assign(document.createElement('canvas'), { width: 68, height: 68 }), (hand, pose) => stage.cutout(hand as ArmId, pose), () => state, () => { if (stage.working) stage.restore(state); stage.approachBoss(); }, () => stage.restore(state), save, () => requestAnimationFrame(frameFight));
 panel.onHelp = (job) => stage.events([{ t: 'helped', job }]);
 addEventListener('resize', () => panel.arrange());
 // The phone can move its own strip (clock, camera) after the window has settled, so watch what is left between them too.
@@ -98,7 +103,7 @@ if (moved) {
   document.getElementById('foot')!.prepend(a);
 }
 
-trial?.offer({ state, panel, again: () => { stage.wear(looksOf(state)); stage.restore(state); save(); } });
+trial?.offer({ state, panel, again: () => { stage.wear(seen()); stage.restore(state); save(); } });
 
 ears(document.getElementById('game')!, document.querySelector<HTMLElement>('.me')!); sound.open();
 panel.onPlaces = async () => {
@@ -106,7 +111,7 @@ panel.onPlaces = async () => {
   const home = () => { const at = inTown; inTown = 0; game.inert = false; hiddenAt = 0; stage.wake(); resume(at); save(); last = performance.now(); debt = 0; requestAnimationFrame(frame); };
   try {
     const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]), told: Event[] = [];
-    await visit({ looks: looksOf(state), shop: shopFor(state, save), errands: errandsFor(state, (ev) => { told.push(...ev); save(); }), back: { text: job === 'fight' ? 'To the road' : 'To work', go: () => { home(); panel.events(told); } } });
+    await visit({ looks: seen(), hand: state.kit.hand as ArmId, shop: shopFor(state, save), errands: errandsFor(state, (ev) => { told.push(...ev); save(); }), back: { text: job === 'fight' ? 'To the road' : 'To work', go: () => { home(); panel.events(told); } } });
   } catch (e) { console.error(e); document.getElementById('town')?.remove(); turnAway(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
 };
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0, drawn = 0;
@@ -127,12 +132,13 @@ function frame(now: number) {
     const ev = step(state);
     if (ev.length) { stage.events(ev); panel.events(ev); }
   }
-  { const hand = shapeOf(state), out = !!hand && (state.enemy?.stuck ?? 0) > 0; stage.arm(out ? 'fists' : hand ?? 'fists'); stage.lodge(out ? hand : null); }
-  if (stage.wear(looksOf(state))) panel.dressed(stage.face());
+  { const hand = shapeOf(state), out = !!hand && (state.enemy?.stuck ?? 0) > 0; stage.arm(out ? 'fists' : state.kit.hand as ArmId); stage.lodge(out ? hand : null); }
+  if (stage.wear(seen())) panel.dressed(stage.face());
   stage.setFight(state, debt);
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
+  develop(state);
   if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => { panel.dressed(stage.face()); panel.pay(); }); } // his pictures take a moment, so they are taken while the page turns
   numbers.resize(...stage.grid); if (drawn === 3) numbers.expect(shouts(state)); numbers.frame(dt);
   panel.frame(stage.owed);

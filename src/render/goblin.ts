@@ -5,13 +5,12 @@ import { hide } from './hide';
 import { face } from './goblin-face';
 import { type Bones, SIZE, TH, SH, UA, FA, skeleton } from './goblin-bones';
 import type { Bar } from './dodge';
-import { BAGS, CLOTHES, HATS, type Outfit } from './goblin-gear';
-import { rack, WHET } from './arms';
+import { BAGS, type Looks, type Outfit, rags } from './goblin-gear';
+import { type ArmId, rack, WHET } from './arms';
 import { GATHERS } from './goblin-gather';
 import { longbow } from './longbow';
 import { trim } from './goblin-trim';
-import type { Looks } from './goblin-gear';
-import type { WeaponId } from '../sim/data';
+import { closet } from './wardrobe';
 import type { Ink } from './ink';
 import { EDGE, type Kit, poser, STONE } from './goblin-moves';
 import { Joint, mat, type Model, shapes } from './rig';
@@ -111,19 +110,20 @@ export function edge(blade: Joint) {
   return low;
 }
 
-/** What he sets out with: a red tailcoat, more sack than goblin, a lamp and a cleaver. */
-const FIRST: Required<Omit<Outfit, 'looks'>> = { weapon: 'cleaver', bag: 'sack', clothes: 'red', hat: 'none' };
+/** What he sets out with: a red tailcoat and a dead undertaker's hat, more sack than goblin, a lamp and a cleaver. */
+const FIRST: Required<Omit<Outfit, 'looks'>> = { weapon: 'cleaver', bag: 'sack', set: 'merchant' };
 
 /** bare: nothing on him at all, for looking at. */
-export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit; wear(got: Looks): void; extra: ReturnType<typeof trim> | null } {
-  const b = skeleton(), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
+export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit; /** paint: what he is painted with, once he has been baked. */ wear(got: Looks, paint?: THREE.Material): void; extra: ReturnType<typeof trim> | null } {
+  const b = skeleton(), clothes = closet(b), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
   b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, b.grin, b.plain, ...b.eyes.flatMap((e) => [e.look, e.brow])]) } satisfies Ink;
-  const arms = wearing === 'bare' ? null : rack(blade), extra = wearing === 'bare' ? null : trim(b, wearing.looks); let first: WeaponId | 'fists' = 'cleaver';
-  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; CLOTHES[g.clothes](b); HATS[g.hat](b); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
+  const arms = wearing === 'bare' ? null : rack(blade, [b.L.hand, b.R.hand]), extra = wearing === 'bare' ? null : trim(b, wearing.looks); let first: ArmId | 'fists' = 'cleaver';
+  if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; rags(b); clothes(g.set); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
   const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
-  const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as WeaponId] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
-  const wear = (got: Looks) => extra?.wear(got); if (wearing !== 'bare' && wearing.looks) wear(wearing.looks);
+  const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as keyof typeof WHET] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
+  // the gold on his shoulders was made for the red coat, and nothing else he owns will be seen with it
+  const wear = (got: Looks, paint?: THREE.Material) => { const set = got.set === undefined ? 'merchant' : got.set; extra?.wear(set === 'merchant' ? got : { ...got, coat: 0 }); clothes(set, paint); }; if (wearing !== 'bare' && wearing.looks) wear({ ...wearing.looks, set: wearing.set });
   return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, wear, extra, bones: b, kit, pose: poser(b, kit, GATHERS) };
 }

@@ -1,5 +1,6 @@
 import './walk.css';
 import { cue, sound } from '../sound';
+import type { ArmId } from '../render/arms';
 import type { Looks } from '../render/goblin-gear';
 import '../ui/book/book';
 import { told, turnAway } from '../ui/book/loading';
@@ -15,7 +16,7 @@ import type { Errands } from '../sim/errands';
    over whatever page asks for it, and when he leaves, all of it goes: the paper, the picture and the graphics memory. */
 
 export interface Trip {
-  /** What his gear looks like today. */ looks?: Looks;
+  /** What his gear looks like today. */ looks?: Looks; /** And what is in his hand. */ hand?: ArmId;
   /** The people sell things only if there is a purse to sell to. */ shop?: Shop; /** And ask things of him only if there is somebody to keep count. */ errands?: Errands;
   /** The way out: where it goes, and what to do then. Called with the picture still up, so that the page under it can be made ready. */ back?: { text: string; go(): void };
 }
@@ -28,7 +29,7 @@ const PAGE = `<canvas id="city" role="img" aria-label="The Merchant, a small gob
 export async function visit(trip: Trip = {}) {
 const town = document.createElement('main'); town.id = 'town'; town.innerHTML = PAGE; document.body.append(town);
 const $ = <T extends HTMLElement>(id: string) => town.querySelector(`#${id}`) as T, over = new AbortController(), ORDER = Object.keys(STOPS) as StopId[], { shop, errands, back } = trip;
-let walk: Stroll; try { walk = new Stroll($<HTMLCanvasElement>('city'), trip.looks); } catch (e) { town.remove(); throw e; }
+let walk: Stroll; try { walk = new Stroll($<HTMLCanvasElement>('city'), trip.looks, trip.hand); } catch (e) { town.remove(); throw e; }
 const where = $<HTMLButtonElement>('where'), leave = $<HTMLButtonElement>('leave'), map = $('map'), talk = $('talk'), arrive = $('arrive'), quiet = $<HTMLButtonElement>('quiet');
 let bound: StopId | null = null, meet: WhoId | null = null, open = false, shown = '', arrived = 0, gone = false;
 

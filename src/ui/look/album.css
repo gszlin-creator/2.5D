@@ -1,0 +1,5 @@
+/* a foe's portrait on its tile, and a place's picture on its card */
+.mug { display: grid; place-items: end center; width: 52px; height: 52px; overflow: hidden; } .mug img { display: block; max-width: 52px; max-height: 52px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 var(--ink)); }
+#sheet .body .tiles.foes .tile .mug { grid-row: 1 / span 2; }
+#sheet .body .card.road:has(> .post) { grid-template-columns: 96px minmax(0, 1fr) auto; padding-left: 8px; column-gap: 9px; } #sheet .body .card.road > .post { align-self: start; width: 96px; height: 66px; margin-top: 8px; box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px var(--gold); }
+[data-layout=strip] #sheet .body .card.road:has(> .post) { grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 7px; } [data-layout=strip] #sheet .body .card.road > .post { width: 64px; height: 48px; }

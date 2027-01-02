@@ -1,4 +1,5 @@
 import { type Hands } from './trades';
+import { postcard } from './look/album';
 import { flag, make, steps, ways } from './book/book';
 import { FOES, PERKS, REGIONS, type RegionId, SKILLS, SKILL_IDS } from '../sim/data';
 import { diveOf, foesAt, isLanding, openTo, winsFor } from '../sim/depth';
@@ -22,7 +23,7 @@ export class Dives {
     const r = REGIONS.find((x) => x.id === id)!, d = diveOf(s, id), in_ = s.place === id, at = in_ && jobOf(s) === 'fight', now = d.stay ?? null, pick = this.picked[id] === undefined ? now : this.picked[id]!, on = at && pick === now;
     const lesson = SKILL_IDS.filter((k) => { const f = SKILLS[k].from; return f && foesAt(r, d.deep).includes(f) && !FROM_SACK.some((x) => x === k) && !unlocked(s, k); });
     const wins = winsFor(s, d.deep); let next = d.deep; while (!isLanding(next) || next <= d.land) next++;
-    const e = make(`<section class="bk-card card road dive${at ? ' on' : ''}" data-for="${id}"><div><b>${r.name}</b><i>${d.deep > 1 ? `Deepest: ${d.deep}. ` : ''}${d.boss ? `${FOES[r.boss].name} is waiting` : `Next boss: depth ${next}`}</i><span>${PERKS[r.perk].text}</span>${lesson.map((k) => `<span>Still to learn: ${SKILLS[k].name}, from ${low(FOES[SKILLS[k].from!].name)}</span>`).join('')}</div></section>`);
+    const e = make(`<section class="bk-card card road dive${at ? ' on' : ''}" data-for="${id}">${postcard(id)}<div><b>${r.name}</b><i>${d.deep > 1 ? `Deepest: ${d.deep}. ` : ''}${d.boss ? `${FOES[r.boss].name} is waiting` : `Next boss: depth ${next}`}</i><span>${PERKS[r.perk].text}</span>${lesson.map((k) => `<span>Still to learn: ${SKILLS[k].name}, from ${low(FOES[SKILLS[k].from!].name)}</span>`).join('')}</div></section>`);
     const go = (stay: number | null) => { this.reset(); this.h.fight(id, stay ?? undefined); }, set = (stay: number | null) => { this.picked[id] = stay; this.h.redraw(); };
     e.append(flag(on ? 'Here' : 'Go', () => go(pick), { here: on, label: on ? 'Fighting here now' : `Go to ${r.name}, ${pick ? `and stay at depth ${pick}` : `and push on from depth ${d.deep}`}` }));
     // where he already is, the switch is an order; anywhere else it waits for Go

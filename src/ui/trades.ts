@@ -1,3 +1,4 @@
+import { hang, mug } from './look/album';
 import { act, but, flag, folders, front, head, make, note, parts, strip } from './book/book';
 import { type Glyph, disc, find, piece, shot } from './kit';
 import { ITEMS, type ItemId } from '../sim/hoard';
@@ -151,8 +152,9 @@ export class Trades {
     for (const r of REGIONS) {
       const all = ([...foesAt(r), r.boss] as FoeId[]).filter((f) => !met.has(f)); all.forEach((f) => met.add(f)); if (!all.length) continue;
       body.append(head(r.name, `${all.filter((f) => s.beaten?.[f]).length} of ${all.length}`)); const g = make('<div class="tiles two foes"></div>');
-      for (const f of all) { const n = s.beaten?.[f] ?? 0, k = SKILL_IDS.find((x) => SKILLS[x].from === f), knows = !!k && (unlocked(s, k) || n >= (SKILLS[k].wins ?? 1)); g.append(make(`<div class="bk-tile tile${n ? ' has' : ''}" data-for="${f}">${k && n ? disc(k, knows ? 'on' : 'cool') : disc(f === r.boss ? 'boss' : 'fight', n ? 'on' : 'cool')}<b>${n ? FOES[f].name : 'Not met'}</b><small>${!n ? (f === r.boss ? 'A boss' : 'Somewhere here') : k ? (knows ? `Taught him ${SKILLS[k].name}` : `${SKILLS[k].name}: ${n} of ${SKILLS[k].wins ?? 1}`) : `Beaten ${count(n, 'time')}`}</small></div>`)); } body.append(g);
+      for (const f of all) { const n = s.beaten?.[f] ?? 0, k = SKILL_IDS.find((x) => SKILLS[x].from === f), knows = !!k && (unlocked(s, k) || n >= (SKILLS[k].wins ?? 1)); g.append(make(`<div class="bk-tile tile${n ? ' has' : ''}" data-for="${f}">${n ? mug(f) : disc(f === r.boss ? 'boss' : 'fight', 'cool')}<b>${n ? FOES[f].name : 'Not met'}</b><small>${!n ? (f === r.boss ? 'A boss' : 'Somewhere here') : k ? (knows ? `Taught him ${SKILLS[k].name}` : `${SKILLS[k].name}: ${n} of ${SKILLS[k].wins ?? 1}`) : `Beaten ${count(n, 'time')}`}</small></div>`)); } body.append(g);
     }
+    hang(body);
   }
 
   // ---- what the job has taught him
