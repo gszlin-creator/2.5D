@@ -12,7 +12,8 @@ function fight(id: ItemId | null, mile = 6, broken = false): State {
   const s = newGame(5); s.level = 12; s.mile = mile; s.things = [...ITEM_IDS]; s.broken = broken && id ? [id] : [];
   wear(s, 'wear', null); if (id) expect(wear(s, spotFor(id), id)).toBe(true);
   while (s.mode !== 'fight') step(s);
-  s.party[0].slots = [null, null, null, null]; s.enemy = makeEnemy(s.enemy!.id, mile); s.enemy.hp = s.enemy.maxHp = 1e7; s.enemy.dmg = 0.5; s.party[0].hp = maxHp(s); return s;
+  // a foe with no big move: being hit by one teaches him a skill halfway through
+  s.party[0].slots = [null, null, null, null]; s.enemy = makeEnemy('cutpurse', mile); s.enemy.hp = s.enemy.maxHp = 1e7; s.enemy.dmg = 0.5; s.party[0].hp = maxHp(s); return s;
 }
 
 describe('the collection', () => {
