@@ -143,12 +143,28 @@ class Label {
   }
 }
 
-/** These stay where they are put, so nothing may land on them until they are all but gone. */
+/** These stay where they are put. */
 const FIXED: Way[] = ['slam', 'stamp', 'unroll'];
 interface Pop { text: string; k: Look; s: Label; over?: Label; x: number; y: number; t: number; nx: number; ny: number; dir: number; seed: number; top: number; hw: number; value?: number }
 interface Spark { x: number; y: number; vx: number; vy: number; t: number; life: number; c: string; big: boolean }
 
 const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Where a new one may go instead, in steps aside and rows away. */
+const PLACES = [0, 1, -1, 2, -2, 3, -3].flatMap((aside) => [0, 1, 2, 3, -1, -2].map((up) => [aside, up] as const));
+/** How far from its place a moving one is after t seconds. */
+function drift({ k, dir, seed }: Pick<Pop, 'k' | 'dir' | 'seed'>, t: number): [number, number] {
+  const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3; if (STILL) return [0, 0];
+  switch (k.way) {
+    // thrown off by the blow: up, over, and beginning to fall
+    case 'fly': return [dir * (k.size === 2 ? 20 : 26) * t, -(34 + (seed * 7) % 12 + k.size * 8) * t + 62 * t * t];
+    case 'climb': return [Math.sin(t * 9 + seed * 2.1) * 2.4 + ((seed % 3) - 1) * 7 * ease(u * 2), -30 * ease(u) - 6 * t];
+    case 'drop': return [-dir * 9 * ease(u), t < 0.09 ? -46 * t : -4 + 70 * (t - 0.09) ** 2];
+    case 'pull': return [dir * 44 * u * u, -10 * u + Math.sin(t * 16 + seed) * 1.4];
+    case 'lift': return [0, -20 * ease(u * 1.4)];
+    default: return [0, 0];
+  }
+}
 
 export class Numbers {
   private g: CanvasRenderingContext2D; private cell = 2; private w = 1; private h = 1; private live: Pop[] = []; private sparks: Spark[] = []; private clean = true; private n = 0;
@@ -181,16 +197,14 @@ export class Numbers {
     const over = o.crit ? 'Critical!' : o.over, p: Pop = { text, k, s, over: over ? this.label(over, { ...k, size: 1 }) : undefined, x: x / this.cell, y: y / this.cell, nx: 0, ny: 0, t: 0, dir: Math.sign(o.dir ?? 0) || (this.n % 2 ? 1 : -1), seed: this.n++, top: 0, hw: 0, value: k.roll && !STILL ? value : undefined };
     const hw = Math.max(s.w, p.over?.w ?? 0) / 2 + 1, top = (p.over ? p.over.h : 0) + s.h / 2 + 1, floor = this.h - s.h / 2 - 1;
     p.x = Math.max(hw, Math.min(this.wide - hw, p.x)); const roof = this.roof((p.x + hw) * this.cell) / this.cell + top; p.y = Math.max(roof, Math.min(floor, p.y)); p.top = top; p.hw = hw;
-    // never on top of one another: it takes the next free place, up for what he deals and down for what he takes
-    const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1; let going = step;
-    for (let i = 0; i < 6 && !k.scroll; i++) {
-      const hit = this.live.find((q) => q.t < (FIXED.includes(q.k.way) ? q.k.life - 0.15 : q.k.life * 0.7) && Math.abs(q.nx - p.x) < (Math.max(q.s.w, q.over?.w ?? 0)) / 2 + hw - 2 && p.y - top < q.ny + q.s.h / 2 - 1 && p.y + s.h / 2 > q.ny - q.s.h / 2 - (q.over?.h ?? 0) + 1);
-      if (!hit) break;
-      // a small step aside keeps a number by the foe it belongs to
-      const side = p.x < hit.nx ? -1 : 1, aside = hit.nx + side * (Math.max(hit.s.w, hit.over?.w ?? 0) / 2 + hw - 1);
-      if (Math.abs(aside - p.x) < 32 && aside >= hw && aside <= this.wide - hw) { p.x = aside; continue; }
-      const to = going < 0 ? hit.ny - hit.s.h / 2 - (hit.over?.h ?? 0) - s.h / 2 - 2 : hit.ny + hit.s.h / 2 + top + 1;
-      if (to < roof || to > floor) { if (going !== step) break; going = -step; } else p.y = to;
+    // never on top of one another, now or on their way: of the places near by, the nearest in which it and those already up keep clear for as long as they can be read
+    if (!k.scroll) {
+      const step = k.way === 'drop' || k.way === 'pull' ? 1 : -1, row = s.h + 2, x0 = p.x, y0 = p.y, up = this.live.map((q) => ({ q, roof: this.roof((q.x + q.hw) * this.cell) / this.cell + q.top })); let best = Infinity;
+      for (const [aside, rows] of PLACES) {
+        const x = Math.max(hw, Math.min(this.wide - hw, x0 + aside * 20)), y = y0 + rows * row * step; if (y < roof || y > floor) continue;
+        const cost = (Math.abs(x - x0) + Math.abs(y - y0)) / 60; if (cost >= best) continue;
+        const all = cost + this.clash(p, x, y, roof, up); if (all < best) { best = all; p.x = x; p.y = y; }
+      }
     }
     // the finisher's crosses the whole view, along the floor below the two of them
     if (k.scroll === 'grand') { p.x = this.wide / 2; p.y = this.h * (this.box[0] >= 800 ? 0.68 : this.box[1] < 640 ? 0.68 : 0.64); p.y = Math.min(p.y, this.h - s.h / 2 - 2); } else
@@ -200,6 +214,19 @@ export class Numbers {
     if (this.live.length > 24) this.drop(this.live.shift()!);
     this.live.push(p);
     if (k.flash && !STILL && !p.value) this.burst(p);
+  }
+  /** How much of it would be covered at x, y, or cover another, summed over the tenths of a second it can be read for. */
+  private clash(p: Pop, x: number, y: number, roof: number, up: { q: Pop; roof: number }[]) {
+    let sum = 0; const w = p.hw * 2, h = p.top + p.s.h / 2;
+    for (let a = 0; a < Math.min(1, p.k.life - 0.1); a += 0.1) {
+      const d = drift(p, a), px = x + d[0], py = Math.max(roof, y + d[1]);
+      for (const { q, roof: top } of up) {
+        if (q.t + a > q.k.life - 0.15) continue;
+        const e = drift(q, q.t + a), qx = q.x + e[0], qy = Math.max(top, q.y + e[1]), ww = q.hw * 2, hh = q.top + q.s.h / 2, over = Math.min(p.hw + q.hw - Math.abs(px - qx), w, ww), deep = Math.min(py + p.s.h / 2, qy + q.s.h / 2) - Math.max(py - p.top, qy - q.top);
+        if (over > 0 && deep > 0) sum += (over * deep) / Math.min(w * h, ww * hh);
+      }
+    }
+    return sum;
   }
   private burst(p: Pop) {
     const n = p.k.roll ? 34 : 18;
@@ -223,14 +250,10 @@ export class Numbers {
   }
   private low(p: Pop) { p.x = p.s.w / 2; p.y = Math.min(this.h, this.floor() / this.cell) - p.s.h * 0.46; }
   private draw(p: Pop): void {
-    const { t, k, dir, seed } = p; let dx = 0, dy = 0, big = 1, white = false, show = k.scroll ? 1 : Math.min(1, (k.life - t) / 0.2); const u = t / k.life, ease = (a: number) => 1 - (1 - Math.min(1, a)) ** 3;
+    const { t, k, dir } = p; let [dx, dy] = drift(p, t), big = 1, white = false, show = k.scroll ? 1 : Math.min(1, (k.life - t) / 0.2); const u = t / k.life;
     if (!STILL) switch (k.way) {
-      // thrown off by the blow: up, over, and beginning to fall
-      case 'fly': { const v = 34 + (seed * 7) % 12; dx = dir * (k.size === 2 ? 20 : 26) * t; dy = -(v + k.size * 8) * t + 62 * t * t; white = t < 0.05; if (k.size > 1) big = 1 + 0.8 * Math.max(0, 1 - t / 0.09); break; }
-      case 'climb': dy = -30 * ease(u) - 6 * t; dx = Math.sin(t * 9 + seed * 2.1) * 2.4 + ((seed % 3) - 1) * 7 * ease(u * 2); break;
-      case 'drop': dx = -dir * 9 * ease(u); dy = t < 0.09 ? -46 * t : -4 + 70 * (t - 0.09) ** 2; white = t < 0.045; break;
-      case 'pull': dx = dir * 44 * u * u; dy = -10 * u + Math.sin(t * 16 + seed) * 1.4; break;
-      case 'lift': dy = -20 * ease(u * 1.4); break;
+      case 'fly': white = t < 0.05; if (k.size > 1) big = 1 + 0.8 * Math.max(0, 1 - t / 0.09); break;
+      case 'drop': white = t < 0.045; break;
       // comes down out of the picture, hits, and rattles
       case 'slam': {
         if (p.value !== undefined) { const r = 0.34; if (t < r) { p.s.set(brief(p.value * (0.08 + 0.92 * (t / r) ** 1.6))); p.s.put(p.x + ((Math.floor(t * 40) * 7) % 3) - 1, p.y); return; } p.s.set(p.text); p.value = undefined; p.t = 0; this.burst(p); return this.draw(p); }
