@@ -109,7 +109,7 @@ panel.onPlaces = async () => {
   const home = () => { const at = inTown; inTown = 0; game.inert = false; hiddenAt = 0; stage.wake(); resume(at); save(); last = performance.now(); debt = 0; requestAnimationFrame(frame); };
   try {
     const [{ visit }, { shopFor }] = await Promise.all([import('./stroll/visit'), import('./stroll/wares')]), told: Event[] = [];
-    await visit({ looks: seen(), shop: shopFor(state, save), errands: errandsFor(state, (ev) => { told.push(...ev); save(); }), back: { text: job === 'fight' ? 'To the road' : 'To work', go: () => { home(); panel.events(told); } } });
+    await visit({ looks: seen(), hand: state.kit.hand as ArmId, shop: shopFor(state, save), errands: errandsFor(state, (ev) => { told.push(...ev); save(); }), back: { text: job === 'fight' ? 'To the road' : 'To work', go: () => { home(); panel.events(told); } } });
   } catch (e) { console.error(e); document.getElementById('town')?.remove(); turnAway(); home(); panel.hint('The road to Gloomreach is shut. Try again in a moment.', 5); }
 };
 let last = performance.now(), debt = 0, hiddenAt = 0, sinceSave = 0, drawn = 0;

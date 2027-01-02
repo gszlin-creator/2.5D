@@ -59,10 +59,10 @@ const SHAPES: Record<Shaped, Make> = {
   jotunn: (c, j) => {
     haft(c, j, M.wood, [[0, -0.14, 0.022], [0.003, 0.08, 0.023], [0, 0.26, 0.03]]); wrap(c, j, M.hide, -0.05, 0.06, 0.028, 4);
     // a flat plate of nail, rounded at the root and broken straight across the end, which is how he came by it
-    c.plate(j, QUICK, [[0.17, 0.05], [0.2, 0.1], [0.27, 0.13], [0.27, -0.13], [0.2, -0.1], [0.17, -0.05]], 0.05);
-    c.plate(j, NAIL, [[0.235, 0.0], [0.25, 0.08], [0.3, 0.145], [0.4, 0.168], [0.53, 0.17], [0.555, 0.1], [0.53, 0.04], [0.57, -0.02], [0.55, -0.09], [0.575, -0.168], [0.4, -0.166], [0.3, -0.145], [0.25, -0.08]], 0.038);
-    c.plate(j, FROST, [[0.46, 0.175], [0.55, 0.178], [0.6, 0.11], [0.565, 0.045], [0.625, -0.02], [0.595, -0.09], [0.64, -0.178], [0.5, -0.174], [0.53, -0.1], [0.48, -0.03], [0.5, 0.05], [0.45, 0.1]], 0.05); wrap(c, j, M.rag, 0.12, 0.2, 0.046, 3);
-    for (const s of [1, -1]) c.run(j, FROST, [[0.036 * s, 0.07, 0.46, 0.016], [0.04 * s, 0.03, 0.38, 0.012], [0.038 * s, 0.05, 0.3, 0.005]], { k: 0.005 }).run(j, QUICK, [[0.045 * s, -0.06, 0.28, 0.01], [0.045 * s, -0.07, 0.43, 0.006]], { cut: true, k: 0.006 });
+    c.plate(j, QUICK, [[0.17, 0.045], [0.195, 0.09], [0.252, 0.117], [0.252, -0.117], [0.195, -0.09], [0.17, -0.045]], 0.05);
+    c.plate(j, NAIL, [[0.223, 0.0], [0.236, 0.072], [0.277, 0.131], [0.359, 0.151], [0.465, 0.153], [0.486, 0.09], [0.465, 0.036], [0.498, -0.018], [0.482, -0.081], [0.502, -0.151], [0.359, -0.149], [0.277, -0.131], [0.236, -0.072]], 0.038);
+    c.plate(j, FROST, [[0.408, 0.158], [0.482, 0.16], [0.523, 0.099], [0.494, 0.041], [0.543, -0.018], [0.518, -0.081], [0.555, -0.16], [0.441, -0.157], [0.465, -0.09], [0.424, -0.027], [0.441, 0.045], [0.4, 0.09]], 0.05); wrap(c, j, M.rag, 0.12, 0.2, 0.046, 3);
+    for (const s of [1, -1]) c.run(j, FROST, [[0.036 * s, 0.063, 0.408, 0.016], [0.04 * s, 0.027, 0.342, 0.012], [0.038 * s, 0.045, 0.277, 0.005]], { k: 0.005 }).run(j, QUICK, [[0.045 * s, -0.054, 0.26, 0.01], [0.045 * s, -0.063, 0.383, 0.006]], { cut: true, k: 0.006 });
   },
   pick: (c, j) => {
     haft(c, j, PALE, [[0, -0.14, 0.021], [0.003, 0.1, 0.018], [0, 0.45, 0.022]]); wrap(c, j, M.hide, 0.01, 0.11, 0.024, 3); c.beam(j, M.dark, [-0.03, 0, 0.42], [0.03, 0, 0.42], 0.034, 0.036, { seed: 2, k: 0.008 });
@@ -96,7 +96,7 @@ const MITTS: Record<(typeof WORN)[number], (h: Joint) => void> = {
 
 /** The rough shape of each, for his ears to keep clear of. */
 const REACH: Record<Shaped, [a: V, b: V, r: number][]> = {
-  jotunn: [[[0, 0, 0.05], [0, 0, 0.2], 0.04], [[0, 0.06, 0.32], [0, 0.06, 0.55], 0.11], [[0, -0.06, 0.32], [0, -0.06, 0.55], 0.11]],
+  jotunn: [[[0, 0, 0.05], [0, 0, 0.2], 0.04], [[0, 0.06, 0.28], [0, 0.06, 0.46], 0.125], [[0, -0.06, 0.28], [0, -0.06, 0.46], 0.125]],
   cleaver: [[[0, -0.02, 0.12], [0, -0.03, 0.43], 0.105]],
   spade: [[[0, 0, 0.05], [0, 0, 0.3], 0.03], [[0, 0, 0.34], [0, 0, 0.47], 0.09]],
   hook: [[[0, 0, 0.05], [0, 0, 0.56], 0.03], [[0, -0.1, 0.36], [0, -0.06, 0.44], 0.05]],
@@ -107,7 +107,7 @@ const REACH: Record<Shaped, [a: V, b: V, r: number][]> = {
 };
 
 /** Where the whetstone runs on each, from and to, in steps of 0.02 from the grip. He scales the pike with it, and buffs the pennies. */
-export const WHET: Record<Shaped, [from: number, to: number]> = { jotunn: [15, 25], cleaver: [9, 18], spade: [17, 24], hook: [16, 23], sock: [15, 22], club: [9, 24], pick: [14, 20.2], fish: [17, 25] };
+export const WHET: Record<Shaped, [from: number, to: number]> = { jotunn: [14, 22], cleaver: [9, 18], spade: [17, 24], hook: [16, 23], sock: [15, 22], club: [9, 24], pick: [14, 20.2], fish: [17, 25] };
 
 /** Every weapon hung from one grip, and what goes on both hands instead, with only the one in use to be seen. They must all exist from the start: a model's shapes are welded once. */
 export function rack(grip: Joint, hands: Joint[], size = 1) {
