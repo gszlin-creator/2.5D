@@ -54,7 +54,7 @@ export interface Fighter {
   /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
   rat?: number; snapped?: number;
   /** The bottle he threw last, the kinds thrown in this fight, and the second of a Wrong Bottle on its way. */
-  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he sees double, the plate he is holding out, and the big blows the scarecrow will still take. */ double?: number; plate?: { left: number; coins: number; lamp: number }; ringer?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
+  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he sees double, the plate he is holding out, and the big blows the scarecrow will still take. */ double?: number; /** Seconds he still lies where he fell, before the Miracle stands him up. */ laid?: number; plate?: { left: number; coins: number; lamp: number }; ringer?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
   bottle?: agreed.Bottle; kinds?: agreed.Bottle[]; second?: { bottle: agreed.Bottle; left: number; lamp: number; more?: number };
 }
 
@@ -1066,6 +1066,7 @@ export function step(s: State): Event[] {
     return ev;
   }
   const e = s.enemy!, me = s.party[0];
+  if (agreed.lying(me)) return ev;
   s.full = Math.max(0, (s.full ?? 0) - TICK);
   if (s.grub && !s.full && me.hp < maxHp(s) / 2) { const amount = Math.round(maxHp(s) * (GRUB.heals + 0.01 * plain(s, 'lunch')) * (has(s, 'seconds') ? 2 : 1)); s.grub--; s.full = GRUB.every * (rule(s, 'lunch') ? 0.5 : 1); me.hp += amount; ev.push({ t: 'eat', amount }); }
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);

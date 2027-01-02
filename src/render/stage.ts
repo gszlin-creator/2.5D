@@ -47,7 +47,7 @@ import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
 /** The body for each form in the rules. */
 const BODY: Record<RuleForm, FormId> = { hob: 'hobgoblin', fomor: 'fomorelin' };
-type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'peer' | 'taper' | 'chime' | 'hug' | 'ogle' | 'fish' | 'hook' | 'forage' | 'pluck' | 'hunt' | 'loose' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | FeatMove;
+type HeroAnim = 'idle' | 'walk' | 'scuttle' | 'startle' | 'stand' | 'ready' | 'cut' | 'cutUp' | 'guard' | 'cast' | 'mend' | 'hurt' | 'down' | 'jab' | 'kick' | 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'lean' | 'swig' | 'set' | 'peer' | 'taper' | 'chime' | 'hug' | 'ogle' | 'fish' | 'hook' | 'forage' | 'pluck' | 'hunt' | 'loose' | 'dig' | 'hammer' | 'stir' | 'dust' | 'bow' | 'knock' | 'pat' | 'thumb' | FeatMove;
 /** Seconds a plain blow takes, wind-up and all. */
 const BLOW = 0.62;
 /** How far he steps in to land one: the foe stands just out of reach. */
@@ -778,7 +778,7 @@ export class Stage {
   }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** The skills found in the depths draw themselves, with what the stage lends them. */
-  private found = new Found(this.scene, { art: this.art, later: (t, f) => this.later(t, f), hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, crown: () => this.crown(), dir: () => this.dir, yaw: () => this.yaw, shake: (n) => { this.shake = Math.max(this.shake, n); }, lunge: () => { this.lunge = 1; this.leap = 1; }, play: (n, t) => this.play(n, t, true), pulse: (p, c, k) => this.pulse(p, c, k) }); private twin = 0; private tops = new WeakMap<object, { on: THREE.Object3D; at: THREE.Vector3 }>(); private ghost: Figure | null = null; private ghostWorn = '';
+  private found = new Found(this.scene, { art: this.art, later: (t, f) => this.later(t, f), hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, crown: () => this.crown(), dir: () => this.dir, yaw: () => this.yaw, eye: () => this.cam.position, shake: (n) => { this.shake = Math.max(this.shake, n); }, lunge: () => { this.lunge = 1; this.leap = 1; }, play: (n, t) => this.play(n, t, true), pulse: (p, c, k) => this.pulse(p, c, k) }); private twin = 0; private tops = new WeakMap<object, { on: THREE.Object3D; at: THREE.Vector3 }>(); private ghost: Figure | null = null; private ghostWorn = '';
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
     const from = this.heroAt, to = at ?? this.mark; from.y += 1.25 * this.high; from.x += this.dir.x * 0.25; from.z += this.dir.y * 0.25; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
@@ -1067,7 +1067,7 @@ export class Stage {
     // he swells past his size and settles; and the bigger he is, the further back he has to stand to reach the same foe
     { const a = Math.min(1, (t - this.turned) / 0.6), e = 1 - Math.exp(-6 * a) * Math.cos(9 * a); hero.mesh.scale.setScalar(a < 1 ? this.was + (1 - this.was) * e : 1); if (foe || this.ending) reach -= this.shape ? (FORMS[this.shape].tall - 1.58) * 0.42 : 0; }
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (site ? 0 : this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
-    hero.mesh.position.y -= this.found.down; this.twin -= dt;
+    hero.mesh.position.add(this.found.shift).y -= this.found.down; this.twin -= dt;
     if (this.feat?.id === 'sit' && foe) {
       // over he goes, round to face us, and down. Too big to sit on, and he sits on its foot
       const k = (t - this.feat.from) / this.feat.act.end, s = seated(k), small = foe.tall < 2.4, full = small ? this.gap : this.gap * 0.62, on = reach + (full - reach) * s.on; bow = s.turn;

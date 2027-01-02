@@ -4,6 +4,16 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.39 · What the Tithe Chapel gives out · 2 Jan 2027
+
+- Three skills to find in the Tithe Chapel. Each is his the first time he gets that deep:
+  - Last Rites, depth 10: he opens a holy book far too big for him, reads one line and drops it on the foe's head. Much harder if the foe is trapped.
+  - Collection Plate, depth 20: he holds out the plate for five seconds and every hit knocks a coin onto it. Then he hits the foe with the plate, harder for every coin.
+  - Miracle, depth 30: the first time he falls he lies there a moment while nothing moves. Then a shaft of light comes down and he gets up, with a halo on a bent wire and bent wings. It then rests for a minute and a half. It only has to be in his four.
+- The rumours in the cabinet about these three, and what he says on finding them, are first drafts.
+
+To try: put Miracle in his four and send him somewhere too deep for him. Say whether the moment on the floor is long enough to worry you.
+
 ## 0.38 · What grows in the Rootvault · 2 Jan 2027
 
 - Five skills to find in the Rootvault. Each is his the first time he gets that deep:

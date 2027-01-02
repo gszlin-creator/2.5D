@@ -79,27 +79,48 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
   pepper: (c, j) => { const R = stuff('d83a24', 'wet'), G = stuff('4c8c3c', 'hide'); c.run(j, R, [[0.03, -0.3, 0, 0.03], [0, -0.12, 0, 0.1], [0, 0.08, 0, 0.13], [0, 0.18, 0, 0.1]], { k: 0.03 }).run(j, G, [[0, 0.22, 0, 0.06], [0.02, 0.32, 0, 0.03], [0.08, 0.38, 0, 0.025]], { k: 0.01 }); },
   log: (c, j) => { const E = stuff('e0b878', 'wood'); c.run(j, M.wood, [[-0.3, 0, 0, 0.13], [0.3, 0, 0, 0.13]], { k: 0.01, firm: true }); for (const s of [1, -1]) c.lump(j, E, [0.31 * s, 0, 0], [0.03, 0.1, 0.1], { k: 0.004 }); c.run(j, M.wood, [[0.05, 0.1, 0.02, 0.04], [0.14, 0.24, 0.03, 0.03]], { k: 0.01 }); },
   // a holy book far too big for him, open; the tin can he waters with; the heap on the plate
-  book: (c, j) => { const K = stuff('6c2420', 'hide'), W = stuff('f0e4c4', 'cloth'), I = stuff('3a2c28', 'hide'); for (const s of [1, -1]) { c.beam(j, K, [0.21 * s, -0.28, 0], [0.21 * s, 0.28, 0], 0.42, 0.07).beam(j, W, [0.2 * s, -0.24, 0.045], [0.2 * s, 0.24, 0.045], 0.34, 0.05); for (const y of [0.14, 0.05, -0.04, -0.13]) c.beam(j, I, [0.2 * s - 0.12, y, 0.075], [0.2 * s + 0.12, y, 0.075], 0.02, 0.008); } c.beam(j, stuff('c8302c', 'cloth'), [0, 0.2, 0.08], [0, -0.42, 0.08], 0.04, 0.01); },
+  book: (c, j) => {
+    const K = stuff('6c2420', 'hide'), W = stuff('b89c68', 'cloth'), I = stuff('2a1c20', 'hide');
+    // open, each half leaning in to the spine, pages swelling up from it
+    for (const s of [1, -1]) {
+      c.run(j, K, [[0.02 * s, -0.01, -0.03, 0.05], [0.44 * s, 0.05, 0.05, 0.05]], { k: 0.01 }).beam(j, K, [0.24 * s, -0.31, 0.0], [0.24 * s, 0.31, 0.0], 0.05, 0.46);
+      for (const [x, z] of [[0.09, 0.07], [0.2, 0.1], [0.31, 0.085], [0.39, 0.06]]) c.beam(j, W, [x * s, -0.26, z - 0.03], [x * s, 0.26, z - 0.03], 0.07, 0.13);
+      for (const [n, y] of [0.17, 0.08, -0.01, -0.1, -0.19].entries()) c.lump(j, I, [(0.23 - (n === 4 ? 0.04 : 0)) * s, y, 0.14], [n === 4 ? 0.07 : 0.12, 0.02, 0.03], { k: 0.002 });
+    }
+    // the spine, a great red letter and the ribbon
+    c.beam(j, I, [0, -0.28, 0.06], [0, 0.28, 0.06], 0.05, 0.04).lump(j, stuff('c8302c', 'cloth'), [-0.33, 0.17, 0.14], [0.045, 0.055, 0.035], { k: 0.002 }).lump(j, stuff('c8302c', 'cloth'), [0.03, -0.34, 0.07], [0.028, 0.12, 0.012], { k: 0.002 });
+  },
   can: (c, j) => { const T = stuff('4c9cc8', 'metal'); c.lump(j, T, [0, 0, 0], [0.13, 0.13, 0.11], { k: 0.01 }).run(j, T, [[0.1, 0.0, 0, 0.035], [0.3, 0.14, 0, 0.025]], { k: 0.006 }).lump(j, T, [0.32, 0.16, 0], [0.05, 0.05, 0.05], { k: 0.004 }).run(j, T, [[-0.1, 0.08, 0, 0.02], [-0.22, 0.02, 0, 0.02], [-0.12, -0.08, 0, 0.02]], { k: 0.004 }); },
   pile: (c, j) => { for (const [x, y, z, r] of [[0, 0, 0, 0.16], [0.14, -0.02, 0.04, 0.1], [-0.14, -0.02, -0.03, 0.1], [0.03, 0.12, 0, 0.1], [-0.05, 0.05, 0.1, 0.08], [0.06, 0.2, 0.02, 0.06]]) c.lump(j, M.brass, [x, y, z], [r, r * 0.6, r], { k: 0.01 }); },
   // what the saved wear: a ring on a bent wire, and a pair of wings that have seen better days
-  wings: (c, j) => { const W = stuff('f4f0e4', 'cloth'); for (const s of [1, -1]) { const b = s > 0 ? 0 : -0.14; c.run(j, W, [[0.05 * s, 0, 0, 0.06], [0.3 * s, 0.22 + b, 0, 0.07], [0.52 * s, 0.1 + b * 2, 0, 0.04]], { k: 0.02 }); for (const [x, y] of [[0.22, -0.02], [0.34, 0.0], [0.45, -0.02]]) c.run(j, W, [[x * s, 0.14 + b, 0, 0.05], [(x + 0.04) * s, y - 0.2 + b, 0, 0.02]], { k: 0.01 }); } },
+  wings: (c, j) => {
+    const W = stuff('a89c8c', 'cloth'), D = stuff('7c7068', 'cloth'), rad = Math.PI / 180;
+    for (const s of [1, -1]) {
+      // the far one is bent halfway and hangs
+      const bent = s < 0, top = bent ? 0.2 : 0.42, tip: [number, number] = bent ? [0.5, 0.02] : [0.66, 0.5];
+      c.run(j, D, [[0.05 * s, 0, 0, 0.05], [0.28 * s, top, 0, 0.05], [tip[0] * s, tip[1], 0, 0.03]], { k: 0.01 });
+      for (let n = 0; n < 6; n++) { const f = n / 5, x = 0.12 + (tip[0] - 0.12) * f, y = f < 0.35 ? (top * f) / 0.35 : top + ((tip[1] - top) * (f - 0.35)) / 0.65, a = (bent ? -80 + 10 * f : -75 + 62 * f) * rad, len = 0.24 + 0.16 * f; c.run(j, n % 2 ? D : W, [[x * s, y, 0.01 * n, 0.045], [(x + Math.cos(a) * len * 0.6) * s, y + Math.sin(a) * len * 0.6, 0.01 * n, 0.05], [(x + Math.cos(a) * len) * s, y + Math.sin(a) * len, 0.01 * n, 0.015]], { k: 0.004 }); }
+    }
+  },
   dish: (c, j) => { round(c, j, M.brass, [[-0.05, 0.1], [-0.03, 0.24], [0.02, 0.34], [0.04, 0.36]]); round(c, j, M.hole, [[0.0, 0.2], [0.012, 0.26]]); },
   nimbus: (c, j) => { const pts: [number, number, number, number][] = []; for (let i = 0; i <= 10; i++) { const a = i * 0.6283; pts.push([Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24, 0.035]); } c.run(j, stuff('ffe070', 'wet', { under: 'fff4c0' }), pts, { k: 0.004 }); c.run(j, M.iron, [[0.22, 0, 0, 0.012], [0.26, -0.14, 0, 0.012], [0.16, -0.22, 0, 0.012], [0.2, -0.36, 0, 0.012]], { k: 0.002 }); },
   // a hole in the ground with the dirt thrown up round it, a pit prop, a piece of the roof, and one reel of the machine
   burrow: (c, j) => { const D = stuff('5c4630', 'stone'); round(c, j, D, [[-0.02, 0.5], [0.05, 0.46], [0.07, 0.34]]); round(c, j, M.hole, [[0.03, 0.3], [0.075, 0.36]]); for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4; c.lump(j, D, [Math.cos(a) * 0.45, 0.05, Math.sin(a) * 0.45], [0.1, 0.07, 0.09], { k: 0.02 }); } },
   // a pit prop far too long to have been in the sack
-  post: (c, j) => { c.beam(j, M.wood, [0, -0.5, 0], [0, 2.8, 0], 0.13, 0.13); for (const y of [-0.2, 0.6, 1.5]) c.beam(j, M.iron, [-0.075, y, 0.07], [0.075, y, 0.07], 0.04, 0.015); },
+  post: (c, j) => { const up = ['7a5a3a', '5e4630', '443426', '2c231c', '18130f', '0c0a08']; c.beam(j, M.wood, [0, -0.5, 0], [0, 1.3, 0], 0.13, 0.13); up.forEach((h, i) => c.beam(j, stuff(h, 'wood'), [0, 1.3 + i * 0.45, 0], [0, 1.75 + i * 0.45, 0], 0.13, 0.13)); for (const y of [-0.2, 0.6]) c.lump(j, M.iron, [0, y, 0], [0.085, 0.03, 0.085], { k: 0.004 }); },
+  win: (c, j) => { const G = stuff('ffd040', 'lit'); c.lump(j, G, [0, 0, 0], [0.075, 0.1, 0.03], { k: 0.01 }).lump(j, stuff('fff4b0', 'lit'), [0, 0, 0.03], [0.035, 0.05, 0.015], { k: 0.006 }); },
+  dud: (c, j) => { c.lump(j, stuff('5a5650', 'stone'), [0, 0, 0], [0.07, 0.095, 0.03], { k: 0.01 }); },
+  thumb: (c, j) => { const S = stuff('58a83c', 'skin'); c.lump(j, S, [0, 0, 0], [0.11, 0.1, 0.09], { k: 0.03 }).run(j, S, [[0.04, 0.06, 0, 0.045], [0.05, 0.24, 0, 0.04]], { k: 0.01 }); },
   shade: (c, j) => { round(c, j, M.hole, [[0, 0.5], [0.012, 0.46]]); },
   // a one-armed bandit, and the arm is an arm
-  bandit: (c, j) => { const R = stuff('a82c28', 'metal'), W = stuff('f4ecd8', 'cloth'); c.beam(j, R, [0, -0.45, 0], [0, 0.3, 0], 0.5, 0.36).beam(j, M.brass, [0, 0.3, 0], [0, 0.45, 0], 0.54, 0.4).beam(j, W, [0, 0.02, 0.185], [0, 0.2, 0.185], 0.4, 0.02).beam(j, M.hole, [0, -0.28, 0.185], [0, -0.2, 0.185], 0.3, 0.02); c.run(j, M.bone, [[0.26, -0.1, 0, 0.03], [0.38, 0.1, 0, 0.025], [0.36, 0.36, 0, 0.025]], { k: 0.004, firm: true }).lump(j, M.bone, [0.36, 0.42, 0], [0.05, 0.05, 0.04], { k: 0.004 }); for (const x of [-0.04, 0, 0.04]) c.run(j, M.bone, [[0.36 + x, 0.45, 0, 0.012], [0.36 + x * 1.5, 0.54, 0, 0.01]], { k: 0.002 }); },
+  bandit: (c, j) => { const R = stuff('b8302a', 'metal'), W = stuff('f4ecd8', 'cloth'), D = stuff('c8302c', 'wet'); c.lump(j, R, [0, -0.08, 0], [0.27, 0.4, 0.2], { k: 0.02 }).lump(j, M.brass, [0, 0.36, 0], [0.3, 0.12, 0.22], { k: 0.02 }).lump(j, M.brass, [0, -0.44, 0], [0.31, 0.08, 0.23], { k: 0.02 }).lump(j, W, [0, 0.1, 0.17], [0.22, 0.11, 0.07], { k: 0.01 }).lump(j, M.hole, [0, -0.2, 0.19], [0.14, 0.05, 0.04], { k: 0.01 }); for (const x of [-0.14, 0, 0.14]) c.lump(j, D, [x, 0.1, 0.24], [0.045, 0.06, 0.03], { k: 0.006 }); c.run(j, M.bone, [[-0.24, -0.02, 0.05, 0.05], [-0.42, 0.14, 0.08, 0.045], [-0.44, 0.44, 0.08, 0.045]], { k: 0.01, firm: true }).lump(j, M.bone, [-0.44, 0.52, 0.08], [0.075, 0.07, 0.06], { k: 0.01 }); for (const x of [-0.055, 0, 0.055]) c.run(j, M.bone, [[-0.44 + x, 0.56, 0.08, 0.022], [-0.44 + x * 1.5, 0.68, 0.08, 0.018]], { k: 0.004 }); },
   // a hand up through the floor, a coffin lid, and the two halves of something that is mostly mouth
   hand: (c, j) => { const G = stuff('8c9c84', 'skin'); c.run(j, G, [[0, -0.4, 0, 0.05], [0.02, -0.1, 0, 0.045], [0, 0.1, 0, 0.06]], { k: 0.006 }); for (const [x, y] of [[-0.09, 0.26], [-0.03, 0.32], [0.03, 0.32], [0.09, 0.27]]) c.run(j, G, [[x * 0.6, 0.12, 0, 0.02], [x, y - 0.06, 0, 0.018], [x * 0.8, y, 0.04, 0.014]], { k: 0.003 }); },
-  lid: (c, j) => { const K = stuff('4a3424', 'wood'); c.beam(j, K, [0, -0.45, 0], [0, 0.15, 0], 0.34, 0.06).beam(j, K, [0, 0.15, 0], [0, 0.45, 0], 0.44, 0.06).beam(j, M.brass, [0, 0.32, 0.035], [0, -0.1, 0.035], 0.04, 0.012).beam(j, M.brass, [-0.1, 0.2, 0.035], [0.1, 0.2, 0.035], 0.04, 0.012); },
+  lid: (c, j) => { const K = stuff('4a3424', 'wood'); c.beam(j, K, [0, -0.45, 0], [0, 0.15, 0], 0.06, 0.34).beam(j, K, [0, 0.15, 0], [0, 0.45, 0], 0.06, 0.44).lump(j, M.brass, [0, 0.1, 0.035], [0.025, 0.22, 0.01], { k: 0.002 }).lump(j, M.brass, [0, 0.2, 0.035], [0.11, 0.025, 0.01], { k: 0.002 }); },
   jawUp: (c, j) => { const D = stuff('1c2830', 'wet', { under: '6c2c3c' }); c.lump(j, D, [0, 0.16, 0], [0.5, 0.2, 0.3], { k: 0.04 }); for (let i = 0; i < 7; i++) { const x = -0.42 + i * 0.14; c.run(j, M.enamel, [[x, 0.02, 0.2, 0.05], [x, -0.16 - (i % 2) * 0.05, 0.2, 0.01]], { k: 0.004 }); } },
   jawDown: (c, j) => { const D = stuff('1c2830', 'wet', { under: '6c2c3c' }); c.lump(j, D, [0, -0.16, 0], [0.5, 0.2, 0.3], { k: 0.04 }); for (let i = 0; i < 6; i++) { const x = -0.35 + i * 0.14; c.run(j, M.enamel, [[x, -0.02, 0.2, 0.05], [x, 0.15 + (i % 2) * 0.05, 0.2, 0.01]], { k: 0.004 }); } },
   slab: (c, j) => { const S = stuff('6a6660', 'stone', { moss: 0.15 }); c.lump(j, S, [0, 0, 0], [0.5, 0.22, 0.34], { k: 0.05 }).lump(j, S, [0.3, 0.1, 0.1], [0.2, 0.16, 0.18], { k: 0.04 }).lump(j, S, [-0.32, -0.05, -0.08], [0.2, 0.15, 0.2], { k: 0.04 }); },
-  reel: (c, j) => { c.beam(j, M.brass, [0, -0.2, 0], [0, 0.2, 0], 0.36, 0.2).beam(j, stuff('f4ecd8', 'cloth'), [0, -0.15, 0.03], [0, 0.15, 0.03], 0.28, 0.2).lump(j, stuff('c8302c', 'wet'), [0, 0, 0.14], [0.08, 0.08, 0.03], { k: 0.006 }); },
+  reel: (c, j) => { c.beam(j, M.brass, [0, -0.2, 0], [0, 0.2, 0], 0.2, 0.36).beam(j, stuff('f4ecd8', 'cloth'), [0, -0.15, 0.09], [0, 0.15, 0.09], 0.04, 0.28).lump(j, stuff('c8302c', 'wet'), [0, 0, 0.12], [0.08, 0.08, 0.03], { k: 0.006 }); },
   fireball: (c, j) => { c.lump(j, stuff('ff7a1c', 'wet', { under: 'ffe070' }), [0, 0, 0], [0.16, 0.15, 0.15], { k: 0.02 }).lump(j, stuff('ffe890', 'wet'), [0.05, 0, 0.06], [0.08, 0.08, 0.08], { k: 0.01 }).run(j, stuff('e8501c', 'wet'), [[-0.1, 0.02, 0, 0.1], [-0.3, 0.05, 0, 0.03]], { k: 0.01 }); },
   sprout: (c, j) => { const G = stuff('5ca838', 'hide'), L = stuff('86c848', 'wet'); c.run(j, G, [[0, -0.3, 0, 0.05], [0.02, -0.05, 0, 0.045], [-0.02, 0.18, 0, 0.04]], { k: 0.01 }); for (const s of [1, -1]) c.run(j, L, [[0.02 * s, 0.1, 0, 0.03], [0.16 * s, 0.22, 0, 0.09], [0.32 * s, 0.2, 0, 0.03]], { k: 0.02 }); c.lump(j, stuff('d04c8c', 'wet'), [-0.02, 0.3, 0.02], [0.07, 0.08, 0.07], { k: 0.006 }); },
   // big, ugly, and it has teeth
@@ -109,7 +130,7 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
 };
 /** Everything small that is ever thrown, caught or dug up. */
 export const PROPS = () => [...Object.keys(SMALL), 'trap'] as Prop[];
-export type Prop = 'bottle' | 'trap' | 'candle' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute' | 'rat' | 'bit' | 'spike' | 'pepper' | 'log' | 'sprout' | 'bloom' | 'scarecrow' | 'fireball' | 'book' | 'can' | 'pile' | 'wings' | 'dish' | 'nimbus' | 'burrow' | 'post' | 'shade' | 'bandit' | 'hand' | 'lid' | 'jawUp' | 'jawDown' | 'slab' | 'reel' | 'glue';
+export type Prop = 'bottle' | 'trap' | 'candle' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute' | 'rat' | 'bit' | 'spike' | 'pepper' | 'log' | 'sprout' | 'bloom' | 'scarecrow' | 'fireball' | 'book' | 'can' | 'pile' | 'wings' | 'dish' | 'nimbus' | 'burrow' | 'post' | 'shade' | 'bandit' | 'hand' | 'lid' | 'jawUp' | 'jawDown' | 'slab' | 'reel' | 'glue' | 'win' | 'dud' | 'thumb';
 /** What he throws when nothing better is to hand. */
 export const JUNK: Prop[] = ['boot', 'skull', 'pan', 'fish', 'kettle', 'lute'];
 

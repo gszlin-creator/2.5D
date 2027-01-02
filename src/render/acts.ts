@@ -6,7 +6,7 @@ import type { Combo, Status } from '../sim/engine';
    is a small act of its own: the tool comes out and is held up, it is used, and only then does the result land on the foe.
    Nothing here changes when a skill is ready or what it does. */
 
-export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp' | 'jab' | 'lean' | 'swig' | 'set' | 'stand' | 'peer' | 'taper' | 'chime' | 'hug' | 'ogle';
+export type Move = 'charge' | 'butt' | 'lob' | 'lobJar' | 'lobTrap' | 'fling' | 'hurl' | 'pump' | 'tantrum' | 'haul' | 'hone' | 'mend' | 'guard' | 'cut' | 'cutUp' | 'jab' | 'lean' | 'swig' | 'set' | 'stand' | 'peer' | 'taper' | 'chime' | 'hug' | 'ogle' | 'kick' | 'knock' | 'pat';
 /** pose: what he does, from when to when. hit: when the result shows. end: when he is free for the next. All in seconds. */
 export interface Act { pose: readonly (readonly [Move, number, number])[]; hit: number; end: number }
 export const ACTS: Record<SkillId, Act> = {
@@ -59,8 +59,8 @@ export const ACTS: Record<SkillId, Act> = {
   hole: { pose: [['set', 0, 0.35], ['cutUp', 0.8, 1.2]], hit: 0.9, end: 1.2 },
   rites: { pose: [['haul', 0, 0.55], ['stand', 0.55, 1.15], ['cut', 1.15, 1.6]], hit: 1.35, end: 1.6 },
   shroom: { pose: [['haul', 0, 0.35], ['stand', 0.35, 0.9]], hit: 0.6, end: 0.95 },
-  knock: { pose: [['set', 0, 1]], hit: 0.8, end: 1 },
-  prop: { pose: [['haul', 0, 0.6], ['set', 0.6, 1.05], ['jab', 1.05, 1.45], ['stand', 1.45, 2]], hit: 1.9, end: 2 },
+  knock: { pose: [['knock', 0, 0.8], ['stand', 0.8, 1]], hit: 0.8, end: 1 },
+  prop: { pose: [['haul', 0, 0.6], ['pat', 0.6, 1.05], ['kick', 1.05, 1.45], ['stand', 1.45, 2]], hit: 1.9, end: 2 },
   seed: { pose: [['haul', 0, 0.3], ['stand', 0.3, 1.1]], hit: 0.3, end: 1.1 },
   plate: { pose: [['guard', 0, 0.6]], hit: 0.3, end: 0.6 },
   ringer: { pose: [['set', 0, 0.9]], hit: 0.7, end: 0.9 },
