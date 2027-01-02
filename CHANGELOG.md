@@ -4,6 +4,15 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.30 · Places and Foes have pictures · 2 Jan 2027
+
+- Every place he fights in has a picture on its card in Places, taken from the place itself the first time he fights there after this version, and again each visit. A new place gets one with no work.
+- Every foe and boss he has beaten has its portrait in Foes, drawn from its own model. Those he has not met stay dark.
+- The portraits are fetched the first time Foes is opened, so the game itself is no heavier.
+- Repair, menus on the Mac: a page no longer shows through between the four tabs as it scrolls under them, the gold frame of a skill at its tenth mark no longer covers the skill's name, and a drawer's "new" or "Ready" tag no longer sits on the line beside it.
+- In Places, the four he fights in are headed "The Deeps".
+
+To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
 ## 0.29 · What he wears is what you see · 2 Jan 2027
 
 - All six sets of clothes show on him, hat and all, in fights, at work, in Gloomreach, in his portrait and in the Sack: the Merchant's red tailcoat and top hat, the Watchman's blue coat and helmet, Nearly a Knight's bucket, breastplate and nails, the Cook's apron and tall hat, the Alchemist's violet robe and goggles, and Nothing Much, which is a leaf.

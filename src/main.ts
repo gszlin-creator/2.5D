@@ -7,7 +7,9 @@ import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
 import './ui/look/short.css';
 import './ui/look/narrow.css';
+import './ui/look/fit.css';
 import { ready } from './ui/kit';
+import { develop } from './ui/look/album';
 import { TICK } from './sim/data';
 import { foesAt, placeOf } from './sim/depth';
 import { type Event, type State, catchUp, jobOf, looksOf, newGame, paceOf, settle, shapeOf, shouts, spotOpen, step } from './sim/engine';
@@ -136,6 +138,7 @@ function frame(now: number) {
   if (state.job && state.job !== 'fight') stage.setWork(1 - (state.work ?? 0) / paceOf(state, state.job));
   stage.hurry = panel.showing === 'jobs'; stage.maybe = stage.hurry ? SPOT_IDS.filter((k) => spotOpen(state, k)) : [];
   stage.frame(dt);
+  develop(state);
   if (drawn < 3 && ++drawn === 3) { turnAway(); requestAnimationFrame(() => { panel.dressed(stage.face()); panel.pay(); }); } // his pictures take a moment, so they are taken while the page turns
   numbers.resize(...stage.grid); if (drawn === 3) numbers.expect(shouts(state)); numbers.frame(dt);
   panel.frame(stage.owed);
