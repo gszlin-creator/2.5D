@@ -4,7 +4,7 @@
 import {Stage} from '/src/render/stage.ts';import {chart} from '/src/sim/depth.ts';import {newGame,step as tick,looksOf} from '/src/sim/engine.ts';import {FOES,TICK} from '/src/sim/data.ts';import {SPOTS} from '/src/sim/work.ts';import {Stroll} from '/src/stroll/stage.ts';import {STOPS} from '/src/stroll/gloomreach.ts';import {CROWD} from '/src/stroll/people.ts';
 const q=new URLSearchParams(location.search),W=+(q.get('w')||390),H=+(q.get('h')||560),c=document.getElementById('c');c.style.width=W+'px';c.style.height=H+'px';
 let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-const MILE={cutpurse:1,spindle:2,phial:3,knucklebone:16,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:14,moth:20,button:16,salad:17,strawman:17,cheese:18,dragonfruit:18};let st,step,again,draw=false;const tune=window.tune=JSON.parse(q.get('air')||'{}'); // any of Air, to try out: &air={"lift":1}
+const MILE={cutpurse:1,spindle:2,phial:3,knucklebone:16,watchman:5,leechling:6,hound:7,crab:8,wisp:9,ferryman:10,crow:12,cap:13,toad:15,cairn:14,moth:20,button:16,salad:17,strawman:17,cheese:18,dragonfruit:18,pew:2,evensong:3,grotesque:3};let st,step,again,draw=false;const tune=window.tune=JSON.parse(q.get('air')||'{}'); // any of Air, to try out: &air={"lift":1}
 
 const look=(lens)=>{const real=lens.render.bind(lens);lens.render=(...a)=>{Object.assign(a[2],tune);again=()=>real(...a);if(draw)again()}},run=(t)=>{for(let x=0;x<t-1e-6;x+=1/24)step(1/24)};
 const grab=()=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0);return g.getImageData(0,0,o.width,o.height)};

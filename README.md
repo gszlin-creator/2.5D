@@ -169,7 +169,7 @@ Four places, side by side, each with no bottom. How depth works is under Where h
 
 | Place | Creeps, one a depth from the start | Boss |
 | --- | --- | --- |
-| Tithe Chapel | Candle End, Last Bell, Holy Water | The Sexton (block) |
+| Tithe Chapel | Candle End, Last Bell, Holy Water; Back Pew from 6, Evensong from 12, Grotesque from 20 | The Sexton (block) |
 | Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
 | Penny Pit | The Canary, Night Shift, Loose Ceiling | The Takings |
 | Rootvault | Button, Old Bones, Side Salad; Straw Man from 6, Ripe from 12, Dragon Fruit from 20 | The Old Growth |
