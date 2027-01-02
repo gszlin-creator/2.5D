@@ -1,0 +1,34 @@
+import './tells.css';
+import type { State } from '../../sim/engine';
+import { has } from '../../sim/cards';
+import { FOES, type SkillId } from '../../sim/data';
+import { SEALS, TIES, kindOf, pageOf, wants, type Seal } from '../../sim/library';
+
+/* What a fight says about his four while it is going on, so that the set-ups the cabinet talks about can be watched happening:
+   the states the foe is in, under its health; the plate behind each skill, as in the menus; and gold on a skill that wants a state the foe is in now.
+   Nothing here touches the rules. A new seal shows by itself once it is in SEALS and `holds` can tell when it is on. */
+
+/** Seconds a boss keeps the great lettering once it has stepped in. After that its name is as quiet as anyone's. */
+const GRAND = 4;
+
+const holds: Record<Seal, (s: State) => boolean> = {
+  burn: (s) => s.enemy!.burn > 0, trap: (s) => s.enemy!.slow > 0, stagger: (s) => s.enemy!.stagger > 0, sharp: (s) => (s.party[0].sharp ?? 0) > 0,
+};
+/** The states the foe in front of him is in. */
+export const sealsOn = (s: State): Seal[] => (s.enemy ? SEALS.filter((k) => holds[k](s)) : []);
+
+/** What a skill's button wears in a fight: its plate, and `wants` while the foe is in a state it cashes in on. */
+export function tellSkill(s: State, id: SkillId, on: Seal[]): string {
+  const p = pageOf(id); if (!p) return '';
+  const now = wants(p).some((t) => on.includes(t)) || (id === 'bonk' && on.includes('trap') && has(s, 'not-fair'));
+  return ` k-${kindOf(p)}${now ? ' wants' : ''}`;
+}
+
+/** The foe's name plate: loud for a boss as it arrives, and the states it is in under its health. */
+export function tellFoe(box: HTMLElement, s: State, on: Seal[]) {
+  const e = s.enemy; if (!e) return;
+  const grand = !!FOES[e.id].boss && e.age < GRAND; if (box.classList.contains('grand') !== grand) box.classList.toggle('grand', grand);
+  let row = box.querySelector<HTMLElement>('.tells'); if (!row) { row = document.createElement('span'); row.className = 'tells'; box.append(row); }
+  const key = on.join(' '); if (row.dataset.k === key) return;
+  row.dataset.k = key; row.innerHTML = on.map((t) => `<i>${TIES[t].name}</i>`).join('');
+}

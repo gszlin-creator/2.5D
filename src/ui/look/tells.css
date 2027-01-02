@@ -1,0 +1,19 @@
+/* What a fight says about his four: see tells.ts. */
+/* the states the foe is in, under its health: the same gold seal as in the cabinet */
+#foe .tells { display: flex; justify-content: flex-end; gap: 4px; min-height: 22px; margin-top: 5px; }
+#foe .tells i { font: 800 14px/1 var(--plain); font-style: normal; padding: 3px 7px 4px; background: var(--gold); color: var(--ink); box-shadow: inset 0 0 0 2px var(--brass); }
+/* an ordinary foe's name is quiet. Only a boss stepping in gets the great lettering */
+#game #foe:not(.grand) #foeName { font-size: 25px; line-height: 1; } #game #foe:not(.grand) { width: min(230px, 60%); }
+@media (min-width: 1100px) { #game[data-layout=book] #foe:not(.grand) #foeName { font-size: 37.5px; } }
+/* a resting skill keeps its picture: the shade lifts off it, and the seconds stand small at its corner */
+#skills .skill.cool:not(.lamp) .chip.ready { clip-path: none; opacity: .85; }
+#skills .skill.cool:not(.lamp) .disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#0000 calc(var(--cd, 1) * 360deg), #060d0c99 0); pointer-events: none; }
+#skills .skill:not(.lamp) .disc em { position: absolute; inset: auto -7px -9px auto; z-index: 1; font-size: 18.75px; padding: 0; }
+/* the plate behind it says what kind it is, as in the cabinet: a square sets up, a diamond cashes in, a shield answers, an octagon keeps him going */
+#skills .skill[class*=' k-'] .disc { isolation: isolate; }
+#skills .skill[class*=' k-'] .disc::before { content: ''; position: absolute; inset: -3px; z-index: -1; background: var(--k); clip-path: var(--plate); pointer-events: none; }
+#skills .k-setup { --k: var(--verdi); --plate: none; } #skills .k-payoff { --k: var(--gold); --plate: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); } #skills .skill.k-payoff .disc::before { inset: -9px; }
+#skills .k-answer { --k: var(--sore); --plate: polygon(0 0, 100% 0, 100% 58%, 50% 112%, 0 58%); } #skills .k-keep { --k: var(--cream); --plate: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+/* gold while the foe is in a state it cashes in on */
+#skills .skill.wants .disc { border-radius: 50%; outline: 3px solid var(--bright); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) { #skills .skill.wants:not(.cool) .disc { animation: tell-now .5s steps(2) infinite alternate; } } @keyframes tell-now { to { outline-offset: 7px; } }

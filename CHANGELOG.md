@@ -4,6 +4,18 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.25 · The fight shows what his four are doing · 2 Jan 2027
+
+- A resting skill keeps its picture. The shade lifts off it as it readies, and the seconds stand small at its corner, where a big number used to cover it.
+- Each skill in the fight sits on the same plate as in the cabinet: a square sets something up, a diamond cashes it in, a shield answers a big move, an octagon keeps him going.
+- Under the foe's health the states it is in are named for as long as they last: Burning, Trapped, Staggered, Sharpened. They are the same gold seals as in the cabinet.
+- A skill wears a gold ring while the foe is in a state it cashes in on, so Headbutt lights up when the foe staggers and Patched Bellows when it burns.
+- An ordinary foe's name is small now. The great lettering is for a boss as it steps in, and after a few seconds its name settles too, so nothing lies across the two of them on a short screen.
+- Put right: in the Sack, under Still out there, a thing won from a foe is listed under one place only, so the counts are true. Under Foes, a foe that has given up its thing says so and stops counting.
+- No rule, number or skill has changed.
+
+To try: watch a boss fight without opening a menu and say which skill he is waiting on and why. Look for the gold ring on Headbutt the moment "Staggered" appears under the foe's health. On the closed Duo, check that the foe's name no longer covers him or the foe.
+
 ## 0.24 · A belt, two levels, and skills that grow · 1 Jan 2027
 
 - His four skills are now on a belt along the bottom of every Goblin page, with their names, his power and what he carries. Swap from either end: press a skill and then a slot, or a slot and then a skill. A changed slot says what it held when you came in, and one Undo puts everything back.
