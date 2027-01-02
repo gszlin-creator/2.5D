@@ -11,7 +11,7 @@ Something new to play or look at takes the next number (0.15). A repair to the v
   - The Undertow. Depth 20, High Tide: fires go out and traps hold twice as long, until it is staggered. Depth 30, Backwash: it throws every fire and trap on it back at him. Break it, or cash them in first.
   - The Takings. Depth 20, Repossession: it takes one of his four skills and uses it on him until it is staggered. Depth 30, Compound Interest: every hit he lands adds to a debt, paid back in one red blow. Block it, or use few big hits.
   - The Old Growth. Depth 20, Deep Roots: all his skills come back slower until it is alight. Depth 30, Thick Bark: it grows a plate each time its fire goes out, and small hits knock on the plates and bounce off. Keep it burning, or hit it heavily: a heavy hit breaks a plate away.
-- The boss ribbon names the trick before the first try, he is told the hint as the boss appears, and a note over the boss's health says how it stands during the fight.
+- The boss ribbon names the newest trick before the first try where there is room, he is told the hint as the boss appears, the boss's page under Loadouts explains it, and a note over the boss's health says how it stands during the fight.
 - Nothing above depth 20 has changed, and every trick ends by itself in time, so a goblin left alone is never stuck.
 
 To try: take a fire set to the Old Growth at depth 20 and then a set with no fire, and see whether the difference feels fair. At depth 30, watch the Sexton's candles and see whether ten tolls is too long or too short.

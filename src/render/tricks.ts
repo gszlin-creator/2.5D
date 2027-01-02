@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import type { Event } from '../sim/engine';
 import { SKILLS, type SkillId } from '../sim/data';
 import { tex } from './textures';
+import type { TrickId } from '../sim/tricks';
+import type { Clay } from './clay';
+import type { Model } from './rig';
 import type { Fx } from './fx';
 import { type Prop, Thing, prop } from './props';
 
@@ -15,22 +18,30 @@ export interface Lent { art: Fx; hero(): P; foe(): P; /** The shoulder of whatev
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const WHITE = C(0.9, 0.95, 1), PURPLE = C(0.72, 0.42, 0.95), RED = C(1, 0.25, 0.2), FIRE = C(1, 0.6, 0.2), WATER = C(0.4, 0.7, 1), LEAF = C(0.45, 0.8, 0.3), BARK = C(0.5, 0.36, 0.22), DIRT = C(0.42, 0.34, 0.26), WAX = C(0.95, 0.9, 0.75), SMOKE = C(0.5, 0.5, 0.55);
 
+/** A small thing stood somewhere. */
+interface Stood { mesh: THREE.Group; pose(turn: number): void }
+const STILL = { t: 0, anim: 'sit', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 } as const;
+/** What each of them brings out, so that it can be made before it is needed. */
+const BRINGS: Partial<Record<TrickId, Prop[]>> = { sized: ['mound'], roots: ['roots'], bells: ['taper', 'stub'], backwash: ['wave'], interest: ['bill'], bark: ['plate'] };
+/** The names their files go by. */
+export const bringing = (tricks: TrickId[]) => tricks.flatMap((k) => (BRINGS[k] ?? []).map((p) => 'prop-' + p));
+
 export class Tricks {
   /** What the rules hold just now. candles: how many are lit, or -1 where there is no bell. */
   state = { candles: -1, buried: false, tide: false, rooted: false, bark: 0, taken: undefined as SkillId | undefined, debt: -1, mired: false };
   /** How far into the ground he is. */
   sunk = 0;
-  private lit: Thing[] = []; private out: Thing[] = []; private mound: Thing | null = null; private grip: Thing | null = null; private drip = 0; private shown = 0;
+  private lit: Stood[] = []; private out: Stood[] = []; private mound: Stood | null = null; private grip: Stood | null = null; private drip = 0; private shown = 0;
   /** The tide: a slab of water round both their feet, as deep as level. */
   private water: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> | null = null; private level = 0;
   /** The medal it took: where it is, where it is going, and how far along. */
   private coin: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null; private faces = new Map<SkillId, THREE.Texture>(); private held: 'no' | 'out' | 'up' | 'back' = 'no'; private fly = 0; private jab = 0;
   /** The wave on its way to him: how far along, and what it carries. */
-  private wave: Thing | null = null; private roll = -1; private hot = false;
+  private wave: Stood | null = null; private roll = -1; private hot = false;
   /** What he owes: bills in a pile by the boss, and the pile in the air when it is called in. */
-  private bills: Thing[] = []; private owed = 0; private drop = -1; private dropped = 0;
+  private bills: Stood[] = []; private owed = 0; private drop = -1; private dropped = 0;
   /** The plates of its bark, and the ones just broken away. */
-  private plates: Thing[] = []; private knock = 0; private off: { a: Thing; t: number; v: THREE.Vector3 }[] = [];
+  private plates: Stood[] = []; private knock = 0; private off: { a: Stood; t: number; v: THREE.Vector3 }[] = [];
   constructor(private scene: THREE.Scene, private k: Lent) {}
   private over() { const f = this.k.foe(); f.y += Math.min(2.6, this.k.tall() * 0.85) + 0.5; f.z += 0.7; f.x -= this.k.dir().x * 0.8; return f; }
   private pile() { const q = this.k.hero().lerp(this.k.foe(), 0.42); q.z += 1.4; q.y -= 0.62; return q; }
@@ -39,7 +50,21 @@ export class Tricks {
   private face(id: SkillId) { let m = this.faces.get(id); if (!m) { const c = this.k.medal(id); if (!c) return null; m = tex(c); this.faces.set(id, m); } return m; }
   /** Puts a skill's medal in the air. */
   private hold(id: SkillId) { const m = this.face(id); if (!m) return false; if (!this.coin) { this.coin = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: m, alphaTest: 0.5, fog: false, depthTest: false })); this.coin.renderOrder = 80; this.scene.add(this.coin); } this.coin.material.map = m; this.fly = 0; return true; }
-  private make(id: Prop) { const a = new Thing(prop(id)); a.mesh.visible = false; this.scene.add(a.mesh); return a; }
+  /** One of each is made, and every other is the same shape stood somewhere else. */
+  private first = new Map<Prop, Thing>(); private whole = new Set<Prop>();
+  private make(id: Prop): Stood {
+    let a = this.first.get(id); if (!a) this.first.set(id, a = new Thing(prop(id), true)); if (!this.whole.has(id)) { a.ahead(Infinity); this.whole.add(id); a.pose(0, STILL); }
+    a.mesh.updateMatrixWorld(true); const mesh = new THREE.Group(), back = a.mesh.matrixWorld.clone().invert();
+    a.mesh.traverse((o) => { if (!(o instanceof THREE.Mesh)) return; const b = new THREE.Mesh(o.geometry, o.material); b.applyMatrix4(back.clone().multiply(o.matrixWorld)); b.castShadow = o.castShadow; b.receiveShadow = o.receiveShadow; b.frustumCulled = o.frustumCulled; b.renderOrder = o.renderOrder; b.onBeforeRender = o.onBeforeRender; if (o.userData.ink) b.userData.ink = o.userData.ink; mesh.add(b); });
+    mesh.visible = false; this.scene.add(mesh); return { mesh, pose: (turn) => { mesh.rotation.y = turn; } };
+  }
+  /** Makes what the boss ahead will bring out, a few milliseconds at a time. What it has just finished, null while there is more to do, false once there is nothing left. */
+  prepare(tricks: TrickId[], ms: number): THREE.Group | null | false {
+    const id = tricks.flatMap((k) => BRINGS[k] ?? []).find((p) => !this.whole.has(p)); if (!id) return false;
+    const a = this.first.get(id); if (!a) { const m = this.drawn.get(id) ?? prop(id); this.drawn.set(id, m); if (((m.root.userData.clay as Clay | undefined)?.ahead(ms)) ?? true) { this.first.set(id, new Thing(m, true)); this.drawn.delete(id); } return null; }
+    if (!a.ahead(ms)) return null; this.whole.add(id); a.pose(0, STILL); return a.mesh;
+  }
+  private drawn = new Map<Prop, Model>();
   /** Where the nth of ten candles stands: a row along the near edge of the fight, between the two of them. */
   private stand(i: number) { const h = this.k.hero(), f = this.k.foe(), q = h.clone().lerp(f, 0.12 + 0.086 * i); q.y = h.y + (f.y - h.y) * (0.12 + 0.086 * i); q.z += 1.05 + (i % 2) * 0.14; return q; }
 
@@ -60,7 +85,7 @@ export class Tricks {
       case 'relit': for (let i = 0; i < 10; i++) { const q = up(this.stand(i), 0.55); if (i < (e.n ?? 0)) art.star(q, 0.25, FIRE, 0.1); } this.k.say('Relit', 'foe', true); break;
       case 'tenth': art.seal('toll', up(h, 0.1), 6, WAX, 2, 1.6); this.k.shake(0.9); this.k.say('The tenth bell', 'hero', false); break;
       case 'bounce': { const q = this.plate(Math.max(0, (e.n ?? 1) - 1)); this.knock = 1; art.star(q, 0.45, WHITE, 0.1); art.shards(q, 3, 1.2, 0.03, BARK, { life: 0.4 }); this.k.cue('thump', 0.7); break; }
-      case 'chip': { const n = e.n ?? 1, q = this.plate(n), a = this.plates[n]; if (a) { const spare = this.make('plate'); spare.mesh.position.copy(q); spare.mesh.scale.setScalar(2.1); spare.pose(0, { t: 0, anim: 'sit', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 }); spare.mesh.visible = true; this.off.push({ a: spare, t: 0, v: new THREE.Vector3(-this.k.dir().x * 3, 3.5, 1.5) }); } art.shards(q, 14, 3, 0.06, BARK, { life: 0.8 }); art.star(q, 0.8, WHITE, 0.12); this.k.cue('clatter'); this.k.shake(0.3); this.k.say('Plate broken', 'foe', true); break; }
+      case 'chip': { const n = e.n ?? 1, q = this.plate(n), a = this.plates[n]; if (a) { const spare = this.make('plate'); spare.mesh.position.copy(q); spare.mesh.scale.setScalar(2.1); spare.pose(0); spare.mesh.visible = true; this.off.push({ a: spare, t: 0, v: new THREE.Vector3(-this.k.dir().x * 3, 3.5, 1.5) }); } art.shards(q, 14, 3, 0.06, BARK, { life: 0.8 }); art.star(q, 0.8, WHITE, 0.12); this.k.cue('clatter'); this.k.shake(0.3); this.k.say('Plate broken', 'foe', true); break; }
       case 'bark': { const q = this.plate(Math.max(0, (e.n ?? 1) - 1)); art.shards(q, 12, 2.2, 0.06, BARK, { life: 0.7 }); art.ring(q, BARK, 10, 1.6, 0.5); this.k.cue('thump'); this.k.say(`Bark ${'I'.repeat(e.n ?? 1)}`, 'foe', false); break; }
       case 'backwash': this.roll = 0; this.hot = (e.n ?? 0) > 0; this.dropped = e.n ?? 0; if (!this.wave) this.wave = this.make('wave'); this.k.cue('splash'); break;
     }
@@ -68,7 +93,7 @@ export class Tricks {
 
   /** One frame. draw: it is time for a new drawing of whatever stands about. */
   frame(dt: number, t: number, foe: boolean, draw: boolean) {
-    const { art } = this.k, s = this.state, eye = this.k.eye(), to = (p: P) => Math.atan2(eye.x - p.x, eye.z - p.z), pose = { t, anim: 'sit', k: 0, walk: 0, windup: 0, stun: 0, attack: 0 };
+    const { art } = this.k, s = this.state, eye = this.k.eye(), to = (p: P) => Math.atan2(eye.x - p.x, eye.z - p.z);
     const goal = foe && s.buried ? 0.85 : 0; this.sunk += Math.max(-dt * 5, Math.min(dt * 5, goal - this.sunk));
     // the ten candles: a lit one and a dead one stand in each place, and one of the two is shown
     const bell = foe && s.candles >= 0;
@@ -76,10 +101,10 @@ export class Tricks {
     this.shown += Math.max(-dt * 12, Math.min(dt * 12, (bell ? s.candles : 0) - this.shown));
     this.lit.forEach((a, i) => {
       const on = bell && i < s.candles, b = this.out[i]; a.mesh.visible = on; b.mesh.visible = bell && !on; if (!bell) return;
-      const q = this.stand(i), m = (on ? a : b).mesh; m.position.copy(q); m.scale.setScalar(0.9); if (draw) (on ? a : b).pose(to(q), pose);
+      const q = this.stand(i), m = (on ? a : b).mesh; m.position.copy(q); m.scale.setScalar(0.9); if (draw) (on ? a : b).pose(to(q));
       if (on && Math.random() < dt * 3) { const w = q.clone(); w.y += 0.62; art.ember(w, 0, 0.5, 0, FIRE, 2, 0.4, 0.3); }
     });
-    const put = (a: Thing | null, on: boolean, id: Prop, scale: number) => { if (on && !a) a = this.make(id); if (a) { a.mesh.visible = on; if (on) { const q = this.k.hero(); q.y += 0.02; a.mesh.position.copy(q); a.mesh.scale.setScalar(scale); if (draw) a.pose(to(q), pose); } } return a; };
+    const put = (a: Stood | null, on: boolean, id: Prop, scale: number) => { if (on && !a) a = this.make(id); if (a) { a.mesh.visible = on; if (on) { const q = this.k.hero(); q.y += 0.02; a.mesh.position.copy(q); a.mesh.scale.setScalar(scale); if (draw) a.pose(to(q)); } } return a; };
     this.mound = put(this.mound, foe && this.sunk > 0.3, 'mound', 2); this.grip = put(this.grip, foe && s.rooted, 'roots', 1.7);
     // the tide: water that comes up round their feet and stays
     const h0 = this.k.hero(), f0 = this.k.foe(); this.level += Math.max(-dt * 0.5, Math.min(dt * 0.5, (foe && s.tide ? 0.36 : 0) - this.level));
@@ -95,7 +120,7 @@ export class Tricks {
     }
     // the wave: it rolls from the boss to him, in the colours of what it throws back, and breaks on him
     if (this.wave) {
-      const a = this.wave; if (this.roll >= 0) { this.roll += dt / 0.6; const k = Math.min(1, this.roll), q = this.k.foe().lerp(this.k.hero(), k); q.y += 0.1; q.z += 0.35; a.mesh.visible = true; a.mesh.position.copy(q); a.mesh.scale.setScalar(2.1 + Math.sin(k * Math.PI) * 0.7); if (draw) a.pose(to(q) + (this.k.dir().x > 0 ? 0 : Math.PI), pose);
+      const a = this.wave; if (this.roll >= 0) { this.roll += dt / 0.6; const k = Math.min(1, this.roll), q = this.k.foe().lerp(this.k.hero(), k); q.y += 0.1; q.z += 0.35; a.mesh.visible = true; a.mesh.position.copy(q); a.mesh.scale.setScalar(2.1 + Math.sin(k * Math.PI) * 0.7); if (draw) a.pose(to(q) + (this.k.dir().x > 0 ? 0 : Math.PI));
         const w = q.clone(); w.y += 0.5 + Math.random() * 0.7; art.ember(w, this.k.dir().x * 1.5, 0.8, 0, this.hot && Math.random() < 0.5 ? FIRE : Math.random() < 0.5 ? PURPLE : WATER, 2, 0.5, -1.5, 0.05);
         if (this.roll >= 1) { this.roll = -1; a.mesh.visible = false; const on = this.k.hero(); on.y += 0.7; art.shards(on, 16, 3, 0.06, WATER, { life: 0.7 }); art.star(on, 1, WATER, 0.16); if (this.hot) { art.shards(on, 10, 2.4, 0.05, FIRE, { life: 0.7, glow: true }); } this.k.shake(0.6); this.k.cue('slam', 0.8); this.k.say(this.dropped ? 'Backwash! -' + this.dropped : 'Backwash!', 'hero', false); }
       } else a.mesh.visible = false;
@@ -109,11 +134,11 @@ export class Tricks {
     this.bills.forEach((a, i) => {
       const flying = this.drop >= 0 && i < this.dropped, on = flying || (this.drop < 0 && i < due); a.mesh.visible = on; if (!on) return;
       const q = this.pile(); q.y += 0.1 + i * 0.16; if (flying) { const k = this.drop, on2 = this.k.hero(); on2.y += 1.2 + i * 0.13; q.lerp(on2, k); q.y += Math.sin(k * Math.PI) * 1.6; }
-      a.mesh.position.copy(q); a.mesh.scale.setScalar(1.9); if (draw) a.pose(to(q) + ((i * 37) % 5 - 2) * 0.12, pose);
+      a.mesh.position.copy(q); a.mesh.scale.setScalar(1.9); if (draw) a.pose(to(q) + ((i * 37) % 5 - 2) * 0.12);
     });
     // its bark: plates to count, up its near side
     const n = foe ? s.bark : 0; while (this.plates.length < n) this.plates.push(this.make('plate')); this.knock = Math.max(0, this.knock - dt * 5);
-    this.plates.forEach((a, i) => { a.mesh.visible = i < n; if (i >= n) return; const q = this.plate(i); if (i === n - 1) q.x += Math.sin(this.knock * 20) * 0.05 * this.knock; a.mesh.position.copy(q); a.mesh.scale.setScalar(2.2); if (draw) a.pose(to(q), pose); });
+    this.plates.forEach((a, i) => { a.mesh.visible = i < n; if (i >= n) return; const q = this.plate(i); if (i === n - 1) q.x += Math.sin(this.knock * 20) * 0.05 * this.knock; a.mesh.position.copy(q); a.mesh.scale.setScalar(2.2); if (draw) a.pose(to(q)); });
     this.off = this.off.filter((o) => { o.t += dt; o.v.y -= dt * 12; o.a.mesh.position.addScaledVector(o.v, dt); o.a.mesh.rotation.z += dt * 9; if (o.t > 0.9) { this.scene.remove(o.a.mesh); return false; } return true; });
     if ((this.drip -= dt) <= 0) {
       this.drip = 0.1;

@@ -3,6 +3,7 @@ import { KETTLE } from '../sim/agreed';
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status } from '../sim/engine';
 import { foesAt, placeOf } from '../sim/depth';
+import { type TrickId, bossDepth, tricksAt } from '../sim/tricks';
 import { type Kind, SAYS, type Told, kindOf } from '../ui/numbers';
 import { FLOURISH, SENDOFF, type FoeId, FOES, JOBS, REGIONS, type RegionId, SKILLS, type SkillId, TICK, type WeaponId, type WorkId} from '../sim/data';
 import { still, trim } from './rig';
@@ -42,7 +43,7 @@ import { BRUSHES, env, paintSurfaces } from './surface';
 import { World, height, roadDir, roadZ } from './world';
 import { cue, sound } from '../sound';
 import { Found, broughtBy } from './found';
-import { Tricks } from './tricks';
+import { Tricks, bringing } from './tricks';
 import { WAYS_TO_GATHER } from './goblin-gather';
 import { HAUL, heard, landing, taken, WIND as BEATS } from '../sound/cues';
 
@@ -199,17 +200,20 @@ export class Stage {
     const { shaders } = this, id = this.foe || this.job ? null : this.soon[0]; if (id) { const b = this.solids.get(id) ?? this.body(id); b.ahead(Infinity); shaders.ask(under([b.mesh]), this.cam, this.scene); } // the first foe is seconds away
     // and so may be whatever his four bring out
     await here(broughtBy(this.four)); for (let g = this.found.prepare(this.four, Infinity, 3); g !== false; g = this.found.prepare(this.four, Infinity, 3)) if (g) shaders.ask(under([g]), this.cam, this.scene);
+    if (this.foe?.boss) { await here(bringing(this.ahead)); while (this.tricks.prepare(this.ahead, Infinity) !== false); } // he may be back in the middle of it
     if (this.four.includes('shroom')) shaders.ask(under([this.second().mesh]), this.cam, this.scene);
     this.studio.ahead(shaders); shaders.ask(under([this.scene], this.away(this.site)), this.cam, this.scene); await shaders.done(); this.coat();
   }
   /** The surfaces of the world are painted once, as soon as there is something to paint them with. */
   private coated = false; private coat() { if (!this.coated) { paintSurfaces(this.gl); this.coated = true; } }
   /** The skills he has with him, which decides what has to be made ready. */
-  private four: SkillId[] = []; private bring(s: State) { const four = s.party[0].slots.flatMap((x) => (x?.skill ? [x.skill] : [])); if (four.join() !== this.four.join()) { this.four = four; want(broughtBy(four)); } }
+  private four: SkillId[] = []; private bring(s: State) { const four = s.party[0].slots.flatMap((x) => (x?.skill ? [x.skill] : [])); if (four.join() !== this.four.join()) { this.four = four; want(broughtBy(four)); } const ahead = tricksAt(placeOf(s).boss, bossDepth(s.mile)); if (ahead.join() !== this.ahead.join()) { this.ahead = ahead; want(bringing(ahead)); } }
+  /** What the boss ahead has learnt, for the same reason. */ private ahead: TrickId[] = [];
   private prepare() {
     if (!this.job || this.hurry) this.shaders.some();
     if (!this.foe && !this.ghost && this.four.includes('shroom')) { this.shaders.later(under([this.second().mesh]), this.cam, this.scene); return; }
     const brought = this.found.prepare(this.four, this.foe ? 2.5 : 4); if (brought) this.shaders.later(under([brought]), this.cam, this.scene); if (brought !== false) return;
+    const learnt = this.tricks.prepare(this.ahead, this.foe ? 2.5 : 4); if (learnt) this.shaders.later(under([learnt]), this.cam, this.scene); if (learnt !== false) return;
     // this region's foes, then the places he works, then the next region's foes; but the work first if he looks about to choose some
     if (this.t > 1 && !this.near.has(this.soon[0]) && this.payoff.prepare(this.foe ? 2.5 : 4)) return;
     const id = this.soon[0]; if (this.worker && (this.hurry || (this.t > 4 && !(id && this.near.has(id)))) && this.raise(this.hurry ? 12 : 3)) return;
