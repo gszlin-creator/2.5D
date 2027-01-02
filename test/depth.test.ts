@@ -69,9 +69,14 @@ describe('who lives where', () => {
 });
 
 describe('forms', () => {
-  it('are won from all four bosses, and from all four at depth 30', () => {
-    const s = deep({ place: 'rootvault', mile: 5, bossReady: true }); s.dives.rootvault = { deep: 5, land: 0, boss: true }; challenge(s); win(s, () => s.mile === 6); expect(s.forms).toEqual(['hob']);
-    for (const id of ['chapel', 'undercroft', 'pit'] as const) s.dives[id] = { deep: 31, land: 30 }; s.dives.rootvault = { deep: 30, land: 20, boss: true }; dive(s, 'rootvault'); challenge(s); win(s, () => s.mile === 31); expect(s.forms).toEqual(['hob', 'fomor']);
+  it('are won from all four bosses at depth 10, and from all four at depth 20', () => {
+    const s = deep({ place: 'rootvault', mile: 5, bossReady: true }); s.dives.rootvault = { deep: 5, land: 0, boss: true }; challenge(s); win(s, () => s.mile === 6); expect(s.forms).toEqual([]);
+    for (const id of ['chapel', 'undercroft', 'pit'] as const) s.dives[id] = { deep: 11, land: 10 }; s.dives.rootvault = { deep: 10, land: 5, boss: true }; dive(s, 'rootvault'); challenge(s); win(s, () => s.mile === 11); expect(s.forms).toEqual(['hob']); expect(s.tried).toEqual(['hob']);
+    for (const id of ['chapel', 'undercroft', 'pit'] as const) s.dives[id] = { deep: 21, land: 20 }; s.dives.rootvault = { deep: 20, land: 10, boss: true }; dive(s, 'rootvault'); challenge(s); win(s, () => s.mile === 21); expect(s.forms).toEqual(['hob', 'fomor']); expect(s.form).toBe('hob');
+  });
+  it('stay his in a save that won them sooner than they are won now', () => {
+    const s = deep({ forms: ['hob', 'fomor'], form: 'fomor' }); settle(s); expect(s.forms).toEqual(['hob', 'fomor']); expect(s.form).toBe('fomor');
+    const t = deep({ forms: ['hob'], form: 'hob', dives: { chapel: { deep: 6, land: 5 } }, beaten: { watchman: 1 } }); settle(t); expect(t.forms).toEqual(['hob']); expect(t.form).toBe('hob');
   });
 });
 
