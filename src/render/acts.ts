@@ -36,6 +36,12 @@ export const ACTS: Record<SkillId, Act> = {
   guard: { pose: [['guard', 0, 0.9]], hit: 0, end: 0.9 },
   lean: { pose: [['lean', 0, 0.9]], hit: 0, end: 0.9 },
   drink: { pose: [['swig', 0, 0.9]], hit: 0, end: 0.9 },
+  // borrowed moves, until each has one of its own
+  nail: { pose: [['jab', 0, 0.5]], hit: 0.2, end: 0.5 },
+  low: { pose: [['charge', 0, 0.3], ['cutUp', 0.3, 0.75]], hit: 0.4, end: 0.8 },
+  keep: { pose: [['haul', 0, 0.5], ['cut', 0.5, 0.95]], hit: 0.7, end: 1.05 },
+  straw: { pose: [['tantrum', 0, 0.5], ['cut', 0.5, 1.1]], hit: 0.75, end: 1.2 },
+  rat: { pose: [['set', 0, 1]], hit: 0.55, end: 1 },
 };
 export const ANSWERS: readonly string[] = ['sand', 'guard', 'lean', 'drink'];
 /** The strokes of the bellows, as he pulls and as the wind leaves. */

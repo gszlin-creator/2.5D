@@ -1,3 +1,4 @@
+import { Kept } from './kept';
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status } from '../sim/engine';
 import { foesAt, placeOf } from '../sim/depth';
@@ -525,7 +526,7 @@ export class Stage {
   setFight(s: State, ahead = 0) {
     const e = s.enemy, f = s.party[0]; if (s.form && !this.bodies.has(BODY[s.form]) && laid(SKINS[BODY[s.form]])) this.fetch(BODY[s.form]); this.become(s.form && (f.turned ?? 0) > 0 ? BODY[s.form] : null);
     this.honed = !!(f?.sharp || f?.keen);
-    this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 };
+    this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 }; this.kept.nails = e?.nails ?? 0; this.kept.rat = (f?.rat ?? 0) > 0;
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
     const fire = this.acts.find((a) => !a.shown && FIRE.includes(a.id)), jaws = this.acts.find((a) => !a.shown && a.id === 'frost'), dig = this.acts.find((a) => !a.shown && a.id === 'grave');
     this.dug = !!this.foe && !dig && (!!e?.hole || (this.raw.slow && !this.jawed && !this.shape)); if (!this.raw.slow && !jaws) this.jawed = false;
@@ -577,6 +578,10 @@ export class Stage {
       // a stake either side, and a knot
       case 'wire': for (const w of [0.2, 0.42]) at(w, () => { const q = this.mark; q.x -= this.dir.x * 0.7; q.z -= this.dir.y * 0.7; this.art.star(q, 0.25, STEEL, 0.1); this.art.dust(q, 4, 1, 0.12, DIRT, 0.5); }); break;
       case 'gale': STROKES.forEach((w, i) => at(w, () => this.gust(i, lit))); break;
+      // wound up, then set down at the foe's foot
+      case 'rat': at(0.3, () => { const q = this.mark; q.x -= this.dir.x * 0.6; q.z -= this.dir.y * 0.6; q.y += 0.1; this.toss('rat', (act.hit - 0.3) * pace, 0.5, 0, q); }); break;
+      // the bit comes off the foe into his hand, and goes straight back
+      case 'keep': at(0.08, () => { const a = this.item('bit', 0), from = this.mark, to = chest(); from.y += Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45); this.art.shards(from, 6, 2, 0.035, BONE, { life: 0.5 }); this.flights = this.flights.filter((f) => f.a !== a); this.flights.push({ a, from, to, t: 0, time: 0.36 * pace, arc: 0.5 }); a.mesh.visible = true; a.mesh.scale.setScalar(1.2); }); at(0.5, () => this.toss('bit', (act.hit - 0.5) * pace, 0.25)); break;
     }
   }
   /** One stroke of the bellows: wind you can see leaving the nozzle, and what it does to whatever is in front of it. */
@@ -724,7 +729,7 @@ export class Stage {
     if (!a) { this.items.set(k, a = new Thing(prop(id))); a.mesh.visible = false; this.scene.add(a.mesh); }
     return a;
   }
-  private items = new Map<string, Thing>();
+  private items = new Map<string, Thing>(); private keptBy: Kept | null = null; private get kept() { return (this.keptBy ??= new Kept(this.scene)); }
   private flights: { a: Thing; from: THREE.Vector3; to: THREE.Vector3; t: number; time: number; arc: number; hot?: boolean }[] = [];
   /** The next plain blow. Only the goblin throws his rubbish. */
   private get move() { const m = BRAWL[this.blow % BRAWL.length]; return this.shape && m === 'fling' ? 'cut' : m; }
@@ -748,6 +753,8 @@ export class Stage {
     if (this.left && !this.lodged.has(this.left)) { const a = new Thing(heavyArm(this.left)); this.lodged.set(this.left, a); this.scene.add(a.mesh); a.pose(this.yaw + 0.35, { ...pose, k: 0.2 }); }
     for (const [id, a] of this.lodged) { const p = this.foeAt, m = a.mesh; m.visible = id === this.left && !!this.foe; if (m.visible) { m.scale.setScalar(this.foe!.giant ? 0.75 : 0.5); m.position.set(p.x + Math.sin(this.yaw) * 0.3 - this.dir.x * 0.2, p.y + Math.min(2.2, this.foe!.tall * 0.55), p.z + Math.cos(this.yaw) * 0.3 - this.dir.y * 0.2); } }
     if (this.hole) { const m = this.hole.mesh, p = this.foeAt, big = this.foe?.giant ? 1.7 : 1; m.visible = this.dug; m.scale.setScalar(big); m.position.set(p.x + Math.sin(this.yaw) * 0.3, p.y - 0.02, p.z + Math.cos(this.yaw) * 0.3); }
+    // nails stand in the foe and the rat gnaws at its foot for as long as the rules say so; driven in, the nails go with a crack
+    { const rat = this.items.get('rat0'), at = this.kept.show({ foe: this.foe ? this.foeAt : null, tall: this.foe?.tall ?? 1.5, giant: !!this.foe?.giant, yaw: this.yaw, dir: this.dir, turn: this.turn, t: this.t }, draw, !!rat && this.flights.some((f) => f.a === rat)); if (at) { this.art.star(at, 0.7, STEEL, 0.14); this.art.shards(at, 12, 3, 0.04, STEEL, { life: 0.6 }); } }
     // The trap stays shut on the foe's foot for as long as the rules say the foe is slowed.
     const a = this.items.get('trap0'); if (!a || this.flights.some((f) => f.a === a)) return;
     a.mesh.visible = this.slowed && this.jawed && !!this.foe; this.shut = a.mesh.visible ? Math.min(1, this.shut + dt * 9) : 0;
@@ -814,6 +821,8 @@ export class Stage {
       const m = p.clone(); m.x -= this.dir.x * 0.4; m.z -= this.dir.y * 0.4; m.y += mid;
       this.art.star(m, 1.05, SAND, 0.17); this.art.seal('crack', p, 3, SAND, 2.4, 0.25); this.ripple(p, SAND, 0.5); this.loose.spill('rock', p.clone().add(new THREE.Vector3(0, 0.2, 0)), 7, 2.6, 0, 1); this.stop = 0.05; this.art.punch(0.16); this.pulse(m, 0xffd080, 14); this.shake = Math.max(this.shake, 0.45);
     }
+    if (id === 'nail') { const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += mid; this.art.star(m, 0.4, STEEL, 0.1); }
+    if (id === 'keep') { const m = p.clone(); m.x -= this.dir.x * 0.35; m.z -= this.dir.y * 0.35; m.y += mid; this.art.star(m, 0.8, BONE, 0.15); this.art.shards(m, 10, 3, 0.045, BONE, { life: 0.6 }); this.shake = Math.max(this.shake, 0.25); }
     if (id === 'timber') { this.ripple(p, SAND, 1); this.art.seal('crack', p, 3.4, SAND, 2.4, 0.25); this.loose.spill('rock', p.clone().add(new THREE.Vector3(0, 0.2, 0)), 12, 3.2, 0, 1.1); const m = p.clone(); m.y += mid; this.art.slash(m, 1.5, -1.2, STEEL); this.stop = 0.07; this.flat = 0.5; this.art.punch(0.2); this.shake = Math.max(this.shake, 0.5); }
     if (id === 'spin') { const m = p.clone(); m.y += mid; this.art.slash(m, 1.3, 0.1, STEEL); this.art.shards(m, 14, 3.4, 0.045, BONE, { life: 0.6 }); this.shake = Math.max(this.shake, 0.34); this.art.punch(0.12); this.later(0.45, () => this.number('Dizzy', 'word', this.heroAt, 2.1)); }
     if (id === 'stuck') { const m = p.clone(); m.y += mid; this.art.shards(m, 10, 2.6, 0.04, GRIT, { life: 0.6 }); this.shake = Math.max(this.shake, 0.24); this.stop = 0.04; }
