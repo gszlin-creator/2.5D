@@ -27,7 +27,7 @@ export function shelfOf(s: State): Shelf {
     get kit() { return s.kit; }, set kit(v) { for (const p of SPOTS4) wear(s, p, v[p]); },
     get things() { return s.things; }, set things(_) { /* found, never given back */ },
     get broken() { return s.broken ?? []; }, set broken(_) { /* the bench's business */ },
-    get form() { return s.form ?? null; }, set form(v) { if (v === (s.form ?? null)) return; s.form = v; if (!f.turned) f.fury = 0; },
+    get form() { return s.form ?? null; }, set form(v) { if (v === (s.form ?? null)) return; s.form = v; if (v && !s.tried?.includes(v)) s.tried = [...(s.tried ?? []), v]; if (!f.turned) f.fury = 0; },
     get auto() { return s.auto ?? 'tap'; }, set auto(v) { s.auto = v; },
   };
 }

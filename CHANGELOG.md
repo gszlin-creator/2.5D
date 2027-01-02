@@ -4,6 +4,19 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.44 · Forms that answer to how he fights · 2 Jan 2027
+
+- The medal over his head fills from playing well. The Hobgoblin's fills each time he puts a state on a foe (burning, trapped, staggered, sharpened) and each time a skill cashes one in. Plain swings add only a little. The Fomorelin's fills from being hit, half as fast as before, and from every big move he blocks or breaks.
+- So which form to wear depends on his four. Skills that set up and cash in suit the Hobgoblin. Skills that answer big moves suit the Fomorelin.
+- The Hobgoblin is won by beating the depth 10 boss in all four Deeps, and the Fomorelin by beating the depth 20 boss in all four. A save that already has a form keeps it.
+- Power counts the form he wears.
+- His form, under Goblin, shows each move on the plate of its kind, with what it leaves on a foe or stops.
+- The boss button says "only when turned" where nothing in his four answers a big move but his form does.
+- The ribbon under his skills points once at a form he has won and never worn.
+- His four and his gear stay put away while he is turned, as before.
+
+To try: wear the Hobgoblin with skills that burn and trap, and watch the medal fill as states go on and are cashed in. Then open Goblin, His form, and swap forms to see Power change.
+
 ## 0.43.1 · Numbers that can be read · 2 Jan 2027
 
 - When several things are said over a foe in the same breath, a hit, a burn and "Burning hotter", they keep clear of each other. They used to start apart and then drift across one another.
