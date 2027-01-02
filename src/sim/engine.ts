@@ -13,6 +13,7 @@ import * as agreed from './agreed';
 import * as tricks from './tricks';
 import * as creeps from './creeps';
 import type { Trait } from './creeps';
+import * as medal from './medal';
 import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
 
 import { ALTERS, type AlterId, COOK, FINDS, FIND_EVERY, FIT, type FindId, KEEP_AT, type KeepId, type Knot, type KnotId, type Make, ROOTS, SETS, SPOTS, SUPPERS, SUPPER_IDS, GRIP_IDS, MENDS, MEND_BLOWS, PLAIN, RACK, type SpotId, type SupperId, altersFor, knotOf } from './work';
@@ -186,6 +187,8 @@ export interface State {
   freshSkills?: string[];
   /** What he turns into, and who sets it off once the medal is full. */
   form?: FormId | null;
+  /** The forms he has worn, so that the ribbon can point at one he has not. */
+  tried?: FormId[];
   auto?: 'tap' | 'every' | 'boss';
 }
 
@@ -610,7 +613,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   }
   if (f.swing <= 0 && !has(s, 'perpetual-motion') && !((e.stuck ?? 0) > 0)) {
     f.swing = worksOn(s).includes('light') ? 1 / (1 + 0.125 * hardOf(s)) : 1; f.nth = (f.nth ?? 0) + 1;
-    stoke(s, f, 'hob', 7);
+    stoke(s, f, 'hob', medal.FILL.swing);
     // what is fitted to the rack. `hard` is 2 when it is all held together with string, and the weapon's own trick is the price
     const hard = hardOf(s), on = worksOn(s), fitted = (id: AlterId) => on.includes(id), own = (id: ItemId) => !rule(s, 'string') && works(s, id), every = (n: number) => f.nth! % n === 0, was = e.slow > 0;
     let k = (f.heft || 1) * (f.keen ? f.keenBy ?? 2 : 1) * (own('tooth') && every(10) ? 3 : 1) * (has(s, 'fourth-time-lucky') && every(4) ? 3 : 1) * (f.follow ? 2 : 1) * (has(s, 'stand-well-back') ? 0.5 : 1) * (f.frenzy > 0 && twist(s, 'frenzy') === 1 ? 1.6 : 1) * agreed.swingBy(s, f);
@@ -671,7 +674,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     if (amount >= f.hp && f.drink && twist(s, 'drink') === 1) amount = Math.max(0, Math.ceil(f.hp) - 1);
     if (amount >= f.hp && !e.held && works(s, 'string')) { e.held = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
     if (has(s, 'grudge')) f.grudge = (f.grudge ?? 0) + 1;
-    stoke(s, f, 'fomor', 9 + 90 * amount / maxHp(s));
+    stoke(s, f, 'fomor', medal.FILL.hit + medal.FILL.hurt * amount / maxHp(s));
     f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e, ev); creeps.struck(f, e, amount, ev);
     if (worksOn(s).includes('tacks')) ev.push({ t: 'spike', amount: hurt(e, amount * 0.2 * hardOf(s), 'blade') });
     return amount;
@@ -814,7 +817,7 @@ export function found(s: State, ev: Event[]) {
 function study(s: State, ev: Event[]) { const amount = 6 + 2 * Math.ceil(s.mile / 5); s.notes = (s.notes ?? 0) + amount; ev.push({ t: 'notes', amount }); }
 /** What the bosses behind him have taught him to turn into. The first one goes on at once. */
 function grow(s: State, ev: Event[]) {
-  for (const id of Object.keys(FORM_AT) as FormId[]) if (REGIONS.every((r) => s.beaten?.[r.boss] && diveOf(s, r.id).land >= FORM_AT[id]) && !s.forms?.includes(id)) { s.forms = [...(s.forms ?? []), id]; s.form ??= id; ev.push({ t: 'form', id }); }
+  for (const id of Object.keys(FORM_AT) as FormId[]) if (REGIONS.every((r) => s.beaten?.[r.boss] && diveOf(s, r.id).land >= FORM_AT[id]) && !s.forms?.includes(id)) { s.forms = [...(s.forms ?? []), id]; s.form ??= id; if (s.form === id) s.tried = [...(s.tried ?? []), id]; ev.push({ t: 'form', id }); }
 }
 /** Whatever his points bring on the way to what he wants. */
 function follow(s: State, ev: Event[]) { if (s.wanted) for (const id of chase(s)) ev.push({ t: 'learn', id, put: s.party[0].slots.some((x) => x?.skill === id) }); }
@@ -1079,8 +1082,10 @@ export function step(s: State): Event[] {
   if (agreed.lying(me)) return ev;
   s.full = Math.max(0, (s.full ?? 0) - TICK);
   if (s.grub && !s.full && me.hp < maxHp(s) / 2) { const amount = Math.round(maxHp(s) * (GRUB.heals + 0.01 * plain(s, 'lunch')) * (has(s, 'seconds') ? 2 : 1)); s.grub--; s.full = GRUB.every * (rule(s, 'lunch') ? 0.5 : 1); me.hp += amount; ev.push({ t: 'eat', amount }); }
+  const was = medal.held(s);
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
   if (e.hp > 0) foeTurn(s, e, ev);
+  stoke(s, me, 'hob', medal.worked(was, s, ev)); stoke(s, me, 'fomor', medal.stood(ev));
   if (e.hp <= 0) { win(s, e, ev); return ev; }
   if (s.party[0].hp <= 0 && (tricks.claimed(e) || !agreed.rise(s, ev) || !tricks.saved(s.party[0], e))) {
     const boss = s.bossRun; if (boss) { s.beatenBy = e.id; if (rule(s, 'hot')) digest(s); }

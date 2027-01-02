@@ -35,10 +35,10 @@ export function tellFoe(box: HTMLElement, s: State, on: Seal[]) {
 }
 
 /** On the boss's ribbon, before he goes in: each kind of big move it has, and whether anything in his four answers it as he stands. */
-export function tellBoss(box: HTMLElement, moves: { kind: 'heavy' | 'channel'; name: string; met: boolean }[], tricks: { name: string; hint: string; met: boolean }[] = []) {
-  const line = box.querySelector('small'); if (!line) return; const key = moves.map((m) => `${m.kind}${+m.met}`).join(' ') + tricks.map((t) => t.name + +t.met).join(); if (line.dataset.k === key) return;
+export function tellBoss(box: HTMLElement, moves: { kind: 'heavy' | 'channel'; name: string; met: boolean; turned?: boolean }[], tricks: { name: string; hint: string; met: boolean }[] = []) {
+  const line = box.querySelector('small'); if (!line) return; const key = moves.map((m) => `${m.kind}${+m.met}${+!!m.turned}`).join(' ') + tricks.map((t) => t.name + +t.met).join(); if (line.dataset.k === key) return;
   line.dataset.k = key; line.querySelectorAll('i').forEach((e) => e.remove());
-  const say = (m: (typeof moves)[number]) => { const e = document.createElement('i'); e.className = `omen ${m.kind}${m.met ? ' met' : ''}`; e.textContent = `${m.kind === 'heavy' ? 'Red' : 'Violet'} ${m.met ? 'answered' : 'unanswered'}`; e.title = m.name; line.append(e); };
+  const say = (m: (typeof moves)[number]) => { const e = document.createElement('i'); e.className = `omen ${m.kind}${m.met ? ' met' : ''}`; e.textContent = `${m.kind === 'heavy' ? 'Red' : 'Violet'} ${m.met ? 'answered' : m.turned ? 'only when turned' : 'unanswered'}`; e.title = m.name; line.append(e); };
   // what he lacks first, then what it has learnt down here, the newest first: what there is no room for is left out whole, and was said as it came into view
   moves.filter((m) => !m.met).forEach(say);
   for (const t of [...tricks].reverse()) { const e = document.createElement('i'); e.className = 'omen met trick'; e.textContent = t.met ? `${t.name} answered` : t.name; e.title = t.hint; line.append(e); }
