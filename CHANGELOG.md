@@ -4,6 +4,12 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.43.1 · Numbers that can be read · 2 Jan 2027
+
+- When several things are said over a foe in the same breath, a hit, a burn and "Burning hotter", they keep clear of each other. They used to start apart and then drift across one another.
+
+To try: set something alight with two fire skills on and watch the numbers over it. Each should be readable, on the Duo's outer screen too.
+
 ## 0.43 · Two ways round the Sexton · 2 Jan 2027
 
 - Shortcut gets him out of Sized You Up. Buried to the neck, he goes down instead of up, and comes out under the Sexton.
