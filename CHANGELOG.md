@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.33 · The Tithe Chapel's congregation · 2 Jan 2027
+## 0.34 · The Tithe Chapel's congregation · 2 Jan 2027
 
 - Three new creeps, which gives the Chapel its six:
   - Back Pew, from depth 6: he sat through so many sermons that the pew came up with him. Red, he turns round, backs up, and sits on the goblin. Block it.
@@ -13,6 +13,21 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - Each leaves its own bit for Souvenir: a hymn book and a lump of roof stagger, a high note brings his other skills back sooner.
 
 To try: set the Tithe Chapel to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say which reads least well at a glance, and whether Back Pew sitting down is as funny as it should be.
+
+## 0.32 · Eight more skills: bottles, contraptions and charges · 2 Jan 2027
+
+- Glue Pot (Alchemy, bought with points): holds the foe for 4 seconds. The next hit sticks, and lands a second time when the glue gives.
+- Bad Eggs (Alchemy, from beating The Canary twenty times): a big move takes twice as long to wind up through the smell. On a burning foe they go off.
+- Wrong Bottle (Alchemy, from throwing three kinds in one fight): throws any bottle there is, then another a second later, even ones he cannot make yet.
+- Swig (Alchemy, from throwing fifty bottles): drinks whatever he threw last. Fire is breathed, glue means nothing can knock him about, eggs are a burp that staggers.
+- Kettle (Tinkering, from cooking ten suppers): boils behind him, from one foe to the next, and the longer it is left the bigger the bang. Twice as fast if the foe is on fire.
+- Loose Screw (Tinkering, from having two contraptions out at once): kicks whatever he has built, and it all goes off together.
+- Run-Up (Bare-knuckle, found at Penny Pit 5): hits harder the longer the foe has been trapped or staggered.
+- Next, Please (Bare-knuckle, from finishing ten foes with Headbutt): a finishing charge knocks the body down the road into the next foe, which starts hurt and staggered.
+- Each has its two twists at the third mark and a habit at the fifth. His own movements for them are borrowed from other skills.
+- Only the four Arsonist skills are still to come from the list agreed on 31 December.
+
+To try: throw Glue Pot and follow it with Headbutt, and watch for the second hit when the glue gives. Put Lit Bottle and Bad Eggs together. Finish a creep with Next, Please and say whether you can follow where the body goes. Leave the Kettle to boil in a boss fight and say whether you can tell when it is ready.
 
 ## 0.31 · The Rootvault has creeps of its own · 2 Jan 2027
 

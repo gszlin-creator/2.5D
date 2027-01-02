@@ -10,7 +10,7 @@ const shelf = (): Shelf => ({ known: ['lit-bottle', 'patched-bellows', 'headbutt
 /** Unlocks everything there is, and says how many cards that was. */
 const buyAll = (L: typeof LIB, s: Shelf) => { for (let go = true; go;) { go = false; for (const l of Object.keys(L.LIMBS)) if (L.unlock(s, l)) go = true; } return s.unlocked.length; };
 /** The cabinet as it will be when every agreed skill is in the game. */
-const UNBUILT = ['Run-Up', 'Next, Please', 'Glue Pot', 'Bad Eggs', 'Wrong Bottle', 'Swig', 'Kettle', 'Loose Screw', 'Pass It On', 'Also On Fire', 'Put It Out', 'Everything Burns'];
+const UNBUILT = ['Pass It On', 'Also On Fire', 'Put It Out', 'Everything Burns'];
 async function later(names: string[]): Promise<typeof LIB> {
   vi.resetModules(); vi.doMock('../src/sim/data', async () => { const D = await vi.importActual<typeof import('../src/sim/data')>('../src/sim/data'), more = Object.fromEntries(names.map((name, i) => [`x${i}`, { ...D.SKILLS.bonk, name }])); return { ...D, SKILLS: { ...D.SKILLS, ...more }, SKILL_IDS: [...D.SKILL_IDS, ...Object.keys(more)] }; });
   const L = await import('../src/sim/library'); vi.doUnmock('../src/sim/data'); vi.resetModules(); return L;
@@ -27,7 +27,7 @@ describe('the cabinet', () => {
   it('raises a slot twice, for notes and nothing else', () => { const s = shelf(); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([2, 80]); expect(raise(s, 0)).toBe(true); expect([s.places[0], s.notes]).toEqual([3, 20]); expect(raise(s, 0)).toBe(false); s.notes = 19; expect(raise(s, 1)).toBe(false); expect(Object.keys(BREAKS)).toEqual(['2', '3']); });
 });
 describe('folders', () => {
-  it('put every passive and every skill points can buy in one line, once', () => { const all = Object.values(LINE).flat(), skills = all.flatMap((e) => ('skill' in e ? [e.skill] : [])); expect(skills.sort()).toEqual(PAGES.filter((p) => p.from === 'tree').map((p) => p.id).sort()); expect(all.length - skills.length).toBe(29); const ids = Object.keys(LINE).flatMap((l) => LINE[l].map((e) => cardId(l, e))); expect(new Set(ids).size).toBe(ids.length); });
+  it('put every passive and every skill points can buy in one line, once', () => { const all = Object.values(LINE).flat(), skills = all.flatMap((e) => ('skill' in e ? [e.skill] : [])); expect(skills.sort()).toEqual(PAGES.filter((p) => p.from === 'tree').map((p) => p.id).sort()); expect(all.length - skills.length).toBe(30); const ids = Object.keys(LINE).flatMap((l) => LINE[l].map((e) => cardId(l, e))); expect(new Set(ids).size).toBe(ids.length); });
   it('file every skill in a folder of its own drawer', () => { for (const p of PAGES) expect(folderOf(p.id).split('/')[0], p.name).toBe(p.file); });
   it('unlock in order, for a point each, out of one pool', () => {
     const s = shelf(); expect(unlock(s, 'unarmed/battering-ram')).toBeNull(); expect(standing(s, 'unarmed/battering-ram', 0)).toEqual({ after: 'Kick Them Down', folder: 'Basics' });
@@ -43,10 +43,10 @@ describe('folders', () => {
   it('never sell a form: it has to be won, and says where', () => { const s = shelf(); for (const f of FORM_IDS) { expect(FORMS[f].where, f).toBeTruthy(); expect(canTurn(s, f)).toBe(false); s.forms.push(f); expect(canTurn(s, f)).toBe(true); } expect(Object.values(LIMBS).flatMap((l) => l.rungs.map((r) => r.name))).not.toContain('Hobgoblin'); });
 });
 describe('a skill that has just been built', () => {
-  it('turns up in its folder by itself, and leaves his cards alone', async () => { const L = await later(['Glue Pot']), s = shelf(); expect(L.PAGE['glue-pot'].file).toBe('alchemy'); expect(L.LINE['alchemy/throwing-it'].map((e) => L.entryName('alchemy/throwing-it', e))).toEqual(['Topped Up', 'Glue Pot', 'Warm Arm']); s.unlocked = ['topped-up']; expect(L.standing(s, 'alchemy/throwing-it', 0)).toBe('his'); expect(L.standing(s, 'alchemy/throwing-it', 1)).toBe('next'); expect(entryName('alchemy/throwing-it', LINE['alchemy/throwing-it'][1] ?? { rung: 0 })).toBe('Topped Up'); });
-  it('has its place kept, all 17 of them', async () => {
+  it('turns up in its folder by itself, and leaves his cards alone', async () => { const L = await later(['Also On Fire']), names = (M: typeof LIB) => Object.entries(M.LINE).flatMap(([limb, es]) => es.map((e) => M.entryName(limb, e))); expect(names(LIB)).not.toContain('Also On Fire'); expect(names(L)).toContain('Also On Fire'); expect(names(L).filter((n) => n !== 'Also On Fire')).toEqual(names(LIB)); expect(LINE['alchemy/throwing-it'].map((e) => entryName('alchemy/throwing-it', e))).toEqual(['Topped Up', 'Glue Pot', 'Warm Arm']); const s = shelf(); s.unlocked = ['topped-up']; expect(standing(s, 'alchemy/throwing-it', 0)).toBe('his'); expect(standing(s, 'alchemy/throwing-it', 1)).toBe('next'); });
+  it('has its place kept, every one still to come', async () => {
     const L = await later(UNBUILT); for (const n of UNBUILT) expect(L.PAGES.some((p) => p.name === n), n).toBe(true); for (const p of L.PAGES) expect(L.folderOf(p.id).split('/')[0], p.name).toBe(p.file);
-    const s: Shelf = { ...shelf(), points: 200, met: [...L.FILE_IDS] }; expect(buyAll(L, s)).toBe(Object.values(L.LINE).flat().length); expect(Object.values(L.LINE).flat().length).toBeGreaterThan(Object.values(LINE).flat().length + 5);
+    const s: Shelf = { ...shelf(), points: 200, met: [...L.FILE_IDS] }; expect(buyAll(L, s)).toBe(Object.values(L.LINE).flat().length); expect(Object.values(L.LINE).flat().length).toBeGreaterThan(Object.values(LINE).flat().length + 1);
     for (const p of L.PAGES.filter((q) => q.from === 'tree')) { const q: Shelf = { ...shelf(), points: 60, met: [...L.FILE_IDS] }; L.want(q, p.id); expect(q.known.includes(p.id), p.name).toBe(true); }
   });
 });

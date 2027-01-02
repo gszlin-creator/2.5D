@@ -42,6 +42,14 @@ export const ACTS: Record<SkillId, Act> = {
   keep: { pose: [['haul', 0, 0.5], ['cut', 0.5, 0.95]], hit: 0.7, end: 1.05 },
   straw: { pose: [['tantrum', 0, 0.5], ['cut', 0.5, 1.1]], hit: 0.75, end: 1.2 },
   rat: { pose: [['set', 0, 1]], hit: 0.55, end: 1 },
+  glue: { pose: [['lobJar', 0, 1.3]], hit: 0.92, end: 1.25 },
+  eggs: { pose: [['lob', 0, 1.3]], hit: 0.92, end: 1.25 },
+  wrong: { pose: [['lob', 0, 1.1]], hit: 0.8, end: 1.1 },
+  swig: { pose: [['swig', 0, 0.9]], hit: 0.6, end: 0.95 },
+  kettle: { pose: [['lobJar', 0, 1.2]], hit: 0.85, end: 1.15 },
+  screw: { pose: [['charge', 0, 0.25], ['jab', 0.25, 0.75]], hit: 0.45, end: 0.8 },
+  run: { pose: [['charge', 0, 0.9], ['butt', 0.9, 1.35]], hit: 1.05, end: 1.35 },
+  next: { pose: [['charge', 0, 0.6], ['butt', 0.6, 1.05]], hit: 0.74, end: 1.05 },
 };
 export const ANSWERS: readonly string[] = ['sand', 'guard', 'lean', 'drink'];
 /** The strokes of the bellows, as he pulls and as the wind leaves. */
