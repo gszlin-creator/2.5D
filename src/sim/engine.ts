@@ -7,7 +7,7 @@ import {
 } from './data';
 import { FROM_SACK, type ItemId, type Kit, type Spot, FIND_AFTER, FIRST_THINGS, ITEMS, ITEM_IDS, SPOTS4, STOPS, firstKit, leftIn, placeOfSpot, putOn } from './hoard';
 import { BREAK_AT, FORM_AT, type FormId, FORM_RULES, type MoveId, MOVES, has } from './cards';
-import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, stepsLeft, spare as points, tuck, works as suits } from './library';
+import { CARDS, FILES, KEPT, firstKept, GRIPS, PAGE, PLACE_TOP, handFor, needs, pageOf, spare as points, tuck, works as suits } from './library';
 import { chase, heldFor, shelfOf } from './shelf';
 import * as agreed from './agreed';
 import { type Dive, back, blocked, chart, deeper, diveOf, foesAt, isLanding, landed, meet, metBy, newcomer, order, placeOf, toughness, winsFor } from './depth';
@@ -54,7 +54,7 @@ export interface Fighter {
   /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
   rat?: number; snapped?: number;
   /** The bottle he threw last, the kinds thrown in this fight, and the second of a Wrong Bottle on its way. */
-  /** Seconds the kettle has boiled. */ kettle?: number;
+  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
   bottle?: agreed.Bottle; kinds?: agreed.Bottle[]; second?: { bottle: agreed.Bottle; left: number; lamp: number; more?: number };
 }
 
@@ -79,7 +79,7 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
-  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
   /** Seconds the glue holds, whether it waits for a hit to stick, and the hit that will land again. Seconds the eggs slow its wind-up. */ glue?: number; gluey?: boolean; /** Hits the glue will still catch. */ coats?: number; again?: number; eggs?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
@@ -111,7 +111,7 @@ export interface State {
   /** Blows he has landed on foes in shells, for the skill that teaches. */
   shells?: number;
   /** Blows landed on a foe winding up, and big moves blocked, for the skills those teach. */
-  lows?: number; blocks?: number; thrown?: number; /** Foes finished with a Headbutt, for the skill that teaches, and whether a body is on its way into the next foe. */ butts?: number; shove?: boolean;
+  lows?: number; blocks?: number; thrown?: number; /** Foes finished with a Headbutt, for the skill that teaches, and whether a body is on its way into the next foe. */ butts?: number; shove?: boolean; /** Foes that fell burning and foes set alight, for the skills those teach, and the fire on its way to the next foe. */ burnt?: number; lit?: number; /** What he has done so far towards each skill a deed teaches, and seconds he has been left alone. */ deeds?: Partial<Record<SkillId, number>>; alone?: number; handed?: { power: number; time: number; slow: number };
   /** Times each skill has been used, and which of its two twists is on. Missing in older saves. */
   used?: Partial<Record<SkillId, number>>;
   twists?: Partial<Record<SkillId, 0 | 1>>;
@@ -231,7 +231,7 @@ export const might = (s: State) => base(s) * RANK ** grown(s);
 export const ownedOf = (s: State): ItemId[] => s.things.filter((k) => ITEMS[k].place === 'hand');
 export const handOf = (s: State): ItemId => s.kit.hand;
 export const shapeOf = (s: State): WeaponId | undefined => ITEMS[s.kit.hand].shape;
-export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
+export const unlocked = (s: State, id: SkillId) => (SKILLS[id].arm || FROM_SACK.some((x) => x === id) ? false : SKILLS[id].card ? !!s.cards?.includes(SKILLS[id].card!) || !!s.learnt?.includes(id) : SKILLS[id].from || SKILLS[id].deed || SKILLS[id].at ? !!s.learnt?.includes(id) : s.level >= SKILLS[id].unlock);
 export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0);
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
@@ -663,7 +663,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     if (amount >= f.hp && !e.held && works(s, 'string')) { e.held = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
     if (has(s, 'grudge')) f.grudge = (f.grudge ?? 0) + 1;
     stoke(s, f, 'fomor', 9 + 90 * amount / maxHp(s));
-    f.hp -= amount; if (e.blind) e.blind--;
+    f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e);
     if (worksOn(s).includes('tacks')) ev.push({ t: 'spike', amount: hurt(e, amount * 0.2 * hardOf(s), 'blade') });
     return amount;
   };
@@ -694,7 +694,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
         if (belly) { f.belly = 0; ev.push({ t: 'spike', amount: hurt(e, might(s) * 9, 'crush') }); stagger(s, e, false, ev); }
         if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); agreed.blockedBig(s, e, ev); }
       }
-      e.swing = Math.max(e.swing, 1); agreed.over(e);
+      e.swing = Math.max(e.swing, 1); agreed.over(e); if (c.kind === 'channel') agreed.did(s, 'sand', ev);
     }
     return;
   }
@@ -758,6 +758,7 @@ function quiet(s: State, job: 'forage' | 'dig', ev: Event[]) { const what = job 
 const paid = (mile: number) => 5 * 1.13 ** (mile - 1);
 
 function win(s: State, e: Enemy, ev: Event[]) {
+  agreed.fell(s, e, ev);
   pockets(s, ev);
   const r = FOES[e.id].reward;
   const gold = Math.round(paid(s.mile) * r * (works(s, 'merchant') ? 1.15 : 1) * Math.max(0.35, Math.min(1, 1 - 0.13 * (s.level - s.mile - 2))) * perk(s, 'gold') * (ate(s, 'chowder') ? 1.25 : 1));
@@ -965,9 +966,9 @@ export function missing(s: State, boss: FoeId): { kind: Cast['kind']; skill: Ski
   for (const kind of new Set(FOES[boss].casts.map((c) => c.kind))) {
     const all = SKILL_IDS.filter((k) => STOPS_A[k] === kind); if (!all.length || all.some((k) => four.includes(k) && heldFor(s, k))) continue;
     const idle = all.find((k) => four.includes(k) && handFor(s.things, s.kit.hand, id(k))); if (idle) return { kind, skill: idle, how: 'hold' };
-    // one that suits what he is holding, then one he has already, then whatever is the fewest points away
-    const far = (k: SkillId) => (unlocked(s, k) ? 0 : stepsLeft(shelf, id(k))), score = (k: SkillId) => (heldFor(s, k) ? 0 : 4) + (unlocked(s, k) ? 0 : 1 + far(k) + (far(k) > points(shelf) ? 4 : 0));
-    const can = all.filter((k) => handFor(s.things, s.kit.hand, id(k)) && (unlocked(s, k) || PAGE[id(k)].from === 'tree')).sort((a, b) => score(a) - score(b))[0];
+    // one that suits what he is holding, then one he has already, then one a deed would teach him
+    const far = (k: SkillId) => (unlocked(s, k) ? 0 : 1), score = (k: SkillId) => (heldFor(s, k) ? 0 : 4) + (unlocked(s, k) ? 0 : 1 + far(k) + (far(k) > points(shelf) ? 4 : 0));
+    const can = all.filter((k) => handFor(s.things, s.kit.hand, id(k)) && (unlocked(s, k) || PAGE[id(k)].from === 'deed')).sort((a, b) => score(a) - score(b))[0];
     if (can) return { kind, skill: can, how: unlocked(s, can) ? 'use' : 'learn' };
   }
   return null;
@@ -1076,7 +1077,7 @@ export function step(s: State): Event[] {
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;
     // losing to a boss costs him nothing
     if (!boss) back(s);
-    ev.push({ t: 'down', boss });
+    ev.push({ t: 'down', boss }); agreed.did(s, 'lean', ev);
   }
   return ev;
 }
@@ -1143,7 +1144,7 @@ export function tapForm(s: State): boolean { const f = s.party[0]; if (s.mode !=
 /** Ask for one of the form's own moves next. */
 export function tapMove(s: State, id: MoveId): boolean { const f = s.party[0], form = formOf(s); if (!form || !FORM_RULES[form].moves.includes(id) || (f.rested?.[id] ?? 0) > 0.5) return false; f.told = id; return true; }
 /** The bench has mended a weapon. What that costs is the bench's business. */
-export function mended(s: State, id: ItemId): boolean { if (!s.broken?.includes(id)) return false; s.broken = s.broken.filter((k) => k !== id); return true; }
+export function mended(s: State, id: ItemId): boolean { if (!s.broken?.includes(id)) return false; s.deeds = { ...s.deeds, straw: (s.deeds?.straw ?? 0) + 1 }; s.broken = s.broken.filter((k) => k !== id); return true; }
 
 export function setRule(s: State, slot: number, rule: Rule): boolean {
   const x = s.party[0].slots[slot];
@@ -1222,6 +1223,8 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
   for (const f of s.party) if (f.casting && ((f.casting.gift && !ITEMS[f.casting.gift]) || (f.casting.move && !MOVES[f.casting.move]))) f.casting = null;
   // a form used to be a card that cost a point. Whoever had one keeps it, and the point comes back
   s.forms = [...new Set([...(s.forms ?? []), ...(s.cards?.includes('hobgoblin') ? ['hob' as const] : []), ...(s.cards?.includes('fomorelin') ? ['fomor' as const] : [])])].filter((k) => FORM_RULES[k]);
+  // points bought skills once. Whoever bought one keeps it, and has the point back as well
+  s.learnt = [...new Set([...s.learnt, ...SKILL_IDS.filter((k) => SKILLS[k].card && s.cards?.includes(SKILLS[k].card!))])];
   // a card the cabinet no longer holds gives its point back
   s.cards = [...new Set(s.cards ?? [])].filter((k) => CARDS.has(k)); takeSteps(s);
   // two drawers kept open: a save from before starts with the two he has put most into
@@ -1254,7 +1257,7 @@ export function settle(s: State & { relics?: string[]; bench?: unknown; blows?: 
 
 /** Play out time away with the real rules, capped, and without starting boss fights. */
 export function catchUp(s: State, seconds: number): Away {
-  const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, deep: diveOf(s).deep, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
+  s.alone = (s.alone ?? 0) + Math.max(0, seconds); const capped = Math.min(Math.max(0, seconds), OFFLINE_CAP_S), from = { level: s.level, deep: diveOf(s).deep, grub: s.grub ?? 0, scrap: s.scrap ?? 0, notes: s.notes ?? 0 };
   const away: Away = { seconds: capped, gold: 0, xp: 0, kills: 0, levels: 0, depths: 0, grub: 0, scrap: 0, made: 0, notes: 0, found: [], learnt: [], rare: [], kept: [] };
   for (let n = Math.floor(capped / TICK); n > 0; n--) for (const e of step(s)) if (e.t === 'made') away.made++; else if (e.t === 'rare') away.rare.push(e.id); else if (e.t === 'kept') away.kept.push(e.id); else if (e.t === 'thing') away.found.push(e.id); else if (e.t === 'learn') away.learnt.push(SKILLS[e.id].name); else if (e.t === 'level') away.learnt.push(...e.unlocked); else if (e.t === 'kill') { away.gold += e.gold; away.xp += e.xp; away.kills++; }
   away.levels = s.level - from.level; away.depths = diveOf(s).deep - from.deep; away.grub = (s.grub ?? 0) - from.grub; away.scrap = (s.scrap ?? 0) - from.scrap; away.notes = (s.notes ?? 0) - from.notes;

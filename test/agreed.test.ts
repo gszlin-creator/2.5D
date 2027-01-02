@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, type FoeId, type SkillId, SKILLS } from '../src/sim/data';
-import { type Event, type State, found, makeEnemy, newGame, step, tap, unlocked } from '../src/sim/engine';
-import { BITS, KETTLE, KINDS, NAILS, bitOf, SNAPPED, stiff } from '../src/sim/agreed';
+import { type Event, type State, found, makeEnemy, mended, newGame, settle, step, tap, unlocked } from '../src/sim/engine';
+import { BITS, DEEDS, did, KETTLE, KINDS, NAILS, bitOf, SNAPPED, stiff } from '../src/sim/agreed';
 import { PAGE, kindOf, needs } from '../src/sim/library';
 
 /** A fight against something that will not die and hardly hits, with these four and whatever else is asked. */
@@ -17,7 +17,7 @@ describe('the skills agreed on 31 December', () => {
   it('files each where the cabinet said it would be', () => {
     expect(['rusty-nail', 'low-blow', 'souvenir', 'last-straw'].map(needs)).toEqual(['one', 'one', 'one', 'one']); expect(needs('wind-up-rat')).toBeNull();
     expect(unlocked(newGame(), 'nail') && unlocked(newGame(), 'rat')).toBe(true); expect(unlocked(newGame(), 'low') || unlocked(newGame(), 'keep') || unlocked(newGame(), 'straw')).toBe(false);
-    expect(kindOf(PAGE['low-blow'])).toBe('payoff'); expect(PAGE['last-straw'].from).toBe('tree');
+    expect(kindOf(PAGE['low-blow'])).toBe('payoff'); expect(PAGE['last-straw'].from).toBe('deed');
   });
   it('Rusty Nail leaves up to five nails, and a Headbutt drives them all in', () => {
     const s = fight(['nail']); run(s, 30); expect(s.enemy!.nails).toBe(NAILS); expect(lands(run(s, 5), 'nail')).toHaveLength(0);
@@ -144,4 +144,43 @@ describe('the skills agreed on 31 December', () => {
     const go = (tw: 0 | 1) => { const q = newGame(3); Object.assign(q, { level: 12, learnt: ['next'], used: { next: 100 }, twists: { next: tw } }); while (q.mode !== 'fight') step(q); q.party[0].slots = [{ skill: 'next', rule: 'ready' }, null, null, null]; q.party[0].hp = 1e6; q.party[0].cds.bonk = 30; q.enemy!.hp = 1; for (let n = 0; n < 400 && !q.shove; n++) step(q); const bonk = q.party[0].cds.bonk ?? 0; for (let n = 0; n < 400 && (q.mode !== 'fight' || !q.enemy || q.shove); n++) step(q); return { bonk, slow: q.enemy!.slow }; };
     const a0 = go(0), a1 = go(1); expect(a0.slow).toBeGreaterThan(0); expect(a1.slow).toBe(0); expect(a1.bonk).toBe(0); expect(a0.bonk).toBeGreaterThan(0);
   });
+  it('Pass It On hands a dying foe\'s fire to the next one, and is taught by ten that fell burning', () => {
+    const go = (more: Partial<State>) => { const q = newGame(3); Object.assign(q, { level: 12, learnt: ['pass'] }, more); while (q.mode !== 'fight') step(q); q.party[0].slots = [{ skill: 'pass', rule: 'ready' }, null, null, null]; q.party[0].hp = 1e6; Object.assign(q.enemy!, { hp: 1, burn: 5, burnPower: 7, slow: 6 }); for (let n = 0; n < 600 && !q.handed; n++) step(q); for (let n = 0; n < 600 && (q.mode !== 'fight' || !q.enemy || q.handed); n++) step(q); return q.enemy!; };
+    const plain = go({}); expect(plain.burnPower).toBe(7); expect(plain.burn).toBeGreaterThan(0); expect(plain.slow).toBe(0);
+    expect(go({ used: { pass: 100 }, twists: { pass: 0 } }).slow).toBeGreaterThan(0); expect(go({ used: { pass: 100 }, twists: { pass: 1 } }).stagger).toBeGreaterThan(0); expect(go({ used: { pass: 500 } }).burn).toBeGreaterThan(8);
+    const s = fight(['pass']); expect(tap(s, 'pass')).toBe(false); expect(lands(run(s, 5), 'pass')).toHaveLength(0);
+    const d = fight(['bonk'], 'cutpurse', { learnt: [], burnt: 9 }); Object.assign(d.enemy!, { hp: 1, burn: 5, burnPower: 1 }); expect(run(d, 3).some((e) => e.t === 'learn' && e.id === 'pass')).toBe(true);
+  });
+  it('Also On Fire burns him, his blows and whatever hits him; Cosy keeps him alive', () => {
+    const s = fight(['alight']); s.party[0].hp = 200; run(s, 3); expect(s.party[0].alight).toBeGreaterThan(0); expect(s.enemy!.burn).toBeGreaterThan(0); expect(s.party[0].scorched).toBeGreaterThan(0);
+    const c = at(fight(['alight']), 'alight', null, true); c.enemy!.dmg = 0; c.party[0].hp = 2; run(c, 6); expect(c.party[0].hp).toBeGreaterThanOrEqual(1);
+    const l = fight(['bonk'], 'cutpurse', { learnt: [], lit: 99 }); l.enemy!.burn = 5; expect(run(l, 1).some((e) => e.t === 'learn' && e.id === 'alight')).toBe(true);
+  });
+  it('Put It Out smothers the fire and the smoke makes attacks miss', () => {
+    const s = fight(['douse']); expect(tap(s, 'douse')).toBe(false); s.enemy!.burn = 9; s.enemy!.burnPower = 5; s.party[0].slots[0]!.rule = 'burning'; run(s, 1.5); expect(s.enemy!.burn).toBe(0); expect(s.enemy!.miss).toBeGreaterThan(0);
+    const t = at(fight(['douse']), 'douse', null, true); t.enemy!.burn = 9; t.enemy!.swing = 9; t.party[0].slots[0]!.rule = 'burning'; run(t, 0.8); expect(t.enemy!.miss).toBe(3);
+    const e = at(fight(['douse']), 'douse', 0); e.enemy!.burn = 9; e.enemy!.burnPower = 8; e.party[0].slots[0]!.rule = 'burning'; run(e, 12); expect(e.enemy!.burnPower).toBe(4);
+    const q = newGame(); q.hauled = { quay: 20 } as never; found(q, []); expect(q.learnt).toContain('douse');
+  });
+  it('Everything Burns needs something about, and lights all of it', () => {
+    const none = fight(['blaze']); expect(lands(run(none, 5), 'blaze')).toHaveLength(0); expect(tap(none, 'blaze')).toBe(false);
+    const s = fight(['blaze']); s.enemy!.nails = 4; s.party[0].rat = 6; const [hit] = lands(run(s, 2), 'blaze'); expect(hit.flare).toBe(true); expect(hit.amount).toBeGreaterThan(0); expect(s.enemy!.nails).toBe(0); expect(s.enemy!.burn).toBeGreaterThan(0);
+    const d = fight(['bonk'], 'cutpurse', { learnt: [] }); Object.assign(d.enemy!, { hp: 1, burn: 5, burnPower: 1, glue: 3 }); d.party[0].rat = 5; expect(run(d, 3).some((e) => e.t === 'learn' && e.id === 'blaze')).toBe(true);
+  });
+});
+
+describe('skills are found, not bought', () => {
+  it('counts each deed and hands the skill over when it is done', () => {
+    const s = newGame(); s.learnt = []; for (let i = 0; i < DEEDS.lean! - 1; i++) did(s, 'lean', []); expect(unlocked(s, 'lean')).toBe(false); const ev: Event[] = []; did(s, 'lean', ev); expect(unlocked(s, 'lean')).toBe(true); expect(ev.some((e) => e.t === 'learn' && e.id === 'lean')).toBe(true);
+    const w = fight(['frost'], 'cutpurse', { learnt: [], deeds: { wire: 24 } }); run(w, 2); expect(unlocked(w, 'wire')).toBe(true);
+    const g = newGame(); g.hauled = { quay: 80, loft: 30, shelf: 19 } as never; found(g, []); expect(unlocked(g, 'glue')).toBe(false); g.hauled = { quay: 0, loft: 30, shelf: 20 } as never; found(g, []); expect(unlocked(g, 'glue')).toBe(true);
+    const d = newGame(); d.worked = { dig: 50 }; d.alone = 8 * 3600; found(d, []); expect(unlocked(d, 'timber')).toBe(true); expect(unlocked(d, 'still')).toBe(true);
+    const two = fight(['bonk'], 'cutpurse', { learnt: [], deeds: { spin: 49 }, things: ['cleaver', 'spade'] }); two.kit.hand = 'spade'; two.enemy!.hp = 1; run(two, 3); expect(unlocked(two, 'spin')).toBe(true);
+  });
+  it('leaves a skill bought with a point in an old save where it was', () => { const s = newGame(); s.cards = ['tripwire', 'glue-pot']; expect(unlocked(s, 'wire')).toBe(true); expect(unlocked(s, 'glue')).toBe(true); expect(unlocked(s, 'lean')).toBe(false); });
+  it('keeps those skills, and gives the points back, when a save from 0.28 is opened', () => {
+    const s = newGame(); Object.assign(s, { level: 20, cards: ['pocket-sand', 'lean-on-it', 'last-straw', 'timber', 'round-and-round', 'standing-very-still', 'tripwire', 'glue-pot', 'topped-up'] }); s.party[0].slots[0] = { skill: 'sand', rule: 'counter' }; settle(s);
+    for (const k of ['sand', 'lean', 'straw', 'timber', 'spin', 'still', 'wire', 'glue'] as const) expect(unlocked(s, k), k).toBe(true); expect(s.party[0].slots[0]?.skill).toBe('sand'); expect(s.cards).toEqual(['topped-up']);
+  });
+  it('counts a mended weapon, and teaches Last Straw at the next fight', () => { const s = newGame(); Object.assign(s, { things: ['cleaver', 'spade'], broken: ['spade'], deeds: { straw: DEEDS.straw! - 1 } }); mended(s, 'spade'); const ev: Event[] = []; found(s, ev); expect(ev.some((e) => e.t === 'learn' && e.id === 'straw')).toBe(true); });
 });
