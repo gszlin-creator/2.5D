@@ -156,7 +156,7 @@ export function noteOf(f: Fighter, e: Enemy): string | null {
   if (e.candles !== undefined && e.candles <= 6) return `${e.candles} candles left. Stagger it.`;
   if (f.rooted) return TRICKS.roots.note;
   if (e.tide) return TRICKS.tide.note;
-  if (e.bark && !(e.burn > 0)) return `${e.bark > 1 ? `${e.bark} plates` : 'A plate'} of bark. Burn it, or hit hard.`;
+  if (e.bark && !(e.burn > 0)) return `${e.bark > 1 ? `${e.bark} plates` : 'One plate'}. Burn it, or hit hard.`;
   if ((e.debt ?? 0) >= 8) return TRICKS.interest.note;
   return null;
 }
