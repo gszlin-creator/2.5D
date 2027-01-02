@@ -15,7 +15,7 @@ export function shelfOf(s: State): Shelf {
     set slots(v) { const was = f.slots; f.slots = v.map((id) => { const k = id ? PAGE[id]?.skill : null; return k ? was.find((x) => x?.skill === k) ?? { skill: k, rule: SKILLS[k].rules[0] } : null; }); if (f.queued && !f.slots.some((x) => x?.skill === f.queued)) f.queued = null; },
     get uses() { return Object.fromEntries(PAGES.map((p) => [p.id, s.used?.[p.skill] ?? 0])); }, set uses(_) { /* only fights add to these */ },
     get unlocked() { return s.cards!; }, set unlocked(v) { s.cards = v; },
-    get points() { return s.level - 1; }, set points(_) { /* one a level */ },
+    get points() { return s.level - 1 + (s.gifts ?? 0); }, set points(_) { /* one a level */ },
     get met() { return s.used?.kindle && s.used.gale ? ['arson' as const] : []; }, set met(_) { /* opened by what he has done */ },
     get wanted() { return s.wanted ?? null; }, set wanted(v) { s.wanted = v; },
     get kept() { return (s.kept ?? FIRST_KEPT) as FileId[]; }, set kept(v) { s.kept = v; },

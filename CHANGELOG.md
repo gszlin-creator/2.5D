@@ -4,6 +4,17 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.33 · The last four agreed skills, and skills learnt by doing · 2 Jan 2027
+
+- Pass It On is a habit in the Arsonist drawer, one point, after Long Fuse: a foe that dies burning hands its fire to the next one, while that drawer is open.
+- Also On Fire (Arsonist, from setting a hundred foes alight): he burns for 10 seconds and slowly loses health. His swings burn, and whatever hits him catches fire.
+- Put It Out (Arsonist, from gathering twenty times at Tallow Quay): smothers the flames. The smoke makes the foe's next two attacks miss.
+- Everything Burns (Arsonist, from winning with the rat, the glue and a fire all going): lights the rat, the glue, the kettle and the nails.
+- Skills are found and habits are bought. The eight skills points used to buy now each ask for a deed, written on the card: Pocket Sand, Lean On It, Last Straw, Timber, Round and Round, Standing Very Still, Tripwire and Glue Pot.
+- Any of those eight he has bought already stays his, and the points come back to spend on habits.
+
+To try: open your own save and see that every skill is still there, with points to spend. Then buy Pass It On, keep the Arsonist drawer open, finish a burning creep, and watch the next one arrive burning. Use Put It Out on a burning boss and count the misses.
+
 ## 0.32 · Eight more skills: bottles, contraptions and charges · 2 Jan 2027
 
 - Glue Pot (Alchemy, bought with points): holds the foe for 4 seconds. The next hit sticks, and lands a second time when the glue gives.

@@ -1,4 +1,5 @@
-import { type FoeId, type SkillId, FOES } from './data';
+import { type FoeId, type SkillId, FOES, WEAPONS } from './data';
+import { SPOTS } from './work';
 import { has } from './cards';
 import { type Enemy, type Event, type Fighter, type State, type Status, deed, give, hurry, hurt, maxHp, mend, might, rand, stagger, twist } from './engine';
 import { ITEMS } from './hoard';
@@ -77,6 +78,9 @@ export function mayUse(s: State, f: Fighter, e: Enemy, id: SkillId): boolean | n
     case 'low': case 'eggs': case 'wrong': return true;
     case 'glue': return !((e.glue ?? 0) > 0);
     case 'swig': return !!f.bottle;
+    case 'alight': return !((f.alight ?? 0) > 0);
+    case 'douse': return e.burn > 0 || (twist(s, 'douse') === 1 && (f.alight ?? 0) > 0);
+    case 'blaze': return about(f, e) > 0;
     case 'kettle': return (f.kettle ?? 0) >= KETTLE.full; // left alone he waits for it to boil; told to, he bangs it as it is
     case 'screw': return built(f, e) > 0 || twist(s, 'screw') === 1;
     case 'run': return true;
@@ -86,7 +90,7 @@ export function mayUse(s: State, f: Fighter, e: Enemy, id: SkillId): boolean | n
 }
 
 /** What a skill cannot do without, even when he is told to use it: Souvenir needs a bit to have come off, and Swig a bottle to have been thrown. */
-export const lacks = (f: Fighter, e: Enemy, id: SkillId) => (id === 'keep' && !e.chip) || (id === 'swig' && !f.bottle) || (id === 'screw' && !built(f, e) && !TOECAP.on);
+export const lacks = (f: Fighter, e: Enemy, id: SkillId) => (id === 'keep' && !e.chip) || (id === 'swig' && !f.bottle) || (id === 'screw' && !built(f, e) && !TOECAP.on) || (id === 'blaze' && !about(f, e)) || (id === 'douse' && !(e.burn > 0) && !(f.alight ?? 0));
 
 /** One of these landing. Null when the skill is none of these. */
 export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: number, manual: boolean, ev: Event[], left: Status[]): { amount: number; flare: boolean } | null {
@@ -116,6 +120,25 @@ export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: numbe
       return { amount, flare: false };
     }
     case 'rat': f.rat = RAT.first; return { amount: 0, flare: false };
+    case 'alight': f.alight = ALIGHT.time; f.scorched = 0; return { amount: 0, flare: false };
+    case 'douse': {
+      const tw = twist(s, 'douse'); if (e.burn > 0 && tw === 0) e.ember = e.burnPower / 2; // Embers: it comes back when the smoke clears
+      e.burn = 0; e.miss = Math.max(e.miss ?? 0, 2 + +has(s, 'thick-smoke')); left.push('fooled');
+      if (tw === 1 && (f.alight ?? 0) > 0) { f.alight = 0; mend(s, f, f.scorched ?? 0, ev); f.scorched = 0; } // Pat Himself Down
+      return { amount: 0, flare: false };
+    }
+    case 'blaze': {
+      // whatever is about goes up: each thing adds to the fire, and does something of its own
+      const n = about(f, e), tw = twist(s, 'blaze'); let amount = 0;
+      if ((e.nails ?? 0) > 0) { amount += hurt(e, blade * NAIL * e.nails!, 'lantern'); e.nails = 0; }
+      if ((f.rat ?? 0) > 0) amount += hurt(e, blade * 1.5, 'lantern');
+      if ((e.glue ?? 0) > 0) { amount += hurt(e, blade * 1.5, 'lantern'); e.glue = 1e-3; }
+      if (f.slots.some((x) => x?.skill === 'kettle')) f.kettle = KETTLE.full;
+      if (!(e.burn > 0)) left.push('burning'); e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, blade * 0.55 * (1 + 0.5 * n)); e.burn = Math.max(e.burn, 6 + (has(s, 'furniture') ? 2 * n : 0));
+      if (tw === 0) { f.alight = Math.max(f.alight ?? 0, 6); f.scorched ??= 0; } // Him Too
+      if (tw === 1) hurry(f, id, 2 * n); // Controlled Burn
+      return { amount, flare: n >= 2 };
+    }
     case 'kettle': { const boil = f.kettle ?? 0; return { amount: boiled(s, f, e, blade, left), flare: boil >= KETTLE.full }; }
     case 'run': { const t = e.pinned ?? 0, held = Math.min(RUN.most, t + (has(s, 'already-running') ? Math.min(2, t) : 0)); if (held >= RUN.most / 2 && twist(s, 'run') === 0 && e.stagger > 0) e.stagger += 1; return { amount: hurt(e, blade * (RUN.base + RUN.each * held), 'blade'), flare: held >= RUN.most / 2 }; }
     case 'next': { const amount = hurt(e, blade * NEXT.hit * (has(s, 'take-a-number') ? NEXT.more : 1), 'blade'); if (e.hp <= 0) { s.shove = true; if (twist(s, 'next') === 1) f.cds.bonk = 0; } return { amount, flare: e.hp <= 0 }; }
@@ -163,6 +186,14 @@ export const windup = (e: Enemy) => ((e.eggs ?? 0) > 0 ? EGGS.slow : 1);
 
 /** Every tenth of a second of a fight, before he does anything. */
 export function tick(s: State, f: Fighter, e: Enemy, dt: number, ev: Event[]) {
+  if (e.slow > 0 && !e.wasHeld) { e.wasHeld = true; did(s, 'wire', ev); }
+  if (e.burn > 0 && !e.wasLit) { e.wasLit = true; if (!s.learnt?.includes('alight') && (s.lit = (s.lit ?? 0) + 1) >= LIT) { delete s.lit; deed(s, 'alight', ev); } }
+  if (e.ember && !e.miss) { e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, e.ember); e.burn = Math.max(e.burn, 6); delete e.ember; }
+  if ((f.alight ?? 0) > 0) {
+    // his own fire: it costs him unless he is Used to It, and Cosy will not let it finish him
+    f.alight = Math.max(0, f.alight! - dt); const tw = twist(s, 'alight'), full = maxHp(s), cost = tw === 0 && f.hp < full / 2 ? 0 : Math.min(full * ALIGHT.cost * dt, has(s, 'cosy') ? Math.max(0, f.hp - 1) : f.hp);
+    f.hp -= cost; f.scorched = (f.scorched ?? 0) + cost; if (tw === 1) for (const x of f.slots) if (x && f.cds[x.skill]) f.cds[x.skill] = Math.max(0, f.cds[x.skill]! - dt * 0.25); // Warm Hands
+  }
   TOECAP.on = twist(s, 'screw') === 1;
   e.pinned = e.slow > 0 || e.stagger > 0 ? (e.pinned ?? 0) + dt : e.burn > 0 && twist(s, 'run') === 1 ? (e.pinned ?? 0) + dt / 2 : 0; // Long Corridor: burning counts too, at half
   // Whistle: once full it goes off by itself on the foe's next big move, and stops it
@@ -193,10 +224,11 @@ export function wound(s: State, f: Fighter, e: Enemy, id: SkillId, ev: Event[]) 
 /** How hard a plain swing lands after Last Straw. */
 export const swingBy = (s: State, f: Fighter) => ((f.snapped ?? 0) > 0 && twist(s, 'straw') !== 0 ? FEEBLE : 1); // The Good Half keeps his swings
 /** A new foe: nothing he built or broke for the last one is left. */
-export function fresh(f: Fighter) { f.rat = 0; f.snapped = 0; delete f.second; delete f.bottle; f.kinds = []; }
+export function fresh(f: Fighter) { f.alight = 0; f.scorched = 0; f.rat = 0; f.snapped = 0; delete f.second; delete f.bottle; f.kinds = []; }
 
 /** A blow of his has landed on a foe that was winding up a big move. Ten of those teach Low Blow. */
 export function caught(s: State, e: Enemy, ev: Event[]) {
+  if ((s.party[0].alight ?? 0) > 0) catches(s, e); // his swings and skills burn too
   if (!e.cast || s.learnt?.includes('low')) return; if ((s.lows = (s.lows ?? 0) + 1) >= LOWS) { delete s.lows; deed(s, 'low', ev); }
 }
 /** He has blocked a big move: something can be snapped off, and ten of those teach Souvenir. */
@@ -224,9 +256,19 @@ export const NEXT = { hit: 4, hurt: 0.75, daze: 2.5, more: 1.25, trap: 4 }, BUTT
 /** How many of his contraptions are out: the rat, the wire, a trap on the foe, glue on the foe. The kettle is not counted; it is always on. */
 export const built = (f: Fighter, e: Enemy) => +((f.rat ?? 0) > 0) + +!!f.wire + +(e.slow > 0) + +((e.glue ?? 0) > 0);
 /** A new foe steps up. If the last one was knocked into it, it starts hurt and staggered. */
-export function arrive(s: State, e: Enemy | null) { if (!s.shove || !e) return; delete s.shove; e.stagger = NEXT.daze; if (twist(s, 'next') === 0) e.slow = Math.max(e.slow, NEXT.trap); if (!FOES[e.id].boss) e.hp = Math.round(e.maxHp * NEXT.hurt); }
+export function arrive(s: State, e: Enemy | null) {
+  if (e && s.handed) { const p = s.handed; delete s.handed; e.burn = p.time; e.burnPower = p.power; }
+  if (!s.shove || !e) return; delete s.shove; e.stagger = NEXT.daze; if (twist(s, 'next') === 0) e.slow = Math.max(e.slow, NEXT.trap); if (!FOES[e.id].boss) e.hp = Math.round(e.maxHp * NEXT.hurt); }
 /** What he has done outside a fight that teaches a skill. Asked whenever the depths are. */
-export function earned(s: State, ev: Event[]) { if (!s.learnt?.includes('kettle') && Object.values(s.cooked ?? {}).reduce((n, k) => n + (k ?? 0), 0) >= SUPPERS_FOR_KETTLE) deed(s, 'kettle', ev); }
+export function earned(s: State, ev: Event[]) {
+  const away = Object.entries(s.hauled ?? {}).reduce((n, [k, v]) => n + (k !== 'quay' && SPOTS[k as keyof typeof SPOTS]?.job === 'forage' ? v ?? 0 : 0), 0);
+  if (away >= DEEDS.glue!) deed(s, 'glue', ev); if ((s.worked?.dig ?? 0) >= DEEDS.timber!) deed(s, 'timber', ev); if ((s.alone ?? 0) >= DEEDS.still!) deed(s, 'still', ev);
+  // every weapon but the cleaver came to him broken, so one that is whole now was mended, whenever that was
+  const whole = (s.things ?? []).filter((k) => k !== 'cleaver' && ITEMS[k]?.place === 'hand' && !s.broken?.includes(k)).length; if (whole >= DEEDS.straw!) deed(s, 'straw', ev);
+  for (const k of ['sand', 'lean', 'straw', 'spin', 'wire'] as const) if ((s.deeds?.[k] ?? 0) >= DEEDS[k]!) deed(s, k, ev);
+
+  if (!s.learnt?.includes('douse') && (s.hauled?.quay ?? 0) >= FISHED) deed(s, 'douse', ev);
+  if (!s.learnt?.includes('kettle') && Object.values(s.cooked ?? {}).reduce((n, k) => n + (k ?? 0), 0) >= SUPPERS_FOR_KETTLE) deed(s, 'kettle', ev); }
 /** Steel Toecap lets the kick be used with nothing built. Asked where the state is not to hand, so it is set as the fight is stepped. */
 const TOECAP = { on: false };
 /** The kettle goes off with whatever boil it has. Scalding sets the foe alight; Lid On keeps half the boil. */
@@ -235,3 +277,24 @@ function boiled(s: State, f: Fighter, e: Enemy, blade: number, left: Status[]): 
   if (twist(s, 'kettle') === 1 && e.hp > 0) { if (!(e.burn > 0)) left.push('burning'); e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, blade * 0.55); e.burn = Math.max(e.burn, 6); }
   return amount;
 }
+/** Also On Fire: seconds he burns, the share of his health it costs each second, and how long whatever touches him burns. */
+export const ALIGHT = { time: 10, cost: 0.015, catch: 4 }, LIT = 100, FISHED = 20;
+/** The foe catches from him. */
+function catches(s: State, e: Enemy) { e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, might(s) * 0.55); e.burn = Math.max(e.burn, ALIGHT.catch); }
+/** A blow of the foe's has landed on him. */
+export function struck(s: State, f: Fighter, e: Enemy) { if ((f.alight ?? 0) > 0 && e.hp > 0) catches(s, e); }
+/** How many things are about for Everything Burns to light: the rat, the glue, the kettle, the nails. */
+export const about = (f: Fighter, e: Enemy) => +((f.rat ?? 0) > 0) + +((e.glue ?? 0) > 0) + +f.slots.some((x) => x?.skill === 'kettle') + +((e.nails ?? 0) > 0);
+/** A foe has fallen. Burning, it counts towards Pass It On, and passes its fire on if he has that with him. */
+export function fell(s: State, e: Enemy, ev: Event[]) {
+  const f = s.party[0];
+  if (WEAPONS[s.kit.hand as keyof typeof WEAPONS]?.grip === 'two') did(s, 'spin', ev);
+  if (e.burn > 0 && (f.rat ?? 0) > 0 && (e.glue ?? 0) > 0) deed(s, 'blaze', ev);
+  if (!(e.burn > 0)) return;
+  if (has(s, 'pass-it-on')) s.handed = { power: e.burnPower, time: Math.max(3, e.burn) }; // a habit of the Arsonist drawer: bought, and at work while the drawer is open
+}
+
+/** Skills are found, not bought. What each of the ones points used to buy asks of him: violet moves that caught him, falls, weapons mended, foes finished two-handed, foes trapped, hauls away from the quay, digs, and seconds left alone. */
+export const DEEDS: Partial<Record<SkillId, number>> = { sand: 3, lean: 5, straw: 3, spin: 50, wire: 25, glue: 50, timber: 50, still: 8 * 3600 };
+/** He has done one more of what a deed counts. The skill is his the moment the count is reached. */
+export function did(s: State, id: SkillId, ev: Event[]) { if (s.learnt?.includes(id) || !DEEDS[id]) return; const n = (s.deeds?.[id] ?? 0) + 1; s.deeds = { ...s.deeds, [id]: n }; if (n >= DEEDS[id]!) deed(s, id, ev); }
