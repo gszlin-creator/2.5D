@@ -4,6 +4,15 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.27.1 · Each creep lives in one Deep · 2 Jan 2027
+
+- Blocked Drain and Leading Light stay in the Undercroft, Holy Water stays in the Tithe Chapel, and Old Bones now lives only in the Rootvault.
+- Loose Ceiling and The Canary, who belong to the Penny Pit, are still visiting the Rootvault. They go home when its own new creeps move in.
+- Doctor Marrow's first errand asks for ten Last Bells, since Old Bones is no longer near by when he asks. Anything already counted towards it still counts.
+- The Bag of Skulls still comes from Old Bones, so it is now found in the Rootvault.
+
+To try: go a few depths down in each place. Say if any creep still feels as if it wandered in from somewhere else, and whether the Chapel is quicker or duller without Old Bones.
+
 ## 0.27 · The game says what to do next · 2 Jan 2027
 
 - The ribbon under his skills used to speak only after a loss. Now it also says, one thing at a time: points he could spend, a weapon he can mend now, an oddity he owns with room in his sack for it, and notes enough to better a slot. Pressing it goes to the place.
