@@ -34,10 +34,10 @@ Next, Please|next|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing 
   armed: `
 Rusty Nail|nail|always|Born with it|sharp|||A quick weak jab that leaves a nail in, up to five. The next Headbutt or heavy hit drives them all in.|Free with every plank.
 Pot Lid|guard|always||stagger|||Blocks for a moment. Block a red cast to stagger the foe.|Dented by experts.
-Pocket Sand|sand|deed|Was caught by five violet moves|stagger,soft||1.1:0|Breaks a violet cast and staggers the foe. Its next hit does 60% less.|Locally sourced.
+Pocket Sand|sand|deed|Was caught by three violet moves|stagger,soft||1.1:0|Breaks a violet cast and staggers the foe. Its next hit does 60% less.|Locally sourced.
 Low Blow|low|deed|Hit foes ten times as they wound up a big move|||1.1:1|Three times as hard while the foe is winding up a big move. It does not stop the move.|It was left unattended.
 Souvenir|keep|deed|Blocked ten big moves|||1.1:2|After a blocked big move, snaps a bit off the foe and hits it with that. What happens depends on the bit.|Something to remember you by.
-Last Straw|straw|deed|Mended five broken weapons|quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
+Last Straw|straw|deed|Mended three broken weapons|quick||1.1:3|Breaks his weapon over the foe for a huge hit, and sets off the weapon’s own skill. For 8 seconds Scrapping skills recover twice as fast and his swings are feeble.|It was nearly broken anyway.
 Lean On It|lean|deed|Fell five times|soft,sharp||2:1|Blocks for a moment, a red cast included. His next swing hits four times as hard.|I am not hiding. I am resting.
 Timber|timber|deed|Dug fifty times||trap,stagger|2:2|A slow, enormous overhead blow. On a trapped or staggered foe it lands at once.|Mind your everything.
 Round and Round|spin|deed|Finished fifty foes with a two-handed weapon|||2:3|Spins, and every turn hits harder. Then he is dizzy for 2 seconds.|I would like to get off.
@@ -248,7 +248,7 @@ export const spare = (s: Shelf) => s.points - s.unlocked.length;
 export const shown = (s: Shelf, p: Page) => s.known.includes(p.id) || ((p.from === 'tree' || !!p.level) && open(s, p.file));
 /** What is sealed in a folder: found somewhere he can go, not his yet, and only the nearest one in each place. Nothing about it is given away but where, and what is said. */
 /** The skills points used to buy. Each is in plain sight from the start, with what he has to do for it. */
-export const ASKS: Record<string, string> = { 'pocket-sand': 'Be caught by five violet moves', 'lean-on-it': 'Fall five times', 'last-straw': 'Mend five broken weapons', 'round-and-round': 'Finish fifty foes with a two-handed weapon', tripwire: 'Trap twenty-five foes', 'glue-pot': 'Gather fifty times away from Tallow Quay', timber: 'Dig fifty times', 'standing-very-still': 'Leave him alone for eight hours in all' };
+export const ASKS: Record<string, string> = { 'pocket-sand': 'Be caught by three violet moves', 'lean-on-it': 'Fall five times', 'last-straw': 'Mend three broken weapons', 'round-and-round': 'Finish fifty foes with a two-handed weapon', tripwire: 'Trap twenty-five foes', 'glue-pot': 'Gather fifty times away from Tallow Quay', timber: 'Dig fifty times', 'standing-very-still': 'Leave him alone for eight hours in all' };
 export const sealedIn = (s: Shelf, folder: string) => s.rumours.filter((k) => folderOf(k) === folder).map((k) => PAGE[k]);
 /** The nearest thing still to be found in each of these places. */
 export function rumoursFor(known: string[], places: RegionId[]): string[] {

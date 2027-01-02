@@ -296,6 +296,6 @@ export function fell(s: State, e: Enemy, ev: Event[]) {
 }
 
 /** Skills are found, not bought. What each of the ones points used to buy asks of him: violet moves that caught him, falls, weapons mended, foes finished two-handed, foes trapped, hauls away from the quay, digs, and seconds left alone. */
-export const DEEDS: Partial<Record<SkillId, number>> = { sand: 5, lean: 5, straw: 5, spin: 50, wire: 25, glue: 50, timber: 50, still: 8 * 3600 };
+export const DEEDS: Partial<Record<SkillId, number>> = { sand: 3, lean: 5, straw: 3, spin: 50, wire: 25, glue: 50, timber: 50, still: 8 * 3600 };
 /** He has done one more of what a deed counts. The skill is his the moment the count is reached. */
 export function did(s: State, id: SkillId, ev: Event[]) { if (s.learnt?.includes(id) || !DEEDS[id]) return; const n = (s.deeds?.[id] ?? 0) + 1; s.deeds = { ...s.deeds, [id]: n }; if (n >= DEEDS[id]!) deed(s, id, ev); }

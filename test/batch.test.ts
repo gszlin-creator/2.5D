@@ -70,7 +70,7 @@ describe('the ribbon after a loss', () => {
   });
   it('stays quiet until he has lost to the boss at the door', () => { const s = lost({}, 'kindle'); delete s.beatenBy; expect(nextUp(s)).toBeNull(); });
   it('stops being after a skill the moment he has it, however he came by it', () => {
-    const s = lost({ level: 1 }); expect(unlocked(s, 'sand')).toBe(false); s.deeds = { sand: 4 }; did(s, 'sand', []); expect(unlocked(s, 'sand')).toBe(true); expect(s.freshSkills).toContain('pocket-sand'); const old = lost({ cards: ['pocket-sand'] }); expect(unlocked(old, 'sand')).toBe(true); // bought with a point before skills were found: still his
+    const s = lost({ level: 1 }); expect(unlocked(s, 'sand')).toBe(false); s.deeds = { sand: 2 }; did(s, 'sand', []); expect(unlocked(s, 'sand')).toBe(true); expect(s.freshSkills).toContain('pocket-sand'); const old = lost({ cards: ['pocket-sand'] }); expect(unlocked(old, 'sand')).toBe(true); // bought with a point before skills were found: still his
     s.wanted = 'pocket-sand'; settle(s); expect(s.wanted).toBeNull();
   });
 });
