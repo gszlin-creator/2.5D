@@ -171,7 +171,7 @@ Four places, side by side, each with no bottom. How depth works is under Where h
 | --- | --- | --- |
 | Tithe Chapel | Candle End, Last Bell, Holy Water; Back Pew from 6, Evensong from 12, Grotesque from 20 | The Sexton (block) |
 | Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light; Long Soak from 12, Burial at Sea from 20 | The Undertow (break, then block) |
-| Penny Pit | The Canary, Night Shift, Loose Ceiling | The Takings |
+| Penny Pit | The Canary, Night Shift, Petty Cash; Loose Ceiling from 6, Final Notice from 12, Temporary Support from 20 | The Takings |
 | Rootvault | Button, Old Bones, Side Salad; Straw Man from 6, Ripe from 12, Dragon Fruit from 20 | The Old Growth |
 
 A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. `test/depth.test.ts` holds them to it. Each place is to have six and a boss for its first 30 depths; the Rootvault has all of its own, in `src/render/garden.ts`.

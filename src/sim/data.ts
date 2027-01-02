@@ -177,7 +177,7 @@ export const killsFor = (depth: number) => 5 * Math.min(4, Math.ceil(depth / 5))
 export const OFFLINE_CAP_S = 8 * 60 * 60;
 
 export type FoeId = 'cutpurse' | 'spindle' | 'phial' | 'knucklebone' | 'watchman' | 'leechling' | 'hound' | 'crab' | 'wisp' | 'ferryman'
-  | 'cairn' | 'crow' | 'cap' | 'toad' | 'moth' | 'button' | 'salad' | 'strawman' | 'cheese' | 'dragonfruit' | 'pew' | 'evensong' | 'grotesque' | 'soak' | 'coffin';
+  | 'cairn' | 'crow' | 'cap' | 'toad' | 'moth' | 'button' | 'salad' | 'strawman' | 'cheese' | 'dragonfruit' | 'pew' | 'evensong' | 'grotesque' | 'soak' | 'coffin' | 'purse' | 'notice' | 'prop';
 
 /** heavy: one huge blow, block it. channel: hurts and heals until broken, interrupt it. */
 export interface Cast { name: string; kind: 'heavy' | 'channel'; time: number; first: number; every: number; mult: number }
@@ -210,6 +210,9 @@ export const FOES: Record<FoeId, Foe> = {
   grotesque: { id: 'grotesque', name: 'Grotesque', hp: 1.8, dmg: 1.2, swing: 2.5, reward: 2.1, casts: [{ name: 'Coming Down', kind: 'heavy', time: 1.7, first: 4, every: 9, mult: 2.6 }], shell: [0.55, 1.3] },
   soak: { id: 'soak', name: 'Long Soak', hp: 2.6, dmg: 1.2, swing: 3, reward: 2, casts: [{ name: 'Belly Flop', kind: 'heavy', time: 1.7, first: 4, every: 9, mult: 2.5 }] },
   coffin: { id: 'coffin', name: 'Burial at Sea', hp: 1.3, dmg: 1.2, swing: 2.5, reward: 2.2, casts: [{ name: 'All Hands', kind: 'heavy', time: 1.6, first: 3.5, every: 8, mult: 2.5 }], hoard: 0.5 },
+  purse: { id: 'purse', name: 'Petty Cash', hp: 0.95, dmg: 0.6, swing: 1.2, reward: 2.4, casts: [], ramp: 0.35 },
+  notice: { id: 'notice', name: 'Final Notice', hp: 1.6, dmg: 1, swing: 2.1, reward: 1.8, casts: [{ name: 'Interest', kind: 'channel', time: 2.5, first: 4, every: 9, mult: 2.4 }] },
+  prop: { id: 'prop', name: 'Temporary Support', hp: 2.4, dmg: 1.2, swing: 2.9, reward: 2.2, casts: [{ name: 'Not My Job', kind: 'heavy', time: 1.7, first: 4, every: 9, mult: 2.6 }] },
   watchman: { id: 'watchman', name: 'The Sexton', hp: 12, dmg: 1.25, swing: 2.2, reward: 14, boss: true, casts: [
     { name: 'Dig', kind: 'heavy', time: 1.8, first: 5, every: 9.5, mult: 5 }] },
   // The Drowned Undercroft
@@ -320,6 +323,9 @@ export const NOTES: Record<FoeId, [string, string]> = {
   grotesque: ['A gargoyle.', 'Not a gargoyle. It was very clear about that.'],
   soak: ['Needed wringing out.', 'Ran a bath. Lost.'],
   coffin: ['Buried it on land.', 'Sank on its second funeral.'],
+  purse: ['It bit me. I bit it back.', 'Small change. Large teeth.'],
+  notice: ['Paid in full. Not with money.', 'Return to sender.'],
+  prop: ['It said temporary.', 'The roof is nobody\'s job now.'],
   watchman: ['Someone is very sorry.', 'Dug me a hole. Measured first. Polite.'],
   leechling: ['There goes the plumbing.', 'It wanted a hug. With teeth.'],
   hound: ['Good dog.', 'Not a good dog.'],
@@ -355,7 +361,7 @@ export interface Region { id: RegionId; name: string; quip: string; perk: Perk; 
 export const REGIONS: Region[] = [
   { id: 'chapel', name: 'Tithe Chapel', quip: 'Quiet neighbours. Good bones.', perk: 'practice', foes: ['cutpurse', 'spindle', 'phial'], later: { pew: 6, evensong: 12, grotesque: 20 }, boss: 'watchman' },
   { id: 'undercroft', name: 'Drowned Undercroft', quip: 'The Vestry Key fits. Another lock, then.', perk: 'xp', foes: ['leechling', 'hound', 'crab', 'wisp'], later: { soak: 12, coffin: 20 }, boss: 'ferryman' },
-  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['crow', 'cap', 'cairn'], boss: 'toad' },
+  { id: 'pit', name: 'Penny Pit', quip: 'I hear money in the walls.', perk: 'gold', foes: ['crow', 'cap', 'purse'], later: { cairn: 6, notice: 12, prop: 20 }, boss: 'toad' },
   { id: 'rootvault', name: 'Rootvault', quip: 'Free lunch. Possibly poisonous.', perk: 'grub', foes: ['button', 'knucklebone', 'salad'], later: { strawman: 6, cheese: 12, dragonfruit: 20 }, boss: 'moth' },
 ];
 
