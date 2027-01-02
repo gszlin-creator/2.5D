@@ -37,6 +37,9 @@ export const KNACKS: Record<string, { skill: SkillId; name: string; text: string
   'take-a-number': { skill: 'next', name: 'Take a Number', text: 'Finishes from a little higher.', line: 'Numbers are free.' },
   'lid-on': { skill: 'kettle', name: 'Lid On', text: 'Keeps half its boil after a bang.', line: 'Waste of steam otherwise.' },
   'kicked-it-twice': { skill: 'screw', name: 'Kicked It Twice', text: 'What it sets off hits a quarter harder.', line: 'Once for luck.' },
+  cosy: { skill: 'alight', name: 'Cosy', text: 'His own fire can never finish him.', line: 'You get used to it.' },
+  'thick-smoke': { skill: 'douse', name: 'Thick Smoke', text: 'Three attacks miss, not two.', line: 'Cough. Sorry.' },
+  furniture: { skill: 'blaze', name: 'Furniture', text: 'Each thing alight adds 2 seconds to the burn.', line: 'I brought kindling. It was the furniture.' },
   'good-spring': { skill: 'rat', name: 'Good Spring', text: 'Winds down a third slower.', line: 'Oiled it. It bit me.' },
   'double-stitch': { skill: 'snack', name: 'Double Stitch', text: 'Heals again, half as much, 4 seconds later.', line: 'The first one was for practice.' },
 };

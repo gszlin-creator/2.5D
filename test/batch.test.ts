@@ -1,9 +1,8 @@
+import { did } from '../src/sim/agreed';
 import { describe, expect, it } from 'vitest';
 import { REGIONS, SKILLS, type SkillId } from '../src/sim/data';
 import { type Event, type State, catchUp, challenge, makeEnemy, maxHp, missing, newGame, nextUp, settle, step, unlocked } from '../src/sim/engine';
 import type { ItemId } from '../src/sim/hoard';
-import { settle as buy, want } from '../src/sim/library';
-import { shelfOf } from '../src/sim/shelf';
 import { slots } from './duel';
 
 /** Mid-fight with a Sexton who is about to start his big move, and nothing but these skills. */
@@ -71,7 +70,7 @@ describe('the ribbon after a loss', () => {
   });
   it('stays quiet until he has lost to the boss at the door', () => { const s = lost({}, 'kindle'); delete s.beatenBy; expect(nextUp(s)).toBeNull(); });
   it('stops being after a skill the moment he has it, however he came by it', () => {
-    const s = lost({ level: 1 }); const shelf = shelfOf(s); want(shelf, 'pocket-sand'); expect(s.wanted).toBe('pocket-sand'); s.level = 30; buy(shelf); expect(unlocked(s, 'sand')).toBe(true); expect(s.wanted).toBeNull(); expect(s.freshSkills).toContain('pocket-sand');
+    const s = lost({ level: 1 }); expect(unlocked(s, 'sand')).toBe(false); s.deeds = { sand: 2 }; did(s, 'sand', []); expect(unlocked(s, 'sand')).toBe(true); expect(s.freshSkills).toContain('pocket-sand'); const old = lost({ cards: ['pocket-sand'] }); expect(unlocked(old, 'sand')).toBe(true); // bought with a point before skills were found: still his
     s.wanted = 'pocket-sand'; settle(s); expect(s.wanted).toBeNull();
   });
 });

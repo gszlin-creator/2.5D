@@ -1,4 +1,4 @@
-import { GLUE, Kept, STINK } from './kept';
+import { GLUE, Kept, SMOKE, STINK } from './kept';
 import { KETTLE } from '../sim/agreed';
 import * as THREE from 'three';
 import { blowIn, type Combo, type Event, haste, spotOf, type State, type Status } from '../sim/engine';
@@ -215,7 +215,7 @@ export class Stage {
   private foe: (Solid & { id: FoeId; boss: boolean; born: number; giant?: Giant }) | null = null;
   /** The foe's own swing: how far drawn back, and its last blow. */
   private ready = 0; private due = 9; private next = 9; private out = 0; private drawing = false; private woundV = 0; private blowAt = -9; private slamAt = -9;
-  private stood?: { turn: number; pose: Pose }; private corpses: { a: Solid; t: number; /** Killed, rather than left behind, and how it stood when it was. */ fell?: { turn: number; pose: Pose }; /** Something came down on it. */ flat?: boolean; /** Next, Please knocked it down the road: which way. */ flung?: THREE.Vector2 }[] = []; /** A body is on its way into the next foe, and one has just met it. */ private flung = false; private met2 = false;
+  private stood?: { turn: number; pose: Pose }; private corpses: { a: Solid; t: number; /** Killed, rather than left behind, and how it stood when it was. */ fell?: { turn: number; pose: Pose }; /** Something came down on it. */ flat?: boolean; /** Next, Please knocked it down the road: which way. */ flung?: THREE.Vector2 }[] = []; /** A body is on its way into the next foe, and one has just met it. */ private flung = false; private met2 = false; /** Put It Out has left smoke on this foe, and a fire is on its way to the next one. */ private smoked = false; private handing = false;
   private motes: THREE.Points;
   private shafts = new THREE.Group();
   private timers: { t: number; f: () => void }[] = [];
@@ -477,7 +477,7 @@ export class Stage {
     for (const e of evs) switch (e.t) {
       case 'walk': { const met = this.met, paid = this.dying !== null && this.foe; this.later(!paid ? 0.35 : calm ? 0.8 : paid.boss ? BOSS.walk : CREEP.walk * hurry(this.t - this.lost), () => { if (met !== this.met) return; this.ending = null; this.walking = true; this.way++; this.wayAt = 0; this.ringX = null; this.cut('walk'); }); break; }
       // on slow frames the rules run ahead of the picture: the last foe falls before the next arrives, or its end is put down to the new one
-      case 'spawn': this.fell(); this.ending = null; this.payoff.stow(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); if (this.met2) { this.met2 = false; this.later(0.25, () => { if (!this.foe) return; const p = this.foeAt, m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.star(m, 0.9, GOLD, 0.14); this.art.shards(m, 14, 3.5, 0.05, BONE, { g: 8, life: 0.8 }); this.art.dust(p, 12, 3, 0.22, DUST, 0.8); this.shake = Math.max(this.shake, 0.5); cue('bonk'); }); } break;
+      case 'spawn': this.fell(); this.ending = null; this.payoff.stow(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); if (this.handing) { this.handing = false; this.later(0.2, () => { if (!this.foe) return; const p = this.foeAt, from = this.heroAt; from.y += 1; const m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.trail(from, m, EMBER, { time: 0.25, fat: true }); this.later(0.25, () => { this.art.blaze(m, 0.9, 18, 0.5); this.art.ring(p, EMBER, 26, 5, 0.45); this.pulse(m, 0xff6018, 16); cue('coals'); }); }); } if (this.met2) { this.met2 = false; this.later(0.25, () => { if (!this.foe) return; const p = this.foeAt, m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.star(m, 0.9, GOLD, 0.14); this.art.shards(m, 14, 3.5, 0.05, BONE, { g: 8, life: 0.8 }); this.art.dust(p, 12, 3, 0.22, DUST, 0.8); this.shake = Math.max(this.shake, 0.5); cue('bonk'); }); } break;
       case 'swing': {
         // cleaver, fist, boot, and now and then whatever comes out of the sack first
         if (this.busy()) { this.graze(e.amount, e.crit); break; }
@@ -532,6 +532,7 @@ export class Stage {
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 }; this.kept.nails = e?.nails ?? 0; this.kept.rat = (f?.rat ?? 0) > 0; const coming = (id: SkillId) => this.acts.some((a) => !a.shown && a.id === id); this.kept.glue = (e?.glue ?? 0) > 0 && !coming('glue'); this.kept.eggs = (e?.eggs ?? 0) > 0 && !coming('eggs');
     // the second of a Wrong Bottle is thrown as well, in time to land when the rules say it does
     const second = f?.second; if (!second || second.left > 0.4) this.lobbed = false; else if (!this.lobbed) { this.lobbed = true; this.toss('bottle', second.left, 0.9, 1); if (!this.busy()) this.play('fling', 0.45); }
+    this.kept.smoke = this.smoked && (e?.miss ?? 0) > 0; if (!this.kept.smoke) this.smoked = false; this.kept.alight = (f?.alight ?? 0) > 0 && !coming('alight'); if (s.handed) this.handing = true;
     this.kept.boil = f?.slots.some((x) => x?.skill === 'kettle') ? Math.min(1, (f.kettle ?? 0) / KETTLE.full) : -1; this.drank = f?.bottle;
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
     const fire = this.acts.find((a) => !a.shown && FIRE.includes(a.id)), jaws = this.acts.find((a) => !a.shown && a.id === 'frost'), dig = this.acts.find((a) => !a.shown && a.id === 'grave');
@@ -585,6 +586,9 @@ export class Stage {
       case 'wire': for (const w of [0.2, 0.42]) at(w, () => { const q = this.mark; q.x -= this.dir.x * 0.7; q.z -= this.dir.y * 0.7; this.art.star(q, 0.25, STEEL, 0.1); this.art.dust(q, 4, 1, 0.12, DIRT, 0.5); }); break;
       case 'gale': STROKES.forEach((w, i) => at(w, () => this.gust(i, lit))); break;
       // a pot of glue, two eggs, whatever was nearest, and a long pull at the last bottle
+      case 'douse': at(0.4, () => this.toss('pan', (act.hit - 0.4) * pace, 1.2)); break;
+      case 'blaze': at(0.55, () => this.toss('bottle', (act.hit - 0.55) * pace, 1.3)); break;
+      case 'alight': at(0.2, () => { const q = this.heroAt; q.y += 0.8; this.art.blaze(q, 0.7, 16, 0.5); this.pulse(q, 0xff6018, 14); }); break;
       case 'kettle': at(0.5, () => this.toss('kettle', (act.hit - 0.5) * pace, 1.4)); break;
       // back he goes, then all the way in; the longer the foe has been held the more dust he raises
       case 'run': for (const w of [0.05, 0.25, 0.45, 0.65, 0.85]) at(w, paw); at(act.hit - 0.15, () => { this.lunge = 1; this.leap = 1; }); break;
@@ -769,7 +773,7 @@ export class Stage {
     for (const [id, a] of this.lodged) { const p = this.foeAt, m = a.mesh; m.visible = id === this.left && !!this.foe; if (m.visible) { m.scale.setScalar(this.foe!.giant ? 0.75 : 0.5); m.position.set(p.x + Math.sin(this.yaw) * 0.3 - this.dir.x * 0.2, p.y + Math.min(2.2, this.foe!.tall * 0.55), p.z + Math.cos(this.yaw) * 0.3 - this.dir.y * 0.2); } }
     if (this.hole) { const m = this.hole.mesh, p = this.foeAt, big = this.foe?.giant ? 1.7 : 1; m.visible = this.dug; m.scale.setScalar(big); m.position.set(p.x + Math.sin(this.yaw) * 0.3, p.y - 0.02, p.z + Math.cos(this.yaw) * 0.3); }
     // nails stand in the foe and the rat gnaws at its foot for as long as the rules say so; driven in, the nails go with a crack
-    { const rat = this.items.get('rat0'), w = { foe: this.foe ? this.foeAt : null, tall: this.foe?.tall ?? 1.5, giant: !!this.foe?.giant, yaw: this.yaw, dir: this.dir, turn: this.turn, t: this.t }, at = this.kept.show(w, draw, !!rat && this.flights.some((f) => f.a === rat)); { const pot = this.items.get('kettle0'), puff = this.kept.brew(dt, { ...w, hero: this.heroAt }, draw, !!pot && this.flights.some((f) => f.a === pot)); if (puff) this.art.puff(puff, 0, 0.9, 0, this.kept.boil >= 1 ? 0.16 : 0.1, 0.7, STEAM, 0, 0.6); } for (const a of this.kept.airs(dt, w)) this.art.puff(a.at, 0, a.up, 0, a.size, 0.7, a.c, 0, a.up); if (at) { this.art.star(at, 0.7, STEEL, 0.14); this.art.shards(at, 12, 3, 0.04, STEEL, { life: 0.6 }); } }
+    { const rat = this.items.get('rat0'), w = { foe: this.foe ? this.foeAt : null, tall: this.foe?.tall ?? 1.5, giant: !!this.foe?.giant, yaw: this.yaw, dir: this.dir, turn: this.turn, t: this.t }, at = this.kept.show(w, draw, !!rat && this.flights.some((f) => f.a === rat)); { const pot = this.items.get('kettle0'), puff = this.kept.brew(dt, { ...w, hero: this.heroAt }, draw, !!pot && this.flights.some((f) => f.a === pot)); if (puff) this.art.puff(puff, 0, 0.9, 0, this.kept.boil >= 1 ? 0.16 : 0.1, 0.7, STEAM, 0, 0.6); } { const q = this.kept.burns(dt, this.heroAt, this.yaw); if (q) this.art.lick(q, 0, 0.9, 0, 0.26, 0.45); } for (const a of this.kept.airs(dt, w)) this.art.puff(a.at, 0, a.up, 0, a.size, 0.7, a.c, 0, a.up); if (at) { this.art.star(at, 0.7, STEEL, 0.14); this.art.shards(at, 12, 3, 0.04, STEEL, { life: 0.6 }); } }
     // The trap stays shut on the foe's foot for as long as the rules say the foe is slowed.
     const a = this.items.get('trap0'); if (!a || this.flights.some((f) => f.a === a)) return;
     a.mesh.visible = this.slowed && this.jawed && !!this.foe; this.shut = a.mesh.visible ? Math.min(1, this.shut + dt * 9) : 0;
@@ -838,6 +842,8 @@ export class Stage {
     }
     if (id === 'glue' || id === 'eggs') { const c = id === 'glue' ? GLUE : STINK, m = p.clone(); m.y += mid; this.art.star(m, 0.6, c, 0.13); this.art.shards(m, 12, 2.6, 0.05, c, { g: 8, life: 0.8 }); for (let i = 0; i < 12; i++) { const q = i * 0.52; this.art.puff(m, Math.cos(q) * 1.4, id === 'glue' ? -0.2 : 0.8, Math.sin(q) * 1.4, 0.15, 0.8, c); } if (flare) { this.art.ring(p, STINK, 30, 5, 0.5); this.pulse(p, 0xc8ff50, 16); this.shake = Math.max(this.shake, 0.3); } }
     if (id === 'swig') { const from = this.heroAt; from.y += 1.2 * this.high; if (this.drank === 'fire' || this.drank === 'coals') { this.art.spit(from, this.dir.x, this.dir.y, 40, 6, EMBER, { life: 0.5, up: 0.3 }); const m = p.clone(); m.y += mid; this.art.blaze(m, 0.9, 16, 0.5); this.pulse(m, 0xff6018, 14); } else if (this.drank === 'eggs') { this.art.spit(from, this.dir.x, this.dir.y, 24, 4, STINK, { life: 0.6, up: 0.2 }); } else for (let i = 0; i < 8; i++) this.art.puff(from, Math.cos(i) * 0.8, 0.4, Math.sin(i) * 0.8, 0.12, 0.6, GLUE); }
+    if (id === 'douse') { this.smoked = true; const m = p.clone(); m.y += mid; this.art.star(m, 0.6, STEAM, 0.12); for (let i = 0; i < 18; i++) { const q = i * 0.7; this.art.puff(m, Math.cos(q) * 1.8, 0.5 + (i % 3) * 0.4, Math.sin(q) * 1.8, 0.24, 1.1, i % 2 ? SMOKE : STEAM); } this.art.spit(m, 0, 0, 14, 3, WATER, { life: 0.5, up: 0.6 }); }
+    if (id === 'blaze') { const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1.2 : 0.7, EMBER, 0.14); this.art.blaze(m, flare ? 1.6 : 1, flare ? 40 : 20, 0.7); this.art.ring(p, EMBER, flare ? 44 : 24, flare ? 7 : 4, 0.5); this.art.smoulder(p, flare ? 2.2 : 1.4, flare ? 70 : 40, 3); this.pulse(p, 0xff6018, flare ? 26 : 14); this.shake = Math.max(this.shake, flare ? 0.8 : 0.4); }
     if (id === 'kettle' || (id === 'screw' && this.kept.boil > 0.1)) { const full = id === 'kettle' ? flare : this.kept.boil >= 1; /* kicked, it goes off as it is */ const m = p.clone(); m.x -= this.dir.x * 0.6; m.z -= this.dir.y * 0.6; m.y += mid; this.art.star(m, full ? 1.1 : 0.6, STEAM, 0.14); for (let i = 0; i < (full ? 26 : 12); i++) { const q = i * 0.7; this.art.puff(m, Math.cos(q) * (full ? 2.6 : 1.5), 0.6 + (i % 3) * 0.5, Math.sin(q) * (full ? 2.6 : 1.5), full ? 0.3 : 0.18, 0.9, STEAM); } this.art.shards(m, full ? 18 : 8, 4, 0.05, STEEL, { g: 9, life: 0.8 }); this.pulse(m, 0xe0e8ff, full ? 22 : 10); this.shake = Math.max(this.shake, full ? 0.7 : 0.3); if (full) this.art.ring(p, STEAM, 36, 6, 0.5); }
     if (id === 'next' && flare) this.flung = true;
     if (id === 'run' || id === 'next') { const m = p.clone(); m.y += mid; this.art.star(m, flare ? 1 : 0.6, GOLD, 0.13); this.art.dust(p, flare ? 16 : 8, flare ? 4 : 2.5, 0.22, DUST, 0.8); this.shake = Math.max(this.shake, flare ? 0.6 : 0.3); if (flare) this.art.ring(p, SAND, 30, 6, 0.45); }
