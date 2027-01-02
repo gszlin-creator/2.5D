@@ -4,6 +4,17 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.35 · What the Penny Pit is owed · 2 Jan 2027
+
+- Three new creeps, which gives the Pit its six, and every Deep has six and a boss for its first 30 depths:
+  - Petty Cash, from depth 3: a fat purse that hops. The clasp is its mouth and the tongue is a long receipt. Weak and quick, every bite is harder than the last, and it pays about double.
+  - Final Notice, from depth 12: a debt collector with a sealed envelope for a face. Violet, Interest: he stamps and stamps, takes the goblin's health and keeps it. Break it.
+  - Temporary Support, from depth 20: big, a mine frame that got up and left with the one piece of roof it was told to look after. Red, Not My Job: it lets go of the roof. Block it.
+- Loose Ceiling now turns up from depth 6.
+- Final Notice and Temporary Support leave bits for Souvenir: the small print holds a foe, a bit of ceiling staggers.
+
+To try: set the Penny Pit to Stay at depth 20 or deeper, or as deep as you have been there, and watch one of each. Say whether Petty Cash reads as a purse at a glance.
+
 ## 0.34 · Two more for the Undercroft · 2 Jan 2027
 
 - Two new creeps, which gives the Undercroft its six:
