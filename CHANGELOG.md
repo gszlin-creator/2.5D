@@ -9,8 +9,10 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - Every place he fights in has a picture on its card in Places, taken from the place itself the first time he fights there after this version, and again each visit. A new place gets one with no work.
 - Every foe and boss he has beaten has its portrait in Foes, drawn from its own model. Those he has not met stay dark.
 - The portraits are fetched the first time Foes is opened, so the game itself is no heavier.
+- Repair, menus on the Mac: a page no longer shows through between the four tabs as it scrolls under them, the gold frame of a skill at its tenth mark no longer covers the skill's name, and a drawer's "new" or "Ready" tag no longer sits on the line beside it.
+- In Places, the four he fights in are headed "The Deeps".
 
-To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen.
+To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
 
 ## 0.27 · The game says what to do next · 2 Jan 2027
 

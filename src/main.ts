@@ -7,6 +7,7 @@ import './ui/cabinet/cabinet.css';
 import './ui/joined.css';
 import './ui/look/short.css';
 import './ui/look/narrow.css';
+import './ui/look/fit.css';
 import { ready } from './ui/kit';
 import { develop } from './ui/look/album';
 import { TICK } from './sim/data';

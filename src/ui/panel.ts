@@ -366,7 +366,7 @@ export class Panel {
   /** Where he can go: the city, and everywhere he can fight. */
   private drawPlaces(body: HTMLElement, s: State) {
     const city = make(`<section class="bk-card card road city" data-for="city"><div><b>Gloomreach</b><i>A city, mostly the right way up</i><span>People to talk to, and things to buy with gold. He has ${short(s.gold)}.</span>${errandLines(s).map((l) => `<span class="errand">${l}</span>`).join('')}</div></section>`), go = flag('Go', () => slam($('boards'), () => { this.open(null); this.onPlaces(); }), { off: s.bossRun, label: 'Go to Gloomreach' });
-    city.append(go); body.append(city, group('Where he fights')); this.dives.draw(body, s);
+    city.append(go); body.append(city, group('The Deeps')); this.dives.draw(body, s);
   }
 
   private had2 = ['', false] as [string, boolean];
