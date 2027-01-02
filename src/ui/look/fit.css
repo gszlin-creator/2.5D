@@ -1,0 +1,8 @@
+/* Nothing written may lie over anything else written. What is here are the places where it did. */
+/* a page scrolls under the tabs, so the tabs stand on something solid while a menu is open */
+#game.open #tabs::before { content: ''; position: absolute; inset: -18px -12px calc(-24px - var(--sab)); z-index: -1; background: linear-gradient(#0000, var(--ink) 16px); pointer-events: none; }
+#game.open[data-layout=strip] #tabs::before, #game.open[data-layout=rail] #tabs::before { content: none; }
+/* the gold frame of a skill at its tenth mark stops short of the skill's name on the belt */
+#cab .rack .bk-kind.gilt { outline-width: 2px; outline-offset: 2px; margin-bottom: 4px; }
+/* a drawer's tag has a corner to itself: the last line beside it ends before it gets there */
+#cab .drawer:has(> em) small::after { content: ''; display: inline-block; width: 56px; }

@@ -51,11 +51,11 @@ describe('who lives where', () => {
     const r = { ...REGIONS[0], later: { wisp: 12 } }; expect(foesAt(r, 11)).toEqual(r.foes); expect(foesAt(r, 12)).toEqual([...r.foes, 'wisp']);
   });
   it('gives every creep one home', () => {
-    // these two help out in the Rootvault until it has enough of its own
-    const homes = (id: FoeId) => REGIONS.filter((r) => foesAt(r).includes(id)).map((r) => r.id), guests: FoeId[] = ['cairn', 'crow'];
-    for (const id of Object.keys(FOES) as FoeId[]) if (!FOES[id].boss) expect(homes(id), id).toHaveLength(guests.includes(id) ? 2 : 1);
+    const homes = (id: FoeId) => REGIONS.filter((r) => foesAt(r).includes(id)).map((r) => r.id);
+    for (const id of Object.keys(FOES) as FoeId[]) if (!FOES[id].boss) expect(homes(id), id).toHaveLength(1);
   });
   it('meets a newcomer first thing at its depth', () => { const s = deep({ mile: 4, place: 'undercroft', dives: { undercroft: { deep: 4, land: 0 } } }); while (!s.enemy) step(s); expect(s.enemy.id).toBe('wisp'); });
+  it('brings the Rootvault three more on the way down to thirty', () => { const r = REGIONS.find((x) => x.id === 'rootvault')!; expect([5, 6, 12, 20].map((d) => foesAt(r, d).length)).toEqual([3, 4, 5, 6]); });
   it('makes foes tougher and better paid with every depth', () => { for (const id of ['cutpurse', 'watchman'] as const) for (let d = 1; d < 60; d++) { expect(makeEnemy(id, d + 1).maxHp).toBeGreaterThan(makeEnemy(id, d).maxHp); expect(makeEnemy(id, d + 1).dmg).toBeGreaterThan(makeEnemy(id, d).dmg); } });
   it('teaches what he has not learnt yet', () => { const s = deep({ learnt: [], beaten: { watchman: 1, leechling: SKILLS.bite.wins! - 1 } }); dive(s, 'undercroft', 5); expect(win(s, () => !!s.learnt!.includes('bite')).some((e) => e.t === 'learn' && e.id === 'bite')).toBe(true); });
   it('gives each place something it is good for', () => {

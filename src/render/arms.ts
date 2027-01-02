@@ -4,7 +4,7 @@ import { Clay, type Stuff, stuff } from './clay';
 import type { Bar } from './dodge';
 import { held, M, type Make } from './props';
 import { stocked } from './larder';
-import { Joint, type Model } from './rig';
+import { Joint, mat, type Model } from './rig';
 
 /* The weapons he finds. Each is drawn once, gripped at the origin and running out along z with its edge down, then used
    twice: in his hand, and five times the size when it leaves the sack. It was larger in there. He does not discuss it. */
@@ -18,7 +18,12 @@ const haft = (c: Clay, j: Joint, m: Stuff, pts: [number, number, number][]) => c
 const flat = (c: Clay, j: Joint, m: Stuff, pts: [number, number, number][], thick = 0.013, cut = false) => c.body(j, m, pts.map(([z, y, h]) => [0, y, z, thick, h]), { k: 0.004, firm: true, cut });
 const wrap = (c: Clay, j: Joint, m: Stuff, from: number, to: number, r: number, turns: number) => { for (let i = 0; i < turns; i++) { const z = from + ((to - from) * (i + 0.5)) / turns, w = (to - from) / turns / 2; c.run(j, m, [[0, 0, z - w * 0.4, r], [0, 0, z + w * 0.4, r + 0.002]], { k: 0.004, firm: true }); } };
 
-const SHAPES: Record<WeaponId, Make> = {
+/** What he can have in his hands: the racks' weapons, and three things that are on no rack of their own. The last two he wears on both. */
+export type ArmId = WeaponId | 'jotunn' | (typeof WORN)[number];
+const WORN = ['duster', 'wraps'] as const; type Shaped = Exclude<ArmId, (typeof WORN)[number]>;
+const NAIL = stuff('d8caa0', 'horn', { under: 'b09a6c', amp: 0.5 }), FROST = stuff('b8e4f4', 'metal', { amp: 0.3 }), QUICK = stuff('a86a5c', 'hide', { amp: 0.4 });
+
+const SHAPES: Record<Shaped, Make> = {
   /** A butcher's, and the one thing he looks after. Dark steel, an edge he hones nightly, two bites out of it that he will explain at length, and a gold eye to hang it by. */
   cleaver: (c, j) => {
     haft(c, j, M.wood, [[0, -0.115, 0.021], [0, -0.02, 0.019], [0, 0.07, 0.022]]); wrap(c, j, OXBLOOD, -0.085, 0.05, 0.0235, 5);
@@ -50,6 +55,15 @@ const SHAPES: Record<WeaponId, Make> = {
     c.run(j, M.wood, [[0, 0, -0.1, 0.024], [0, 0, 0.13, 0.028], [0.01, -0.01, 0.32, 0.054], [0, 0, 0.44, 0.066], [0, 0, 0.5, 0.05]], { k: 0.01, firm: true }).lump(j, M.wood, [0.03, -0.035, 0.38], [0.044, 0.044, 0.05], { k: 0.02, firm: true }).lump(j, M.hole, [-0.05, 0.02, 0.41], [0.03, 0.022, 0.03], { cut: true, k: 0.01 }); wrap(c, j, M.hide, -0.06, 0.06, 0.03, 3); haft(c, j, M.dark, [[0, 0.195, 0.044], [0, 0.23, 0.048]]);
     c.run(j, M.wood, [[0.01, 0.02, 0.27, 0.02], [0.02, 0.1, 0.33, 0.009]], { k: 0.01, firm: true }).lump(j, LEAF, [0.02, 0.125, 0.35], [0.012, 0.034, 0.022], { k: 0.004 }); for (let i = 0; i < 7; i++) { const q = i * 2.4, z = 0.33 + (i % 3) * 0.065, x = Math.sin(q), y = Math.cos(q); c.run(j, KEEN, [[x * 0.04, y * 0.04, z, 0.015], [x * 0.09, y * 0.09, z + 0.005, 0.011], [x * 0.125, y * 0.125, z + 0.01, 0.004]], { k: 0.005, firm: true }); }
   },
+  /** One giant's fingernail, lashed to a stick, with the quick still on it. It was cold where he found it and it has stayed cold. */
+  jotunn: (c, j) => {
+    haft(c, j, M.wood, [[0, -0.14, 0.022], [0.003, 0.08, 0.023], [0, 0.26, 0.03]]); wrap(c, j, M.hide, -0.05, 0.06, 0.028, 4);
+    // a flat plate of nail, rounded at the root and broken straight across the end, which is how he came by it
+    c.plate(j, QUICK, [[0.17, 0.045], [0.195, 0.09], [0.252, 0.117], [0.252, -0.117], [0.195, -0.09], [0.17, -0.045]], 0.05);
+    c.plate(j, NAIL, [[0.223, 0.0], [0.236, 0.072], [0.277, 0.131], [0.359, 0.151], [0.465, 0.153], [0.486, 0.09], [0.465, 0.036], [0.498, -0.018], [0.482, -0.081], [0.502, -0.151], [0.359, -0.149], [0.277, -0.131], [0.236, -0.072]], 0.038);
+    c.plate(j, FROST, [[0.408, 0.158], [0.482, 0.16], [0.523, 0.099], [0.494, 0.041], [0.543, -0.018], [0.518, -0.081], [0.555, -0.16], [0.441, -0.157], [0.465, -0.09], [0.424, -0.027], [0.441, 0.045], [0.4, 0.09]], 0.05); wrap(c, j, M.rag, 0.12, 0.2, 0.046, 3);
+    for (const s of [1, -1]) c.run(j, FROST, [[0.036 * s, 0.063, 0.408, 0.016], [0.04 * s, 0.027, 0.342, 0.012], [0.038 * s, 0.045, 0.277, 0.005]], { k: 0.005 }).run(j, QUICK, [[0.045 * s, -0.054, 0.26, 0.01], [0.045 * s, -0.063, 0.383, 0.006]], { cut: true, k: 0.006 });
+  },
   pick: (c, j) => {
     haft(c, j, PALE, [[0, -0.14, 0.021], [0.003, 0.1, 0.018], [0, 0.45, 0.022]]); wrap(c, j, M.hide, 0.01, 0.11, 0.024, 3); c.beam(j, M.dark, [-0.03, 0, 0.42], [0.03, 0, 0.42], 0.034, 0.036, { seed: 2, k: 0.008 });
     for (const s of [1, -1]) c.run(j, M.iron, [[0, 0, 0.424, 0.032], [0, 0.12 * s, 0.402, 0.024], [0, 0.19 * s, 0.366, 0.017]], { k: 0.008, firm: true }).run(j, KEEN, [[0, 0.17 * s, 0.38, 0.019], [0, 0.21 * s, 0.354, 0.012], [0, 0.243 * s, 0.328, 0.004]], { k: 0.004, firm: true });
@@ -63,10 +77,26 @@ const SHAPES: Record<WeaponId, Make> = {
   },
 };
 /** Hangs one on a joint, for his hand. */
-export const ARMS = Object.fromEntries((Object.keys(SHAPES) as WeaponId[]).map((id) => [id, (on: Joint) => { held(`arm ${id}`, on, SHAPES[id], 0.0105); }])) as Record<WeaponId, (on: Joint) => void>;
+export const ARMS = Object.fromEntries((Object.keys(SHAPES) as Shaped[]).map((id) => [id, (on: Joint) => { held(`arm ${id}`, on, SHAPES[id], 0.0105); }])) as Record<Shaped, (on: Joint) => void>;
+
+const penny = mat('e8b850', 4), worn = mat('8a5a24', 4), linen = mat('cec29c', 3), grime = mat('94845c', 3);
+/** What he wears on both hands in place of a weapon, for one of them. The back of his hand is -z and his fingers go down -y. */
+const MITTS: Record<(typeof WORN)[number], (h: Joint) => void> = {
+  /** Pennies hammered onto a bar. Three to a hand, and he has checked that they are all still there. */
+  duster(h) {
+    h.bar([-0.09, -0.085, -0.014], [0.09, -0.085, -0.014], 0.028, 0.028, worn, 1, 6);
+    for (let i = 0; i < 3; i++) { const x = -0.062 + i * 0.062; h.bar([x, -0.088, -0.03], [x * 1.1, -0.108, -0.062], 0.04, 0.036, penny, 1, 9).ball([x * 1.1, -0.11, -0.064], [0.014, 0.014, 0.01], worn); }
+  },
+  /** Round and round, and never once off. */
+  wraps(h) {
+    for (const [y, r, m] of [[0.107, 0.064, grime], [0.076, 0.06, linen], [0.045, 0.058, linen], [0.014, 0.062, grime], [-0.017, 0.07, linen], [-0.048, 0.077, linen], [-0.079, 0.08, grime]] as const) h.bar([0.004, y + 0.019, 0], [-0.004, y - 0.019, 0], r, r * 1.03, m, 0.72, 9);
+    h.limb([[0.05, 0.03, -0.03], [0.09, -0.03, -0.075], [0.075, -0.11, -0.1], [0.1, -0.17, -0.085]], [0.02, 0.022, 0.02, 0.012], linen);
+  },
+};
 
 /** The rough shape of each, for his ears to keep clear of. */
-const REACH: Record<WeaponId, [a: V, b: V, r: number][]> = {
+const REACH: Record<Shaped, [a: V, b: V, r: number][]> = {
+  jotunn: [[[0, 0, 0.05], [0, 0, 0.2], 0.04], [[0, 0.06, 0.28], [0, 0.06, 0.46], 0.125], [[0, -0.06, 0.28], [0, -0.06, 0.46], 0.125]],
   cleaver: [[[0, -0.02, 0.12], [0, -0.03, 0.43], 0.105]],
   spade: [[[0, 0, 0.05], [0, 0, 0.3], 0.03], [[0, 0, 0.34], [0, 0, 0.47], 0.09]],
   hook: [[[0, 0, 0.05], [0, 0, 0.56], 0.03], [[0, -0.1, 0.36], [0, -0.06, 0.44], 0.05]],
@@ -77,12 +107,13 @@ const REACH: Record<WeaponId, [a: V, b: V, r: number][]> = {
 };
 
 /** Where the whetstone runs on each, from and to, in steps of 0.02 from the grip. He scales the pike with it, and buffs the pennies. */
-export const WHET: Record<WeaponId, [from: number, to: number]> = { cleaver: [9, 18], spade: [17, 24], hook: [16, 23], sock: [15, 22], club: [9, 24], pick: [14, 20.2], fish: [17, 25] };
+export const WHET: Record<Shaped, [from: number, to: number]> = { jotunn: [14, 22], cleaver: [9, 18], spade: [17, 24], hook: [16, 23], sock: [15, 22], club: [9, 24], pick: [14, 20.2], fish: [17, 25] };
 
-/** Every weapon hung from one grip, with only the one in use to be seen. They must all exist from the start: a model's shapes are welded once. */
-export function rack(grip: Joint, size = 1) {
-  const all = (Object.keys(ARMS) as WeaponId[]).map((id) => { const on = grip.joint([0, 0, 0]); on.scale.setScalar(size); ARMS[id](on); on.visible = id === 'cleaver'; return { id, on }; });
-  return { all, hold(id: string) { for (const a of all) a.on.visible = a.id === id; }, bars: all.flatMap(({ id, on }) => REACH[id].map(([a, b, r]): Bar => [on, a, b, r])) };
+/** Every weapon hung from one grip, and what goes on both hands instead, with only the one in use to be seen. They must all exist from the start: a model's shapes are welded once. */
+export function rack(grip: Joint, hands: Joint[], size = 1) {
+  const all = (Object.keys(ARMS) as Shaped[]).map((id) => { const on = grip.joint([0, 0, 0]); on.scale.setScalar(size); ARMS[id](on); on.visible = id === 'cleaver'; return { id, on }; });
+  const mitts = WORN.flatMap((id) => hands.map((h) => { const on = h.joint([0, 0, 0]); MITTS[id](on); on.visible = false; return { id, on }; }));
+  return { all, hold(id: string) { for (const a of [...all, ...mitts]) a.on.visible = a.id === id; }, bars: all.flatMap(({ id, on }) => REACH[id].map(([a, b, r]): Bar => [on, a, b, r])) };
 }
 
 /** The same thing coming out of the sack, business end down. k is how far it has toppled. */

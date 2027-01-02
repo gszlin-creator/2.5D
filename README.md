@@ -172,9 +172,9 @@ Four places, side by side, each with no bottom. How depth works is under Where h
 | Tithe Chapel | Candle End, Last Bell, Holy Water | The Sexton (block) |
 | Drowned Undercroft | Blocked Drain, Wet Dog, Salvage, Leading Light | The Undertow (break, then block) |
 | Penny Pit | The Canary, Night Shift, Loose Ceiling | The Takings |
-| Rootvault | Old Bones, and for now Loose Ceiling and The Canary | The Old Growth |
+| Rootvault | Button, Old Bones, Side Salad; Straw Man from 6, Ripe from 12, Dragon Fruit from 20 | The Old Growth |
 
-A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. The two guests in the Rootvault leave when it has enough of its own. `test/depth.test.ts` holds the rest to it.
+A creep lives in one place and no other, and fits what the place is: bones, undead and prayer in the Chapel; water and the soggy dead in the Undercroft; greed, mines, debt and bad building in the Pit; things that grow, fungus, food and fear of fire in the Rootvault. `test/depth.test.ts` holds them to it. Each place is to have six and a boss for its first 30 depths; the Rootvault has all of its own, in `src/render/garden.ts`.
 
 To add one, give it an id, name, quip, foes and boss in `REGIONS` (`src/sim/data.ts`) and a look in `LOOKS` (`src/render/regions.ts`). It also needs a `perk`. Before adding one, answer: what was it built for, who still works there, what lights it, what is it made of, and what can the Merchant sell from it?
 
@@ -198,6 +198,8 @@ Numbers and words over a fight (`src/ui/numbers.ts`) are set in our own gothic p
 The controls say the rest (`src/ui/look/tells.ts`): the states the foe is in are named under its health for as long as they last (`sealsOn`), each of his four sits on the plate it has in the cabinet and wears a gold ring while the foe is in a state it cashes in on (`tellSkill`), and a resting skill keeps its picture while the shade lifts off it. An ordinary foe's name is small; a boss gets the great lettering for its first seconds (`GRAND`). A new seal shows once it is in `SEALS` and has a line in `holds`. `test/tells.test.ts` keeps what is shown to what the rules go by.
 
 What to do next is one line (`advise` in `src/sim/advice.ts`): after `nextUp` has had its say about a loss or a broken weapon, it names points to spend, something to mend, room in the sack, or notes for a slot, in that order. The ribbon under his skills shows it and the away page ends with it. `bigMoves` there gives the boss's ribbon its marks. A new kind of advice is a line in `advise` and a place to go in the ribbon's `onclick` in `panel.ts`; `test/advice.test.ts` holds the order.
+
+Places and Foes get their pictures from `src/ui/look/album.ts`. A place's is cut from the fight as it is drawn there (`develop`, called once a frame from `main.ts`) and kept in the browser; a foe's is drawn ahead from its model by `node tools/mugs.mjs` (with `npm run dev` running) into `public/mugs.json`, which is fetched when Foes is first opened. After adding or changing a foe, run that tool; `test/album.test.ts` fails until it has a portrait.
 
 Every drawing of a called-out name is painted once and kept (`src/ui/reel.ts`), and those he is likely to shout (`shouts` in `engine.ts`) are painted ahead, one a frame.
 
@@ -235,7 +237,7 @@ Panel pixels come from Apple's specification; the point sizes are third-party re
 
 - `goblin-bones.ts` is his skeleton. It has sixteen named slots (both grips, hip, back, bag, crown, face, belt, shoulders, wrists, feet) for hanging things on him.
 - `goblin-moves.ts` is how he moves. A move says where his hips, feet and hands go, and the limbs work themselves out, so a new weapon or bag needs no new moves.
-- `goblin-gear.ts` is what he has on: weapons, bags, clothes and hats, each a small function that hangs a model on a slot. Clothes can bend with his own bones; see the coat. Add a piece there and `goblin({ hat: 'topper' })` puts it on. Only the first set is used in the game so far.
+- `goblin-gear.ts` is his bags and the rag under everything. `wardrobe.ts` is his six sets of clothes, hat and coat together: each is a function in `SETS` that hangs pieces on his bones and may model a skin that bends with them. A set is made the first time he puts it on, even after he has been painted, and its skin is a file fetched beforehand (`cloth`). The gold shoulders, fur and crown his level earns (`goblin-trim.ts`) go with the Merchant's set only. What he holds is in `arms.ts`, one shape for each weapon in `sim/hoard.ts`; fist weapons are worn on both hands (`MITTS`). Look at any of it with `tools/goblin-view.html`.
 - `goblin-trim.ts` is what his gear gains as it is improved. Each of the four slots changes how he looks at ranks 3, 9 and 18 (`LOOKS` in `data.ts`), with a line for each in `LOOK_NOTES`. Pieces are big and plain, because he is sixty pixels tall, and red, gold and green stay his colours.
 - `goblin-forms.ts` is what he can turn into: new flesh over the same skeleton, so every move works at once. `stage.become('hobgoblin')`, `stage.become('fomorelin')` and `stage.become(null)` switch it, looks only; `stage.fetch(id)` builds one ahead of time.
 - `tools/goblin.html` shows him in any pose, in paint, grey or black, and `tools/arena.html` films him in a fight or, with `?job=dig`, at work.
