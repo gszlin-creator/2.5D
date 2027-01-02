@@ -58,7 +58,7 @@ export function fresh(f: Fighter) { delete f.buried; delete f.taken; delete f.ro
 /** How much harder this blow is than the move says. */
 export const owed = (e: Enemy, c: Cast) => (c.trick === 'interest' ? 1 + TRICK.interest.each * Math.min(TRICK.interest.most, e.debt ?? 0) : 1);
 
-/** A move of its own has finished. blocked: he had the lid up for a red one. */
+/** A move of its own has finished. blocked: he had the lid up for a red one, or it missed him. */
 export function after(s: State, f: Fighter, e: Enemy, c: Cast, blocked: boolean, ev: Event[], rand: () => number) {
   switch (c.trick) {
     case 'sized': if (!blocked && f.hp > 0) { f.buried = TRICK.sized.out; ev.push({ t: 'trick', id: 'buried' }); } break;

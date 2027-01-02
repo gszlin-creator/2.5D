@@ -2,7 +2,7 @@ import { type FoeId, type SkillId, FOES, WEAPONS } from './data';
 import { SPOTS } from './work';
 import { has } from './cards';
 import * as found from './found';
-export { decoy, lying, rise, twice } from './found';
+export { again, aside, decoy, loaded, lying, quick, rise, twice } from './found';
 import { type Enemy, type Event, type Fighter, type State, type Status, deed, give, hurry, hurt, maxHp, mend, might, rand, stagger, twist } from './engine';
 import { ITEMS } from './hoard';
 
@@ -180,6 +180,7 @@ export function driven(e: Enemy, id: SkillId, blade: number): number {
 
 /** After any skill of his has landed: what the glue catches, and what he learns from throwing bottles. */
 export function after(s: State, f: Fighter, e: Enemy, id: SkillId, amount: number, ev: Event[]) {
+  found.after(s, f, e, id, amount, ev);
   if (id === 'bonk' && e.hp <= 0 && !s.learnt?.includes('next') && (s.butts = (s.butts ?? 0) + 1) >= BUTTS) { delete s.butts; deed(s, 'next', ev); }
   if (e.gluey && amount && id !== 'glue' && id !== 'wrong') { e.again = (e.again ?? 0) + amount; if ((e.coats = (e.coats ?? 1) - 1) <= 0) e.gluey = false; }
   const b = BOTTLE_OF[id]; if (!b && id !== 'wrong') return; if (b) f.bottle = b;
@@ -223,6 +224,7 @@ export function tick(s: State, f: Fighter, e: Enemy, dt: number, ev: Event[]) {
 }
 /** He has begun a skill: the rat is wound by every one but itself. */
 export function wound(s: State, f: Fighter, e: Enemy, id: SkillId, ev: Event[]) {
+  found.wound(s, f, id);
   if (id === 'rat' || !((f.rat ?? 0) > 0)) return;
   // Over-wound: past full it springs, bites once very hard, and starts again
   if (twist(s, 'rat') === 1 && f.rat! + RAT.wind > RAT.most) { f.rat = RAT.first; if (e.hp > 0) ev.push({ t: 'spike', amount: hurt(e, might(s) * RAT.bite * SPRING, 'blade') }); } else f.rat = Math.min(RAT.most, f.rat! + RAT.wind);
@@ -240,7 +242,7 @@ export function caught(s: State, e: Enemy, ev: Event[]) {
 }
 /** He has blocked a big move: something can be snapped off, and ten of those teach Souvenir. */
 export function blockedBig(s: State, e: Enemy, ev: Event[]) {
-  e.chip = true; e.pair = twist(s, 'keep') === 0;
+  e.chip = true; e.pair = twist(s, 'keep') === 0; found.blocked(s, s.party[0], e);
   if (twist(s, 'nail') === 0 && e.nails) { ev.push({ t: 'spike', amount: hurt(e, might(s) * NAIL * e.nails, 'blade') }); e.nails = 0; } // Bent Ones: the lid drives them in
   if (s.learnt?.includes('keep')) return; if ((s.blocks = (s.blocks ?? 0) + 1) >= BLOCKS) { delete s.blocks; deed(s, 'keep', ev); }
 }
@@ -289,7 +291,7 @@ export const ALIGHT = { time: 10, cost: 0.015, catch: 4 }, LIT = 100, FISHED = 2
 /** The foe catches from him. */
 function catches(s: State, e: Enemy) { e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, might(s) * 0.55); e.burn = Math.max(e.burn, ALIGHT.catch); }
 /** A blow of the foe's has landed on him. */
-export function struck(s: State, f: Fighter, e: Enemy) { if ((f.alight ?? 0) > 0 && e.hp > 0) catches(s, e); }
+export function struck(s: State, f: Fighter, e: Enemy, ev?: Event[]) { found.struck(s, f, ev); if ((f.alight ?? 0) > 0 && e.hp > 0) catches(s, e); }
 /** How many things are about for Everything Burns to light: the rat, the glue, the kettle, the nails. */
 export const about = (f: Fighter, e: Enemy) => +((f.rat ?? 0) > 0) + +((e.glue ?? 0) > 0) + +f.slots.some((x) => x?.skill === 'kettle') + +((e.nails ?? 0) > 0);
 /** A foe has fallen. Burning, it counts towards Pass It On, and passes its fire on if he has that with him. */

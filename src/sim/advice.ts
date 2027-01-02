@@ -1,8 +1,8 @@
-import { JOBS_LEVEL, SKILL_IDS, STOPS_A, type Cast, type FoeId } from './data';
+import { JOBS_LEVEL, SKILL_IDS, type Cast, type FoeId } from './data';
 import { placeOf } from './depth';
 import { BRIEFS, type BossId } from './library';
 import { bossDepth, castsAt, tricksAt, TRICKS } from './tricks';
-import { type Next, type State, canMake, jobOf, nextUp, slotOpen } from './engine';
+import { type Next, type State, canMake, jobOf, nextUp, slotOpen, stops } from './engine';
 import type { Make } from './work';
 import { ITEMS, type ItemId } from './hoard';
 import { LINE, PLACE_TOP, placeCost, spare, standing } from './library';
@@ -38,7 +38,7 @@ export function advise(s: State): Next | Tip {
 export function bigMoves(s: State, boss: FoeId): { kind: Cast['kind']; name: string; met: boolean }[] {
   const casts = castsAt(boss, bossDepth(s.mile));
   const four = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : []));
-  return [...new Set(casts.map((c) => c.kind))].map((kind) => ({ kind, name: casts.find((c) => c.kind === kind)!.name, met: SKILL_IDS.some((k) => STOPS_A[k] === kind && four.includes(k) && heldFor(s, k)) }));
+  return [...new Set(casts.map((c) => c.kind))].map((kind) => ({ kind, name: casts.find((c) => c.kind === kind)!.name, met: SKILL_IDS.some((k) => stops(s, k, kind) && four.includes(k) && heldFor(s, k)) }));
 }
 
 /** What the boss ahead has learnt at the depth he would meet it: its name for the ribbon, and a line on what it does and the two ways round it. */

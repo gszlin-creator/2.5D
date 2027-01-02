@@ -56,7 +56,7 @@ export interface Fighter {
   /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
   rat?: number; snapped?: number;
   /** The bottle he threw last, the kinds thrown in this fight, and the second of a Wrong Bottle on its way. */
-  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he sees double, the plate he is holding out, and the big blows the scarecrow will still take. */ double?: number; /** Seconds he still lies where he fell, before the Miracle stands him up. */ laid?: number; plate?: { left: number; coins: number; lamp: number }; ringer?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
+  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he sees double, the plate he is holding out, and the big blows the scarecrow will still take. */ double?: number; /** Seconds he still lies where he fell, before the Miracle stands him up. */ laid?: number; plate?: { left: number; coins: number; lamp: number }; ringer?: number; /** What their twists keep: a breath held, a neat stack, the echo spent, whose turn it is to be hit, the reels held. */ breath?: number; stacked?: boolean; echoed?: boolean; other?: boolean; reels?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
   bottle?: agreed.Bottle; kinds?: agreed.Bottle[]; second?: { bottle: agreed.Bottle; left: number; lamp: number; more?: number };
 }
 
@@ -82,7 +82,7 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
-  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; /** Times the neighbours have been woken, seconds to the next lump off the roof, and the seed growing in it. */ hands?: number; roof?: number; seed?: { size: number; hits: number }; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; /** Times the neighbours have been woken, seconds to the next lump off the roof, and the seed growing in it. */ hands?: number; /** Hands that will each get one in when they let go, and seconds of burning the seed has had. */ grip?: number; ash?: number; roof?: number; seed?: { size: number; hits: number }; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
   /** Seconds the glue holds, whether it waits for a hit to stick, and the hit that will land again. Seconds the eggs slow its wind-up. */ glue?: number; gluey?: boolean; /** Hits the glue will still catch. */ coats?: number; again?: number; eggs?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
@@ -239,10 +239,13 @@ export const slotOpen = (s: State, i: number) => s.level >= (SLOT_LEVELS[i] ?? 0
 export const marks = (s: State, id: SkillId) => markOf(s.used?.[id] ?? 0);
 /** The twist in force, if he has earned one and picked it. */
 export const twist = (s: State, id: SkillId) => (marks(s, id) >= TWIST_AT ? s.twists?.[id] : undefined);
+/** Whether a skill of his answers that kind of big move. With Back Door, Shortcut answers a red one too. */
+export const stops = (s: State, id: SkillId, kind: Cast['kind']) => STOPS_A[id] === kind || (id === 'hole' && kind === 'heavy' && twist(s, id) === 0);
 const EGGED: SkillId[] = ['frenzy', 'sharpen', 'rummage'];
 /** How many steps the slot a skill sits in has taken. */
 export const placeLevel = (s: State, id: SkillId) => { const i = s.party[0].slots.findIndex((x) => x?.skill === id); return i < 0 ? 1 : s.steps?.[i] ?? 1; };
-export const restOf = (s: State, id: SkillId) => SKILLS[id].cd * (1 - MARK_REST * marks(s, id)) * (has(s, 'perpetual-motion') ? 2 / 3 : 1) * (has(s, 'shell') ? 1.2 : 1) * (placeLevel(s, id) >= BREAK_AT.quick ? 0.8 : 1) * (EGGED.includes(id) && ate(s, 'egg') ? 0.5 : 1) * (s.suppers?.length && rule(s, 'hot') ? 0.85 : 1);
+export const restOf = (s: State, id: SkillId) => (id === 'miracle' ? agreed.again(s) : Math.max(0, usual(s, id) - agreed.loaded(s, id)));
+const usual = (s: State, id: SkillId) => SKILLS[id].cd * (1 - MARK_REST * marks(s, id)) * (has(s, 'perpetual-motion') ? 2 / 3 : 1) * (has(s, 'shell') ? 1.2 : 1) * (placeLevel(s, id) >= BREAK_AT.quick ? 0.8 : 1) * (EGGED.includes(id) && ate(s, 'egg') ? 0.5 : 1) * (s.suppers?.length && rule(s, 'hot') ? 0.85 : 1);
 /** What he has turned into, for as long as it lasts. */
 export const formOf = (s: State): FormId | null => ((s.party[0].turned ?? 0) > 0 ? s.form ?? null : null);
 export const haste = (f: Fighter, s: State) => (f.frenzy > 0 || (has(s, 'sore-loser') && f.hp < maxHp(s) / 2) ? 1.4 : 1) * (works(s, 'nothing') ? 1 + 0.5 * (1 - Math.max(0, f.hp) / maxHp(s)) : 1);
@@ -301,7 +304,7 @@ export function hurt(e: Enemy, amount: number, by: 'blade' | 'lantern' | 'crush'
 /** The big move Reel In would bring on: the soonest one he carries a rested answer to. wait: he carries one, but it is not rested. */
 function bait(s: State, f: Fighter, e: Enemy) {
   const has = (k: SkillId) => f.slots.some((x, i) => x?.skill === k && slotOpen(s, i));
-  const all = FOES[e.id].casts.map((c, i) => ({ i, by: (SKILL_IDS.find((k) => STOPS_A[k] === c.kind && has(k) && heldFor(s, k)) ?? 'guard') })).filter((x) => has(x.by) && STOPS_A[x.by] === FOES[e.id].casts[x.i].kind), ripe = all.filter((x) => !((f.cds[x.by] ?? 0) > 0.2));
+  const all = FOES[e.id].casts.map((c, i) => ({ i, by: (SKILL_IDS.find((k) => stops(s, k, c.kind) && has(k) && heldFor(s, k)) ?? 'guard') })).filter((x) => has(x.by) && stops(s, x.by, FOES[e.id].casts[x.i].kind)), ripe = all.filter((x) => !((f.cds[x.by] ?? 0) > 0.2));
   return { i: ripe.reduce((a, x) => (a < 0 || e.next[x.i] < e.next[a] ? x.i : a), -1), wait: !!all.length && !ripe.length };
 }
 
@@ -323,14 +326,14 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
     // a twist that widens what counts for a skill widens its rule too
     case 'burning': return e.burn > 0 || (skill === 'coals' && twist(s, skill) === 0) || (skill === 'bite' && twist(s, skill) === 0 && e.stagger > 0);
     case 'stagger': return e.stagger > 0;
-    case 'trapped': return e.slow > 0 || (skill === 'skulls' && twist(s, skill) === 0 && e.stagger > 0);
+    case 'trapped': return e.slow > 0 || (skill === 'skulls' && twist(s, skill) === 0 && e.stagger > 0) || (skill === 'rites' && twist(s, skill) === 0 && e.burn > 0);
     case 'hurt': return f.hp < maxHp(s) / 2;
     case 'counter': {
       const c = foeCast(e);
       if (!c || !e.cast) return false;
       // Pot Lid is short, so it waits for the blow. Sand only answers a channel.
       if (skill === 'guard' || skill === 'lean') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
-      if (skill === 'sand' || skill === 'hole') return c.kind === 'channel';
+      if (skill === 'sand' || skill === 'hole') return c.kind === 'channel' || (skill === 'hole' && c.kind === 'heavy' && twist(s, skill) === 0 && e.cast.left > SKILLS.hole.cast + 0.15 && e.cast.left <= 0.8); // Back Door: late, so that he is down the hole as the blow lands
       if (skill === 'drink') return c.kind === 'heavy' && e.cast.left <= 1.2;
       if (skill === 'low') return e.cast.left > SKILLS.low.cast + 0.15; // it has to land before the move does
       return true;
@@ -399,7 +402,7 @@ function made(s: State, f: Fighter, e: Enemy, move: MoveId, manual: boolean, ev:
 function start(s: State, f: Fighter, id: SkillId, manual: boolean, ev: Event[]) {
   const e = s.enemy!, time = (SKILLS[id].kind === 'Tinkering' && has(s, 'quick-fingers')) || agreed.instant(s, id) ? 0
     // standing still cannot be hurried, and a foe that cannot move does not need waiting for
-    : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast / haste(f, s);
+    : id === 'still' ? (twist(s, id) === 1 ? 2 : 3) : id === 'timber' && (e.stagger > 0 || e.slow > 0) ? 0.3 : SKILLS[id].cast * agreed.quick(s, id) / haste(f, s);
   f.cds[id] = restOf(s, id) * (f.begun?.includes(id) ? 1 : ate(s, 'omelette') ? 0 : placeLevel(s, id) >= BREAK_AT.ready ? 0.5 : 1); f.begun = [...(f.begun ?? []), id];
   f.casting = { id, left: time, total: time, manual }; f.wound = true; agreed.wound(s, f, e, id, ev);
   ev.push({ t: 'cast', id, time });
@@ -666,7 +669,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
     if (amount >= f.hp && !e.held && works(s, 'string')) { e.held = true; amount = Math.max(0, Math.ceil(f.hp) - 1); }
     if (has(s, 'grudge')) f.grudge = (f.grudge ?? 0) + 1;
     stoke(s, f, 'fomor', 9 + 90 * amount / maxHp(s));
-    f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e);
+    f.hp -= amount; if (e.blind) e.blind--; agreed.struck(s, f, e, ev);
     if (worksOn(s).includes('tacks')) ev.push({ t: 'spike', amount: hurt(e, amount * 0.2 * hardOf(s), 'blade') });
     return amount;
   };
@@ -687,17 +690,17 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
       ev.push({ t: 'foeDrain', amount });
     }
     if (e.cast.left <= 1e-6) {
-      e.cast = null;
+      let slipped = false; e.cast = null;
       if (c.kind !== 'heavy') missed();
       else {
-        agreed.decoy(f, e); const blocked = f.guard > 0 && !f.drink;
-        const belly = !blocked && (f.belly ?? 0) > 0, amount = take(e.dmg * c.mult * tricks.owed(e, c), (blocked ? 0.15 : belly ? 0.5 : 1) * soft(s) * (works(s, 'watchman') ? 2 / 3 : 1)), gone = missed(); pricked(amount);
+        agreed.decoy(s, f, e, ev); const blocked = f.guard > 0 && !f.drink;
+        const belly = !blocked && (f.belly ?? 0) > 0, amount = take(e.dmg * c.mult * tricks.owed(e, c), (blocked ? 0.15 : belly ? 0.5 : 1) * soft(s) * (works(s, 'watchman') ? 2 / 3 : 1)), gone = missed(); slipped = gone; pricked(amount);
         ev.push({ t: 'foeHeavy', amount, blocked: blocked || belly, ...(gone && { missed: true }) });
         repay(amount);
         if (belly) { f.belly = 0; ev.push({ t: 'spike', amount: hurt(e, might(s) * 9, 'crush') }); stagger(s, e, false, ev); }
         if (blocked) { sooner(f, 3); stagger(s, e, f.guardManual, ev); roped(s, f); blockPays(); agreed.blockedBig(s, e, ev); }
       }
-      if (c.trick) tricks.after(s, f, e, c, c.kind === 'heavy' && f.guard > 0 && !f.drink, ev, () => rand(s));
+      if (c.trick) tricks.after(s, f, e, c, c.kind === 'heavy' && (slipped || (f.guard > 0 && !f.drink)), ev, () => rand(s));
       e.swing = Math.max(e.swing, 1); agreed.over(e); if (c.kind === 'channel') agreed.did(s, 'sand', ev);
     }
     return;
@@ -714,7 +717,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
   }
   e.swing -= dt;
   if (e.swing <= 0) {
-    e.swing = spec.swing * agreed.stiff(s, e);
+    e.swing = spec.swing * agreed.stiff(s, e); agreed.aside(s, f, e);
     const blocked = f.guard > 0 && !f.drink;
     const amount = take(e.dmg * (1 + (spec.ramp ?? 0) * Math.min(3, e.bites ?? 0)), (blocked ? 0.15 : 1) * (has(s, 'thick-skin') ? 0.88 : 1)), gone = missed(); pricked(amount);
     e.bites = blocked ? 0 : (e.bites ?? 0) + 1;
@@ -968,7 +971,7 @@ export type Next = { say: string; name: string; /** Back to pushing on. */ push:
 export function missing(s: State, boss: FoeId): { kind: Cast['kind']; skill: SkillId; how: 'hold' | 'use' | 'learn' } | null {
   const four = s.party[0].slots.flatMap((x, i) => (x && slotOpen(s, i) ? [x.skill] : [])), shelf = shelfOf(s), id = (k: SkillId) => pageOf(k)!.id;
   for (const kind of new Set(tricks.castsAt(boss, tricks.bossDepth(s.mile)).map((c) => c.kind))) {
-    const all = SKILL_IDS.filter((k) => STOPS_A[k] === kind); if (!all.length || all.some((k) => four.includes(k) && heldFor(s, k))) continue;
+    const all = SKILL_IDS.filter((k) => stops(s, k, kind)); if (!all.length || all.some((k) => four.includes(k) && heldFor(s, k))) continue;
     const idle = all.find((k) => four.includes(k) && handFor(s.things, s.kit.hand, id(k))); if (idle) return { kind, skill: idle, how: 'hold' };
     // one that suits what he is holding, then one he has already, then one a deed would teach him
     const far = (k: SkillId) => (unlocked(s, k) ? 0 : 1), score = (k: SkillId) => (heldFor(s, k) ? 0 : 4) + (unlocked(s, k) ? 0 : 1 + far(k) + (far(k) > points(shelf) ? 4 : 0));

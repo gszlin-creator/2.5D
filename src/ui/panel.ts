@@ -1,9 +1,9 @@
 import {
-  DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, DEPTH_NOTES, RULES, SKILLS, STOPS_A, TWISTS, TWIST_AT,
+  DOWN_NOTES, FOES, GEAR, JOBS, JOBS_LEVEL, type JobId, type WorkId, MARKS, LOOK_NOTES, NOTES, DEPTH_NOTES, RULES, SKILLS, TWISTS, TWIST_AT,
   type Grip, REGIONS, type RegionId, xpFor, type GearId, type Rule, type SkillId,
 } from '../sim/data';
 import { blocked, diveOf, openTo, placeOf, whereOf, winsFor } from '../sim/depth';
-import { type Event, type State, type Away, dive, formOf, giftIn, looksOf, jobMarks, jobOf, paceOf, setJob, challenge, marks, maxHp, restOf, setRule, setTwist, slotOpen, tap, tapForm, tapGift, tapMove, twist } from '../sim/engine';
+import { type Event, type State, type Away, dive, formOf, giftIn, looksOf, jobMarks, jobOf, paceOf, setJob, challenge, marks, maxHp, restOf, setRule, setTwist, slotOpen, stops, tap, tapForm, tapGift, tapMove, twist } from '../sim/engine';
 import { FORM_RULES, MOVES, type MoveId } from '../sim/cards';
 import { type Loadout, Cabinet } from './cabinet/cabinet';
 import { FORMS, GRIPS, PAGE, needs, pageOf, spare as points, works as suits } from '../sim/library';
@@ -408,9 +408,9 @@ export class Panel {
       title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = noteOf(s.party[0], e) ?? spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
       $('foe').classList.toggle('long', spec.name.length > 13); tellFoe($('foe'), s, on);
       if (c) {
-        const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && STOPS_A[x.skill] === c.kind && slotOpen(s, i) && heldFor(s, x.skill))?.skill;
+        const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && stops(s, x.skill, c.kind) && slotOpen(s, i) && heldFor(s, x.skill))?.skill;
         title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
-        txt('castTip', skill ? `${heavy ? 'Block' : 'Break'} it with ${SKILLS[skill].name}` : (c.trick && TRICKS[c.trick].warn) ?? (heavy ? 'This will hurt' : 'It is feeding on you'));
+        txt('castTip', skill ? `${!heavy ? 'Break' : skill === 'hole' ? 'Dodge' : 'Block'} it with ${SKILLS[skill].name}` : (c.trick && TRICKS[c.trick].warn) ?? (heavy ? 'This will hurt' : 'It is feeding on you'));
         if (bar.dataset.fill !== fill || bar.hidden) { bar.dataset.fill = fill; bar.hidden = false; cut(bar); }
       }
     }
@@ -436,7 +436,7 @@ export class Panel {
       const left = !i || !id ? 0 : m ? f.rested?.[m] ?? 0 : f.cds[id as SkillId] ?? 0, idle = !!x && !heldFor(s, x.skill), open = left <= 0.05 && !idle, full = !i || !id ? 1 : m ? MOVES[m].rest : restOf(s, id as SkillId);
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
       const n = lost ? '!' : !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
-      const c = casting, answer = !!c && !!id && open && !!i && ((!m && STOPS_A[id as SkillId] === c.kind) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
+      const c = casting, answer = !!c && !!id && open && !!i && ((!m && stops(s, id as SkillId, c.kind)) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
       const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}${x ? tellSkill(s, x.skill, on) : ''}`;
       if (d.root.className !== cls) d.root.className = cls;
     });

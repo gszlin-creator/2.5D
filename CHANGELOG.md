@@ -4,6 +4,23 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.42 · Twists for the thirteen · 2 Jan 2027
+
+- Each of the thirteen skills found in the Deeps now has two twists to pick from at its third mark, and a habit at its fifth. The words are Claude's drafts, for George to rewrite.
+- Some to start with:
+  - Shortcut, Back Door: it answers a red move too. He waits until the blow is nearly there, so it hits bare ground. The boss button counts it as an answer to red.
+  - Wake the Neighbours, Light Sleepers: a red move blocked with the lid counts as a knock.
+  - Bad Mushroom, We Agreed: seeing double, his next skill goes off a second time at half strength.
+  - Jackpot, Hold: a reel that lit on the last pull stays lit for the next one.
+  - Miracle, Seen the Other Side: he gets up with his other three skills rested.
+- Shortcut no longer breaks a red move by accident when tapped: without Back Door it only breaks violet ones, as its page says.
+- The Jackpot's arm comes down to him, and he shakes it by the hand.
+- With Second Reading picked, Last Rites also goes off by itself on a burning foe.
+- The page for Wake the Neighbours carries the whole line.
+- If the Sexton's Sized You Up misses, it no longer buries him.
+
+To try: take a found skill to its third mark and open its page to pick a twist. Back Door against a boss with a red move, and Hold on the Jackpot, are the two that change how a fight is played.
+
 ## 0.41 · What the bosses learn further down · 2 Jan 2027
 
 - Each boss learns a trick at depth 20, and swaps an older move for a nastier one at depth 30. No boss has more than three moves.
