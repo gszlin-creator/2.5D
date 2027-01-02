@@ -121,7 +121,7 @@ document.addEventListener('visibilitychange', () => {
   else { if (hiddenAt) resume(hiddenAt); last = performance.now(); debt = 0; }
 });
 addEventListener('pagehide', save);
-wantAll('heavy-'); want([...JUNK, 'bottle', 'jar', 'trap', 'candle'].map((k) => 'prop-' + k)); setTimeout(() => wantAll('prop-'), 15000);
+wantAll('heavy-'); want([...JUNK, 'bottle', 'jar', 'trap', 'candle', 'pit'].map((k) => 'prop-' + k)); setTimeout(() => wantAll('prop-'), 15000);
 
 function frame(now: number) {
   if (inTown) return;

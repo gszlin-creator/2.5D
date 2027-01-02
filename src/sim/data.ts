@@ -117,7 +117,7 @@ export const SKILLS: Record<SkillId, Skill> = {
 };
 /** What each of his ready answers stops: a red cast by blocking it, a violet one by breaking it. */
 /** Written and tested, but not drawn yet. Nothing finds one of these, and no rumour speaks of it, until its name comes off this list. */
-export const LATER: SkillId[] = ['hole', 'knock', 'prop', 'bigger', 'jackpot'];
+export const LATER: SkillId[] = [];
 for (const k of LATER) { SKILLS[k].at = { ...SKILLS[k].at!, depth: 999 }; delete SKILLS[k].rumour; }
 export const STOPS_A: Partial<Record<SkillId, 'heavy' | 'channel'>> = { guard: 'heavy', lean: 'heavy', sand: 'channel', hole: 'channel' };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];

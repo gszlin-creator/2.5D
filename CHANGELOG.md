@@ -4,7 +4,7 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
-## 0.40 · What the bosses learn further down · 2 Jan 2027
+## 0.41 · What the bosses learn further down · 2 Jan 2027
 
 - Each boss learns a trick at depth 20, and swaps an older move for a nastier one at depth 30. No boss has more than three moves.
   - The Sexton. Depth 20, Sized You Up: it buries him to the neck and he can't swing until he blocks or breaks its next big move. Depth 30, Ten Bells: ten candles stand between them, one goes out at every toll, and on the tenth he drops dead. A stagger relights three.
@@ -15,6 +15,20 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - Nothing above depth 20 has changed, and every trick ends by itself in time, so a goblin left alone is never stuck.
 
 To try: take a fire set to the Old Growth at depth 20 and then a set with no fire, and see whether the difference feels fair. At depth 30, watch the Sexton's candles and see whether ten tolls is too long or too short.
+
+## 0.40 · Props, coffins and something with teeth · 2 Jan 2027
+
+- The last five skills to find, which makes thirteen across the four Deeps.
+- In the Penny Pit:
+  - Shortcut, depth 10: as a violet move comes he dives down a hole and comes up under the foe. Breaks the move and staggers.
+  - Load-Bearing, depth 20: he wedges a pit prop under the roof, pats it and boots it out. A slab drops on the foe, and a lump more every few seconds for the rest of the fight.
+  - Jackpot, depth 30: a one-armed bandit whose arm is a real arm. A reel lights for each of burning, trapped and staggered. All three is his biggest hit, and he puts his thumb up.
+- In the Undercroft:
+  - Wake the Neighbours, depth 20: he hammers on a coffin lid until hands come up and hold the foe. More hands and a longer hold each time in the same fight.
+  - Bigger Fish, depth 30: he rings a dinner bell, and an enormous mouth takes one bite.
+- The rumours in the cabinet about these five, and what he says on finding them, are first drafts.
+
+To try: get the foe burning, trapped and staggered at once, then let Jackpot go. Say whether you can tell from the reels what he was missing when it pays less.
 
 ## 0.39 · What the Tithe Chapel gives out · 2 Jan 2027
 
