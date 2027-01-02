@@ -58,6 +58,7 @@ describe('who lives where', () => {
   it('brings the Rootvault three more on the way down to thirty', () => { const r = REGIONS.find((x) => x.id === 'rootvault')!; expect([5, 6, 12, 20].map((d) => foesAt(r, d).length)).toEqual([3, 4, 5, 6]); });
   it('brings the Chapel three more on the way down to thirty', () => { const r = REGIONS.find((x) => x.id === 'chapel')!; expect([5, 6, 12, 20].map((d) => foesAt(r, d).length)).toEqual([3, 4, 5, 6]); });
   it('brings the Undercroft two more on the way down to thirty', () => { const r = REGIONS.find((x) => x.id === 'undercroft')!; expect([11, 12, 20].map((d) => foesAt(r, d).length)).toEqual([4, 5, 6]); });
+  it('brings the Penny Pit three more on the way down to thirty', () => { const r = REGIONS.find((x) => x.id === 'pit')!; expect([5, 6, 12, 20].map((d) => foesAt(r, d).length)).toEqual([3, 4, 5, 6]); });
   it('makes foes tougher and better paid with every depth', () => { for (const id of ['cutpurse', 'watchman'] as const) for (let d = 1; d < 60; d++) { expect(makeEnemy(id, d + 1).maxHp).toBeGreaterThan(makeEnemy(id, d).maxHp); expect(makeEnemy(id, d + 1).dmg).toBeGreaterThan(makeEnemy(id, d).dmg); } });
   it('teaches what he has not learnt yet', () => { const s = deep({ learnt: [], beaten: { watchman: 1, leechling: SKILLS.bite.wins! - 1 } }); dive(s, 'undercroft', 5); expect(win(s, () => !!s.learnt!.includes('bite')).some((e) => e.t === 'learn' && e.id === 'bite')).toBe(true); });
   it('gives each place something it is good for', () => {
