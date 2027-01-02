@@ -54,7 +54,7 @@ export interface Fighter {
   /** Seconds the rat still runs, and seconds since he broke his weapon over somebody. */
   rat?: number; snapped?: number;
   /** The bottle he threw last, the kinds thrown in this fight, and the second of a Wrong Bottle on its way. */
-  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
+  /** Seconds the kettle has boiled. */ kettle?: number; /** Seconds he sees double, the plate he is holding out, and the big blows the scarecrow will still take. */ double?: number; plate?: { left: number; coins: number; lamp: number }; ringer?: number; /** Seconds he is on fire himself, and what that fire has cost him so far. */ alight?: number; scorched?: number;
   bottle?: agreed.Bottle; kinds?: agreed.Bottle[]; second?: { bottle: agreed.Bottle; left: number; lamp: number; more?: number };
 }
 
@@ -79,7 +79,7 @@ export interface Enemy {
   /** Bleeding: seconds left, and what each one takes. miss: how many of its attacks are sure to miss. */
   /** It is standing in the hole he dug. */ hole?: boolean;
   /** Seconds his weapon stays in it, and what wrenching it out will do. */ stuck?: number; wrench?: number;
-  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
+  /** Nails in it, and whether a blocked big move has left a bit to snap off. */ nails?: number; chip?: boolean; /** Seconds it has been trapped or staggered without a break. */ pinned?: number; /** Whether it has been counted as set alight, and the fire waiting under the smoke. */ wasLit?: boolean; wasHeld?: boolean; /** Times the neighbours have been woken, seconds to the next lump off the roof, and the seed growing in it. */ hands?: number; roof?: number; seed?: { size: number; hits: number }; ember?: number; /** Whether a second bit came off with it, and seconds since its last big move ended. */ pair?: boolean; spent?: number;
   /** Seconds the glue holds, whether it waits for a hit to stick, and the hit that will land again. Seconds the eggs slow its wind-up. */ glue?: number; gluey?: boolean; /** Hits the glue will still catch. */ coats?: number; again?: number; eggs?: number;
   bleed?: number; bleedPower?: number; miss?: number; /** Good String has held him together once. */ held?: boolean;
 }
@@ -191,7 +191,7 @@ export type Status = 'burning' | 'hotter' | 'trapped' | 'blinded' | 'delayed' | 
 
 export type Event =
   | { t: 'walk' } | { t: 'spawn'; id: FoeId }
-  | { t: 'swing'; amount: number; crit?: Combo }
+  | { t: 'swing'; amount: number; crit?: Combo; /** The other him, seen double, landed this one. */ twin?: boolean } | { t: 'coin'; n: number } | { t: 'grew'; size: number } | { t: 'risen' }
   | { t: 'cast'; id: SkillId; time: number; gift?: ItemId; move?: MoveId }
   | { t: 'land'; id: SkillId; amount: number; flare: boolean; crit?: Combo; left?: Status[]; gift?: ItemId; move?: MoveId; /** What each hit of a move does. */ hits?: number[] }
   | { t: 'burn'; amount: number } | { t: 'bleed'; amount: number } | { t: 'heal'; amount: number }
@@ -327,7 +327,7 @@ function allows(s: State, f: Fighter, e: Enemy, { skill, rule }: Slot): boolean 
       if (!c || !e.cast) return false;
       // Pot Lid is short, so it waits for the blow. Sand only answers a channel.
       if (skill === 'guard' || skill === 'lean') return c.kind === 'heavy' && e.cast.left <= 0.7 * (e.slow > 0 ? 0.6 : 1); // a trapped foe is slower, and the lid would be down again before it landed
-      if (skill === 'sand') return c.kind === 'channel';
+      if (skill === 'sand' || skill === 'hole') return c.kind === 'channel';
       if (skill === 'drink') return c.kind === 'heavy' && e.cast.left <= 1.2;
       if (skill === 'low') return e.cast.left > SKILLS.low.cast + 0.15; // it has to land before the move does
       return true;
@@ -623,7 +623,7 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     if (fitted('ringer') && every(8)) e.stagger = Math.max(e.stagger, 0.9 * hard);
     f.follow = false;
     const crit: Combo | undefined = f.keen || f.heft ? 'sharp' : undefined; if (f.keen) f.keen--;
-    const amount = hurt(e, might(s) * k, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) }); agreed.caught(s, e, ev);
+    const amount = hurt(e, might(s) * k, 'blade'); ev.push({ t: 'swing', amount, ...(crit && { crit }) }); agreed.caught(s, e, ev); if (agreed.twice(f) && e.hp > 0) { ev.push({ t: 'swing', amount: hurt(e, might(s) * k, 'blade'), twin: true }); agreed.caught(s, e, ev); }
     if (has(s, 'walking-wounded')) leech(s, f, amount);
     if (f.heft && twist(s, 'lean') === 0 && e.hp > 0) e.stagger = Math.max(1, e.stagger); f.heft = 0;
     if (FOES[e.id].shell && !s.learnt?.includes('stuck') && (s.shells = (s.shells ?? 0) + 1) >= 10) { deed(s, 'stuck', ev); delete s.shells; }
@@ -687,7 +687,7 @@ function foeTurn(s: State, e: Enemy, ev: Event[]) {
       e.cast = null;
       if (c.kind !== 'heavy') missed();
       else {
-        const blocked = f.guard > 0 && !f.drink;
+        agreed.decoy(f, e); const blocked = f.guard > 0 && !f.drink;
         const belly = !blocked && (f.belly ?? 0) > 0, amount = take(e.dmg * c.mult, (blocked ? 0.15 : belly ? 0.5 : 1) * soft(s) * (works(s, 'watchman') ? 2 / 3 : 1)), gone = missed(); pricked(amount);
         ev.push({ t: 'foeHeavy', amount, blocked: blocked || belly, ...(gone && { missed: true }) });
         repay(amount);
@@ -1071,7 +1071,7 @@ export function step(s: State): Event[] {
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
   if (e.hp > 0) foeTurn(s, e, ev);
   if (e.hp <= 0) { win(s, e, ev); return ev; }
-  if (s.party[0].hp <= 0) {
+  if (s.party[0].hp <= 0 && !agreed.rise(s, ev)) {
     const boss = s.bossRun; if (boss) { s.beatenBy = e.id; if (rule(s, 'hot')) digest(s); }
     s.party[0].hp = 0; s.party[0].casting = null; if (s.party[0].turned) shrink(s, s.party[0], ev);
     s.enemy = null; s.bossRun = false; s.mode = 'down'; s.timer = 3;

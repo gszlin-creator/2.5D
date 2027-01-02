@@ -29,6 +29,8 @@ Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that 
 Hold My Drink|drink|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
 The Five Slaps|slaps|deed|Doctor Marrow’s manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
 Standing Very Still|still|deed|Left him alone for eight hours in all|sharp||2:0|Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.|This is the difficult part.
+Last Rites|rites|depth|||trap|1:2|Reads one line from a huge holy book and drops it on the foe. Hits two and a half times as hard on a trapped foe.|Do you see the light?
+Collection Plate|plate|depth||wait||1:3|Holds out the plate for 5 seconds. Every hit knocks a coin onto it, then he hits with the plate, harder for every coin.|Donations are welcome.
 Run-Up|run|depth|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
 Next, Please|next|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
   armed: `
@@ -50,6 +52,10 @@ Wrong Bottle|wrong|deed|Threw three kinds in one fight|||1:4|Throws whatever com
 Swig|swig|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
   tinker: `
 Patched Bellows|gale|depth|||burn||Bursts any burn into one big flare.
+Shortcut|hole|depth||stagger|||Dives down a hole as a violet move comes, and comes up under the foe. Breaks the move and staggers.|Goblin, uh, finds a way.
+Load-Bearing|prop|depth|||||Wedges a pit prop under the roof and boots it out. A slab drops on the foe, and a lump more every 4 seconds for the rest of the fight.|Well, there’s your problem.
+Jackpot|jackpot|depth|||burn,trap,stagger||Pulls the lever. A reel lights for each of burning, trapped and staggered: one is a decent hit, two a big one, three his biggest. No luck in it.|The house always wins. I am the house.
+Bigger Fish|bigger|depth|||||Rings a dinner bell. An enormous mouth leans in out of the water and takes one bite.|There’s always a bigger one.
 Jaw Trap|frost|depth||trap|||Traps the foe for 5 seconds. Everything it does is 40% slower.
 Sharpen|sharpen|boss|The Sexton|sharp||2:1|The next skill that does damage hits twice as hard.
 Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skills are ready 6 seconds sooner.
@@ -58,9 +64,16 @@ Tripwire|wire|deed|Trapped twenty-five foes|stagger||1:1|Set in advance. When th
 Kettle|kettle|deed|Cooked ten suppers||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
 Loose Screw|screw|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
   mend: `
-Quick Stitches|snack|depth|||||Heals a fifth of his health.`,
+Quick Stitches|snack|depth|||||Heals a fifth of his health.
+Bad Mushroom|shroom|depth|||||Heals three tenths of his health. For 5 seconds he sees double, and so does the foe: every swing lands twice.|This is a bad trip. For you.
+Wake the Neighbours|knock|depth||trap|||Hammers on a coffin lid, and hands come up and hold the foe for 3 seconds. Each knock in the same fight brings more hands and a longer hold.|We have been trying to reach you.
+Gone to Seed|seed|depth||wait|||Plants a seed in the foe. Every third hit it grows and heals him a little, and at full size it bursts for a huge hit.|Talk to it. It helps.
+Dead Ringer|ringer|depth|||||Stands up a scarecrow dressed as him. It takes the foe’s next two big blows.|It’s what he would have wanted.
+Miracle|miracle|depth|||||The first time he falls, he gets up again on two fifths of his health. Then it rests for a minute and a half.|I got bored.`,
   hob: ``,
   arson: `
+Mild Pepper|pepper|depth||burn|||Eats a pepper and spits one quick fireball. The foe burns for 4 seconds.|Who said that was mild?
+Kindling|log|depth||burn|burn||Feeds a burn that is going: 3 seconds longer and a quarter hotter, up to three times as hot.|Just one more log.
 Hot Coals|coals|foe|Candle End|burn|burn|0:1|Doubles a burn that is already going and starts its time again.
 Also On Fire|alight|deed|Set a hundred foes alight|burn,low||0:1|He burns, and slowly loses health. His swings burn too, and whatever hits him catches fire.|This was planned.
 Put It Out|douse|deed|Gathered twenty times at Tallow Quay|wait|burn|0:1|Smothers the flames. The smoke makes the foe’s next two attacks miss.|I can explain.
@@ -92,7 +105,7 @@ export const leaves = (p: Page): Seal[] => seals(p.gives), wants = (p: Page): Se
 /** The cast it stops, by the colour the foe shows. */
 export const stops = (p: Page): 'red' | 'violet' | null => (/violet cast/.test(p.text) ? 'violet' : /red cast|big move, it stops/.test(p.text) ? 'red' : null);
 /** Where the rule of thumb below is wrong. */
-const KIND: Record<string, Kind> = { 'low-blow': 'payoff', souvenir: 'payoff', 'run-up': 'payoff', 'also-on-fire': 'setup', 'put-it-out': 'answer', 'everything-burns': 'payoff', 'next-please': 'payoff', kettle: 'payoff', 'loose-screw': 'payoff', bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
+const KIND: Record<string, Kind> = { 'mild-pepper': 'setup', kindling: 'setup', shortcut: 'answer', 'last-rites': 'payoff', 'bad-mushroom': 'keep', 'wake-the-neighbours': 'setup', 'load-bearing': 'setup', 'gone-to-seed': 'setup', 'collection-plate': 'setup', 'dead-ringer': 'answer', miracle: 'keep', 'bigger-fish': 'payoff', jackpot: 'payoff', 'low-blow': 'payoff', souvenir: 'payoff', 'run-up': 'payoff', 'also-on-fire': 'setup', 'put-it-out': 'answer', 'everything-burns': 'payoff', 'next-please': 'payoff', kettle: 'payoff', 'loose-screw': 'payoff', bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
 export const kindOf = (p: Page): Kind => KIND[p.id] ?? (SKILLS[p.skill].rules.includes('counter') ? 'answer' : wants(p).length ? 'payoff' : leaves(p).length ? 'setup' : SKILLS[p.skill].power === 'none' ? 'keep' : 'payoff');
 /** Who among a set of skills meets a seal on this one: those that want what it leaves, or leave what it wants. */
 export const meets = (p: Page, t: Seal, way: 'leaves' | 'wants', among: (string | null)[]) => among.filter((k): k is string => !!k && k !== p.id && !!PAGE[k]).map((k) => PAGE[k]).filter((q) => (way === 'leaves' ? wants(q) : leaves(q)).includes(t));

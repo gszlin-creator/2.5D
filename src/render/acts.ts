@@ -53,6 +53,20 @@ export const ACTS: Record<SkillId, Act> = {
   screw: { pose: [['charge', 0, 0.25], ['jab', 0.25, 0.75]], hit: 0.45, end: 0.8 },
   run: { pose: [['charge', 0, 0.9], ['butt', 0.9, 1.35]], hit: 1.05, end: 1.35 },
   next: { pose: [['charge', 0, 0.6], ['butt', 0.6, 1.05]], hit: 0.74, end: 1.05 },
+  // the thirteen found in the depths
+  pepper: { pose: [['swig', 0, 0.5], ['butt', 0.5, 0.95]], hit: 0.72, end: 0.95 },
+  log: { pose: [['lob', 0, 0.8]], hit: 0.55, end: 0.8 },
+  hole: { pose: [['set', 0, 0.35], ['cutUp', 0.8, 1.2]], hit: 0.9, end: 1.2 },
+  rites: { pose: [['haul', 0, 0.55], ['stand', 0.55, 1.15], ['cut', 1.15, 1.6]], hit: 1.35, end: 1.6 },
+  shroom: { pose: [['swig', 0, 0.9]], hit: 0.6, end: 0.95 },
+  knock: { pose: [['set', 0, 1]], hit: 0.8, end: 1 },
+  prop: { pose: [['haul', 0, 0.6], ['set', 0.6, 1.05], ['jab', 1.05, 1.45], ['stand', 1.45, 2]], hit: 1.9, end: 2 },
+  seed: { pose: [['jab', 0, 0.45], ['swig', 0.45, 1.1]], hit: 0.3, end: 1.1 },
+  plate: { pose: [['guard', 0, 0.6]], hit: 0.3, end: 0.6 },
+  ringer: { pose: [['set', 0, 0.9]], hit: 0.7, end: 0.9 },
+  miracle: { pose: [['stand', 0, 0.3]], hit: 0.1, end: 0.3 },
+  bigger: { pose: [['pump', 0, 0.8], ['stand', 0.8, 1.9]], hit: 1.55, end: 1.9 },
+  jackpot: { pose: [['haul', 0, 0.5], ['cut', 0.5, 0.8], ['stand', 0.8, 1.6]], hit: 1.4, end: 1.6 },
 };
 export const ANSWERS: readonly string[] = ['sand', 'guard', 'lean', 'drink'];
 /** The strokes of the bellows, as he pulls and as the wind leaves. */
