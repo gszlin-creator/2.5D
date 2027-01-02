@@ -4,6 +4,19 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.38 · What grows in the Rootvault · 2 Jan 2027
+
+- Five skills to find in the Rootvault. Each is his the first time he gets that deep:
+  - Mild Pepper, depth 3: he eats it, and spits one quick fireball that sets the foe burning.
+  - Kindling, depth 5: one more log on a fire that is already going, so it burns longer and hotter.
+  - Bad Mushroom, depth 10: heals him, and for five seconds he sees double. So does the foe: there are two of him when he swings.
+  - Gone to Seed, depth 20: plants a seed in the foe and waters it. It grows as he lands blows and heals him a little each time, then opens into a great ugly flower and bursts. He bows.
+  - Dead Ringer, depth 30: a scarecrow in his coat and ears takes the foe's next two big blows for him.
+- Tantrum is now found in the Undercroft, at depth 10. Anyone who has it keeps it.
+- The rumours in the cabinet about these five, and what he says on finding them, are first drafts.
+
+To try: reach depth 5 in the Rootvault, put Mild Pepper and Kindling in his four and keep one fire going through a whole boss. Say whether you can see it getting hotter.
+
 ## 0.37 · His oddities, on his sack and in his hand · 2 Jan 2027
 
 - The two oddities he has packed hang on the outside of his sack, in fights, at work, in Gloomreach and in the menus. All nine have a shape of their own.

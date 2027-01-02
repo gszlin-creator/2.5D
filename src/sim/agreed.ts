@@ -1,6 +1,8 @@
 import { type FoeId, type SkillId, FOES, WEAPONS } from './data';
 import { SPOTS } from './work';
 import { has } from './cards';
+import * as found from './found';
+export { decoy, rise, twice } from './found';
 import { type Enemy, type Event, type Fighter, type State, type Status, deed, give, hurry, hurt, maxHp, mend, might, rand, stagger, twist } from './engine';
 import { ITEMS } from './hoard';
 
@@ -88,12 +90,12 @@ export function mayUse(s: State, f: Fighter, e: Enemy, id: SkillId): boolean | n
     case 'screw': return built(f, e) > 0 || twist(s, 'screw') === 1;
     case 'run': return true;
     case 'next': return e.hp <= might(s) * NEXT.hit * (has(s, 'take-a-number') ? NEXT.more : 1) * 1.2;
-    default: return null;
+    default: return found.mayUse(f, e, id);
   }
 }
 
 /** What a skill cannot do without, even when he is told to use it: Souvenir needs a bit to have come off, and Swig a bottle to have been thrown. */
-export const lacks = (f: Fighter, e: Enemy, id: SkillId) => (id === 'keep' && !e.chip) || (id === 'swig' && !f.bottle) || (id === 'screw' && !built(f, e) && !TOECAP.on) || (id === 'blaze' && !about(f, e)) || (id === 'douse' && !(e.burn > 0) && !(f.alight ?? 0));
+export const lacks = (f: Fighter, e: Enemy, id: SkillId) => (id === 'keep' && !e.chip) || (id === 'swig' && !f.bottle) || (id === 'screw' && !built(f, e) && !TOECAP.on) || found.lacks(f, e, id) || (id === 'blaze' && !about(f, e)) || (id === 'douse' && !(e.burn > 0) && !(f.alight ?? 0));
 
 /** One of these landing. Null when the skill is none of these. */
 export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: number, manual: boolean, ev: Event[], left: Status[]): { amount: number; flare: boolean } | null {
@@ -167,7 +169,7 @@ export function landed(s: State, f: Fighter, e: Enemy, id: SkillId, blade: numbe
       if (b === 'eggs' && e.hp > 0) { if (e.cast) ev.push({ t: 'broken' }); stagger(s, e, manual, ev); e.stagger *= again; }
       return { amount, flare: false };
     }
-    default: return null;
+    default: return found.landed(s, f, e, id, blade, manual, ev, left);
   }
 }
 
@@ -189,6 +191,7 @@ export const windup = (e: Enemy) => ((e.eggs ?? 0) > 0 ? EGGS.slow : 1);
 
 /** Every tenth of a second of a fight, before he does anything. */
 export function tick(s: State, f: Fighter, e: Enemy, dt: number, ev: Event[]) {
+  found.tick(s, f, e, dt, ev);
   if (e.slow > 0 && !e.wasHeld) { e.wasHeld = true; did(s, 'wire', ev); }
   if (e.burn > 0 && !e.wasLit) { e.wasLit = true; if (!s.learnt?.includes('alight') && (s.lit = (s.lit ?? 0) + 1) >= LIT) { delete s.lit; deed(s, 'alight', ev); } }
   if (e.ember && !e.miss) { e.burnPower = Math.max(e.burn > 0 ? e.burnPower : 0, e.ember); e.burn = Math.max(e.burn, 6); delete e.ember; }
@@ -227,11 +230,12 @@ export function wound(s: State, f: Fighter, e: Enemy, id: SkillId, ev: Event[]) 
 /** How hard a plain swing lands after Last Straw. */
 export const swingBy = (s: State, f: Fighter) => ((f.snapped ?? 0) > 0 && twist(s, 'straw') !== 0 ? FEEBLE : 1); // The Good Half keeps his swings
 /** A new foe: nothing he built or broke for the last one is left. */
-export function fresh(f: Fighter) { f.alight = 0; f.scorched = 0; f.rat = 0; f.snapped = 0; delete f.second; delete f.bottle; f.kinds = []; }
+export function fresh(f: Fighter) { found.fresh(f); f.alight = 0; f.scorched = 0; f.rat = 0; f.snapped = 0; delete f.second; delete f.bottle; f.kinds = []; }
 
 /** A blow of his has landed on a foe that was winding up a big move. Ten of those teach Low Blow. */
 export function caught(s: State, e: Enemy, ev: Event[]) {
   if ((s.party[0].alight ?? 0) > 0) catches(s, e); // his swings and skills burn too
+  found.hit(s, s.party[0], e, ev);
   if (!e.cast || s.learnt?.includes('low')) return; if ((s.lows = (s.lows ?? 0) + 1) >= LOWS) { delete s.lows; deed(s, 'low', ev); }
 }
 /** He has blocked a big move: something can be snapped off, and ten of those teach Souvenir. */

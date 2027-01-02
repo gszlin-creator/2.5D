@@ -23,10 +23,13 @@ export const WIND: Partial<Record<SkillId, readonly Beat[]>> = {
   nail: [[0.05, 'swish', { vol: 0.4 }]], low: every('scurry', [0.02, 0.15]), keep: [[0.1, 'clatter', { take: 0 }]], straw: [[0.35, 'swish']], rat: [0.15, 0.3, 0.45].map((t, i): Beat => [t, 'stitch', { take: i }]),
   glue: [[0.53, 'lob']], eggs: [[0.53, 'lob']], wrong: [[0.1, 'clatter', { take: 1 }], [0.45, 'lob']], swig: [[0.1, 'bottle', { vol: 0.4 }]],
   alight: [[0.1, 'puff', { take: 0 }]], douse: [[0.4, 'lob']], blaze: [[0.53, 'lob']],
+  pepper: [[0.1, 'chomp', { vol: 0.4 }], [0.6, 'puff', { take: 0 }]], log: [[0.3, 'lob']], hole: every('dig', [0.05, 0.3]), rites: [[0.6, 'found', { vol: 0.5 }]], shroom: [[0.15, 'chomp', { vol: 0.5 }]],
+  knock: every('bonk', [0.15, 0.4, 0.65], { vol: 0.5 }), prop: [[0.7, 'clatter', { take: 0 }], [1.2, 'bonk', { vol: 0.6 }]], seed: [[0.15, 'stitch', { take: 0 }]], plate: [[0.05, 'lid', { vol: 0.6 }]], ringer: [[0.2, 'clatter', { take: 1 }]],
+  bigger: every('jingle', [0.1, 0.4, 0.7]), miracle: [[0, 'keen', { vol: 0.3 }]], jackpot: [[0.55, 'chain'], ...every('jingle', [0.8, 1, 1.2], { vol: 0.5 })],
   kettle: [[0.5, 'lob']], screw: [[0.2, 'swish', { vol: 0.5 }]], run: every('scurry', [0.05, 0.25, 0.45, 0.65, 0.85]), next: every('scurry', [0.05, 0.2, 0.35, 0.5]),
 };
 
-const LANDS: Partial<Record<SkillId, Cue>> = { kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found', timber: 'slam', spin: 'chop', stuck: 'chomp', slaps: 'slap', still: 'keen', wire: 'chain', nail: 'chop', low: 'thump', keep: 'chop', straw: 'slam', rat: 'chain', glue: 'bottle', eggs: 'bottle', wrong: 'bottle', swig: 'draught', kettle: 'coals', alight: 'coals', douse: 'sand', blaze: 'coals', screw: 'trap', run: 'bonk', next: 'bonk' };
+const LANDS: Partial<Record<SkillId, Cue>> = { kindle: 'bottle', coals: 'coals', frost: 'trap', skulls: 'skulls', bite: 'chomp', bonk: 'bonk', anchor: 'anchor', sand: 'sand', grave: 'bury', reel: 'catch', change: 'sock', frenzy: 'tantrum', sharpen: 'keen', rummage: 'found', timber: 'slam', spin: 'chop', stuck: 'chomp', slaps: 'slap', still: 'keen', wire: 'chain', nail: 'chop', low: 'thump', keep: 'chop', straw: 'slam', rat: 'chain', glue: 'bottle', eggs: 'bottle', wrong: 'bottle', swig: 'draught', kettle: 'coals', alight: 'coals', douse: 'sand', blaze: 'coals', screw: 'trap', run: 'bonk', next: 'bonk', pepper: 'blaze', log: 'coals', hole: 'thump', rites: 'slam', shroom: 'mend', knock: 'catch', prop: 'slam', seed: 'bury', plate: 'clang', ringer: 'found', miracle: 'rise', bigger: 'chomp', jackpot: 'coins' };
 
 /** The moment a blow or a skill is seen to land. He swings all day, so his plain blows stay behind the music. */
 export function landing(id: SkillId | 'swing', move: string, flare: boolean, crit?: Combo): Beat[] {
