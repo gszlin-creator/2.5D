@@ -81,6 +81,8 @@ function drape(x: number, y: number, h: number, edge: number, side: number) {
 /** The sun he stole, for him to stand in front of. */
 export const halo = (n: number) => { const s = new Sheet(n, n), c = n / 2, r = n * 0.33; sun(s, c, c, r, c - 2, 32, 0.1, GOLD, BRASS); disc(s, c, c, r + 3, (a, b, q) => (q > r + 1 ? INK : q > r - 1 ? GOLD : hatch(a, b, ((b - c) / r) * 0.7 + 0.3) ? BOTTLE : SAGE)); return s.edge(INK, 2); };
 
+/** The medals of what he turns into. */
+const FORM = /^(hob|fomor)$/;
 export const fable: Look = {
   dot: 1, bleed: B, snug: true, board,
   measure(text, grand, room, tall = 999) { return grand ? { w: room, h: Math.min(room > 230 ? 128 : 104, Math.max(84, tall * 0.42)) } : text === SENDOFF ? { w: Math.min(room, poster(FLOURISH, false).w + 84), h: 96 } : mono.measure(text, grand, room); },
@@ -98,6 +100,10 @@ export const fable: Look = {
   },
   disc(s, id, state) {
     const n = s.w, c = n / 2, on = state === 'on' || state === 'answer', off = state === 'cool' || state === 'empty', r = n * 0.39;
+    // what he turns into is no skill, and must not look like one: a red medal with eight great teeth, whatever state it is in
+    if (id && FORM.test(id) && state !== 'empty') { const t = new Sheet(n, n); sun(t, c, c, r - 4, n * 0.5 - 1, 8, 0, off ? BOTTLE : on ? BRIGHT : RED[1], off ? SAGE : on ? GOLD : RED[2]);
+      disc(t, c, c, r - 2, (x, y, q) => (q > r - 5 ? (off ? SAGE : on ? BRIGHT : GOLD) : q > r - 7 ? INK : off ? INK : on ? RED[2] : hatch(x, y, ((y - c) / r) * 0.6 + 0.35, 4) ? RED[0] : RED[1]));
+      t.edge(INK, 2); s.stamp(t); bigIcon(s, id, Math.round((n - 40) / 2), Math.round((n - 40) / 2), off ? VERDI : on ? INK : CREAM, off ? INK : on ? RED[2] : RED[1]); return; }
     if (on) sun(s, c, c, r - 2, n * 0.5, 24, 0, BRIGHT, GOLD); const o = new Sheet(n, n);
     disc(o, c, c, r, (x, y, q) => (off ? (q > r - 2 ? SAGE : INK) : q > r - 3 ? (on ? CREAM : GOLD) : q > r - 5 ? INK : on ? GOLD : Math.hypot(x - c + 8, y - c + 5) > r && hatch(x, y, 0.4, 4) ? GOLD : CREAM));
     if (!off) o.edge(INK, 2); s.stamp(o); if (id && state !== 'empty') bigIcon(s, id, Math.round((n - 40) / 2), Math.round((n - 40) / 2), off ? VERDI : INK, off ? INK : on ? GOLD : CREAM); if (on) s.edge(INK, 1);
