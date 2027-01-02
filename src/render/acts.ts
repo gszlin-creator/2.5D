@@ -66,7 +66,7 @@ export const ACTS: Record<SkillId, Act> = {
   ringer: { pose: [['set', 0, 0.9]], hit: 0.7, end: 0.9 },
   miracle: { pose: [['stand', 0, 0.3]], hit: 0.1, end: 0.3 },
   bigger: { pose: [['pump', 0, 0.8], ['stand', 0.8, 1.9]], hit: 1.55, end: 1.9 },
-  jackpot: { pose: [['haul', 0, 0.5], ['cut', 0.5, 0.8], ['stand', 0.8, 1.6]], hit: 1.4, end: 1.6 },
+  jackpot: { pose: [['haul', 0, 0.3], ['pat', 0.3, 0.82], ['stand', 0.82, 1.6]], hit: 1.4, end: 1.6 },
 };
 export const ANSWERS: readonly string[] = ['sand', 'guard', 'lean', 'drink'];
 /** The strokes of the bellows, as he pulls and as the wind leaves. */
