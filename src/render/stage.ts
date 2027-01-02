@@ -79,7 +79,7 @@ const SHOTS = {
 } as const;
 
 const MAX = 700;
-const FIRE: readonly string[] = ['kindle', 'coals', 'gale'];
+const FIRE: readonly string[] = ['kindle', 'coals', 'gale', 'pepper'];
 /** Events that are the outcome of a skill. */
 const AFTER = new Set<Event['t']>(['kill', 'heal', 'stagger', 'broken', 'learn', 'thing', 'mark', 'level', 'deeper', 'bossReady', 'walk', 'spawn']);
 /** Things to be told that a win brings with it. */
@@ -480,8 +480,10 @@ export class Stage {
       // on slow frames the rules run ahead of the picture: the last foe falls before the next arrives, or its end is put down to the new one
       case 'spawn': this.fell(); this.ending = null; this.payoff.stow(); this.met++; this.walking = false; this.spawn(e.id); this.play('startle', 0.42); if (this.handing) { this.handing = false; this.later(0.2, () => { if (!this.foe) return; const p = this.foeAt, from = this.heroAt; from.y += 1; const m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.trail(from, m, EMBER, { time: 0.25, fat: true }); this.later(0.25, () => { this.art.blaze(m, 0.9, 18, 0.5); this.art.ring(p, EMBER, 26, 5, 0.45); this.pulse(m, 0xff6018, 16); cue('coals'); }); }); } if (this.met2) { this.met2 = false; this.later(0.25, () => { if (!this.foe) return; const p = this.foeAt, m = p.clone(); m.y += Math.min(2.4, this.foe.tall) * 0.5; this.art.star(m, 0.9, GOLD, 0.14); this.art.shards(m, 14, 3.5, 0.05, BONE, { g: 8, life: 0.8 }); this.art.dust(p, 12, 3, 0.22, DUST, 0.8); this.shake = Math.max(this.shake, 0.5); cue('bonk'); }); } break;
       case 'grew': this.found.event(e); break;
+      case 'coin': this.found.event(e); cue('coins', { vol: 0.35 }); break;
+      case 'risen': this.found.event(e); cue('rise'); this.later(0.9, () => this.number('I got bored.', 'heal', this.heroAt, 2)); break;
       case 'swing': {
-        if (e.twin) this.twin = 0.22; // seeing double: for a moment there are two of him
+        if (e.twin) this.twin = 0.4; // seeing double: for the length of the swing there are two of him
         // cleaver, fist, boot, and now and then whatever comes out of the sack first
         if (this.busy()) { this.graze(e.amount, e.crit); break; }
         const move = this.move; this.blow++;
@@ -535,7 +537,7 @@ export class Stage {
     this.raw = { burn: !!e && e.burn > 0, slow: !!e && e.slow > 0 }; this.kept.nails = e?.nails ?? 0; this.kept.rat = (f?.rat ?? 0) > 0; const coming = (id: SkillId) => this.acts.some((a) => !a.shown && a.id === id); this.kept.glue = (e?.glue ?? 0) > 0 && !coming('glue'); this.kept.eggs = (e?.eggs ?? 0) > 0 && !coming('eggs');
     // the second of a Wrong Bottle is thrown as well, in time to land when the rules say it does
     const second = f?.second; if (!second || second.left > 0.4) this.lobbed = false; else if (!this.lobbed) { this.lobbed = true; this.toss('bottle', second.left, 0.9, 1); if (!this.busy()) this.play('fling', 0.45); }
-    this.kept.smoke = this.smoked && (e?.miss ?? 0) > 0; if (!this.kept.smoke) this.smoked = false; this.kept.alight = (f?.alight ?? 0) > 0 && !coming('alight'); if (s.handed) this.handing = true; this.found.state = { seed: e?.seed ? e.seed.size : -1, ringer: f?.ringer ?? 0, double: (f?.double ?? 0) > 0 };
+    this.kept.smoke = this.smoked && (e?.miss ?? 0) > 0; if (!this.kept.smoke) this.smoked = false; this.kept.alight = (f?.alight ?? 0) > 0 && !coming('alight'); if (s.handed) this.handing = true; this.found.state = { seed: e?.seed ? e.seed.size : -1, ringer: f?.ringer ?? 0, double: (f?.double ?? 0) > 0, plate: f?.plate ? f.plate.coins : -1, reels: e ? +(e.burn > 0) + +(e.slow > 0) + +(e.stagger > 0) : 0, roof: !!e?.roof, hands: e && e.slow > 0 ? e.hands ?? 0 : 0 };
     this.kept.boil = f?.slots.some((x) => x?.skill === 'kettle') ? Math.min(1, (f.kettle ?? 0) / KETTLE.full) : -1; this.drank = f?.bottle;
     // a foe does not catch before the bottle arrives, nor go out before the bellows are done with it
     const fire = this.acts.find((a) => !a.shown && FIRE.includes(a.id)), jaws = this.acts.find((a) => !a.shown && a.id === 'frost'), dig = this.acts.find((a) => !a.shown && a.id === 'grave');
@@ -665,6 +667,27 @@ export class Stage {
   /** The weapon he has left standing in the foe, if any. Safe to call every frame. */
   lodge(hand: WeaponId | null) { this.left = hand; }
   /** What he holds. Safe to call every frame. */
+  /** Where something can be planted on the foe: the highest place near its middle, found once among a few of its corners and followed as it moves. */
+  private crown() {
+    const f = this.foe, at = this.mark; if (!f) return at; let top = this.tops.get(f);
+    if (!top) {
+      f.mesh.updateMatrixWorld(true); const v = new THREE.Vector3(), mid = at.clone().sub(this.foeAt).add(f.mesh.position), spot = mid.clone().setY(at.y + f.tall * 0.8); let on: THREE.Object3D = f.mesh, best = -Infinity, n = 0, skin = false; f.mesh.traverse((o) => { skin ||= o instanceof THREE.SkinnedMesh && !o.userData.ink; });
+      f.mesh.traverseVisible((o) => {
+        // not its flies, nor what it carries
+        if (!(o instanceof THREE.Mesh) || o.userData.ink || (skin && !(o instanceof THREE.SkinnedMesh))) return; const count = o.geometry.attributes.position.count, skip = Math.max(1, Math.floor(count / 1500));
+        for (let i = 0; i < count; i += skip) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const off = Math.hypot(v.x - mid.x, v.z - mid.z), k = v.y - off * 0.8; if (off < 0.7 && k > best) { best = k; on = o; n = i; spot.copy(v); } }
+      });
+      // whatever it is on carries it: in a body all of one skin, the bone that pulls hardest there
+      if (on instanceof THREE.SkinnedMesh) { const g = on.geometry.attributes; let b = 0; for (let i = 1; i < 4; i++) if (g.skinWeight.getComponent(n, i) > g.skinWeight.getComponent(n, b)) b = i; on = on.skeleton.bones[g.skinIndex.getComponent(n, b)] ?? on; }
+      top = { on, at: on.worldToLocal(spot) }; this.tops.set(f, top);
+    }
+    return top.on.localToWorld(top.at.clone());
+  }
+  /** The bad mushroom: a second him, a step nearer the foe, doing what he does. */
+  private double(facing: number, pose: Pose) {
+    const on = this.twin > 0; if (!on && !this.ghost) return; const g = this.ghost ??= (() => { const f = new Figure(goblin()); f.hold(this.hand); f.u.tint.value.setRGB(0.85, 0.7, 1.15); this.scene.add(f.mesh); return f; })();
+    g.mesh.visible = on; if (!on) return; if (this.worn && this.ghostWorn !== this.worn) { this.ghostWorn = this.worn; g.wear(this.looks); g.hold(this.hand); } const h = this.hero.mesh; g.mesh.position.copy(h.position); g.mesh.position.x += this.dir.x * 0.95; g.mesh.position.z += this.dir.y * 0.95 + 0.35; g.mesh.scale.copy(h.scale); g.mesh.rotation.copy(h.rotation); g.pose(facing, pose);
+  }
   arm(hand: ArmId | 'fists') { if (hand !== this.hand) { this.hand = hand; this.hero.hold(hand); } }
   private looks: Looks = {}; private worn = '';
   /** What his gear has earned him and the clothes he has on, shown on him. Safe to call every frame: new clothes go on once they have been fetched. True when it has changed, and then he makes a moment of it, unless he has only just arrived. */
@@ -743,7 +766,7 @@ export class Stage {
   }
   private landed: THREE.Vector3 | null = null; private top = 0.6;
   /** The skills found in the depths draw themselves, with what the stage lends them. */
-  private found = new Found(this.scene, { art: this.art, later: (t, f) => this.later(t, f), hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, dir: () => this.dir, yaw: () => this.yaw, shake: (n) => { this.shake = Math.max(this.shake, n); }, pulse: (p, c, k) => this.pulse(p, c, k) }); private twin = 0;
+  private found = new Found(this.scene, { art: this.art, later: (t, f) => this.later(t, f), hero: () => this.heroAt, foe: () => this.mark, tall: () => this.foe?.tall ?? 1.5, crown: () => this.crown(), dir: () => this.dir, yaw: () => this.yaw, shake: (n) => { this.shake = Math.max(this.shake, n); }, lunge: () => { this.lunge = 1; this.leap = 1; }, play: (n, t) => this.play(n, t, true), pulse: (p, c, k) => this.pulse(p, c, k) }); private twin = 0; private tops = new WeakMap<object, { on: THREE.Object3D; at: THREE.Vector3 }>(); private ghost: Figure | null = null; private ghostWorn = '';
   /** Throw something from the sack at the foe. */
   private toss(id: Prop, time: number, arc: number, n = 0, at?: THREE.Vector3) {
     const from = this.heroAt, to = at ?? this.mark; from.y += 1.25 * this.high; from.x += this.dir.x * 0.25; from.z += this.dir.y * 0.25; if (!at) to.y += id === 'trap' ? 0.05 : Math.min(1.1, (this.foe?.tall ?? 1.5) * 0.45);
@@ -1018,7 +1041,7 @@ export class Stage {
     // he swells past his size and settles; and the bigger he is, the further back he has to stand to reach the same foe
     { const a = Math.min(1, (t - this.turned) / 0.6), e = 1 - Math.exp(-6 * a) * Math.cos(9 * a); hero.mesh.scale.setScalar(a < 1 ? this.was + (1 - this.was) * e : 1); if (foe || this.ending) reach -= this.shape ? (FORMS[this.shape].tall - 1.58) * 0.42 : 0; }
     hero.mesh.position.set(at.x + this.dir.x * reach, at.y + (site ? 0 : this.ringX !== null && Math.abs(at.x - this.ringX) < 4.3 ? 0.12 : 0.02), at.z + this.dir.y * reach);
-    if (this.twin > 0) { this.twin -= dt; const o = Math.floor(t * 30) % 2 ? 0.34 : -0.34; hero.mesh.position.x += this.dir.x * o; hero.mesh.position.z += this.dir.y * o; }
+    hero.mesh.position.y -= this.found.down; this.twin -= dt;
     if (this.feat?.id === 'sit' && foe) {
       // over he goes, round to face us, and down. Too big to sit on, and he sits on its foot
       const k = (t - this.feat.from) / this.feat.act.end, s = seated(k), small = foe.tall < 2.4, full = small ? this.gap : this.gap * 0.62, on = reach + (full - reach) * s.on; bow = s.turn;
@@ -1029,7 +1052,7 @@ export class Stage {
     // Redrawn at the pace of hand-made animation: it reads as pixel art and costs a fraction.
     const beat = Math.floor(t * 13), draw = beat !== this.drawn, step = Math.floor(t * 26); this.drawn = beat;
     // he is on screen the whole time and moves the most, so he gets twice the drawings
-    if (step !== this.stepped) { this.stepped = step; const glee = t - this.won < 1.6 ? 1 : 0, pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0, look: site ? 0 : Math.sin(this.yaw - facing) * (glee ? 1.2 : 0.9), glee }; hero.pose(facing, pose); }
+    if (step !== this.stepped) { this.stepped = step; const glee = t - this.won < 1.6 ? 1 : 0, pose: Pose = { t, anim: an, k: skill ? skill.k : acting ? (t - this.anim.from) / (this.anim.until - this.anim.from) : site ? stroke : 0, walk: this.legs, windup: 0, stun: 0, attack: 0, look: site ? 0 : Math.sin(this.yaw - facing) * (glee ? 1.2 : 0.9), glee }; hero.pose(facing, pose); this.double(facing, pose); }
 
     if (this.loud && this.shape && Math.random() < dt * 34) { const q = hero.mesh.position.clone(), a = Math.random() * 6.28, r = FORMS[this.shape].size * 0.35; q.x += Math.cos(a) * r; q.z += Math.sin(a) * r; q.y += Math.random() * FORMS[this.shape].tall * 0.8; this.art.ember(q, 0, 1.4, 0, EMBER, 2.6, 0.8); }
     // and he glows, on and off, like something in a grate
