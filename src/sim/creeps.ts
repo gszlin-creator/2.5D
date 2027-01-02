@@ -1,14 +1,14 @@
 import { FOES, type RegionId, TICK } from './data';
 import type { Enemy, Event, Fighter, State } from './engine';
 
-/* Harder creeps, on trial: nothing here is live until George has chosen. Every number for it is in CREEPS, so that one line changes it.
+/* Harder creeps. George chose the gentler of two versions, 2 Jan 2027. Every number for it is in CREEPS, so that one line changes it.
    A creep has more health, softer blows and pays more, a depth asks fewer wins, and from a depth on every creep of a place shares one trait. Bosses are left alone. */
 
 export type Trait = 'armoured' | 'damp' | 'slippery' | 'nasty';
 export const CREEPS = {
   /** Set to false and creeps are as they were in 0.43, wins per depth included. */
   on: true,
-  hp: 2, dmg: 0.7, reward: 1.8,
+  hp: 1.5, dmg: 0.7, reward: 1.4,
   /** Wins to clear a depth: depths 1 to 5, 6 to 10, 11 to 15, and deeper. */
   wins: [3, 5, 8, 10], was: [5, 10, 15, 20],
   /** The depth traits start at, and which one each place has. */
