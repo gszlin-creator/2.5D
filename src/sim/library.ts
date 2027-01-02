@@ -29,8 +29,8 @@ Bite|bite|foe|Blocked Drain||burn|3:2|Heals half the damage it does. Twice that 
 Hold My Drink|drink|deed|Won a fight on his last tenth of health|low||3:1|Takes the next hit in full, then pays back double what it cost him.|Careful. It is nearly full.
 The Five Slaps|slaps|deed|Doctor Marrow’s manual||wait|2:1|Each use is the next slap in the set, and the fifth is enormous. A big move from the foe starts him over.|Page six is missing.
 Standing Very Still|still|tree||sharp||2:0|Does nothing for 3 seconds. The next skill then happens twice, unless it is a block.|This is the difficult part.
-Run-Up|gale|tree|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
-Next, Please|boss|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
+Run-Up|run|depth|||trap,stagger|1:1|Hits harder the longer the foe has been trapped or staggered.|Bit further. Bit further.
+Next, Please|next|deed|Finished ten foes with Headbutt|stagger||1:4|A finishing charge knocks the body into the next foe, which starts hurt and staggered.|Form a queue.`,
   armed: `
 Rusty Nail|nail|always|Born with it|sharp|||A quick weak jab that leaves a nail in, up to five. The next Headbutt or heavy hit drives them all in.|Free with every plank.
 Pot Lid|guard|always||stagger|||Blocks for a moment. Block a red cast to stagger the foe.|Dented by experts.
@@ -44,10 +44,10 @@ Round and Round|spin|tree||||2:3|Spins, and every turn hits harder. Then he is d
 It’s Stuck|stuck|deed|Hit a foe in a shell ten times|sharp||2:4|Leaves his weapon in the foe for 6 seconds. No swings, but his other skills hit half as hard again. Then he wrenches it out.|It was like that when I got here.`,
   alchemy: `
 Lit Bottle|kindle|always||burn|||Throws burning lamp oil. The foe burns for 6 seconds.
-Glue Pot|sand|tree||trap||1:1|Holds the foe. The next hit sticks, and lands again when the glue gives.|Do not touch your face.
-Bad Eggs|puffed|foe|Beat The Canary twenty times|wait|burn|1:3|Slows the wind-up of a big move. On a burning foe they go off.|Laid some time ago.
-Wrong Bottle|kindle|deed|Threw three kinds in one fight|||1:4|Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.|They all had labels once.
-Swig|snack|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
+Glue Pot|glue|tree||trap||1:1|Holds the foe. The next hit sticks, and lands again when the glue gives.|Do not touch your face.
+Bad Eggs|eggs|foe|Beat The Canary twenty times|wait|burn|1:3|Slows the wind-up of a big move. On a burning foe they go off.|Laid some time ago.
+Wrong Bottle|wrong|deed|Threw three kinds in one fight|||1:4|Throws whatever comes to hand, then something else a second later. It could be any bottle there is, even one he cannot make yet.|They all had labels once.
+Swig|swig|deed|Threw fifty bottles|||2:1|Drinks whatever he threw last. Fire: he breathes it. Glue: nothing can knock him about. Eggs: a burp that staggers.|Waste not.`,
   tinker: `
 Patched Bellows|gale|depth|||burn||Bursts any burn into one big flare.
 Jaw Trap|frost|depth||trap|||Traps the foe for 5 seconds. Everything it does is 40% slower.
@@ -55,8 +55,8 @@ Sharpen|sharpen|boss|The Sexton|sharp||2:1|The next skill that does damage hits 
 Rummage|rummage|boss|The Undertow|quick||2:2|Turns out the sack. The other skills are ready 6 seconds sooner.
 Wind-Up Rat|rat|always|Born with it||quick||Gnaws at the foe until it winds down. Every other skill he uses winds it up again.|I did not build in the biting.
 Tripwire|wire|tree||stagger||1:1|Set in advance. When the foe starts a big move, it stops the move and staggers.|Watch your step. Or do not.
-Kettle|puffed|tree|||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
-Loose Screw|sharpen|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
+Kettle|kettle|deed|Cooked ten suppers||burn|0:2|Left to boil, and the longer it is left the bigger the bang. It boils twice as fast if the foe is on fire.|Nearly ready.
+Loose Screw|screw|deed|Had two contraptions out at once|||0:3|Kicks whatever he has built, and it goes off all at once.|It needed a firm hand.`,
   mend: `
 Quick Stitches|snack|depth|||||Heals a fifth of his health.`,
   hob: ``,
@@ -93,7 +93,7 @@ export const leaves = (p: Page): Seal[] => seals(p.gives), wants = (p: Page): Se
 /** The cast it stops, by the colour the foe shows. */
 export const stops = (p: Page): 'red' | 'violet' | null => (/violet cast/.test(p.text) ? 'violet' : /red cast|big move, it stops/.test(p.text) ? 'red' : null);
 /** Where the rule of thumb below is wrong. */
-const KIND: Record<string, Kind> = { 'low-blow': 'payoff', souvenir: 'payoff', bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
+const KIND: Record<string, Kind> = { 'low-blow': 'payoff', souvenir: 'payoff', 'run-up': 'payoff', 'next-please': 'payoff', kettle: 'payoff', 'loose-screw': 'payoff', bite: 'keep', 'hold-my-drink': 'answer', tripwire: 'answer', 'hot-coals': 'payoff', 'it-s-stuck': 'setup', 'wind-up-rat': 'keep', swig: 'keep', 'jaw-trap': 'setup' };
 export const kindOf = (p: Page): Kind => KIND[p.id] ?? (SKILLS[p.skill].rules.includes('counter') ? 'answer' : wants(p).length ? 'payoff' : leaves(p).length ? 'setup' : SKILLS[p.skill].power === 'none' ? 'keep' : 'payoff');
 /** Who among a set of skills meets a seal on this one: those that want what it leaves, or leave what it wants. */
 export const meets = (p: Page, t: Seal, way: 'leaves' | 'wants', among: (string | null)[]) => among.filter((k): k is string => !!k && k !== p.id && !!PAGE[k]).map((k) => PAGE[k]).filter((q) => (way === 'leaves' ? wants(q) : leaves(q)).includes(t));
