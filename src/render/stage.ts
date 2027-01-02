@@ -197,7 +197,7 @@ export class Stage {
   async light() {
     const { shaders } = this, id = this.foe || this.job ? null : this.soon[0]; if (id) { const b = this.solids.get(id) ?? this.body(id); b.ahead(Infinity); shaders.ask(under([b.mesh]), this.cam, this.scene); } // the first foe is seconds away
     // and so may be whatever his four bring out
-    await here(broughtBy(this.four)); for (let g = this.found.prepare(this.four, Infinity); g !== false; g = this.found.prepare(this.four, Infinity)) if (g) shaders.ask(under([g]), this.cam, this.scene);
+    await here(broughtBy(this.four)); for (let g = this.found.prepare(this.four, Infinity, 3); g !== false; g = this.found.prepare(this.four, Infinity, 3)) if (g) shaders.ask(under([g]), this.cam, this.scene);
     if (this.four.includes('shroom')) shaders.ask(under([this.second().mesh]), this.cam, this.scene);
     this.studio.ahead(shaders); shaders.ask(under([this.scene], this.away(this.site)), this.cam, this.scene); await shaders.done(); this.coat();
   }
