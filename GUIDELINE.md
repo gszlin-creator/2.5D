@@ -53,6 +53,7 @@ A new piece goes into `src/ui/book/` and into this table. Do not write it inside
 - **Room for a thumb.** Anything pressed is at least 44 points high. Nothing important sits under the bottom row.
 - **Movement says where things are.** Opening a menu, its cards unroll one after another. Going deeper zooms into what was pressed, going back zooms out of it (`plunge`). What is newly his is stamped. Nothing moves for longer than about a third of a second apart from the first unrolling, and all of it is off when the device asks for less motion.
 - **The world stays in view.** Menus are quiet. Grandeur is for bosses arriving, new places and finishers.
+- **The fight shows the set-up.** A skill's plate and a foe's seals look the same in a fight as in the cabinet, a skill's picture is never hidden by a number, and an ordinary foe's name stays small. Nothing lies across the Merchant and the foe at any size.
 
 ### A new page, step by step
 

@@ -20,6 +20,7 @@ import { Sack } from './sack';
 import { Seeker } from './seek';
 import type { To } from '../sim/seek';
 import { look, place } from './look';
+import { sealsOn, tellFoe, tellSkill } from './look/tells';
 import { overture } from './card';
 import { setMug } from './look/mono';
 import { Sheet } from './look/dots';
@@ -375,7 +376,7 @@ export class Panel {
   /** Per-frame readouts: text and widths only. */
   /** owed: damage and healing the rules have settled but the eye has not seen land yet. */
   frame(owed = { foe: 0, hero: 0, dying: false, bill: false }) {
-    const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s), life = Math.max(0, f.hp - owed.hero);
+    const s = this.get(), f = s.party[0], e = s.enemy, full = maxHp(s), life = Math.max(0, f.hp - owed.hero), on = sealsOn(s);
     const w = (id: string, k: number) => { $(id).style.width = `${Math.max(0, Math.min(1, k)) * 100}%`; };
     const txt = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.textContent = v; }, title = (id: string, v: string) => { const n = $(id); if (n.textContent !== v) n.innerHTML = lockup(v); };
     // in fortieths, so the slats are redrawn when a splinter flies and not sixty times a second
@@ -402,7 +403,7 @@ export class Panel {
     if (e && !owed.dying) {
       const spec = FOES[e.id], c = e.cast ? spec.casts[e.cast.i] : null;
       title('foeName', spec.name); w('foeHp', (Math.max(0, e.hp) + owed.foe) / e.maxHp); const trick = spec.trick?.[+(spec.hoard ? e.stagger > 0 : e.burn > 0)]; txt('foeNote', trick ?? NOTES[e.id][s.beaten?.[e.id] ? 1 : 0]); $('foeNote').classList.toggle('trick', !!trick);
-      $('foe').classList.toggle('long', spec.name.length > 13);
+      $('foe').classList.toggle('long', spec.name.length > 13); tellFoe($('foe'), s, on);
       if (c) {
         const heavy = c.kind === 'heavy', bar = $('castbar'), fill = heavy ? 'var(--red)' : 'var(--violet)', skill = f.slots.find((x, i) => x && STOPS_A[x.skill] === c.kind && slotOpen(s, i) && heldFor(s, x.skill))?.skill;
         title('castName', c.name); bar.classList.toggle('long', c.name.length > 9); w('castFill', e.cast!.left / c.time);
@@ -433,7 +434,7 @@ export class Panel {
       if (i && id) { const cd = `${Math.round((1 - left / Math.max(0.1, full)) * 17) / 17}`; if (d.root.dataset.cd !== cd) { d.root.dataset.cd = cd; d.root.style.setProperty('--cd', cd); } }
       const n = !id ? '+' : !i ? (form ? `${Math.ceil(f.turned!)}` : '') : open || idle ? '' : `${Math.ceil(left)}`; if (d.num.textContent !== n) d.num.textContent = n;
       const c = casting, answer = !!c && !!id && open && !!i && ((!m && STOPS_A[id as SkillId] === c.kind) || (m === 'belly' && c.kind === 'heavy') || m === 'lift'), full100 = !i && !form && (f.fury ?? 0) >= 100;
-      const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}`;
+      const cls = `skill${i ? '' : ' lamp'}${id ? idle ? ' cool idle' : open ? '' : ' cool' : ' shut'}${f.casting && f.casting.id === id ? ' cast' : ''}${i && id && (f.queued === id || f.told === id) || full100 ? ' queued' : ''}${answer ? ` answer ${c!.kind}` : ''}${x ? tellSkill(s, x.skill, on) : ''}`;
       if (d.root.className !== cls) d.root.className = cls;
     });
     const row = $('gifts'), none = !!form; if (row.classList.contains('away') !== none) row.classList.toggle('away', none);

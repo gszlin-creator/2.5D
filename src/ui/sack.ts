@@ -1,5 +1,5 @@
 import './sack.css';
-import { FOES, JOBS, JOBS_LEVEL, REGIONS, WEAPONS, type WeaponId } from '../sim/data';
+import { FOES, JOBS, JOBS_LEVEL, REGIONS, WEAPONS, type FoeId, type WeaponId } from '../sim/data';
 import { type State, keepFor, wear } from '../sim/engine';
 import { foesAt, openTo } from '../sim/depth';
 import { GRIP_NAMES, ITEMS, ITEM_IDS, type Item, type ItemId, type Place, SPOTS4, type Spot, USES, placeOfSpot, putOn } from '../sim/hoard';
@@ -146,7 +146,7 @@ export class Sack {
   private left(b: HTMLElement, s: State) {
     b.append(front('Sack', 'Not mine yet. Each thing comes from one place only: a shop, a foe, a boss or a job.', 'sack')); 
     for (const r of openTo(s)) {
-      const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && (r.boss === ITEMS[id].foe || foesAt(r).includes(ITEMS[id].foe!)))), has = all.filter((id) => s.things!.includes(id)), e = make(`<section class="k-land">${bar(has.length / all.length)}</section>`); e.prepend(head(r.name, `${has.length} of ${all.length}`));
+      const all = ITEM_IDS.filter((id) => ITEMS[id].land === r.id || (ITEMS[id].foe && homeOf(ITEMS[id].foe!) === r.id)), has = all.filter((id) => s.things!.includes(id)), e = make(`<section class="k-land">${bar(has.length / all.length)}</section>`); e.prepend(head(r.name, `${has.length} of ${all.length}`));
       const g = make('<ul class="k-stamps"></ul>'); for (const id of [...has, ...all.filter((x) => !has.includes(x))]) { const k = ITEMS[id], own = has.includes(id); g.append(make(`<li class="bk-tile${own ? ' has' : ''}">${pic(own ? id : null)}<span>${own ? k.name : k.foe ? `Beat ${k.wins ? `${k.wins} of ` : ''}${FOES[k.foe].name.replace('The ', 'the ')}` : 'Not yet'}</span></li>`)); }
       e.append(g); b.append(e);
     }
@@ -156,4 +156,6 @@ export class Sack {
   }
 }
 const gold = (n: number) => (n < 1e5 ? n.toLocaleString('en-GB') : n < 1e6 ? `${Math.round(n / 1000)}k` : `${n / 1e6}m`);
+/** The one place a foe's thing is listed under: the first it lives in, however many it turns up in later. */
+const homeOf = (foe: FoeId) => REGIONS.find((r) => r.boss === foe || foesAt(r).includes(foe))?.id;
 function whence(k: Item) { return k.price ? `Bought from ${KEEPERS[sellerOf(k.id)!].replace('The ', 'the ')} in Gloomreach` : k.foe ? (k.wins ? `${k.wins} wins over ${FOES[k.foe].name.replace('The ', 'the ')}` : `The first win over ${FOES[k.foe].name.replace('The ', 'the ')}`) : k.job ? JOBS[k.job].name : k.land ? REGIONS.find((r) => r.id === k.land)!.name : 'He has always had it'; }
