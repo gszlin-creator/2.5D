@@ -10,6 +10,7 @@ import { type ArmId, rack, WHET } from './arms';
 import { GATHERS } from './goblin-gather';
 import { longbow } from './longbow';
 import { trim } from './goblin-trim';
+import { charms } from './charms';
 import { closet } from './wardrobe';
 import type { Ink } from './ink';
 import { EDGE, type Kit, poser, STONE } from './goblin-moves';
@@ -79,7 +80,7 @@ function flesh(b: Bones) {
 }
 
 /** The tools of his trades. They live in the sack and come out for one job each, sized to be told apart at sprite size. */
-export function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet'> {
+export function tools(b: Bones, blade: Joint): Omit<Kit, 'bulk' | 'edge' | 'whet' | 'odd'> {
   const { slots } = b, U = 1 / SIZE, iron = mat('5c6068', 4), brass = mat('c8923c', 4), wood = mat('6a4a30', 9), rag = mat('9a8c6c', 3), ivory = mat('e8dcc0');
   const left = (at: [number, number, number], size = 1) => { const j = b.L.hand.joint(at); j.scale.setScalar(size * U); return j; }, right = (size = 1) => { const j = slots.gripR.joint([0, 0, 0]); j.scale.setScalar(size * U); return j; };
   const flask = bottle(left([0, -0.12, 0.08], 1.15)), jaws = left([0, -0.24, 0.1], 0.95); trap(jaws);
@@ -115,15 +116,15 @@ const FIRST: Required<Omit<Outfit, 'looks'>> = { weapon: 'cleaver', bag: 'sack',
 
 /** bare: nothing on him at all, for looking at. */
 export function goblin(wearing: Outfit | 'bare' = {}): Model & { bones: Bones; kit: Kit; /** paint: what he is painted with, once he has been baked. */ wear(got: Looks, paint?: THREE.Material): void; extra: ReturnType<typeof trim> | null } {
-  const b = skeleton(), clothes = closet(b), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
+  const b = skeleton(), clothes = closet(b), odd = charms(b), blade = b.slots.gripR.joint([0, 0, 0]); let bulk: Bar[] = [];
   flesh(b); (b.root.userData.clay as Clay).build(hide, 'goblin'); b.root.userData.clay = undefined;
   // black lines between his parts, but none inside his face
   b.root.userData.ink = { wide: 0.012, not: new Set([b.mouth, b.grin, b.plain, ...b.eyes.flatMap((e) => [e.look, e.brow])]) } satisfies Ink;
   const arms = wearing === 'bare' ? null : rack(blade, [b.L.hand, b.R.hand]), extra = wearing === 'bare' ? null : trim(b, wearing.looks); let first: ArmId | 'fists' = 'cleaver';
   if (wearing !== 'bare') { const g = { ...FIRST, ...wearing }; first = g.weapon; rags(b); clothes(g.set); bulk = [...BAGS[g.bag](b), ...arms!.bars]; }
-  const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver };
+  const edges = new Map(arms?.all.map(({ id, on }) => [id as string, edge(on)])), kit: Kit = { ...tools(b, blade), bulk, edge: edge(blade), whet: WHET.cleaver, odd };
   const hold = (id: string) => { arms?.hold(id); kit.edge = edges.get(id) ?? kit.edge; kit.whet = WHET[id as keyof typeof WHET] ?? kit.whet; }; hold(first); b.root.scale.setScalar(SIZE);
   // the gold on his shoulders was made for the red coat, and nothing else he owns will be seen with it
-  const wear = (got: Looks, paint?: THREE.Material) => { const set = got.set === undefined ? 'merchant' : got.set; extra?.wear(set === 'merchant' ? got : { ...got, coat: 0 }); clothes(set, paint); }; if (wearing !== 'bare' && wearing.looks) wear({ ...wearing.looks, set: wearing.set });
+  const wear = (got: Looks, paint?: THREE.Material) => { const set = got.set === undefined ? 'merchant' : got.set; extra?.wear(set === 'merchant' ? got : { ...got, coat: 0 }); clothes(set, paint); if (wearing !== 'bare') odd.pack(got.packed ?? [], paint); }; if (wearing !== 'bare' && wearing.looks) wear({ ...wearing.looks, set: wearing.set });
   return { root: b.root, w: 3.3, h: 2.95, foe: true, hold, wear, extra, bones: b, kit, pose: poser(b, kit, GATHERS) };
 }

@@ -16,7 +16,7 @@ export const SYSTEMS = [
   ['Gloomreach and errands', /^src\/(stroll\/|sim\/errands\.ts)/],
   ['Fight rules and balance', /^src\/(sim\/|carry\.ts)/],
   ['Sound', /^(src\/sound\/|public\/sound\/|src\/ui\/ears\.ts)/],
-  ['Goblin and forms', /^src\/render\/(goblin|arms|bak(e|ing)\.ts)|^src\/skins/],
+  ['Goblin and forms', /^src\/render\/(goblin|arms|wardrobe|charms|gifts|bak(e|ing)\.ts)|^src\/skins/],
   ['Creeps and bosses', /^src\/render\/(frames\/|beasts|giants|garden|folk|form-bodies|limber|shovel)/],
   ['Effects and big moments', /^src\/(render\/(fx|acts|form-acts|payoff|spectacle|glints|dodge|loose)\.ts|ui\/numbers\.ts)/],
   ['Places, light and the lens', /^src\/render\//],

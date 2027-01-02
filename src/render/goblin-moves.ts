@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ACTS, STROKE } from './acts';
 import { dodger, type Bar } from './dodge';
+import type { Charms } from './charms';
 import { type Bones, FA, SH, type Side, SIZE, SOLE, TH, UA, type V } from './goblin-bones';
 import { limber } from './limber';
 import { bend, type Longbow } from './longbow';
@@ -48,7 +49,7 @@ export const REST: Stance = {
   handL: [0.37, 0.46, 0.2], handR: [-0.38, 0.43, 0.12], gripL: 0.35, gripR: 1.5, aim: [0.05, 0.1, 1], hold: 0, face: [0.05, 0, 0], jaw: 0.04, ears: 0, sack: [-0.28, 0, 0], lift: 0, on: 0, tip: 0, two: 0, haft: 0, slide: 0, chin: 0, hit: 0, cock: 0, poise: 0, draw: 0,
 };
 /** Up on his toes for a fight: one foot forward, the empty hand out in front to be hit first. */
-const ARMS_UP = new Set(['ready', 'cut', 'cutUp', 'jab', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'tantrum', 'down']);
+const ARMS_UP = new Set(['ready', 'cut', 'cutUp', 'jab', 'lob', 'lobJar', 'lobTrap', 'fling', 'hurl', 'tantrum', 'down', 'taper', 'chime']);
 const FIGHT: Stance = { ...REST, hip: [0, 0.435, -0.02], lean: 0.6, footL: [0.19, 0, 0.16], footR: [-0.19, 0, -0.14], heelR: 0.35, handL: [0.3, 0.7, 0.42], gripL: 0.8, handR: [-0.41, 0.5, 0.12], aim: [0.1, 0.45, 1] };
 /** A moment, given as what differs from standing ready. */
 export const F = (o: Partial<Stance>): Stance => ({ ...FIGHT, ...o });
@@ -134,8 +135,15 @@ export const EDGE = 48, STONE = 0.04;
 /** Down on his hunkers, work held up to his nose. */
 const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], footR: [-0.2, 0, 0.06], heelL: 0.25, heelR: 0.25, splay: 0.6, face: [0.2, 0, 0.08], jaw: 0.06, sack: [-0.42, 0, 0] });
 
+/** For the things his gear does (gifts.ts). */
+const EYED = F({ lean: 0.4, turn: -0.1, handL: [0.3, 0.86, 0.68], gripL: 1, face: [0.02, 0.12, 0.1], jaw: 0.1, ears: 0.08 }), SHOWN = F({ lean: 0.5, turn: -0.35, hip: [0, 0.45, 0.04], handL: [0.3, 0.98, 0.72], gripL: 1, face: [-0.05, 0.25, 0], jaw: 0.34, ears: -0.06 });
+const LIT = F({ lean: 0.36, turn: -0.2, handL: [0.26, 0.84, 0.66], gripL: 1, face: [0.02, 0.15, 0], jaw: 0.1 });
+const RUNG = (k: number) => F({ lean: 0.2, turn: 0.15 * k, roll: -0.06 * k, hip: [0, 0.48, -0.03], handL: [0.42 + 0.12 * k, 1.16, 0.42], gripL: 1.6, handR: [-0.46, 0.5, 0], face: [-0.1, 0, 0.08 * k], jaw: 0.35, ears: -0.08, sack: [-0.25, 0, 0.1 * k] });
+const WIDE = F({ lean: 0.36, hip: [0, 0.47, 0.04], handL: [0.56, 0.84, 0.44], handR: [-0.56, 0.74, 0.36], aim: [-0.7, 0.35, 0.8], gripL: 0.2, face: [-0.1, 0, 0], jaw: 0.4 }), HELD = F({ lean: 0.72, hip: [0, 0.44, 0.1], footL: [0.18, 0, 0.3], heelR: 0.6, handL: [0.2, 0.7, 0.72], handR: [-0.32, 0.58, 0.58], aim: [-0.3, 0.05, 1], gripL: 1, face: [0.1, 0.4, 0.15], jaw: 0.3 });
+const GOGGLED = F({ lean: 0.4, handL: [0.34, 0.98, 0.5], gripL: 1.2, face: [0.05, 0, 0], jaw: 0.1, ears: 0.05 }), PEERED = (tilt: number) => F({ lean: 0.8, hip: [0, 0.42, 0.06], handL: [0.42, 0.56, 0.4], face: [-0.05, 0, tilt], jaw: 0.3, ears: 0.05 });
+
 /** What he enjoys doing. */
-const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow', 'pluck', 'loose']);
+const LOUD = new Set(['cut', 'cutUp', 'jab', 'kick', 'butt', 'fling', 'hurl', 'haul', 'lob', 'lobJar', 'lobTrap', 'cast', 'pump', 'tantrum', 'hook', 'dust', 'bow', 'pluck', 'loose', 'taper', 'chime', 'hug', 'ogle']);
 /** How far through a plain blow it lands. The stage starts one early enough for that to be the moment the rules say it hit. */
 export const LANDS = 0.42;
 /** How close he has come to the foe, k of the way through a plain blow. */
@@ -167,11 +175,19 @@ const ONCE: Record<string, [number, Stance][]> = {
   hook: [[0, SAT], [0.3, PULL], [0.5, PULL], [1, SAT]],
 };
 ONCE.hurl = ONCE.fling;
+// the orb up to his eye, and then out at arm's length for them to look into
+ONCE.peer = [[0, FIGHT], [0.2, EYED], [0.38, EYED], [0.5, SHOWN], [0.82, SHOWN], [1, FIGHT]];
+// out in front where it can be seen alight, then over his shoulder and away like a bottle
+ONCE.taper = [[0, FIGHT], [0.12, LIT], [0.25, LIT], [0.35, OVER], [0.42, OVER], [0.55, LOOSE], [0.74, AFTER], [1, FIGHT]];
+// three swings of a bell over his head, wider each time
+ONCE.chime = [[0, FIGHT], [0.16, RUNG(-0.5)], [0.26, RUNG(0.6)], [0.38, RUNG(-0.7)], [0.48, RUNG(0.8)], [0.6, RUNG(-1)], [0.7, RUNG(1)], [0.88, RUNG(0.9)], [1, FIGHT]];
+ONCE.hug = [[0, LOW], [0.2, WIDE], [0.32, HELD], [0.44, { ...HELD, lean: 0.62 }], [0.56, HELD], [0.74, HELD], [1, FIGHT]];
+ONCE.ogle = [[0, FIGHT], [0.22, GOGGLED], [0.42, GOGGLED], [0.56, PEERED(0.1)], [0.85, PEERED(-0.1)], [1, FIGHT]];
 const lob = (go: number): [number, Stance][] => [[0, { ...FIGHT, handL: [0.47, 0.6, 0.42] }], [go * 0.28, ROUND], [go * 0.7, OVER], [go, OVER], [go + 0.13, LOOSE], [go + 0.32, AFTER], [1, FIGHT]];
 ONCE.lob = ONCE.lobJar = lob(0.42); ONCE.lobTrap = lob(0.6);
 
 /** What the moves need to know of the things in his hands. */
-export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; ladle: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; longbow: Longbow; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number] }
+export interface Kit { blade: Joint; lid: Joint; lamp: Joint; hung: Joint; flask: Joint; jaws: Joint; pot: Joint; bonce: Joint; stone: Joint; rod: Joint; pick: Joint; hammer: Joint; ladle: Joint; tongs: Joint; needle: Joint; scrap: Joint; thread: Joint; bellows: Joint; puff: Joint; boards: Joint[]; longbow: Longbow; /** What his ears must keep clear of on whatever bag he wears and whatever he holds. */ bulk: Bar[]; /** The working side of the weapon in his hand. */ edge: number[]; /** Where on it the whetstone starts and stops. */ whet: [number, number]; /** The oddities on his sack. */ odd?: Charms }
 
 const v4 = new THREE.Vector3(), v3 = new THREE.Vector3(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), FWD = new THREE.Vector3(0, 0, 1);
 
@@ -291,7 +307,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     const glee = Math.max(LOUD.has(anim) ? THREE.MathUtils.smoothstep(o.jaw, 0.1, 0.32) : 0, anim === 'hurt' || anim === 'down' ? 0 : p.glee ?? 0); glad = fresh ? glee : glad + (glee - glad) * (1 - Math.exp(-dt * 24));
     b.grin.visible = glad > 0.3; b.mouth.visible = !b.grin.visible; b.grin.scale.y = 0.4 + 0.6 * glad; jaw.rotation.set(o.jaw * 0.12 + glad * 0.14, 0, 0); b.grin.rotation.x = jaw.rotation.x;
     b.swing.rotation.set(...o.sack); const moving = anim === 'walk' || anim === 'scuttle'; b.lamp.rotation.set(0, 0, 0);
-    settle(t);
+    settle(t); kit?.odd?.dangle(t, walk, moving);
     legs(o);
     if (kit) show(kit, anim, k);
     root.updateMatrixWorld(true);
@@ -309,13 +325,15 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     lie(root, b.lamp, 0.12 * Math.sin(walk * 2 - 1.6) * (moving ? 1 : 0), 0, 0.05 * Math.sin(t * 1.7) + (moving ? 0.16 * Math.sin(walk - 1.4) : 0));
     // cloth hangs down whatever the hips are doing, and rides up over the thighs in front
     for (const f of b.flaps) { const q = Math.atan2(f.position.x / 0.14, f.position.z / 0.108); lie(root, f, -0.12 - 0.4 * Math.max(0, Math.cos(q)) * (Math.abs(q) > 0.3 ? 1 : 0.3) - (anim === 'fish' || anim === 'hook' ? 0.9 * Math.max(0, Math.cos(q)) : 0), q); }
+    // and whatever he holds up is held upright, a bell swinging with his arm
+    { const up = kit?.odd?.out; if (up) lie(root, up, anim === 'chime' ? (o.handL[0] - 0.42) * 7 : 0, 0, anim === 'chime' ? (0.42 - o.handL[0]) * 5 - 0.6 : 0); }
     if (kit) { steady(kit, anim); if (kit.longbow.bow.visible) bend(kit.longbow, b, o); }
     earL.rotation.set(0.1, 0.5, 0.16 + o.ears); earR.rotation.set(0.1, -0.5, -0.16 - o.ears); dodge?.(root);
   };
 
   /** Each tool is out of the sack only while it is wanted. */
   function show(g: Kit, anim: string, k: number) {
-    g.lid.visible = anim === 'guard'; g.flask.visible = (anim === 'lob' && k < 0.42) || (anim === 'swig' && k < 0.8); g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
+    g.odd?.show(anim, k); g.lid.visible = anim === 'guard'; g.flask.visible = (anim === 'lob' && k < 0.42) || (anim === 'swig' && k < 0.8); g.jaws.visible = anim === 'lobTrap' && k < 0.6; g.pot.visible = anim === 'lobJar' && k < 0.42; g.bonce.visible = anim === 'hurl' && k < 0.4;
     g.needle.visible = g.scrap.visible = g.thread.visible = anim === 'mend'; g.stone.visible = anim === 'hone'; g.bellows.visible = anim === 'pump'; g.rod.visible = anim === 'fish' || anim === 'hook'; g.pick.visible = anim === 'dig'; g.ladle.visible = anim === 'stir'; g.hammer.visible = g.tongs.visible = anim === 'hammer';
     const bow = anim === 'hunt' || anim === 'loose'; g.longbow.bow.visible = bow; for (const j of g.longbow.string) j.visible = bow; g.longbow.arrow.visible = anim === 'hunt';
     g.lamp.visible = anim === 'cast'; g.hung.visible = !g.lamp.visible; g.blade.visible = !(g.needle.visible || g.bellows.visible || g.rod.visible || g.pick.visible || g.hammer.visible || g.ladle.visible || bow || anim === 'forage' || anim === 'pluck' || anim === 'haul' || anim === 'dust' || anim === 'bow');
