@@ -93,7 +93,7 @@ function cheese(): Model {
 
 /** Dragon Fruit: exactly what it says. */
 function fruit(): Model {
-  const k = 0.92, b = L.dragon(R(), { size: k, heft: 4.5 }), c = new Clay(b.root, 0.042, 0.05), skin = stuff('b03868', 'hide', { under: 'd8c8b8' }), flesh_ = stuff('dcd0c0', 'hide'), frill = [stuff('b03868', 'hide'), stuff('8c9c3c', 'hide')], leaf = mat('7c9438', 1), seed = mat('1c141c');
+  const k = 0.92, b = L.dragon(R(), { size: k, heft: 4.5, ways: { neck: 0.95 } }), c = new Clay(b.root, 0.042, 0.05), skin = stuff('b03868', 'hide', { under: 'd8c8b8' }), flesh_ = stuff('dcd0c0', 'hide'), frill = [stuff('b03868', 'hide'), stuff('8c9c3c', 'hide')], leaf = mat('7c9438', 1), seed = mat('1c141c');
   const S = (a: P4[]) => a.map((q) => q.map((x) => x * k) as P4), back = S([[0, 0, -0.95, 0.34], [0, 0.0, -0.6, 0.52], [0, 0.0, 0, 0.62], [0, 0.04, 0.5, 0.56], [0, 0.18, 0.8, 0.36]]); c.run(b.trunk, skin, back, { k: 0.12 }).lump(b.trunk, flesh_, [0, -0.3, 0.2], [0.42, 0.34, 0.75], { k: 0.12 });
   const js = [b.chest, ...b.neck, b.head], nr = [0.36, 0.28, 0.21, 0.18, 0.16, 0.15]; chain(c, b.root, js, nr, skin); chain(c, b.root, [b.hips, ...b.tail], [0.34, 0.28, 0.21, 0.15, 0.11, 0.08, 0.05], skin);
   // the scales of it stand off and go green at the tips
@@ -106,13 +106,13 @@ function fruit(): Model {
   for (const l of [...b.fore, ...b.hind]) { limb(c, l, skin, 1); const f = l.foot; for (const x of [-1, 0, 1]) { c.run(l.end, skin, [[f.x, f.y + 0.08, f.z - 0.04, 0.09], [f.x + x * 0.1, f.y + 0.05, f.z + 0.12, 0.05]], { k: 0.04 }); tusk(l.end, [f.x + x * 0.1, f.y + 0.05, f.z + 0.12], [f.x + x * 0.13, f.y + 0.06, f.z + 0.2], [f.x + x * 0.14, f.y + 0.01, f.z + 0.27], 0.035, mat('8c9c3c', 8)); } }
   // leaves for wings
   for (const w of b.wings) { limb(c, w, stuff('6c7c34', 'hide'), 0.9); const { top, mid, end, tip } = w.limb, pts: V[] = [top, mid, end, tip]; for (let n = 1; n < 8; n++) { const u = n / 7 * 2.95, q = Math.floor(u), t = u - q, on = q === 0 ? w.up : q === 1 ? w.mid : w.end, a = pts[q], e = pts[q + 1], l: V = [(e[0] - a[0]) * t, (e[1] - a[1]) * t, (e[2] - a[2]) * t]; vane(on, l, [l[0] + 0.2 * w.s, l[1] - 0.45, l[2] - 1.15 + n * 0.08], 0.26, n % 2 ? leaf : mat('98a848', 1), mat('c0b868', 7), [w.s, 0.6, 0], 0.15); } }
-  // it spits its own pips, and for a huge blow it goes right round and brings the tail across him, then carries on round to the front
+  // it spits its own pips, which wait inside its head until then, and for a huge blow it goes right round and brings the tail across him, then carries on round to the front
   const pips = [0, 1, 2, 3, 4].map((i) => { const j = b.head.joint([0, -0.03, 0.5]); j.ball([0, 0, 0], [0.045, 0.04, 0.07], seed); return { j, i }; }); let was = 0, home = false, huge = false;
   return b.model({ w: 4.6, h: 3.6 }, ({ t, coil, hit, heavy, chan }) => {
     if (was < 0.02) huge = heavy > 0.85; if (hit > was + 1e-4) home = false; else if (hit < was - 1e-4) home = true; was = hit;
-    const k = hit * hit * (3 - 2 * hit), turn = huge ? (home ? 2 - k : k) * Math.PI * +(hit > 0) - coil * (1 - hit) * 0.24 : 0; b.root.rotation.y = turn;
-    b.tail.forEach((j: Joint, i: number) => { const u = huge ? hit : 0; j.rotation.x += u * (i < 2 ? 0.16 : -0.06); j.rotation.y = j.rotation.y * (1 - u) + heavy * coil * (1 - hit) * 0.14; });
-    pips.forEach(({ j, i }) => { const f = (t * 1.7 + i * 0.2) % 1; j.scale.setScalar(chan > 0.35 ? 1 : 0.001); j.position.set(Math.sin(i * 7) * 0.5 * f, -0.03 + Math.sin(i * 5) * 0.2 * f - f * f * 0.5, 0.5 + f * 2.2); });
+    const k = hit * hit * (3 - 2 * hit), turn = huge ? (home ? 2 - k : k) * Math.PI * +(hit > 0) - coil * (1 - hit) * 0.1 : 0; b.root.rotation.y = turn;
+    b.tail.forEach((j: Joint, i: number) => { const u = huge ? hit : 0; j.rotation.x += u * (i < 2 ? 0.16 : -0.06); j.rotation.y = j.rotation.y * (1 - u) + heavy * coil * (1 - hit) * 0.06; });
+    pips.forEach(({ j, i }) => { const f = (t * 1.7 + i * 0.2) % 1; if (chan < 0.35) { j.position.set(0, 0.06, 0.1); return; } j.position.set(Math.sin(i * 7) * 0.5 * f, -0.03 + Math.sin(i * 5) * 0.2 * f - f * f * 0.5, 0.5 + f * 2.2); });
   });
 }
 
