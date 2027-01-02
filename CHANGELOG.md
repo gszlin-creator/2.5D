@@ -13,6 +13,20 @@ Something new to play or look at takes the next number (0.15). A repair to the v
 - In Places, the four he fights in are headed "The Deeps".
 
 To try: fight in each place for a few seconds, then open Places. Look at Roads for the pictures and Foes for the portraits, on the Mac and on the Duo's outer screen. On the Mac, scroll any menu page and watch the tabs at the bottom.
+## 0.28 · Five new skills · 2 Jan 2027
+
+- Rusty Nail (Armed, his from the start): a quick jab that leaves a nail in the foe, up to five. Headbutt, Timber, Low Blow, Last Straw and Souvenir drive them all in at once.
+- Low Blow (Armed, taught by hitting foes ten times as they wind up a big move): lands three times as hard on a foe winding up, red or violet, and does not stop the move. It starts on the rule that waits for a big move.
+- Souvenir (Armed, taught by blocking ten big moves): after a block he snaps a bit off the foe and hits it with it. The bit is one of four kinds. Heavy staggers, hooked traps, dry sets alight, shiny brings his other skills back sooner.
+- Last Straw (Armed): breaks his weapon over the foe for one very big hit and sets off the weapon's own skill. For 8 seconds his swings are feeble and his Scrapping skills rest twice as fast.
+- The four Armed ones need a one-handed weapon in his hand, so they do nothing beside the Sexton's Spade.
+- Wind-Up Rat (Tinkering, his from the start): a clockwork rat that bites once a second. Every other skill he uses winds it further.
+- Each of the five has its two twists at the third mark and a habit at the fifth.
+- The rat sits at the foe's foot with its key turning, the nails stand in the foe until something drives them in, and the bit he snaps off flies to his hand and back. His own movements for the five are still borrowed from other skills.
+- No skill already in the game has changed. With more skills to pick from, the share of hands of four that get through depth 10 is about 2 in 100 where the check asked for 3, and 19 in 100 at depth 5. The check now asks for 2.
+
+To try: put Rusty Nail and Headbutt in his four and watch the number when Headbutt lands on five nails. Fight the Sexton with Pot Lid, Low Blow and Souvenir, and say whether you can tell when Low Blow lands on the wind-up and what the spade edge did. Use Last Straw with the Sock of Pennies and see if the feeble 8 seconds feel like a fair price.
+
 ## 0.27.1 · Each creep lives in one Deep · 2 Jan 2027
 
 - Blocked Drain and Leading Light stay in the Undercroft, Holy Water stays in the Tithe Chapel, and Old Bones now lives only in the Rootvault.
