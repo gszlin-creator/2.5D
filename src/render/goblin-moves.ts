@@ -138,7 +138,7 @@ const HUNKERS = F({ lean: 0.55, hip: [0, 0.235, -0.06], footL: [0.21, 0, 0.12], 
 /** For the things his gear does (gifts.ts). */
 const EYED = F({ lean: 0.4, turn: -0.1, handL: [0.3, 0.86, 0.68], gripL: 1, face: [0.02, 0.12, 0.1], jaw: 0.1, ears: 0.08 }), SHOWN = F({ lean: 0.5, turn: -0.35, hip: [0, 0.45, 0.04], handL: [0.3, 0.98, 0.72], gripL: 1, face: [-0.05, 0.25, 0], jaw: 0.34, ears: -0.06 });
 const LIT = F({ lean: 0.36, turn: -0.2, handL: [0.26, 0.84, 0.66], gripL: 1, face: [0.02, 0.15, 0], jaw: 0.1 });
-const RUNG = (k: number) => F({ lean: 0.2, turn: 0.15 * k, roll: -0.06 * k, hip: [0, 0.48, -0.03], handL: [0.42 + 0.12 * k, 1.16, 0.42], gripL: 1.6, handR: [-0.46, 0.5, 0], face: [-0.1, 0, 0.08 * k], jaw: 0.35, ears: -0.08, sack: [-0.25, 0, 0.1 * k] });
+const RUNG = (k: number) => F({ lean: 0.36, turn: -0.25 + 0.12 * k, roll: -0.06 * k, hip: [0, 0.48, -0.03], handL: [0.34 + 0.12 * k, 1.1, 0.6], gripL: 1.6, handR: [-0.46, 0.5, 0], face: [-0.1, 0, 0.08 * k], jaw: 0.35, ears: -0.08, sack: [-0.25, 0, 0.1 * k] });
 const WIDE = F({ lean: 0.36, hip: [0, 0.47, 0.04], handL: [0.56, 0.84, 0.44], handR: [-0.56, 0.74, 0.36], aim: [-0.7, 0.35, 0.8], gripL: 0.2, face: [-0.1, 0, 0], jaw: 0.4 }), HELD = F({ lean: 0.72, hip: [0, 0.44, 0.1], footL: [0.18, 0, 0.3], heelR: 0.6, handL: [0.2, 0.7, 0.72], handR: [-0.32, 0.58, 0.58], aim: [-0.3, 0.05, 1], gripL: 1, face: [0.1, 0.4, 0.15], jaw: 0.3 });
 const GOGGLED = F({ lean: 0.4, handL: [0.34, 0.98, 0.5], gripL: 1.2, face: [0.05, 0, 0], jaw: 0.1, ears: 0.05 }), PEERED = (tilt: number) => F({ lean: 0.8, hip: [0, 0.42, 0.06], handL: [0.42, 0.56, 0.4], face: [-0.05, 0, tilt], jaw: 0.3, ears: 0.05 });
 
@@ -326,7 +326,7 @@ export function poser(b: Bones, kit?: Kit, own?: Bearing) {
     // cloth hangs down whatever the hips are doing, and rides up over the thighs in front
     for (const f of b.flaps) { const q = Math.atan2(f.position.x / 0.14, f.position.z / 0.108); lie(root, f, -0.12 - 0.4 * Math.max(0, Math.cos(q)) * (Math.abs(q) > 0.3 ? 1 : 0.3) - (anim === 'fish' || anim === 'hook' ? 0.9 * Math.max(0, Math.cos(q)) : 0), q); }
     // and whatever he holds up is held upright, a bell swinging with his arm
-    { const up = kit?.odd?.out; if (up) lie(root, up, anim === 'chime' ? (o.handL[0] - 0.42) * 7 : 0, 0, anim === 'chime' ? (0.42 - o.handL[0]) * 5 - 0.6 : 0); }
+    { const up = kit?.odd?.out; if (up) lie(root, up, anim === 'chime' ? 0.3 + (o.handL[0] - 0.34) * 6 : 0, 0, anim === 'chime' ? (0.34 - o.handL[0]) * 4 - 0.3 : 0); }
     if (kit) { steady(kit, anim); if (kit.longbow.bow.visible) bend(kit.longbow, b, o); }
     earL.rotation.set(0.1, 0.5, 0.16 + o.ears); earR.rotation.set(0.1, -0.5, -0.16 - o.ears); dodge?.(root);
   };
