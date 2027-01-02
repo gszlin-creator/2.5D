@@ -539,7 +539,7 @@ function nextGift(s: State, f: Fighter, e: Enemy): { id: ItemId; manual: boolean
 /** What each gear skill does when it lands. */
 export function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boolean, ev: Event[]) {
   const blade = might(s), big = blade, lamp = blade, left: Status[] = [], like = ITEMS[item].like!; let amount = 0, flare = false;
-  const stop = (seconds: number, as: Status) => { e.stagger = Math.max(e.stagger, seconds + (manual ? 0.5 : 0)); if (e.cast) roped(s, f); e.cast = null; left.push(as); };
+  const stop = (seconds: number, as: Status) => { e.stagger = Math.max(e.stagger, seconds + (manual ? 0.5 : 0)); if (e.cast) roped(s, f); agreed.breaking(s, e); e.cast = null; left.push(as); };
   switch (item) {
     case 'sock': { const n = Math.min(40, f.coins ?? 0); flare = n >= 30; amount = hurt(e, blade * (4 + 0.6 * n), 'blade'); f.coins = 0; break; }
     case 'jotunn': amount = hurt(e, blade * 20, 'crush'); if (e.hp > 0) stop(4, 'frozen'); break;

@@ -39,6 +39,14 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
   // the rare things, one from each place he works
   eel: (c, j) => { const E = stuff('3c6a78', 'wet', { under: 'e0d8a0' }); c.run(j, E, [[-0.34, -0.2, 0, 0.03], [-0.24, -0.02, 0, 0.06], [-0.1, 0.06, 0, 0.085], [0.04, -0.04, 0, 0.095], [0.16, -0.14, 0, 0.1], [0.3, -0.06, 0, 0.1], [0.34, 0.1, 0, 0.1]], { k: 0.04 }).lump(j, M.hole, [0.4, 0.13, 0.08], [0.025, 0.03, 0.03], { k: 0.004 }).run(j, M.fin, [[0.32, 0.18, 0, 0.018], [0.22, 0.34, 0, 0.012], [0.1, 0.36, 0, 0.012]], { k: 0.01 }); j.ball([0.06, 0.33, 0], [0.075, 0.085, 0.075], flame); },
   penny: (c, j) => { round(c, j, M.bronze, [[-0.045, 0.27], [-0.03, 0.3], [0.03, 0.3], [0.045, 0.27]], TIP); round(c, j, M.brass, [[0.03, 0.235], [0.052, 0.225]], TIP); c.run(j, M.bronze, [[-0.03, -0.1, 0.055, 0.05], [0, 0.02, 0.06, 0.07], [0.03, 0.07, 0.06, 0.055]], { k: 0.02 }).run(j, M.bronze, [[-0.08, 0.1, 0.055, 0.02], [0.0, 0.17, 0.055, 0.03], [0.1, 0.11, 0.055, 0.02]], { k: 0.01 }); },
+  // a clockwork rat, nose to +x, with its key standing out of its back
+  rat: (c, j) => {
+    c.lump(j, M.brass, [-0.03, 0, 0], [0.22, 0.15, 0.14], { k: 0.02 }).lump(j, M.brass, [0.22, 0.03, 0], [0.12, 0.105, 0.1], { k: 0.015 }).lump(j, M.dark, [0.34, 0.0, 0], [0.04, 0.04, 0.04], { k: 0.006 });
+    for (const s of [1, -1]) c.lump(j, M.rust, [0.17, 0.14, 0.075 * s], [0.055, 0.06, 0.03], { k: 0.008 }).lump(j, M.hole, [0.27, 0.07, 0.085 * s], [0.025, 0.025, 0.02], { k: 0.003 }).lump(j, M.dark, [0.11, -0.15, 0.1 * s], [0.05, 0.04, 0.04], { k: 0.006 }).lump(j, M.dark, [-0.14, -0.15, 0.1 * s], [0.05, 0.04, 0.04], { k: 0.006 });
+    c.run(j, M.iron, [[-0.24, 0.02, 0, 0.03], [-0.36, 0.1, 0, 0.022], [-0.46, 0.04, 0, 0.012]], { k: 0.006 }).run(j, M.iron, [[-0.05, 0.13, 0, 0.028], [-0.05, 0.27, 0, 0.026]], { k: 0.006 }).beam(j, M.iron, [-0.15, 0.31, 0], [0.05, 0.31, 0], 0.03, 0.07, { k: 0.01 });
+  },
+  // whatever he snapped off the foe
+  bit: (c, j) => { c.lump(j, M.bone, [-0.04, 0, 0], [0.2, 0.13, 0.12], { k: 0.03, cut: false }).lump(j, M.bone, [0.13, 0.08, 0.02], [0.11, 0.08, 0.08], { k: 0.02 }).lump(j, M.hole, [-0.16, 0.06, 0.09], [0.05, 0.04, 0.04], { k: 0.008 }); },
   nail: (c, j) => { c.run(j, M.iron, [[0, 0.26, 0, 0.045], [0.012, 0.0, 0, 0.04], [-0.01, -0.22, 0, 0.026], [0.03, -0.36, 0, 0.006]], { k: 0.01 }).beam(j, M.dark, [-0.1, 0.29, 0], [0.1, 0.29, 0], 0.035, 0.1, { k: 0.015 }).run(j, M.rust, [[0.005, 0.1, 0.02, 0.036], [0.01, 0.0, 0.02, 0.034]], { k: 0.01 }); },
   flint: (c, j) => { c.body(j, stuff('4c5a68', 'stone', { amp: 0.6 }), [[0, -0.02, -0.26, 0.05, 0.05], [0, 0, -0.1, 0.2, 0.16], [0, 0.02, 0.1, 0.18, 0.18], [0, 0, 0.27, 0.05, 0.06]], { k: 0.02, firm: true }).lump(j, stuff('dfe8ea', 'stone'), [0.12, 0.08, 0.12], [0.1, 0.1, 0.1], { k: 0.01 }); j.ball([0.17, 0.2, 0.14], [0.035, 0.05, 0.035], flame); },
   // kept for their own sake: three from each place
@@ -63,7 +71,7 @@ const SMALL: Record<Exclude<Prop, 'trap'>, Make> = {
 };
 /** Everything small that is ever thrown, caught or dug up. */
 export const PROPS = () => [...Object.keys(SMALL), 'trap'] as Prop[];
-export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute';
+export type Prop = 'bottle' | 'trap' | 'boot' | 'skull' | 'pan' | 'fish' | 'egg' | 'cap' | 'eel' | 'penny' | 'nail' | 'flint' | 'teeth' | 'feather' | 'buttons' | 'chime' | 'puff' | 'snail' | 'beetle' | 'pyrite' | 'azurite' | 'spiral' | 'ring' | 'handle' | 'shot' | 'compass' | 'pearl' | 'jar' | 'kettle' | 'lute' | 'rat' | 'bit';
 /** What he throws when nothing better is to hand. */
 export const JUNK: Prop[] = ['boot', 'skull', 'pan', 'fish', 'kettle', 'lute'];
 
@@ -84,7 +92,12 @@ function small(id: Prop): Model {
     } };
   }
   SMALL[id](c, root);
-  return { root, w: 1.3, h: 1.3, foe: true, pose({ t }) { root.position.y = 0.35; root.rotation.set(t * 13, 0.4 + Math.sin(t * 3) * 0.3, 0); } };
+  return { root, w: 1.3, h: 1.3, foe: true, pose({ t, anim, k }) {
+    // standing in something, leant by k; or on the floor, busy; otherwise in the air
+    if (anim === 'sit') { root.position.y = 0.35; root.rotation.set(0, 0, k); return; }
+    if (anim === 'gnaw') { root.position.y = 0.2 + Math.abs(Math.sin(t * 13)) * 0.05; root.rotation.set(0, 0, Math.sin(t * 26) * 0.09); return; }
+    root.position.y = 0.35; root.rotation.set(t * 13, 0.4 + Math.sin(t * 3) * 0.3, 0);
+  } };
 }
 
 /** What he drags out when the lantern is full. All of it larger than the sack, which he does not discuss. */

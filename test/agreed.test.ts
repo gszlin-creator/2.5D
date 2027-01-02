@@ -75,6 +75,9 @@ describe('the skills agreed on 31 December', () => {
     const two = at(fight(['guard', 'keep'], 'watchman'), 'keep', 0); let got = 0; for (let i = 0; i < 400 && got < 2; i++) { got += lands(run(two, 0.1), 'keep').length; if (got === 1) two.party[0].cds.guard = 99; } expect(got).toBe(2);
     const shop = at(fight(['sand', 'keep'], 'wisp'), 'keep', 1); expect(lands(run(shop, 14), 'keep').length).toBeGreaterThan(0);
     expect(lands(run(fight(['sand', 'keep'], 'wisp'), 14), 'keep')).toHaveLength(0);
+    // a weapon that stops a move earns one as well
+    const dug = (tw: 0 | 1 | null) => { const q = at(fight(['keep'], 'wisp', { things: ['cleaver', 'merchant', 'jotunn'] }), 'keep', tw); q.kit.hand = 'jotunn'; let got = 0; for (let i = 0; i < 600 && !got; i++) { if (q.enemy!.cast && !q.party[0].casting) q.party[0].asked = 'hand'; got = lands(run(q, 0.1), 'keep').length; } return got; };
+    expect(dug(1)).toBe(1); expect(dug(null)).toBe(0);
   });
   it('Last Straw: The Good Half, Splinters Everywhere and Spare', () => {
     const go = (tw: 0 | 1 | null, habit = false) => { const s = at(fight(['straw'], 'cutpurse', { things: ['cleaver', 'merchant', 'sock'] }), 'straw', tw, habit); s.kit.hand = 'sock'; s.party[0].coins = 20; return s; };
