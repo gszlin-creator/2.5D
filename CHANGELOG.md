@@ -4,6 +4,13 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.46 · Prices he can reach · 2 Jan 2027
+
+- The eleven things sold in Gloomreach cost what he can earn. The first three are as they were (600, 1,500, 4,000). The rest now run 9,000, 16,000, 28,000, 45,000, 70,000, 110,000, 180,000 and 300,000, where they used to climb from 35,000 to 25 million.
+- Who sells what, and the order from cheapest to dearest, have not changed. The Scrying Orb of Kerash is still the dearest thing in the city.
+- Left at the buttons, he can afford the next thing about every hour or two through his first twelve hours, and the orb after his first night away. Before, the last five would have taken weeks.
+
+To try: open a shop with an old save. Gold that had nothing to be spent on should now buy several things at once, and a new game should always have a next thing in sight.
 ## 0.45 · Harder creeps · 2 Jan 2027
 
 - Creeps are no longer fodder. Each has half as much health again, hits three tenths softer and pays two fifths more. A depth asks about half as many wins (3, 5, 8, then 10), so depths go by a little faster than before.
