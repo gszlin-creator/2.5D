@@ -130,7 +130,7 @@ export const SENDOFF = 'No Refunds';
 
 /** Use it and it gets better. Uses needed for each tally mark: the first takes minutes, the last takes weeks. */
 export const MARKS = [20, 45, 100, 220, 480, 1000, 2200, 4800, 10500, 23000];
-export const markOf = (uses: number) => MARKS.filter((m) => uses >= m).length;
+export const markOf = (uses: number) => { let n = 0; for (const m of MARKS) if (uses >= m) n++; return n; };
 /** Every mark takes this share off a skill's rest. */
 export const MARK_REST = 0.02;
 /** The mark at which a skill offers its two twists. Only one works at a time, and changing it is free. */

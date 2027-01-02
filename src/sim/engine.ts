@@ -573,9 +573,12 @@ export function give(s: State, f: Fighter, e: Enemy, item: ItemId, manual: boole
   ev.push({ t: 'land', id: like, amount, flare, gift: item, ...(flare && item === 'skulls' ? { crit: 'held' as const } : flare && item === 'sock' ? { crit: 'coins' as const } : {}), ...(e.hp > 0 && left.length && { left }) });
 }
 
+/** His skills rest a little longer. Only those he has used are looked at, because this is done ten times a second through a whole night away. */
+const cool = (f: Fighter, by: number) => { for (const k in f.cds) { const left = f.cds[k as SkillId]!; if (left > 0) f.cds[k as SkillId] = Math.max(0, left - by); } };
+
 function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
   const dt = TICK, rest = tricks.tick(s, f, e, dt, ev), h = haste(f, s); agreed.tick(s, f, e, dt, ev);
-  for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - dt * h * rest);
+  cool(f, dt * h * rest);
   f.cover = Math.max(0, (f.cover ?? 0) - dt);
   if (f.stitch) { f.stitch = Math.max(0, f.stitch - dt); if (f.stitch < 1e-6) { f.stitch = 0; mend(s, f, maxHp(s) * 0.1, ev); } }
   if (has(s, 'scabs') && f.hp < maxHp(s) / 2) f.hp += maxHp(s) * 0.01 * dt;
@@ -604,8 +607,8 @@ function fighterTurn(s: State, f: Fighter, e: Enemy, ev: Event[]) {
     const like = ITEMS[gift.id].like!, time = 0.6 / h; f.rests = { ...f.rests, [gift.id]: ITEMS[gift.id].rest! }; f.pause = 6;
     f.casting = { id: like, left: time, total: time, manual: gift.manual, gift: gift.id }; ev.push({ t: 'cast', id: like, time, gift: gift.id }); return;
   }
-  const slots = f.slots.filter((x, i): x is Slot => !!x && slotOpen(s, i)).sort((a, b) => FIRST.indexOf(a.skill) - FIRST.indexOf(b.skill));
-  next ??= slots.find((x) => allows(s, f, e, x))?.skill ?? null;
+  // most of the time all four are resting, and then there is nothing to put in order
+  if (!next) { const ripe = f.slots.filter((x, i): x is Slot => !!x && !((f.cds[x.skill] ?? 0) > 0) && slotOpen(s, i)); if (ripe.length) next = ripe.sort((a, b) => FIRST.indexOf(a.skill) - FIRST.indexOf(b.skill)).find((x) => allows(s, f, e, x))?.skill ?? null; }
   if (next) {
     start(s, f, next, manual, ev);
     if (f.casting!.left <= 0) { f.casting = null; lands(s, f, e, next, manual, ev); }
@@ -1070,7 +1073,7 @@ export function step(s: State): Event[] {
       sooner(f, TICK);
       f.hp = Math.min(maxHp(s), f.hp + maxHp(s) * (s.mode === 'down' ? 0.33 : 0.11) * TICK);
       f.casting = null; if (f.turned && s.mode === 'walk') shrink(s, f, ev);
-      for (const k of SKILL_IDS) if ((f.cds[k] ?? 0) > 0) f.cds[k] = Math.max(0, f.cds[k]! - TICK * haste(f, s));
+      cool(f, TICK * haste(f, s));
     }
     s.timer -= TICK;
     if (s.timer <= 1e-6) {
@@ -1082,10 +1085,10 @@ export function step(s: State): Event[] {
   if (agreed.lying(me)) return ev;
   s.full = Math.max(0, (s.full ?? 0) - TICK);
   if (s.grub && !s.full && me.hp < maxHp(s) / 2) { const amount = Math.round(maxHp(s) * (GRUB.heals + 0.01 * plain(s, 'lunch')) * (has(s, 'seconds') ? 2 : 1)); s.grub--; s.full = GRUB.every * (rule(s, 'lunch') ? 0.5 : 1); me.hp += amount; ev.push({ t: 'eat', amount }); }
-  const was = medal.held(s);
+  const was = s.form === 'hob' ? medal.held(s) : null;
   for (const f of s.party) if (e.hp > 0) fighterTurn(s, f, e, ev);
   if (e.hp > 0) foeTurn(s, e, ev);
-  stoke(s, me, 'hob', medal.worked(was, s, ev)); stoke(s, me, 'fomor', medal.stood(ev));
+  if (was) stoke(s, me, 'hob', medal.worked(was, s, ev)); else if (s.form) stoke(s, me, 'fomor', medal.stood(ev));
   if (e.hp <= 0) { win(s, e, ev); return ev; }
   if (s.party[0].hp <= 0 && (tricks.claimed(e) || !agreed.rise(s, ev) || !tricks.saved(s.party[0], e))) {
     const boss = s.bossRun; if (boss) { s.beatenBy = e.id; if (rule(s, 'hot')) digest(s); }

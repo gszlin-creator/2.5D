@@ -4,6 +4,12 @@ What each version put in the game, newest first. The number at the top is the on
 
 Something new to play or look at takes the next number (0.15). A repair to the version that is out adds one behind it (0.14.1).
 
+## 0.45.1 · Quicker back from a night away · 2 Jan 2027
+
+- Working out what he did while you were away takes about a third less time. It had grown a little slower with the longer fights of 0.45, and is now quicker than before them. Nothing about how the game plays has changed.
+
+To try: leave the game for a few hours and open it again. The away page should be there sooner.
+
 ## 0.45 · Harder creeps · 2 Jan 2027
 
 - Creeps are no longer fodder. Each has half as much health again, hits three tenths softer and pays two fifths more. A depth asks about half as many wins (3, 5, 8, then 10), so depths go by a little faster than before.
